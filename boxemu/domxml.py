@@ -1,0 +1,541 @@
+"""Lectura, creación y edición del XML de dominios. Sin Qt ni libvirt.
+
+DomainConfig edita el árbol original en el sitio: todo lo que BoxEmu no
+entiende (passthrough, qemu:commandline, etc.) se conserva intacto.
+"""
+from __future__ import annotations
+
+import copy
+import ipaddress
+import random
+import xml.etree.ElementTree as ET
+from dataclasses import dataclass, replace
+
+NS = "https://boxemu.invalid/xmlns/domain/1.0"
+OSINFO_NS = "http://libosinfo.org/xmlns/libvirt/domain/1.0"
+ET.register_namespace("boxemu", NS)
+ET.register_namespace("libosinfo", OSINFO_NS)
+ET.register_namespace("qemu", "http://libvirt.org/schemas/domain/qemu/1.0")
+
+
+@dataclass(frozen=True)
+class OSPreset:
+    id: str
+    label: str
+    memory: int  # MiB
+    cpus: int
+    disk: int  # GiB
+    bus: str
+    nic: str
+    video: str
+    efi: bool = False
+    secure: bool = False  # Secure Boot + TPM 2.0
+    windows: bool = False
+
+
+PRESETS = {p.id: p for p in (
+    OSPreset("linux", "Linux (64 bits)", 4096, 2, 25, "virtio", "virtio", "virtio"),
+    OSPreset("win11", "Windows 11", 8192, 4, 80, "sata", "e1000e", "qxl",
+             efi=True, secure=True, windows=True),
+    OSPreset("win10", "Windows 10", 4096, 2, 50, "sata", "e1000e", "qxl", windows=True),
+    OSPreset("bsd", "BSD (64 bits)", 2048, 2, 20, "virtio", "virtio", "vga"),
+    OSPreset("other", "Otro / desconocido", 1024, 1, 10, "sata", "e1000e", "vga"),
+)}
+
+# Arquitecturas para las que sabemos generar máquinas -> tipo de placa.
+ARCHES = {"x86_64": "q35", "aarch64": "virt", "riscv64": "virt"}
+
+DISK_PREFIX = {"virtio": "vd", "sata": "sd", "scsi": "sd", "usb": "sd", "ide": "hd", "fdc": "fd"}
+
+
+@dataclass(frozen=True)
+class Disk:
+    target: str
+    bus: str
+    device: str  # disk | cdrom | floppy
+    source: str
+    format: str
+
+
+@dataclass(frozen=True)
+class Forward:
+    """Regla de reenvío de puertos de un adaptador NAT.
+
+    Se valida al construirla porque sus campos acaban en una orden de QEMU.
+    """
+    name: str
+    proto: str  # tcp | udp
+    host_ip: str  # vacío = todas las interfaces
+    host_port: int
+    guest_ip: str  # vacío = la dirección que asigna el NAT
+    guest_port: int
+
+    def __post_init__(self):
+        if self.proto not in ("tcp", "udp"):
+            raise ValueError(f"Protocolo no válido: {self.proto}")
+        for port in (self.host_port, self.guest_port):
+            if not 1 <= port <= 65535:
+                raise ValueError(f"Puerto fuera de rango: {port}")
+        for ip in (self.host_ip, self.guest_ip):
+            if ip:
+                try:
+                    ipaddress.IPv4Address(ip)
+                except ValueError:
+                    raise ValueError(f"Dirección IPv4 no válida: {ip}") from None
+
+    @property
+    def endpoint(self) -> str:
+        return f"{self.proto}:{self.host_ip}:{self.host_port}"
+
+    @property
+    def rule(self) -> str:
+        return f"{self.endpoint}-{self.guest_ip}:{self.guest_port}"
+
+
+@dataclass(frozen=True)
+class Nic:
+    kind: str  # user | network | bridge | ...
+    source: str
+    model: str
+    mac: str
+    connected: bool
+    forwards: tuple[Forward, ...] = ()
+    origin: int | None = None  # posición en el XML; None = adaptador nuevo
+
+
+def _sub(parent, tag, text=None, **attrs):
+    el = ET.SubElement(parent, tag, {k: str(v) for k, v in attrs.items()})
+    if text is not None:
+        el.text = str(text)
+    return el
+
+
+def _to_mib(el) -> int:
+    factor = {"b": 1, "bytes": 1, "KB": 1000, "k": 1024, "KiB": 1024, "MB": 10**6,
+              "M": 2**20, "MiB": 2**20, "GB": 10**9, "G": 2**30, "GiB": 2**30}
+    return int(el.text) * factor.get(el.get("unit", "KiB"), 1024) // 2**20
+
+
+class DomainConfig:
+    def __init__(self, xml: str):
+        self.root = ET.fromstring(xml)
+
+    def to_xml(self) -> str:
+        return ET.tostring(self.root, encoding="unicode")
+
+    def _ensure(self, tag):
+        el = self.root.find(tag)
+        return el if el is not None else ET.SubElement(self.root, tag)
+
+    @property
+    def devices(self):
+        return self._ensure("devices")
+
+    # --- General -----------------------------------------------------------
+    @property
+    def name(self) -> str:
+        return self.root.findtext("name", "")
+
+    @name.setter
+    def name(self, value):
+        self._ensure("name").text = value
+
+    @property
+    def description(self) -> str:
+        return self.root.findtext("description", "")
+
+    @description.setter
+    def description(self, value):
+        el = self.root.find("description")
+        if value:
+            self._ensure("description").text = value
+        elif el is not None:
+            self.root.remove(el)
+
+    @property
+    def os_id(self) -> str:
+        own = self.root.findtext(f"metadata/{{{NS}}}vm/{{{NS}}}os")
+        if own in PRESETS:
+            return own
+        el = self.root.find(f"metadata/{{{OSINFO_NS}}}libosinfo/{{{OSINFO_NS}}}os")
+        guess = (el.get("id", "") if el is not None else "").lower()
+        if "microsoft" in guess:
+            return "win11" if guess.endswith("/11") else "win10"
+        if "bsd" in guess:
+            return "bsd"
+        return "linux" if guess else "other"
+
+    @os_id.setter
+    def os_id(self, value):
+        own = self._own_metadata()
+        for old in own.findall(f"{{{NS}}}os"):
+            own.remove(old)
+        _sub(own, f"{{{NS}}}os", value)
+
+    def _own_metadata(self):
+        meta = self._ensure("metadata")
+        el = meta.find(f"{{{NS}}}vm")
+        return el if el is not None else _sub(meta, f"{{{NS}}}vm")
+
+    @property
+    def is_qemu(self) -> bool:
+        return self.root.get("type") in ("kvm", "qemu")
+
+    # --- Sistema -----------------------------------------------------------
+    @property
+    def memory(self) -> int:
+        return _to_mib(self.root.find("memory"))
+
+    @memory.setter
+    def memory(self, mib):
+        if mib == self.memory:
+            return
+        for tag in ("memory", "currentMemory"):
+            el = self._ensure(tag)
+            el.set("unit", "MiB")
+            el.text = str(mib)
+
+    @property
+    def cpus(self) -> int:
+        return int(self.root.findtext("vcpu", "1"))
+
+    @cpus.setter
+    def cpus(self, n):
+        if n == self.cpus:
+            return
+        el = self._ensure("vcpu")
+        el.text = str(n)
+        el.attrib.pop("current", None)
+        # Una topología explícita dejaría de cuadrar con el nuevo total.
+        cpu = self.root.find("cpu")
+        if cpu is not None and cpu.find("topology") is not None:
+            cpu.remove(cpu.find("topology"))
+
+    @property
+    def machine(self) -> str:
+        el = self.root.find("os/type")
+        return el.get("machine", "") if el is not None else ""
+
+    @property
+    def efi(self) -> bool:
+        os_el = self.root.find("os")
+        if os_el is None:
+            return False
+        loader = os_el.find("loader")
+        return os_el.get("firmware") == "efi" or (
+            loader is not None and loader.get("type") == "pflash")
+
+    @efi.setter
+    def efi(self, enabled):
+        if enabled == self.efi:
+            return
+        os_el = self._ensure("os")
+        for tag in ("loader", "nvram", "firmware"):
+            for el in os_el.findall(tag):
+                os_el.remove(el)
+        if enabled:
+            os_el.set("firmware", "efi")
+        else:
+            os_el.attrib.pop("firmware", None)
+
+    @property
+    def tpm(self) -> bool:
+        return self.root.find("devices/tpm") is not None
+
+    @tpm.setter
+    def tpm(self, enabled):
+        if enabled == self.tpm:
+            return
+        if enabled:
+            _sub(_sub(self.devices, "tpm", model="tpm-crb"), "backend",
+                 type="emulator", version="2.0")
+        else:
+            for el in self.devices.findall("tpm"):
+                self.devices.remove(el)
+
+    @property
+    def boot_editable(self) -> bool:
+        """Falso si el dominio usa <boot order=…> por dispositivo."""
+        return self.root.find("devices/*/boot") is None
+
+    @property
+    def boot_order(self) -> list[str]:
+        return [b.get("dev") for b in self.root.findall("os/boot")]
+
+    @boot_order.setter
+    def boot_order(self, order):
+        if order == self.boot_order:
+            return
+        os_el = self._ensure("os")
+        for el in os_el.findall("boot"):
+            os_el.remove(el)
+        for dev in order:
+            _sub(os_el, "boot", dev=dev)
+
+    # --- Pantalla y audio ----------------------------------------------------
+    @property
+    def video(self) -> str:
+        el = self.root.find("devices/video/model")
+        return el.get("type", "") if el is not None else ""
+
+    @video.setter
+    def video(self, model):
+        if model == self.video:
+            return
+        for el in self.devices.findall("video"):
+            self.devices.remove(el)
+        _sub(_sub(self.devices, "video"), "model", type=model)
+
+    @property
+    def graphics(self) -> str:
+        el = self.root.find("devices/graphics")
+        return el.get("type", "") if el is not None else ""
+
+    @property
+    def sound(self) -> str:
+        el = self.root.find("devices/sound")
+        return el.get("model", "") if el is not None else ""
+
+    @sound.setter
+    def sound(self, model):
+        if model == self.sound:
+            return
+        for el in self.devices.findall("sound"):
+            self.devices.remove(el)
+        if model:
+            _sub(self.devices, "sound", model=model)
+
+    # --- Almacenamiento ------------------------------------------------------
+    @property
+    def disks(self) -> list[Disk]:
+        out = []
+        for el in self.root.findall("devices/disk"):
+            src, target, drv = el.find("source"), el.find("target"), el.find("driver")
+            path = ""
+            if src is not None:
+                path = next((src.get(k) for k in ("file", "dev", "volume", "name", "dir")
+                             if src.get(k)), "")
+            out.append(Disk(target.get("dev"), target.get("bus", ""), el.get("device", "disk"),
+                            path, drv.get("type", "") if drv is not None else ""))
+        return out
+
+    def disk_element(self, target):
+        for el in self.root.findall("devices/disk"):
+            if el.find("target").get("dev") == target:
+                return el
+        raise KeyError(target)
+
+    def next_target(self, bus) -> str:
+        used, prefix = {d.target for d in self.disks}, DISK_PREFIX[bus]
+        return next(prefix + c for c in "abcdefghijklmnopqrstuvwxyz" if prefix + c not in used)
+
+    def add_disk(self, path, bus="virtio", device="disk", fmt="qcow2") -> str:
+        target = self.next_target(bus)
+        el = _sub(self.devices, "disk", type="file", device=device)
+        drv = _sub(el, "driver", name="qemu", type="raw" if device == "cdrom" else fmt)
+        if device == "disk":
+            drv.set("discard", "unmap")
+        if path:
+            _sub(el, "source", file=path)
+        _sub(el, "target", dev=target, bus=bus)
+        if device == "cdrom":
+            _sub(el, "readonly")
+        return target
+
+    def remove_disk(self, target):
+        self.devices.remove(self.disk_element(target))
+
+    def set_media(self, target, path):
+        """Inserta (o expulsa, con path vacío) un disco óptico."""
+        el = self.disk_element(target)
+        for tag in ("source", "backingStore"):
+            for old in el.findall(tag):
+                el.remove(old)
+        el.set("type", "file")
+        if path:
+            _sub(el, "source", file=path)
+
+    # --- Red -------------------------------------------------------------------
+    @property
+    def nics(self) -> list[Nic]:
+        out, forwards = [], self._forwards()
+        for i, el in enumerate(self.root.findall("devices/interface")):
+            kind, src = el.get("type", ""), el.find("source")
+            source = ""
+            if src is not None:
+                source = src.get(kind) or src.get("dev") or ""
+            model, mac, link = el.find("model"), el.find("mac"), el.find("link")
+            out.append(Nic(kind, source,
+                           model.get("type", "") if model is not None else "",
+                           mac.get("address", "") if mac is not None else "",
+                           link is None or link.get("state") != "down"))
+            out[-1] = replace(out[-1], origin=i, forwards=tuple(forwards.get(out[-1].mac, ())))
+        return out
+
+    def _forwards(self) -> dict[str, list[Forward]]:
+        out: dict[str, list[Forward]] = {}
+        for el in self.root.iterfind(f"metadata/{{{NS}}}vm/{{{NS}}}forward"):
+            try:
+                rule = Forward(el.get("name", ""), el.get("proto", ""), el.get("host_ip", ""),
+                               int(el.get("host_port", 0)), el.get("guest_ip", ""),
+                               int(el.get("guest_port", 0)))
+            except ValueError:
+                continue  # metadatos editados a mano
+            out.setdefault(el.get("mac", ""), []).append(rule)
+        return out
+
+    def _store_forwards(self, nics: list[Nic]):
+        if not self._forwards() and not any(n.forwards for n in nics):
+            return
+        own, tag = self._own_metadata(), f"{{{NS}}}forward"
+        for old in own.findall(tag):
+            own.remove(old)
+        for nic in nics:
+            for f in nic.forwards:
+                _sub(own, tag, mac=nic.mac, name=f.name, proto=f.proto, host_ip=f.host_ip,
+                     host_port=f.host_port, guest_ip=f.guest_ip, guest_port=f.guest_port)
+
+    def add_nic(self, nic: Nic):
+        el = _sub(self.devices, "interface", type=nic.kind)
+        self._fill_nic(el, nic)
+
+    def _fill_nic(self, el, nic: Nic, old_nic: Nic | None = None):
+        tags = ["model", "link", "mac"]
+        rewire = old_nic is None or (nic.kind, nic.source) != (old_nic.kind, old_nic.source)
+        if rewire:
+            tags.append("source")
+        if old_nic and nic.kind != old_nic.kind:  # propios del tipo de red anterior
+            tags += ["filterref", "virtualport", "backend", "portForward", "target"]
+        el.set("type", nic.kind)
+        for tag in tags:
+            for old in el.findall(tag):
+                el.remove(old)
+        if nic.mac:
+            _sub(el, "mac", address=nic.mac)
+        if rewire and nic.kind in ("network", "bridge"):
+            _sub(el, "source", **{nic.kind: nic.source})
+        if nic.model:
+            _sub(el, "model", type=nic.model)
+        if not nic.connected:
+            _sub(el, "link", state="down")
+
+    def set_nics(self, nics: list[Nic]):
+        """Aplica la lista completa. `origin` liga cada adaptador con su elemento:
+        los que cambian se editan ahí, los nuevos se añaden y el resto se elimina."""
+        # Las reglas se guardan por MAC, así que esos adaptadores necesitan una fija.
+        nics = [replace(n, mac=random_mac()) if n.forwards and not n.mac else n for n in nics]
+        elements, current = self.root.findall("devices/interface"), self.nics
+        for nic in nics:
+            if nic.origin is None:
+                self.add_nic(nic)
+            elif nic != current[nic.origin]:
+                self._fill_nic(elements[nic.origin], nic, current[nic.origin])
+        kept = {n.origin for n in nics}
+        for i, el in enumerate(elements):
+            if i not in kept:
+                self.devices.remove(el)
+        self._store_forwards(nics)
+
+    # --- Clonado -----------------------------------------------------------------
+    def make_clone(self, name: str, disk_map: dict[str, str]) -> "DomainConfig":
+        clone = copy.deepcopy(self)
+        clone.name = name
+        uuid = clone.root.find("uuid")
+        if uuid is not None:
+            clone.root.remove(uuid)
+        for iface in clone.root.findall("devices/interface"):
+            for mac in iface.findall("mac"):
+                iface.remove(mac)
+        # Dos máquinas no pueden reenviar el mismo puerto del anfitrión.
+        clone._store_forwards([])
+        os_el = clone.root.find("os")
+        for nvram in (os_el.findall("nvram") if os_el is not None else []):
+            if nvram.get("template"):
+                nvram.text = None
+            else:
+                os_el.remove(nvram)
+        for disk in clone.disks:
+            if disk.source in disk_map:
+                el = clone.disk_element(disk.target)
+                for old in el.findall("backingStore"):
+                    el.remove(old)
+                el.find("source").set("file", disk_map[disk.source])
+        return clone
+
+
+def random_mac() -> str:
+    return "52:54:00:" + ":".join(f"{random.randrange(256):02x}" for _ in range(3))
+
+
+def new_domain(name, os_id, memory, cpus, *, virt="kvm", arch="x86_64", efi=None, session=True,
+               network="default") -> DomainConfig:
+    """Crea una máquina sin discos, con los valores del preset."""
+    p, x86 = PRESETS[os_id], arch == "x86_64"
+    if not x86 and p.windows:
+        raise ValueError("Los perfiles de Windows solo están disponibles para x86_64.")
+    # Las placas «virt» no tienen BIOS clásico.
+    efi = not x86 or (p.efi if efi is None else efi)
+    root = ET.Element("domain", type=virt)
+    _sub(root, "name", name)
+    _sub(root, "metadata")
+    _sub(root, "memory", memory, unit="MiB")
+    _sub(root, "vcpu", cpus)
+    os_el = _sub(root, "os")
+    _sub(os_el, "type", "hvm", arch=arch, machine=ARCHES[arch])
+    features = _sub(root, "features")
+    _sub(features, "acpi")
+    if x86:
+        _sub(features, "apic")
+    if efi:
+        os_el.set("firmware", "efi")
+        fw = _sub(os_el, "firmware")
+        on = "yes" if p.secure else "no"
+        _sub(fw, "feature", enabled=on, name="enrolled-keys")
+        _sub(fw, "feature", enabled=on, name="secure-boot")
+        if p.secure:
+            _sub(features, "smm", state="on")
+    for dev in ("cdrom", "hd"):
+        _sub(os_el, "boot", dev=dev)
+    if virt == "kvm":
+        _sub(root, "cpu", mode="host-passthrough", **({"migratable": "on"} if x86 else {}))
+    elif not x86:
+        _sub(root, "cpu", mode="maximum")
+    clock = _sub(root, "clock", offset="localtime" if p.windows else "utc")
+    if p.windows and virt == "kvm":
+        hv = _sub(features, "hyperv")
+        for tag in ("relaxed", "vapic"):
+            _sub(hv, tag, state="on")
+        _sub(hv, "spinlocks", state="on", retries=8191)
+        _sub(clock, "timer", name="hypervclock", present="yes")
+    _sub(root, "on_poweroff", "destroy")
+    _sub(root, "on_reboot", "restart")
+    _sub(root, "on_crash", "destroy")
+
+    dev = _sub(root, "devices")
+    # Sin puerto TCP: el visor recibe un descriptor directamente de libvirt.
+    _sub(_sub(dev, "graphics", type="spice"), "listen", type="none")
+    _sub(_sub(dev, "video"), "model", type=p.video if x86 else "virtio")
+    if x86:
+        _sub(dev, "sound", model="ich9")
+    _sub(dev, "audio", id=1, type="spice")
+    # El controlador por defecto trae 4 puertos, que ya ocuparían tableta y ranuras.
+    _sub(dev, "controller", type="usb", model="qemu-xhci", ports=15)
+    _sub(dev, "input", type="tablet", bus="usb")
+    if not x86:
+        _sub(dev, "input", type="keyboard", bus="usb")
+    channel = _sub(dev, "channel", type="spicevmc")
+    _sub(channel, "target", type="virtio", name="com.redhat.spice.0")
+    for _ in range(3):  # ranuras para conectar USB desde la ventana de la máquina
+        _sub(dev, "redirdev", bus="usb", type="spicevmc")
+    _sub(dev, "serial", type="pty")  # consola de texto
+    agent = _sub(dev, "channel", type="unix")
+    _sub(agent, "target", type="virtio", name="org.qemu.guest_agent.0")
+    _sub(_sub(dev, "rng", model="virtio"), "backend", "/dev/urandom", model="random")
+
+    cfg = DomainConfig(ET.tostring(root, encoding="unicode"))
+    cfg.os_id = os_id
+    cfg.tpm = p.secure
+    nic = p.nic if x86 else "virtio"
+    cfg.add_nic(Nic("user", "", nic, "", True) if session
+                else Nic("network", network, nic, "", True))
+    return cfg

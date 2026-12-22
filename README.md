@@ -1,0 +1,47 @@
+# BoxEmu
+
+Interfaz de escritorio al estilo VirtualBox / VMware Player para los hipervisores
+de **libvirt**: QEMU, KVM y, para administrar lo existente, LXC, Xen o bhyve.
+Es una prueba de concepto y no está afiliada a Oracle ni a VMware.
+
+## Uso
+
+    sudo apt install python3-libvirt libvirt-daemon-system qemu-system-x86 swtpm ovmf
+    sudo apt install python3-gi gir1.2-spiceclientgtk-3.0 virt-viewer   # ventana de la máquina
+    pip install --user PySide6
+    python3 -m boxemu                       # conexiones guardadas
+    python3 -m boxemu -c qemu:///session    # solo una conexión
+
+Las máquinas de `qemu:///session` guardan sus discos en `~/BoxEmu VMs` (pool `boxemu`,
+que se crea con la primera máquina). En `qemu:///system` se usa un pool existente.
+
+Para emular otras arquitecturas instala su emulador (`qemu-system-arm`,
+`qemu-system-misc`); aparecerán en «Virtualización» al crear una máquina.
+
+## Estructura
+
+- `boxemu/domxml.py`: crea y edita el XML, conservando lo que no reconoce.
+- `boxemu/backend.py`: operaciones de libvirt, sin Qt.
+- `boxemu/viewer.py`: ventana de la máquina (GTK y spice-gtk), en un proceso aparte.
+- `boxemu/ui/`: ventana principal, asistente, configuración e instantáneas (PySide6).
+
+## Pruebas
+
+    python3 -m unittest                       # rápidas
+    BOXEMU_QEMU_TESTS=1 python3 -m unittest   # con máquinas QEMU desechables
+
+## Limitaciones
+
+- La ventana propia es para máquinas SPICE locales. Sin spice-gtk, con VNC o en
+  servidores remotos se usa `virt-viewer`; sin gráficos, `virsh console`.
+- El reenvío de puertos lo activa BoxEmu: con la máquina iniciada desde otra herramienta,
+  se aplica al abrir BoxEmu.
+- Crear máquinas solo funciona en conexiones QEMU/KVM. No adopta procesos QEMU
+  lanzados a mano, fuera de libvirt.
+- Con UEFI, las instantáneas exigen la máquina apagada y no incluyen la NVRAM.
+- Un clon UEFI estrena NVRAM y TPM; un Windows con BitLocker pedirá la clave.
+- Faltan: carpetas compartidas, filtros USB, importar OVA y clones enlazados.
+
+## Licencia
+
+GPL-3.0. Consulta [LICENSE](LICENSE).

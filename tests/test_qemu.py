@@ -1,0 +1,183 @@
+"""Prueba real contra qemu:///session, con máquinas y pool desechables.
+
+Solo corre con BOXEMU_QEMU_TESTS=1.
+"""
+import os
+import random
+import socket
+import subprocess
+import tempfile
+import time
+import unittest
+import uuid as uuidlib
+from dataclasses import replace
+from pathlib import Path
+
+from boxemu import backend
+from boxemu.backend import SESSION, Host, NewVM
+from boxemu.domxml import Forward, Nic
+
+
+@unittest.skipUnless(os.environ.get("BOXEMU_QEMU_TESTS"), "requiere BOXEMU_QEMU_TESTS=1")
+class QemuTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.tag = "boxemu-test-" + uuidlib.uuid4().hex[:6]
+        self.saved = backend.SESSION_POOL, backend.SESSION_DIR
+        backend.SESSION_POOL, backend.SESSION_DIR = self.tag, Path(self.tmp.name)
+        self.host = Host(SESSION)
+
+    def tearDown(self):
+        for vm in self.host.list_vms():
+            if vm.name.startswith(self.tag):
+                if vm.active:
+                    self.host.power_off(vm.uuid)
+                self.host.delete(vm.uuid, with_disks=True)
+        try:
+            pool = self.host.conn.storagePoolLookupByName(self.tag)
+            pool.destroy()
+            pool.undefine()
+        except backend.libvirt.libvirtError:
+            pass
+        backend.SESSION_POOL, backend.SESSION_DIR = self.saved
+        self.tmp.cleanup()
+
+    def files(self):
+        return sorted(p.name for p in Path(self.tmp.name).iterdir())
+
+    def new(self, os_id="linux", **kw):
+        return self.host.create(NewVM(self.tag, os_id, 512, 1, 1, **kw))
+
+    def test_lifecycle(self):
+        h, u = self.host, self.new()
+        h.start(u)
+        time.sleep(3)
+        self.assertEqual(h.get(u).state, "running")
+        self.assertGreater(len(h.screenshot(u)), 1000)
+        iso = Path(self.tmp.name) / "x.iso"
+        iso.write_bytes(b"\0" * 65536)
+        h.change_media(u, "sda", str(iso))
+        h.change_media(u, "sda", "")
+        h.pause(u)
+        self.assertEqual(h.get(u).state, "paused")
+        h.start(u)
+        h.save_state(u)
+        self.assertEqual(h.get(u).state, "saved")
+        h.start(u)
+        self.assertEqual(h.get(u).state, "running")
+        h.take_snapshot(u, "viva")
+        h.power_off(u)
+        h.restore_snapshot(u, "viva")
+        self.assertEqual(h.get(u).state, "running")
+        h.power_off(u)
+        self.assertEqual(h.get(u).state, "off")
+
+    def test_edit_clone_delete(self):
+        h, u = self.host, self.new()
+        cfg = h.editable_config(u)
+        cfg.memory, cfg.cpus, cfg.name = 768, 2, self.tag + "-b"
+        cfg.set_nics([*cfg.nics, Nic("user", "", "e1000e", "", False)])
+        h.apply_config(u, cfg, [(1, "sata")])
+        got = h.get(u)
+        self.assertEqual((got.name, got.config.memory, got.config.cpus), (self.tag + "-b", 768, 2))
+        self.assertEqual((len(got.config.disks), len(got.config.nics)), (3, 2))
+        c = h.clone(u, self.tag + "-c")
+        self.assertEqual(len(self.files()), 4)
+        self.assertNotEqual(h.get(c).config.nics[0].mac, got.config.nics[0].mac)
+        h.start(c)
+        h.power_off(c)
+        self.assertEqual(h.delete(c, with_disks=True), [])
+        self.assertEqual(len(self.files()), 2)
+
+    def test_port_forwarding(self):
+        h, u = self.host, self.new()
+        port = random.randrange(20000, 32000)  # fuera del rango efímero
+
+        def rules(*forwards):
+            cfg = h.editable_config(u)
+            cfg.set_nics([replace(cfg.nics[0], forwards=forwards)])
+            return h.apply_config(u, cfg)
+
+        def is_open():
+            with socket.socket() as s:
+                return s.connect_ex(("127.0.0.1", port)) == 0
+        rule = Forward("web", "tcp", "127.0.0.1", port, "", 80)
+        self.assertEqual(rules(rule), [])
+        self.assertEqual(h.start(u), [])
+        self.assertTrue(is_open())
+        self.assertEqual(h.sync_forwards(u), [])  # repetir no duplica ni falla
+        self.assertEqual(rules(), [])
+        self.assertFalse(is_open())
+        with socket.socket() as busy:
+            busy.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            busy.bind(("127.0.0.1", port))
+            busy.listen()
+            self.assertEqual(len(rules(rule)), 1)
+        mac = h.get(u).config.nics[0].mac
+        h.set_link(u, mac, False)
+        self.assertFalse(h.get(u).config.nics[0].connected)
+        h.set_link(u, mac, True)
+        self.assertTrue(h.get(u).config.nics[0].connected)
+
+    def test_backing_file_of_another_disk_is_kept(self):
+        h, u = self.host, self.new()
+        base = h.get(u).config.disks[0].source
+        subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", "-F", "qcow2", "-b", base,
+                        str(Path(self.tmp.name) / "hijo.qcow2")], check=True)
+        self.assertEqual(h.removable_disks(u), [])
+        h.delete(u, with_disks=True)
+        self.assertTrue(Path(base).exists())
+
+    def test_stale_volume_does_not_block_deletion(self):
+        h, u = self.host, self.new()
+        with tempfile.TemporaryDirectory() as other:
+            name = self.tag + "-otro"
+            pool = h.conn.storagePoolDefineXML(
+                f"<pool type='dir'><name>{name}</name><target><path>{other}</path></target></pool>")
+            pool.create()
+            try:
+                Path(h.create_disk("fantasma", 1, name)).unlink()
+                self.assertEqual(h.delete(u, with_disks=True), [])
+            finally:
+                pool.destroy()
+                pool.undefine()
+
+    def test_snapshots_bios(self):
+        self._snapshots(self.new())
+
+    def test_snapshots_uefi(self):
+        self._snapshots(self.new(efi=True))
+
+    def _snapshots(self, u):
+        h = self.host
+        h.take_snapshot(u, "uno", "primera")
+        h.take_snapshot(u, "dos")
+        self.assertEqual([(s.name, s.parent) for s in h.snapshots(u)], [("uno", ""), ("dos", "uno")])
+        h.restore_snapshot(u, "uno")
+        self.assertTrue(h.snapshots(u)[0].current)
+        h.start(u)
+        h.power_off(u)
+        h.delete_snapshot(u, "dos")
+        h.delete_snapshot(u, "uno")
+        self.assertEqual(h.snapshots(u), [])
+        self.assertEqual(h.delete(u, with_disks=True), [])
+        self.assertEqual(self.files(), [])
+
+    def test_every_offered_guest_starts(self):
+        """KVM, emulación pura y cada arquitectura instalada en el anfitrión."""
+        for arch, virt in self.host.guests():
+            with self.subTest(arch=arch, virt=virt):
+                u = self.new(arch=arch, virt=virt)
+                self.host.start(u)
+                self.assertEqual(self.host.get(u).state, "running")
+                self.host.power_off(u)
+                self.host.delete(u, with_disks=True)
+
+    def test_windows11_boots(self):
+        u = self.new("win11", efi=True)
+        self.host.start(u)
+        self.assertEqual(self.host.get(u).state, "running")
+
+
+if __name__ == "__main__":
+    unittest.main()

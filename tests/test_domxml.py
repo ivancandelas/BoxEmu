@@ -1,0 +1,82 @@
+import unittest
+
+from dataclasses import replace
+
+from boxemu.domxml import PRESETS, DomainConfig, Forward, Nic, new_domain
+
+
+class DomXmlTest(unittest.TestCase):
+    def make(self, os_id="linux", **kw):
+        return new_domain("vm", os_id, 2048, 2, **kw)
+
+    def test_roundtrip(self):
+        for os_id in PRESETS:
+            cfg = DomainConfig(self.make(os_id).to_xml())
+            self.assertEqual((cfg.name, cfg.os_id, cfg.memory, cfg.cpus), ("vm", os_id, 2048, 2))
+            self.assertEqual(cfg.efi, PRESETS[os_id].efi)
+            self.assertEqual(cfg.tpm, PRESETS[os_id].secure)
+
+    def test_targets_do_not_collide(self):
+        cfg = self.make()
+        self.assertEqual([cfg.add_disk("/a", "virtio"), cfg.add_disk("/b", "virtio"),
+                          cfg.add_disk("", "sata", "cdrom")], ["vda", "vdb", "sda"])
+
+    def test_media(self):
+        cfg = self.make()
+        t = cfg.add_disk("", "sata", "cdrom")
+        cfg.set_media(t, "/x.iso")
+        self.assertEqual(cfg.disks[0].source, "/x.iso")
+        cfg.set_media(t, "")
+        self.assertEqual(cfg.disks[0].source, "")
+
+    def test_unknown_xml_survives_edit(self):
+        xml = """<domain type='kvm' xmlns:qemu='http://libvirt.org/schemas/domain/qemu/1.0'>
+          <name>x</name><memory unit='GiB'>2</memory><vcpu current='1'>4</vcpu>
+          <cpu><topology sockets='1' cores='4' threads='1'/></cpu>
+          <devices><hostdev mode='subsystem'/>
+          <interface type='network'><source network='n'/><filterref filter='f'/></interface></devices>
+          <qemu:commandline><qemu:arg value='-foo'/></qemu:commandline></domain>"""
+        cfg = DomainConfig(xml)
+        self.assertEqual(cfg.memory, 2048)
+        cfg.cpus = 6
+        cfg.set_nics([replace(cfg.nics[0], source="otra", model="virtio", connected=False)])
+        out = cfg.to_xml()
+        for keep in ("hostdev", "qemu:arg", "-foo", "filterref"):
+            self.assertIn(keep, out)
+        self.assertNotIn("topology", out)
+        self.assertEqual(cfg.nics[0].source, "otra")
+        self.assertFalse(cfg.nics[0].connected)
+
+    def test_removing_a_nic_does_not_mix_settings(self):
+        cfg = DomainConfig("""<domain type='kvm'><name>x</name><devices>
+          <interface type='network'><mac address='a'/><source network='A'/><filterref filter='fa'/></interface>
+          <interface type='direct'><mac address='b'/><source dev='eth0' mode='bridge'/></interface>
+          </devices></domain>""")
+        cfg.set_nics([replace(cfg.nics[1], model="e1000e")])
+        only, = cfg.root.findall("devices/interface")
+        self.assertIsNone(only.find("filterref"))
+        self.assertEqual(only.find("source").attrib, {"dev": "eth0", "mode": "bridge"})
+        self.assertEqual((cfg.nics[0].mac, cfg.nics[0].model), ("b", "e1000e"))
+
+    def test_forwards(self):
+        cfg, ssh = self.make(), Forward("ssh", "tcp", "127.0.0.1", 2222, "", 22)
+        self.assertEqual(ssh.rule, "tcp:127.0.0.1:2222-:22")
+        cfg.set_nics([replace(cfg.nics[0], forwards=(ssh,))])
+        cfg.os_id = "bsd"  # cambiar el sistema no debe perder las reglas
+        again = DomainConfig(cfg.to_xml())
+        self.assertEqual(again.nics[0].forwards, (ssh,))
+        self.assertEqual(again.make_clone("c", {}).nics[0].forwards, ())
+        for bad in (("ssh", "tcp", "1.2.3.4 -x", 1, "", 1), ("s", "tcp", "", 0, "", 1), ("s", "x", "", 1, "", 1)):
+            self.assertRaises(ValueError, Forward, *bad)
+
+    def test_clone(self):
+        cfg = self.make()
+        cfg.add_disk("/a.qcow2")
+        cfg.set_nics([Nic("user", "", "virtio", "52:54:00:00:00:01", True)])
+        clone = cfg.make_clone("c", {"/a.qcow2": "/b.qcow2"})
+        self.assertEqual((clone.name, clone.disks[0].source, clone.nics[0].mac), ("c", "/b.qcow2", ""))
+        self.assertEqual(cfg.disks[0].source, "/a.qcow2")
+
+
+if __name__ == "__main__":
+    unittest.main()

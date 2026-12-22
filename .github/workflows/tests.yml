@@ -1,0 +1,14 @@
+name: Pruebas
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y python3-libvirt libvirt-daemon libegl1 libgl1 libxkbcommon0 libdbus-1-3 libfontconfig1
+      - run: /usr/bin/python3 -m pip install --user --break-system-packages PySide6-Essentials
+      - run: /usr/bin/python3 -m unittest -v
+        env:
+          QT_QPA_PLATFORM: offscreen

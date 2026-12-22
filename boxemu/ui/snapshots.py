@@ -1,0 +1,111 @@
+"""Pestaña «Instantáneas»."""
+import time
+
+from PySide6.QtCore import Signal
+from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QFormLayout, QHBoxLayout, QLabel, QLineEdit,
+                               QMessageBox, QPlainTextEdit, QPushButton, QTreeWidget,
+                               QTreeWidgetItem, QVBoxLayout, QWidget)
+
+from ..backend import VM
+from .icons import icon
+
+STATE = {"running": "encendida", "paused": "pausada", "shutoff": "apagada", "disk-snapshot": "apagada"}
+
+
+class TakeDialog(QDialog):
+    def __init__(self, parent, count, efi=False):
+        super().__init__(parent, windowTitle="Tomar instantánea")
+        form = QFormLayout(self)
+        self.name = QLineEdit(f"Instantánea {count + 1}")
+        self.description = QPlainTextEdit()
+        self.description.setFixedHeight(90)
+        form.addRow("Nombre:", self.name)
+        form.addRow("Descripción:", self.description)
+        if efi:
+            form.addRow(QLabel("Máquina UEFI: se guardan los discos, pero no la configuración de "
+                               "arranque del firmware (NVRAM).", wordWrap=True))
+        box = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        box.accepted.connect(self.accept)
+        box.rejected.connect(self.reject)
+        form.addRow(box)
+        self.name.selectAll()
+
+
+class SnapshotsView(QWidget):
+    take = Signal(str, str)
+    restore = Signal(str)
+    delete = Signal(str)
+
+    def __init__(self):
+        super().__init__()
+        self._vm, self._names = None, []
+        self.buttons = {}
+        bar = QHBoxLayout()
+        for key, text, icon_name, slot in (
+                ("take", "Tomar", "snapshot", self._take),
+                ("restore", "Restaurar", "restore", self._restore),
+                ("delete", "Eliminar", "delete", self._delete)):
+            button = self.buttons[key] = QPushButton(icon(icon_name), text)
+            button.clicked.connect(slot)
+            bar.addWidget(button)
+        bar.addStretch()
+        self.tree = QTreeWidget()
+        self.tree.setHeaderLabels(["Nombre", "Tomada", "Descripción"])
+        self.tree.setColumnWidth(0, 300)
+        self.tree.setColumnWidth(1, 210)
+        self.tree.currentItemChanged.connect(self._update_buttons)
+        layout = QVBoxLayout(self)
+        layout.addLayout(bar)
+        layout.addWidget(self.tree)
+
+    def _selected(self):
+        item = self.tree.currentItem()
+        return item.data(0, 256) if item else None
+
+    def _update_buttons(self, *_):
+        self.buttons["restore"].setEnabled(bool(self._selected()))
+        self.buttons["delete"].setEnabled(bool(self._selected()))
+
+    def show_snapshots(self, vm: VM, snaps):
+        self._vm, self._names = vm, [s.name for s in snaps]
+        previous = self._selected()
+        self.tree.clear()
+        items, current = {}, None
+        for s in snaps:
+            when = time.strftime("%d/%m/%Y %H:%M", time.localtime(s.created))
+            item = QTreeWidgetItem([s.name, f"{when} ({STATE.get(s.state, s.state)})", s.description])
+            item.setIcon(0, icon("snapshot"))
+            item.setData(0, 256, s.name)
+            items[s.name] = item
+            if s.current:
+                current = item
+        for s in snaps:
+            parent = items.get(s.parent)
+            parent.addChild(items[s.name]) if parent else self.tree.addTopLevelItem(items[s.name])
+        now = QTreeWidgetItem(["Estado actual"])
+        now.setIcon(0, icon("current"))
+        current.addChild(now) if current else self.tree.addTopLevelItem(now)
+        self.tree.expandAll()
+        self.tree.setCurrentItem(items.get(previous, now))
+        self._update_buttons()
+
+    def _take(self):
+        dialog = TakeDialog(self, len(self._names), self._vm.config.efi)
+        if dialog.exec():
+            self.take.emit(dialog.name.text().strip(), dialog.description.toPlainText().strip())
+
+    def _confirm(self, text):
+        return QMessageBox.question(self, "Instantáneas", text) == QMessageBox.Yes
+
+    def _restore(self):
+        name = self._selected()
+        note = (" La configuración de arranque UEFI (NVRAM) se queda como está ahora."
+                if self._vm.config.efi else "")
+        if self._confirm(f"¿Restaurar «{name}»? Se perderá el estado actual de «{self._vm.name}» "
+                         f"si no tomaste otra instantánea.{note}"):
+            self.restore.emit(name)
+
+    def _delete(self):
+        name = self._selected()
+        if self._confirm(f"¿Eliminar la instantánea «{name}»? No podrás volver a ese punto."):
+            self.delete.emit(name)

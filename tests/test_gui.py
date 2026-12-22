@@ -1,0 +1,89 @@
+"""Pruebas de la interfaz sin pantalla, con el controlador «test» de libvirt."""
+import os
+import time
+import unittest
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+from PySide6.QtWidgets import QApplication
+
+from boxemu.backend import Host
+from boxemu.domxml import DomainConfig, Forward, Nic, new_domain
+from boxemu.ui.main_window import MainWindow
+from boxemu.ui.settings import ForwardsDialog, SettingsDialog
+from boxemu.ui.wizard import NewVMWizard
+
+app = QApplication.instance() or QApplication([])
+
+
+def wait_for(condition, seconds=10):
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        app.processEvents()
+        if condition():
+            return True
+        time.sleep(0.02)  # deja correr los hilos de trabajo
+    return False
+
+
+def settings(cfg):
+    return SettingsDialog(None, cfg, ["default"], (8192, 8), session=True, active=False)
+
+
+class GuiTest(unittest.TestCase):
+    def test_main_window_lists_and_operates(self):
+        window = MainWindow(["test:///default"])
+        self.addCleanup(window.close)
+        self.addCleanup(window.timer.stop)
+        self.assertTrue(wait_for(lambda: window.items))
+        window.tree.setCurrentItem(next(iter(window.items.values())))
+        self.assertTrue(window.actions_["pause"].isEnabled())
+        window.actions_["pause"].trigger()
+        self.assertTrue(wait_for(lambda: window.current_vm().state == "paused"))
+        self.assertEqual(window.actions_["start"].text(), "Reanudar")
+        # El controlador «test» se comparte en todo el proceso: se deja como estaba.
+        window.actions_["start"].trigger()
+        self.assertTrue(wait_for(lambda: window.current_vm().state == "running"))
+
+    def test_settings_hide_qemu_pages_for_other_hypervisors(self):
+        def visible(cfg):
+            d = settings(cfg)
+            return [k for i, k in enumerate(d.pages) if not d.nav.item(i).isHidden()]
+        self.assertEqual(visible(DomainConfig(
+            "<domain type='lxc'><name>c</name><memory>524288</memory><vcpu>1</vcpu></domain>")),
+            ["general", "system", "network"])
+        self.assertEqual(len(visible(new_domain("v", "linux", 1024, 1))), 6)
+
+    def test_settings_without_changes_keep_the_xml(self):
+        cfg = new_domain("v", "win11", 4096, 2)
+        cfg.add_disk("/a.qcow2")
+        before = cfg.to_xml()
+        settings(cfg)._save()
+        self.assertEqual(cfg.to_xml(), before)
+
+    def test_disabling_first_nic_keeps_the_second(self):
+        cfg = new_domain("v", "linux", 1024, 1)
+        cfg.add_nic(Nic("network", "default", "e1000e", "52:54:00:00:00:02", True))
+        dialog = settings(cfg)
+        dialog.nic_pages[0].enabled.setChecked(False)
+        dialog._save()
+        self.assertEqual([n.mac for n in cfg.nics], ["52:54:00:00:00:02"])
+
+    def test_forwards_dialog(self):
+        rule = Forward("ssh", "tcp", "127.0.0.1", 2222, "", 22)
+        dialog = ForwardsDialog(None, [rule])
+        dialog._save()
+        self.assertEqual(dialog.forwards, (rule,))
+
+    def test_wizard_limits_follow_the_selected_host(self):
+        guests = [("x86_64", "kvm")]
+        wizard = NewVMWizard(None, [(Host("qemu:///session"), "A", guests, ["p"], (65536, 32)),
+                                    (Host("qemu:///system"), "B", guests, ["p"], (2048, 2))])
+        wizard.os.setCurrentIndex(wizard.os.findData("win11"))
+        self.assertEqual(wizard.memory.value(), 8192)
+        wizard.host.setCurrentIndex(1)
+        self.assertEqual((wizard.memory.value(), wizard.cpus.value()), (2048, 2))
+
+
+if __name__ == "__main__":
+    unittest.main()
