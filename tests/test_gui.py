@@ -47,6 +47,28 @@ class GuiTest(unittest.TestCase):
         window.actions_["start"].trigger()
         self.assertTrue(wait_for(lambda: window.current_vm().state == "running"))
 
+    def test_groups(self):
+        window = MainWindow(["test:///default"])
+        self.addCleanup(window.close)
+        self.addCleanup(window.timer.stop)
+        self.assertTrue(wait_for(lambda: window.items))
+        key, item = next(iter(window.items.items()))
+        window.tree.setCurrentItem(item)
+        host = window.hosts[key[0]]
+        host.set_group([key[1]], "Pruebas")
+        self.addCleanup(host.set_group, [key[1]], "")
+        window.refresh()
+        self.assertTrue(wait_for(lambda: item.parent() and item.parent().text(0) == "Pruebas"))
+        self.assertEqual(window.current_vm().key, key)  # conserva la selección
+        window.tree.setCurrentItem(item.parent())
+        self.assertEqual([v.key for v in window.group_vms(window.current_group())], [key])
+        self.assertIn("Pruebas", window.home_title.text())
+        self.assertFalse(window.actions_["start"].isEnabled())  # ya está encendida
+        window._regroup(window.current_group(), "Otro")
+        self.assertTrue(wait_for(lambda: item.parent() and item.parent().text(0) == "Otro"))
+        window._regroup((key[0], "Otro"), "")
+        self.assertTrue(wait_for(lambda: item.parent() is window.groups[key[0]]))
+
     def test_settings_hide_qemu_pages_for_other_hypervisors(self):
         def visible(cfg):
             d = settings(cfg)

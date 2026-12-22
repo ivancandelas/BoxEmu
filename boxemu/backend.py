@@ -448,6 +448,13 @@ class Host:
         return (self.sync_forwards(uuid, [(mac, f.endpoint) for mac, f in before - after])
                 + self._sync_shares(uuid))
 
+    def set_group(self, uuids, name):
+        """Mueve máquinas a un grupo; con nombre vacío las saca de él."""
+        for uuid in uuids:
+            cfg = self.editable_config(uuid)
+            cfg.group = name.strip()
+            self.conn.defineXML(cfg.to_xml())
+
     # --- Integración con el invitado ---------------------------------------------------
     def share_idmap(self, os_id) -> list[tuple[int, int, int]]:
         """Correspondencia de usuarios para virtiofs sin privilegios.

@@ -76,6 +76,8 @@ class VMWindow(Gtk.ApplicationWindow):
         self.display.set_grab_keys(SpiceClientGtk.GrabSequence.new([HOST_KEY]))
         self.display.connect("mouse-grab", self._on_grab)
         self.display.connect("button-press-event", self._on_click)
+        self.display.connect("motion-notify-event", self._on_motion)
+        self.connect("motion-notify-event", self._on_edge)
 
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         self.menubar = self._build_menus()
@@ -83,8 +85,13 @@ class VMWindow(Gtk.ApplicationWindow):
         self.scroll = Gtk.ScrolledWindow(hexpand=True, vexpand=True)
         self.scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.NEVER)
         self.scroll.add(self.display)
+        self.overlay = Gtk.Overlay()
+        self.overlay.add(self.scroll)
+        self.minibar = self._build_minibar()
+        self.overlay.add_overlay(self.minibar)
+        self.box = box
         box.pack_start(self.menubar, False, False, 0)
-        box.pack_start(self.scroll, True, True, 0)
+        box.pack_start(self.overlay, True, True, 0)
         box.pack_start(self.statusbar, False, False, 0)
         self.add(box)
         self.connect("key-press-event", self._on_key_press)
@@ -234,22 +241,123 @@ class VMWindow(Gtk.ApplicationWindow):
         self.status = Gtk.Label(xalign=0, ellipsize=3)
         bar.pack_start(self.status, True, True, 4)
         self.indicators = {}
-        for key, name in (("disk", "drive-harddisk-symbolic"), ("cd", "media-optical-symbolic"),
-                          ("net", "network-wired-symbolic")):
+        for key, name, action in (
+                ("disk", "drive-harddisk-symbolic", self._fill_disks),
+                ("cd", "media-optical-symbolic", self._fill_optical),
+                ("net", "network-wired-symbolic", self._fill_network),
+                ("usb", "media-removable-symbolic", self.usb_dialog),
+                ("shares", "folder-symbolic", self.shares_dialog)):
             image = Gtk.Image.new_from_icon_name(name, Gtk.IconSize.MENU)
+            button = Gtk.EventBox()
+            button.add(image)
+            button.connect("button-press-event", self._on_indicator, action,
+                           action in (self.usb_dialog, self.shares_dialog))
             self.indicators[key] = image
-            bar.pack_start(image, False, False, 0)
+            bar.pack_start(button, False, False, 0)
         self.capture = Gtk.Label(label=HOST_NAME)
         self.capture.set_tooltip_text(
             "Púlsala para soltar el teclado y el ratón, o con otra tecla para usar un atajo")
         bar.pack_end(self.capture, False, False, 6)
         return bar
 
+    def _on_indicator(self, button, event, action, is_dialog):
+        """Con cualquier botón: un menú con el dispositivo, o su ventana."""
+        if event.type != Gdk.EventType.BUTTON_PRESS:
+            return False
+        if is_dialog:
+            action()
+        else:
+            self._indicator_menu = menu = Gtk.Menu()  # la referencia lo mantiene vivo
+            menu.attach_to_widget(button)
+            self._refill(menu, action)
+            menu.popup_at_widget(button, Gdk.Gravity.NORTH_WEST, Gdk.Gravity.SOUTH_WEST, event)
+        return True
+
+    def _fill_disks(self, menu):
+        disks = [d for d in self.vm.config.disks if d.device == "disk"]
+        for d in disks:
+            menu.append(Gtk.MenuItem(label=f"{d.target}: {Path(d.source).name}", sensitive=False))
+        if not disks:
+            menu.append(Gtk.MenuItem(label="Sin discos", sensitive=False))
+
+    # --- Barra mínima de pantalla completa -----------------------------------------------
+    def _build_minibar(self):
+        reveal = Gtk.Revealer(halign=Gtk.Align.CENTER, valign=Gtk.Align.START,
+                              transition_type=Gtk.RevealerTransitionType.SLIDE_DOWN)
+        events = Gtk.EventBox()  # con ventana propia, para saber si el ratón está encima
+        events.get_style_context().add_class("background")
+        self.minibox = Gtk.Box(spacing=4, margin=4)
+        self.pin = Gtk.ToggleButton(image=Gtk.Image.new_from_icon_name("view-pin-symbolic", 1),
+                                    tooltip_text="Mantener visible")
+        self.pin.connect("toggled", lambda _: self._schedule_hide())
+        self.minibox.pack_start(self.pin, False, False, 0)
+        self.minititle = Gtk.Label(margin_start=8, margin_end=8)
+        self.minibox.pack_end(self._mini_button("window-close-symbolic", "Cerrar…", self.close),
+                              False, False, 0)
+        self.minibox.pack_end(self._mini_button(
+            "view-restore-symbolic", f"Salir de pantalla completa ({HOST_NAME}+F)",
+            lambda: self.full_item.set_active(False)), False, False, 0)
+        self.minibox.pack_end(self._mini_button("window-minimize-symbolic", "Minimizar",
+                                                self.iconify), False, False, 0)
+        self.minibox.pack_end(self.minititle, False, False, 0)
+        for child in self.minibox.get_children():  # el teclado sigue en el invitado
+            child.set_can_focus(False)
+        events.add(self.minibox)
+        events.connect("enter-notify-event", lambda *_: self._cancel_hide())
+        events.connect("leave-notify-event", lambda *_: self._schedule_hide())
+        reveal.add(events)
+        self._hide_timer = 0
+        return reveal
+
+    @staticmethod
+    def _mini_button(icon_name, tooltip, action):
+        button = Gtk.Button(image=Gtk.Image.new_from_icon_name(icon_name, 1), tooltip_text=tooltip,
+                            relief=Gtk.ReliefStyle.NONE)
+        button.connect("clicked", lambda _: action())
+        return button
+
+    def _on_motion(self, _display, event):
+        if self._fullscreen:
+            if event.y <= 2:
+                self._show_minibar()
+            elif self.minibar.get_reveal_child() and not self._hide_timer:
+                self._schedule_hide()
+        return False
+
+    def _on_edge(self, _window, event):
+        """La barra oculta deja una franja de un píxel que no pertenece a la pantalla."""
+        if self._fullscreen and event.y <= 2 and not self.minibar.get_reveal_child():
+            self._show_minibar()
+        return False
+
+    def _show_minibar(self):
+        self._cancel_hide()
+        self.minibar.set_reveal_child(True)
+
+    def _cancel_hide(self):
+        if self._hide_timer:
+            GLib.source_remove(self._hide_timer)
+            self._hide_timer = 0
+        return False
+
+    def _schedule_hide(self, delay=1200):
+        self._cancel_hide()
+        self._hide_timer = GLib.timeout_add(delay, self._hide_minibar)
+        return False
+
+    def _hide_minibar(self):
+        if self.pin.get_active() or self.menubar.get_selected_item():
+            return True  # fijada o con un menú abierto: se vuelve a intentar
+        self._hide_timer = 0
+        self.minibar.set_reveal_child(False)
+        return False
+
     def _message(self, text):
         self.status.set_text(text)
 
     def _refresh(self):
         vm = self.vm
+        self.minititle.set_text(vm.name)
         self.set_title(f"{vm.name} [{STATE_TEXT[vm.state]}] — BoxEmu")
         if not self._busy:
             self._message(STATE_TEXT[vm.state])
@@ -267,7 +375,10 @@ class VMWindow(Gtk.ApplicationWindow):
                 ("cd", [f"{d.target}: {Path(d.source).name or 'vacía'}" for d in drives],
                  any(d.source for d in drives)),
                 ("net", [f"Adaptador {i}: {'conectado' if n.connected else 'desconectado'}"
-                         for i, n in enumerate(cfg.nics, 1)], any(n.connected for n in cfg.nics))):
+                         for i, n in enumerate(cfg.nics, 1)], any(n.connected for n in cfg.nics)),
+                ("usb", ["Dispositivos USB"], cfg.root.find("devices/redirdev") is not None),
+                ("shares", [f"{s.name}: {s.path}" for s in cfg.shares]
+                 or ["Sin carpetas compartidas"], bool(cfg.shares))):
             self.indicators[key].set_tooltip_text("\n".join(lines) or "Ninguno")
             self.indicators[key].set_opacity(1.0 if on else 0.35)
 
@@ -296,6 +407,7 @@ class VMWindow(Gtk.ApplicationWindow):
             self._message(f"Sin conexión con libvirt: {exc}")
 
     def _quit(self):
+        self._cancel_hide()
         if not self._closing:
             self._closing = True
             self.session.disconnect()
@@ -401,8 +513,16 @@ class VMWindow(Gtk.ApplicationWindow):
     def set_fullscreen(self, on):
         self._fullscreen = on
         self.fullscreen() if on else self.unfullscreen()
-        self.menubar.set_visible(not on)
         self.statusbar.set_visible(not on)
+        # Los mismos menús pasan a la barra mínima y vuelven al salir.
+        old, new = (self.box, self.minibox) if on else (self.minibox, self.box)
+        old.remove(self.menubar)
+        new.pack_start(self.menubar, False, False, 0)
+        new.reorder_child(self.menubar, 1 if on else 0)
+        self._cancel_hide()
+        self.minibar.set_reveal_child(on)
+        if on:
+            self._schedule_hide(3000)  # visible al entrar, para que se sepa que existe
 
     def set_scaling(self, on):
         self.display.set_property("scaling", on)

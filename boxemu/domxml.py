@@ -192,6 +192,21 @@ class DomainConfig:
             own.remove(old)
         _sub(own, f"{{{NS}}}os", value)
 
+    @property
+    def group(self) -> str:
+        """Grupo de la lista principal; vacío si no está en ninguno."""
+        return self.root.findtext(f"metadata/{{{NS}}}vm/{{{NS}}}group", "").strip()
+
+    @group.setter
+    def group(self, name):
+        if name == self.group:
+            return
+        own = self._own_metadata()
+        for old in own.findall(f"{{{NS}}}group"):
+            own.remove(old)
+        if name:
+            _sub(own, f"{{{NS}}}group", name)
+
     def _own_metadata(self):
         meta = self._ensure("metadata")
         el = meta.find(f"{{{NS}}}vm")

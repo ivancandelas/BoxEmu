@@ -82,6 +82,15 @@ class DomXmlTest(unittest.TestCase):
             self.assertRaises(ValueError, SharedFolder, *bad)
         self.assertEqual(suggest_share_name("/home/x/Música y más/"), "Musica-y-mas")
 
+    def test_group(self):
+        cfg = self.make()
+        self.assertEqual(cfg.group, "")
+        cfg.group = "Trabajo & casa"
+        again = DomainConfig(cfg.to_xml())
+        self.assertEqual((again.group, again.os_id), ("Trabajo & casa", "linux"))
+        again.group = ""
+        self.assertEqual(DomainConfig(again.to_xml()).group, "")
+
     def test_clone(self):
         cfg = self.make()
         cfg.add_disk("/a.qcow2")

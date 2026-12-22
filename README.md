@@ -19,6 +19,9 @@ sistema. Después está en el menú Ayuda.
 Las máquinas de `qemu:///session` guardan sus discos en `~/BoxEmu VMs` (pool `boxemu`,
 que se crea con la primera máquina). En `qemu:///system` se usa un pool existente.
 
+Con el botón derecho puedes mover una máquina a un grupo, e iniciar o apagar todo el grupo.
+En pantalla completa, lleva el ratón al borde superior para ver la barra con los menús.
+
 Para emular otras arquitecturas instala su emulador (`qemu-system-arm`,
 `qemu-system-misc`); aparecerán en «Virtualización» al crear una máquina.
 
