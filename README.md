@@ -11,6 +11,10 @@ Es una prueba de concepto y no está afiliada a Oracle ni a VMware.
     pip install --user PySide6
     python3 -m boxemu                       # conexiones guardadas
     python3 -m boxemu -c qemu:///session    # solo una conexión
+    python3 -m boxemu --check               # verificar el equipo en la terminal
+
+La primera vez se abre «Verificar equipo», que indica qué falta y cómo resolverlo en tu
+sistema. Después está en el menú Ayuda.
 
 Las máquinas de `qemu:///session` guardan sus discos en `~/BoxEmu VMs` (pool `boxemu`,
 que se crea con la primera máquina). En `qemu:///system` se usa un pool existente.
@@ -22,6 +26,7 @@ Para emular otras arquitecturas instala su emulador (`qemu-system-arm`,
 
 - `boxemu/domxml.py`: crea y edita el XML, conservando lo que no reconoce.
 - `boxemu/backend.py`: operaciones de libvirt, sin Qt.
+- `boxemu/system_check.py`: verificación del equipo y diferencias entre sistemas.
 - `boxemu/viewer.py`: ventana de la máquina (GTK y spice-gtk), en un proceso aparte.
 - `boxemu/ui/`: ventana principal, asistente, configuración e instantáneas (PySide6).
 

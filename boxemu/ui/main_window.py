@@ -13,6 +13,8 @@ from PySide6.QtWidgets import (QCheckBox, QCommandLinkButton, QFileDialog, QInpu
 
 from ..backend import (CRASHED, OFF, PAUSED, RUNNING, SAVED, SESSION, STOPPING, SYSTEM, VM, Host,
                        explain)
+from ..system_check import own_viewer_available
+from .check_dialog import CheckDialog
 from .details import DetailsView
 from .icons import STATE_COLORS, icon, os_icon
 from .settings import SettingsDialog
@@ -33,17 +35,6 @@ STYLE = """
 #tile { font-size: 12pt; padding: 12px; }
 #preview { background: #101418; color: #c8d0d8; border-radius: 4px; font-weight: bold; }
 """
-
-
-def own_viewer_available() -> bool:
-    """¿Están los enlaces de spice-gtk para la ventana propia?"""
-    try:
-        import gi
-        gi.require_version("Gtk", "3.0")
-        gi.require_version("SpiceClientGtk", "3.0")
-    except (ImportError, ValueError):
-        return False
-    return True
 
 
 def host_label(uri):
@@ -136,6 +127,7 @@ class MainWindow(QMainWindow):
         a("connect", "Añadir conexión…", self.add_connection, "add")
         a("disconnect", "Quitar conexión", self.remove_connection)
         a("quit", "Salir", self.close, None, "Ctrl+Q")
+        a("check", "Verificar equipo…", self.show_check, "system")
         a("about", "Acerca de BoxEmu", self.about)
 
         def menu(title, keys):
@@ -147,7 +139,7 @@ class MainWindow(QMainWindow):
         self.vm_menu = menu("&Máquina", [
             "new", "settings", "clone", "delete", None, "start", "headless", "show", None,
             "pause", "reset", "media", None, "save", "shutdown", "poweroff", "discard"])
-        menu("A&yuda", ["about"])
+        menu("A&yuda", ["check", None, "about"])
 
         bar = QToolBar(movable=False, iconSize=QSize(36, 36))
         bar.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
@@ -584,6 +576,9 @@ class MainWindow(QMainWindow):
                 menu = QMenu(self)
                 menu.addAction(self.actions_["disconnect"])
                 menu.exec(self.tree.viewport().mapToGlobal(pos))
+
+    def show_check(self):
+        CheckDialog(self).open()
 
     def about(self):
         QMessageBox.about(self, "BoxEmu", "BoxEmu 0.1 — prueba de concepto\n\nInterfaz al estilo "

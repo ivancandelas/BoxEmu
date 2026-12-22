@@ -9,9 +9,11 @@ from PySide6.QtWidgets import QApplication
 
 from boxemu.backend import Host
 from boxemu.domxml import DomainConfig, Forward, Nic, new_domain
+from boxemu.ui.check_dialog import CheckDialog
 from boxemu.ui.main_window import MainWindow
 from boxemu.ui.settings import ForwardsDialog, SettingsDialog
 from boxemu.ui.wizard import NewVMWizard
+from tests.test_system_check import UBUNTU, FakeProbe
 
 app = QApplication.instance() or QApplication([])
 
@@ -68,6 +70,14 @@ class GuiTest(unittest.TestCase):
         dialog.nic_pages[0].enabled.setChecked(False)
         dialog._save()
         self.assertEqual([n.mac for n in cfg.nics], ["52:54:00:00:00:02"])
+
+    def test_check_dialog(self):
+        dialog = CheckDialog(None, UBUNTU, FakeProbe("swtpm", "libvirt"))
+        self.assertTrue(wait_for(lambda: dialog.checks))
+        self.assertEqual(dialog.table.rowCount(), len(dialog.checks))
+        self.assertIn("imprescindible", dialog.summary.text())
+        dialog.all_copy.click()
+        self.assertIn("python3-libvirt", app.clipboard().text())
 
     def test_forwards_dialog(self):
         rule = Forward("ssh", "tcp", "127.0.0.1", 2222, "", 22)
