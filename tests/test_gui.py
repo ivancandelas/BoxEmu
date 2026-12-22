@@ -52,7 +52,7 @@ class GuiTest(unittest.TestCase):
         self.assertEqual(visible(DomainConfig(
             "<domain type='lxc'><name>c</name><memory>524288</memory><vcpu>1</vcpu></domain>")),
             ["general", "system", "network"])
-        self.assertEqual(len(visible(new_domain("v", "linux", 1024, 1))), 6)
+        self.assertEqual(len(visible(new_domain("v", "linux", 1024, 1))), 7)
 
     def test_settings_without_changes_keep_the_xml(self):
         cfg = new_domain("v", "win11", 4096, 2)

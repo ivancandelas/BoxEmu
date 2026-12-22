@@ -24,7 +24,9 @@ from gi.repository import Gdk, Gio, GLib, GObject, Gtk, SpiceClientGLib, SpiceCl
 
 import libvirt  # noqa: E402
 
-from .backend import OFF, PAUSED, RUNNING, SAVED, STOPPING, CRASHED, Host, explain  # noqa: E402
+from .backend import (CRASHED, OFF, PAUSED, RUNNING, SAVED, STOPPING, TOOLS_COMMANDS,  # noqa: E402
+                      VIRTIO_WIN_URL, Host, explain)
+from .domxml import PRESETS, SharedFolder, suggest_share_name  # noqa: E402
 
 HOST_KEY, HOST_NAME = Gdk.KEY_Control_R, "Ctrl derecho"
 STATE_TEXT = {RUNNING: "Corriendo", PAUSED: "Pausada", OFF: "Apagada", SAVED: "Guardada",
@@ -192,9 +194,12 @@ class VMWindow(Gtk.ApplicationWindow):
             devices.connect("show", lambda _m, b=body, f=fill: self._refill(b, f))
             devices.append(head)
         self._item(devices, "USB…", self.usb_dialog)
+        self._item(devices, "Carpetas compartidas…", self.shares_dialog)
         line(devices)
         self._check(devices, "Portapapeles compartido", True,
                     lambda on: self.gtk_session.set_property("auto-clipboard", on))
+        line(devices)
+        self._item(devices, "Insertar herramientas del invitado…", self.tools_dialog)
 
         self._item(menu("Ayuda"), "Tecla anfitrión…", self.help)
         return bar
@@ -361,9 +366,11 @@ class VMWindow(Gtk.ApplicationWindow):
         self._busy = True
         self._message(f"{title}…")
 
-        def done(_=None):
+        def done(warnings=None):
             self._busy = False
             self._poll()
+            if warnings:
+                self._dialog(Gtk.MessageType.WARNING, title, "\n".join(warnings))
 
         def failed(exc):
             done()
@@ -467,6 +474,116 @@ class VMWindow(Gtk.ApplicationWindow):
         dialog.run()
         dialog.destroy()
 
+    def _panel(self, title):
+        dialog = Gtk.Dialog(title=title, transient_for=self, modal=True)
+        dialog.add_button("Cerrar", Gtk.ResponseType.CLOSE)
+        dialog.set_default_size(560, -1)
+        area = dialog.get_content_area()
+        area.set_property("margin", 12)
+        area.set_spacing(10)
+        return dialog, area
+
+    @staticmethod
+    def _command_row(command):
+        """Orden seleccionable con botón para copiarla."""
+        row = Gtk.Box(spacing=6)
+        row.pack_start(Gtk.Entry(text=command, editable=False), True, True, 0)
+        button = Gtk.Button(label="Copiar")
+        button.connect("clicked", lambda _: Gtk.Clipboard.get(
+            Gdk.SELECTION_CLIPBOARD).set_text(command, -1))
+        row.pack_end(button, False, False, 0)
+        return row
+
+    def shares_dialog(self):
+        dialog, area = self._panel("Carpetas compartidas")
+        windows, shares = PRESETS[self.vm.config.os_id].windows, self.vm.config.shares
+
+        def apply(new):
+            dialog.response(Gtk.ResponseType.CLOSE)
+            self._do("Actualizando carpetas compartidas", "set_shares", new)
+        for share in shares:
+            row = Gtk.Box(spacing=6)
+            row.pack_start(Gtk.Label(label=f"{share.name}  →  {share.path}", xalign=0,
+                                     ellipsize=2), True, True, 0)
+            remove = Gtk.Button(label="Quitar")
+            remove.connect("clicked", lambda _, s=share: apply([x for x in shares if x != s]))
+            row.pack_end(remove, False, False, 0)
+            area.add(row)
+            if not windows:
+                area.add(self._command_row(share.mount_command))
+        text = ("En Windows instala WinFsp y los controladores virtio-win, e inicia el servicio "
+                "«VirtIO-FS Service»." if windows else
+                "Ejecuta la orden en el invitado para ver la carpeta en /mnt.")
+        area.add(Gtk.Label(label=(text if shares else "Aún no hay carpetas compartidas.")
+                           + " Mientras haya alguna no se puede guardar el estado.",
+                           xalign=0, wrap=True, max_width_chars=60))
+        add = Gtk.Button(label="Añadir carpeta…", halign=Gtk.Align.START)
+        add.connect("clicked", lambda _: self._add_share(shares, apply))
+        area.add(add)
+        dialog.show_all()
+        dialog.run()
+        dialog.destroy()
+
+    def _add_share(self, shares, apply):
+        chooser = Gtk.FileChooserNative.new("Elegir carpeta", self,
+                                            Gtk.FileChooserAction.SELECT_FOLDER, "Compartir",
+                                            "Cancelar")
+        accepted, path = chooser.run() == Gtk.ResponseType.ACCEPT, chooser.get_filename()
+        chooser.destroy()
+        if not accepted:
+            return
+        base = name = suggest_share_name(path)
+        n, used = 1, {s.name for s in shares}
+        while name in used:
+            n += 1
+            name = f"{base[:32]}-{n}"
+        apply([*shares, SharedFolder(name, path)])
+
+    def tools_dialog(self):
+        run_async(lambda: self.host.guest_tools(self.uuid), self._show_tools,
+                  lambda exc: self._message(str(exc)))
+
+    def _show_tools(self, tools):
+        dialog, area = self._panel("Herramientas del invitado")
+        for active, text in ((tools.spice, "Portapapeles y resolución automática"),
+                             (tools.agent, "Apagado ordenado e información del sistema")):
+            area.add(Gtk.Label(label=f"{'✔' if active else '✘'}  {text}: "
+                               f"{'activo' if active else 'sin instalar o detenido'}", xalign=0))
+        if tools.ips:
+            area.add(Gtk.Label(label="Dirección IP: " + ", ".join(tools.ips), xalign=0,
+                               selectable=True))
+        if PRESETS[self.vm.config.os_id].windows:
+            self._windows_tools(dialog, area)
+        elif not (tools.spice and tools.agent):
+            area.add(Gtk.Label(label="Ejecuta en el invitado la orden de su distribución:", xalign=0))
+            for distro, command in TOOLS_COMMANDS.items():
+                area.add(Gtk.Label(label=distro, xalign=0))
+                area.add(self._command_row(command))
+        dialog.show_all()
+        dialog.run()
+        dialog.destroy()
+
+    def _windows_tools(self, dialog, area):
+        drive = next((d for d in self.vm.config.disks if d.device == "cdrom"), None)
+        iso = self.host.find_virtio_win()
+        area.add(Gtk.Label(label="En Windows se instalan desde el disco virtio-win, con "
+                           "«virtio-win-guest-tools.exe».", xalign=0, wrap=True, max_width_chars=60))
+        if drive is None:
+            area.add(Gtk.Label(label="La máquina no tiene unidad óptica.", xalign=0))
+            return
+
+        def insert(_):
+            dialog.response(Gtk.ResponseType.CLOSE)
+            if iso:
+                self._do("Insertando herramientas", "change_media", drive.target, iso)
+            else:
+                self.choose_iso(drive.target)
+        button = Gtk.Button(label="Insertar disco" if iso else "Elegir virtio-win.iso…")
+        button.connect("clicked", insert)
+        area.add(button)
+        if not iso:
+            area.add(Gtk.LinkButton.new_with_label(VIRTIO_WIN_URL, "Descargar virtio-win.iso"))
+
     def help(self):
         self._dialog(Gtk.MessageType.INFO, f"Tecla anfitrión: {HOST_NAME}",
                      "Púlsala sola para liberar el teclado y el ratón.\n\n"
@@ -483,6 +600,10 @@ class VMWindow(Gtk.ApplicationWindow):
         area.set_spacing(8)
         area.add(Gtk.Label(label="¿Qué quieres hacer?", xalign=0))
         group, options = None, []
+        shared = bool(self.vm.config.shares)
+        if shared:
+            area.add(Gtk.Label(label="Guardar el estado no está disponible con carpetas compartidas.",
+                               xalign=0))
         for text, method in (("Guardar el estado de la máquina", "save_state"),
                              ("Enviar la señal de apagado", "shutdown"),
                              ("Apagar la máquina", "power_off"),
@@ -490,6 +611,10 @@ class VMWindow(Gtk.ApplicationWindow):
             group = Gtk.RadioButton.new_with_label_from_widget(group, text)
             options.append((group, method))
             area.add(group)
+            if shared and method == "save_state":
+                group.set_sensitive(False)
+            elif shared and method == "shutdown":
+                group.set_active(True)
         dialog.show_all()
         accepted = dialog.run() == Gtk.ResponseType.OK
         method = next(m for button, m in options if button.get_active())

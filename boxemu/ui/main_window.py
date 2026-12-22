@@ -460,8 +460,11 @@ class MainWindow(QMainWindow):
             dialog = SettingsDialog(self, cfg, networks, limits, session=host.session,
                                     active=vm.active, page=page)
             if dialog.exec():
-                self._run("Guardar configuración",
-                          lambda: host.apply_config(vm.uuid, cfg, dialog.new_disks), vm.key,
+                def save():
+                    if cfg.is_qemu:
+                        host.update_shares(cfg, dialog.shares)
+                    return host.apply_config(vm.uuid, cfg, dialog.new_disks)
+                self._run("Guardar configuración", save, vm.key,
                           self._warn)
 
         def load():

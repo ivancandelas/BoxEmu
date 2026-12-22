@@ -8,6 +8,8 @@ from __future__ import annotations
 import copy
 import ipaddress
 import random
+import re
+import unicodedata
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, replace
 
@@ -101,6 +103,24 @@ class Nic:
     connected: bool
     forwards: tuple[Forward, ...] = ()
     origin: int | None = None  # posición en el XML; None = adaptador nuevo
+
+
+@dataclass(frozen=True)
+class SharedFolder:
+    name: str  # etiqueta con la que se monta en el invitado
+    path: str
+
+    def __post_init__(self):
+        if not re.fullmatch(r"[A-Za-z0-9._-]{1,36}", self.name):
+            raise ValueError("El nombre de la carpeta admite hasta 36 letras sin acentos, "
+                             "números, punto, guion y guion bajo.")
+        if not self.path.startswith("/"):
+            raise ValueError("La ruta de la carpeta debe ser absoluta.")
+
+    @property
+    def mount_command(self) -> str:
+        return (f"sudo mkdir -p /mnt/{self.name} && "
+                f"sudo mount -t virtiofs {self.name} /mnt/{self.name}")
 
 
 def _sub(parent, tag, text=None, **attrs):
@@ -436,6 +456,61 @@ class DomainConfig:
                 self.devices.remove(el)
         self._store_forwards(nics)
 
+    # --- Carpetas compartidas ------------------------------------------------------
+    def share_elements(self) -> dict[SharedFolder, ET.Element]:
+        """Carpetas virtiofs con nombre válido; otros sistemas de archivos no se tocan."""
+        out = {}
+        for el in self.root.findall("devices/filesystem"):
+            driver, src, target = el.find("driver"), el.find("source"), el.find("target")
+            if driver is None or driver.get("type") != "virtiofs" or src is None or target is None:
+                continue
+            try:
+                out[SharedFolder(target.get("dir", ""), src.get("dir", ""))] = el
+            except ValueError:
+                continue
+        return out
+
+    @property
+    def shares(self) -> list[SharedFolder]:
+        return list(self.share_elements())
+
+    def set_shares(self, shares: list[SharedFolder], idmap=()):
+        """idmap: ternas (invitado, anfitrión, cantidad) para usuarios y grupos."""
+        current = self.share_elements()
+        for share, el in current.items():
+            if share not in shares:
+                self.devices.remove(el)
+        for share in shares:
+            if share in current:
+                continue
+            el = _sub(self.devices, "filesystem", type="mount", accessmode="passthrough")
+            _sub(el, "driver", type="virtiofs")
+            _sub(el, "source", dir=share.path)
+            _sub(el, "target", dir=share.name)
+            if idmap:
+                ids = _sub(el, "idmap")
+                for tag in ("uid", "gid"):
+                    for start, target, count in idmap:
+                        _sub(ids, tag, start=start, target=target, count=count)
+        if shares:
+            self.enable_shared_memory()
+
+    @property
+    def shared_memory(self) -> bool:
+        el = self.root.find("memoryBacking/access")
+        return el is not None and el.get("mode") == "shared"
+
+    def enable_shared_memory(self):
+        """virtiofs lee la memoria del invitado directamente."""
+        if self.shared_memory:
+            return
+        backing = self._ensure("memoryBacking")
+        for tag in ("source", "access"):
+            for old in backing.findall(tag):
+                backing.remove(old)
+        _sub(backing, "source", type="memfd")
+        _sub(backing, "access", mode="shared")
+
     # --- Clonado -----------------------------------------------------------------
     def make_clone(self, name: str, disk_map: dict[str, str]) -> "DomainConfig":
         clone = copy.deepcopy(self)
@@ -461,6 +536,12 @@ class DomainConfig:
                     el.remove(old)
                 el.find("source").set("file", disk_map[disk.source])
         return clone
+
+
+def suggest_share_name(path: str) -> str:
+    plain = unicodedata.normalize("NFKD", path.rstrip("/").rsplit("/", 1)[-1])
+    plain = plain.encode("ascii", "ignore").decode()
+    return re.sub(r"[^A-Za-z0-9._-]+", "-", plain).strip("-")[:36] or "compartida"
 
 
 def random_mac() -> str:
@@ -518,6 +599,11 @@ def new_domain(name, os_id, memory, cpus, *, virt="kvm", arch="x86_64", efi=None
     if x86:
         _sub(dev, "sound", model="ich9")
     _sub(dev, "audio", id=1, type="spice")
+    # Ranuras PCI de sobra para conectar dispositivos en caliente; libvirt solo crea
+    # las que necesita al arrancar.
+    _sub(dev, "controller", type="pci", model="pcie-root")
+    for _ in range(16):
+        _sub(dev, "controller", type="pci", model="pcie-root-port")
     # El controlador por defecto trae 4 puertos, que ya ocuparían tableta y ranuras.
     _sub(dev, "controller", type="usb", model="qemu-xhci", ports=15)
     _sub(dev, "input", type="tablet", bus="usb")
@@ -535,6 +621,7 @@ def new_domain(name, os_id, memory, cpus, *, virt="kvm", arch="x86_64", efi=None
     cfg = DomainConfig(ET.tostring(root, encoding="unicode"))
     cfg.os_id = os_id
     cfg.tpm = p.secure
+    cfg.enable_shared_memory()  # permite añadir carpetas compartidas sin apagar
     nic = p.nic if x86 else "virtio"
     cfg.add_nic(Nic("user", "", nic, "", True) if session
                 else Nic("network", network, nic, "", True))

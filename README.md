@@ -38,9 +38,11 @@ Para emular otras arquitecturas instala su emulador (`qemu-system-arm`,
   se aplica al abrir BoxEmu.
 - Crear máquinas solo funciona en conexiones QEMU/KVM. No adopta procesos QEMU
   lanzados a mano, fuera de libvirt.
+- Con carpetas compartidas conectadas no se puede guardar el estado ni tomar
+  instantáneas encendida; en el invitado escribe el usuario 1000, no root.
 - Con UEFI, las instantáneas exigen la máquina apagada y no incluyen la NVRAM.
 - Un clon UEFI estrena NVRAM y TPM; un Windows con BitLocker pedirá la clave.
-- Faltan: carpetas compartidas, filtros USB, importar OVA y clones enlazados.
+- Faltan: montaje automático de carpetas, filtros USB, importar OVA y clones enlazados.
 
 ## Licencia
 

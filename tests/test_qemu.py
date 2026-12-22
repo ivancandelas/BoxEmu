@@ -15,7 +15,7 @@ from pathlib import Path
 
 from boxemu import backend
 from boxemu.backend import SESSION, Host, NewVM
-from boxemu.domxml import Forward, Nic
+from boxemu.domxml import Forward, Nic, SharedFolder
 
 
 @unittest.skipUnless(os.environ.get("BOXEMU_QEMU_TESTS"), "requiere BOXEMU_QEMU_TESTS=1")
@@ -118,6 +118,27 @@ class QemuTest(unittest.TestCase):
         self.assertFalse(h.get(u).config.nics[0].connected)
         h.set_link(u, mac, True)
         self.assertTrue(h.get(u).config.nics[0].connected)
+
+    def test_shared_folders(self):
+        h, u = self.host, self.new()
+        with tempfile.TemporaryDirectory() as one, tempfile.TemporaryDirectory() as two:
+            a, b = SharedFolder("uno", one), SharedFolder("dos", two)
+            h.set_shares(u, [a])
+            h.start(u)
+            self.assertEqual(h.set_shares(u, [a, b]), [])  # en caliente
+            live = backend.DomainConfig(h._dom(u).XMLDesc())
+            self.assertEqual(live.shares, [a, b])
+            # El usuario 1000 del invitado debe ser quien ejecuta BoxEmu.
+            maps = [Path(f"/proc/{pid}/uid_map").read_text().split() for pid in
+                    subprocess.run(["pgrep", "-f", f"virtiofsd.*({one}|{two})"], text=True,
+                                   capture_output=True).stdout.split()]
+            self.assertIn(["1000", str(os.getuid()), "1"], maps)
+            for blocked in (h.save_state, lambda x: h.take_snapshot(x, "s")):
+                self.assertRaisesRegex(backend.BackendError, "carpetas compartidas", blocked, u)
+            self.assertFalse(h.guest_tools(u).agent)
+            h.power_off(u)
+            h.take_snapshot(u, "apagada")
+            self.assertRaises(backend.BackendError, h.set_shares, u, [SharedFolder("no", "/no/existe")])
 
     def test_backing_file_of_another_disk_is_kept(self):
         h, u = self.host, self.new()

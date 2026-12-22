@@ -13,7 +13,7 @@ from urllib.parse import urlsplit
 import libvirt
 import libvirt_qemu
 
-from .domxml import ARCHES, PRESETS, Disk, DomainConfig, Nic, new_domain
+from .domxml import ARCHES, PRESETS, Disk, DomainConfig, Nic, SharedFolder, new_domain
 
 libvirt.registerErrorHandler(lambda *_: None, None)  # los errores llegan como excepciones
 
@@ -78,6 +78,23 @@ class NewVM:
     pool: str = ""  # vacío = el predeterminado de la conexión
     virt: str = "kvm"  # kvm | qemu (emulación pura)
     arch: str = "x86_64"
+
+
+@dataclass(frozen=True)
+class GuestTools:
+    spice: bool  # spice-vdagent: portapapeles y resolución
+    agent: bool  # qemu-guest-agent: apagado ordenado e IP
+    ips: tuple[str, ...]
+
+
+VIRTIO_WIN_URL = ("https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/"
+                  "stable-virtio/virtio-win.iso")
+TOOLS_COMMANDS = {
+    "Ubuntu, Debian, Mint": "sudo apt install spice-vdagent qemu-guest-agent",
+    "Fedora, RHEL": "sudo dnf install spice-vdagent qemu-guest-agent",
+    "Arch, Manjaro": "sudo pacman -S spice-vdagent qemu-guest-agent",
+    "openSUSE": "sudo zypper install spice-vdagent qemu-guest-agent",
+}
 
 
 def explain(exc: Exception) -> str:
@@ -210,8 +227,17 @@ class Host:
     def power_off(self, uuid):
         self._dom(uuid).destroy()
 
+    @staticmethod
+    def _require_no_shares(dom, action):
+        if dom.isActive() and DomainConfig(dom.XMLDesc()).shares:
+            raise BackendError(f"No se puede {action} mientras haya carpetas compartidas "
+                               "conectadas. Quítalas en Dispositivos → Carpetas compartidas, o "
+                               "apaga la máquina.")
+
     def save_state(self, uuid):
-        self._dom(uuid).managedSave()
+        dom = self._dom(uuid)
+        self._require_no_shares(dom, "guardar el estado")
+        dom.managedSave()
 
     def discard_state(self, uuid):
         self._dom(uuid).managedSaveRemove()
@@ -391,7 +417,8 @@ class Host:
     def apply_config(self, uuid, cfg: DomainConfig, new_disks=()) -> list[str]:
         """Guarda cfg; new_disks es una lista de (GiB, bus) por crear y conectar.
 
-        El reenvío de puertos se aplica al momento; el resto, en el próximo inicio.
+        El reenvío de puertos y las carpetas compartidas se aplican al momento; el
+        resto, en el próximo inicio.
         """
         dom = self._dom(uuid)
         before = {(n.mac, f) for n in self.editable_config(uuid).nics for f in n.forwards}
@@ -418,7 +445,90 @@ class Host:
                 self._dom(uuid).rename(old_name)
             raise
         after = {(n.mac, f) for n in cfg.nics for f in n.forwards}
-        return self.sync_forwards(uuid, [(mac, f.endpoint) for mac, f in before - after])
+        return (self.sync_forwards(uuid, [(mac, f.endpoint) for mac, f in before - after])
+                + self._sync_shares(uuid))
+
+    # --- Integración con el invitado ---------------------------------------------------
+    def share_idmap(self, os_id) -> list[tuple[int, int, int]]:
+        """Correspondencia de usuarios para virtiofs sin privilegios.
+
+        libvirt asigna root del invitado al usuario del anfitrión, y así un usuario
+        normal del invitado no podría ni entrar. En Linux y BSD se asigna el 1000, el
+        primero que crean los instaladores. Va una sola regla porque virtiofsd 1.10
+        solo aplica la última; por eso root del invitado no puede crear archivos.
+        """
+        if not (self.session and self.local) or PRESETS[os_id].windows:
+            return []
+        return [(1000, os.getuid(), 1)]
+
+    def set_shares(self, uuid, shares: list[SharedFolder]) -> list[str]:
+        cfg = self.editable_config(uuid)
+        self.update_shares(cfg, shares)
+        return self.apply_config(uuid, cfg)
+
+    def update_shares(self, cfg: DomainConfig, shares: list[SharedFolder]):
+        if len({s.name for s in shares}) < len(shares):
+            raise BackendError("Hay dos carpetas compartidas con el mismo nombre.")
+        for share in set(shares) - set(cfg.shares):
+            if self.local and not Path(share.path).is_dir():
+                raise BackendError(f"No existe la carpeta {share.path}")
+        cfg.set_shares(shares, self.share_idmap(cfg.os_id))
+
+    def _sync_shares(self, uuid) -> list[str]:
+        dom = self._dom(uuid)
+        if not dom.isActive():
+            return []
+        live = DomainConfig(dom.XMLDesc())
+        wanted = DomainConfig(dom.XMLDesc(libvirt.VIR_DOMAIN_XML_INACTIVE)).share_elements()
+        warnings = []
+        for share, el in live.share_elements().items():
+            if share not in wanted:
+                try:
+                    dom.detachDeviceFlags(ET.tostring(el, encoding="unicode"),
+                                          libvirt.VIR_DOMAIN_AFFECT_LIVE)
+                except libvirt.libvirtError as exc:
+                    warnings.append(f"«{share.name}» se quitará al apagar: {exc}")
+        for share, el in wanted.items():
+            if share in live.shares:
+                continue
+            if not live.shared_memory:
+                warnings.append(f"«{share.name}» se conectará cuando apagues y vuelvas a iniciar.")
+                continue
+            el = ET.fromstring(ET.tostring(el))
+            for address in el.findall("address"):  # la fija la máquina en marcha
+                el.remove(address)
+            try:
+                dom.attachDeviceFlags(ET.tostring(el, encoding="unicode"),
+                                      libvirt.VIR_DOMAIN_AFFECT_LIVE)
+            except libvirt.libvirtError as exc:
+                warnings.append(f"«{share.name}» se conectará en el próximo inicio: {exc}")
+        return warnings
+
+    def guest_tools(self, uuid) -> GuestTools:
+        dom = self._dom(uuid)
+        root = ET.fromstring(dom.XMLDesc())
+        on = {t.get("name") for t in root.findall("devices/channel/target")
+              if t.get("state") == "connected"}
+        ips = []
+        if "org.qemu.guest_agent.0" in on:
+            try:
+                for name, nic in dom.interfaceAddresses(
+                        libvirt.VIR_DOMAIN_INTERFACE_ADDRESSES_SRC_AGENT).items():
+                    ips += [a["addr"] for a in nic["addrs"] or [] if name != "lo"
+                            and a["type"] == libvirt.VIR_IP_ADDR_TYPE_IPV4]
+            except libvirt.libvirtError:
+                pass  # el agente está, pero no responde todavía
+        return GuestTools("com.redhat.spice.0" in on, "org.qemu.guest_agent.0" in on, tuple(ips))
+
+    @staticmethod
+    def find_virtio_win() -> str:
+        """ISO de controladores para Windows, si ya está en el equipo."""
+        home = Path.home()
+        for folder in (Path("/usr/share/virtio-win"), SESSION_DIR, home / "Descargas",
+                       home / "Downloads"):
+            if found := sorted(folder.glob("virtio-win*.iso")):
+                return str(found[-1])
+        return ""
 
     def change_media(self, uuid, target, path):
         """Cambia un CD/DVD, también con la máquina encendida."""
@@ -557,6 +667,7 @@ class Host:
         ET.SubElement(root, "name").text = name or time.strftime("Instantánea %Y-%m-%d %H.%M.%S")
         if description:
             ET.SubElement(root, "description").text = description
+        self._require_no_shares(dom, "tomar una instantánea con la máquina encendida")
         flags = libvirt.VIR_DOMAIN_SNAPSHOT_CREATE_ATOMIC
         if DomainConfig(dom.XMLDesc(libvirt.VIR_DOMAIN_XML_INACTIVE)).efi:
             # libvirt no admite snapshots internos con firmware pflash.
@@ -573,4 +684,5 @@ class Host:
         self._dom(uuid).snapshotLookupByName(name).delete()
 
 
-__all__ = ["Host", "VM", "NewVM", "Snapshot", "BackendError", "Disk", "Nic", "explain"]
+__all__ = ["Host", "VM", "NewVM", "Snapshot", "BackendError", "Disk", "Nic", "SharedFolder",
+           "GuestTools", "explain"]

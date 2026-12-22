@@ -2,7 +2,7 @@ import unittest
 
 from dataclasses import replace
 
-from boxemu.domxml import PRESETS, DomainConfig, Forward, Nic, new_domain
+from boxemu.domxml import PRESETS, DomainConfig, Forward, Nic, SharedFolder, new_domain, suggest_share_name
 
 
 class DomXmlTest(unittest.TestCase):
@@ -68,6 +68,19 @@ class DomXmlTest(unittest.TestCase):
         self.assertEqual(again.make_clone("c", {}).nics[0].forwards, ())
         for bad in (("ssh", "tcp", "1.2.3.4 -x", 1, "", 1), ("s", "tcp", "", 0, "", 1), ("s", "x", "", 1, "", 1)):
             self.assertRaises(ValueError, Forward, *bad)
+
+    def test_shares(self):
+        cfg, docs = self.make(), SharedFolder("docs", "/home/x/docs")
+        cfg.set_shares([docs], [(0, 100000, 1000), (1000, 1000, 1)])
+        again = DomainConfig(cfg.to_xml())
+        self.assertEqual(again.shares, [docs])
+        self.assertTrue(again.shared_memory)
+        self.assertEqual(len(again.root.findall("devices/filesystem/idmap/uid")), 2)
+        again.set_shares([])
+        self.assertEqual(again.shares, [])
+        for bad in (("con espacio", "/x"), ("", "/x"), ("a", "relativa"), ("a;b", "/x")):
+            self.assertRaises(ValueError, SharedFolder, *bad)
+        self.assertEqual(suggest_share_name("/home/x/Música y más/"), "Musica-y-mas")
 
     def test_clone(self):
         cfg = self.make()

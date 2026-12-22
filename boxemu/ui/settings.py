@@ -8,7 +8,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, 
                                QPushButton, QSpinBox, QStackedWidget, QTableWidget, QTabWidget, QTreeWidget, QTreeWidgetItem,
                                QVBoxLayout, QWidget)
 
-from ..domxml import PRESETS, DomainConfig, Forward, Nic
+from ..domxml import PRESETS, DomainConfig, Forward, Nic, SharedFolder, suggest_share_name
 from .details import NIC_KINDS
 from .icons import icon, os_icon
 from .wizard import ISO_FILTER, SliderSpin
@@ -154,13 +154,14 @@ class SettingsDialog(QDialog):
         self.cfg, self.networks, self.limits, self.session = cfg, networks, limits, session
         self.new_disks: list[tuple[int, str]] = []
         self.nav, self.stack = QListWidget(), QStackedWidget()
-        self.nav.setFixedWidth(180)
+        self.nav.setFixedWidth(205)
         self.nav.setIconSize(QSize(26, 26))
         self.pages = []
         for key, title, build in (
                 ("general", "General", self._general), ("system", "Sistema", self._system),
                 ("display", "Pantalla", self._display), ("storage", "Almacenamiento", self._storage),
-                ("audio", "Audio", self._audio), ("network", "Red", self._network)):
+                ("audio", "Audio", self._audio), ("network", "Red", self._network),
+                ("shares", "Carpetas compartidas", self._shares)):
             self.stack.addWidget(build())
             self.pages.append(key)
             item = QListWidgetItem(icon(key), title)
@@ -173,8 +174,8 @@ class SettingsDialog(QDialog):
         layout, row = QVBoxLayout(self), QHBoxLayout()
         if active:
             layout.addWidget(QLabel("⚠ La máquina está encendida: los cambios se aplicarán cuando la "
-                                    "apagues y vuelvas a iniciarla, salvo el reenvío de puertos, "
-                                    "que es inmediato.", wordWrap=True))
+                                    "apagues y vuelvas a iniciarla, salvo el reenvío de puertos y "
+                                    "las carpetas compartidas, que son inmediatos.", wordWrap=True))
         row.addWidget(self.nav)
         row.addWidget(self.stack, 1)
         layout.addLayout(row, 1)
@@ -346,6 +347,71 @@ class SettingsDialog(QDialog):
             self.nic_pages.append(page)
             tabs.addTab(page, f"Adaptador {i + 1}")
         return tabs
+
+    def _shares(self):
+        page = QWidget()
+        layout, bar = QVBoxLayout(page), QHBoxLayout()
+        self.shares = list(self.cfg.shares)
+        self.share_list = QTreeWidget(rootIsDecorated=False)
+        self.share_list.setHeaderLabels(["Nombre", "Ruta"])
+        self.share_list.setColumnWidth(0, 160)
+        self.share_help = QLabel(wordWrap=True)
+        self.share_help.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        add, remove = QPushButton(icon("add"), "Añadir…"), QPushButton(icon("delete"), "Quitar")
+        add.clicked.connect(self._add_share)
+        remove.clicked.connect(self._remove_share)
+        self.share_list.currentItemChanged.connect(self._share_selected)
+        for widget in (add, remove):
+            bar.addWidget(widget)
+        bar.addStretch()
+        layout.addWidget(self.share_list)
+        layout.addLayout(bar)
+        layout.addWidget(self.share_help)
+        self._reload_shares()
+        return page
+
+    def _reload_shares(self):
+        self.share_list.clear()
+        for share in self.shares:
+            self.share_list.addTopLevelItem(QTreeWidgetItem([share.name, share.path]))
+        if self.shares:
+            self.share_list.setCurrentItem(self.share_list.topLevelItem(len(self.shares) - 1))
+        self._share_selected()
+
+    def _share_selected(self, *_):
+        row = self.share_list.indexOfTopLevelItem(self.share_list.currentItem()) \
+            if self.share_list.currentItem() else -1
+        note = "Mientras haya carpetas conectadas no se puede guardar el estado de la máquina."
+        if 0 <= row < len(self.shares):
+            how = ("Instala WinFsp y los controladores virtio-win, e inicia el servicio "
+                   "«VirtIO-FS Service»." if PRESETS[self.cfg.os_id].windows
+                   else f"Para verla en el invitado:\n{self.shares[row].mount_command}")
+            note = f"{how}\n\n{note}"
+        self.share_help.setText(note)
+
+    def _add_share(self):
+        path = QFileDialog.getExistingDirectory(self, "Elegir carpeta")
+        if not path:
+            return
+        name, ok = QInputDialog.getText(self, "Carpeta compartida", "Nombre en el invitado:",
+                                        text=suggest_share_name(path))
+        if not ok:
+            return
+        try:
+            share = SharedFolder(name.strip(), path)
+            if share.name in {s.name for s in self.shares}:
+                raise ValueError(f"Ya hay una carpeta llamada «{share.name}».")
+        except ValueError as exc:
+            QMessageBox.warning(self, "Carpeta compartida", str(exc))
+            return
+        self.shares.append(share)
+        self._reload_shares()
+
+    def _remove_share(self):
+        item = self.share_list.currentItem()
+        if item:
+            del self.shares[self.share_list.indexOfTopLevelItem(item)]
+            self._reload_shares()
 
     def _save(self):
         c = self.cfg

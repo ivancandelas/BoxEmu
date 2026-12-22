@@ -53,6 +53,8 @@ def sections(vm: VM):
     yield "audio", "audio", "Audio", [("Controlador", cfg.sound or "Deshabilitado")]
     yield "network", "network", "Red", [
         (f"Adaptador {i}", nic_text(n)) for i, n in enumerate(cfg.nics, 1)] or [("", "Sin adaptadores")]
+    if cfg.shares:
+        yield "shares", "shares", "Carpetas compartidas", [(s.name, s.path) for s in cfg.shares]
     if cfg.description:
         yield "general", "notes", "Descripción", [("", cfg.description)]
 
