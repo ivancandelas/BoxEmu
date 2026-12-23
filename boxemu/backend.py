@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 import libvirt
 import libvirt_qemu
 
-from . import importer
+from . import importer, networks
 from .advice import Machine
 from .domxml import ARCHES, PRESETS, Disk, DomainConfig, Nic, SharedFolder, new_domain
 from .unattended import Answers, build_iso
@@ -252,6 +252,97 @@ class Host:
 
     def networks(self) -> list[str]:
         return sorted(n.name() for n in self.conn.listAllNetworks())
+
+    # --- Gestor de redes ---------------------------------------------------------------
+    @property
+    def can_network(self) -> bool:
+        """Crear redes exige permisos que la conexión de usuario no tiene."""
+        return not self.session and self.scheme in ("qemu", "lxc", "xen", "test")
+
+    @_retry_if_gone
+    def network_list(self) -> list[networks.Network]:
+        users: dict[str, list] = {}
+        for dom in self.conn.listAllDomains():
+            root = ET.fromstring(dom.XMLDesc(libvirt.VIR_DOMAIN_XML_INACTIVE))
+            for name in {s.get("network") for s in root.iterfind("devices/interface/source") if s.get("network")}:
+                users.setdefault(name, []).append((dom.name(), bool(dom.isActive())))
+        found = []
+        for net in self.conn.listAllNetworks():
+            mine = sorted(users.get(net.name(), ()))
+            found.append(networks.parse_network(
+                self.uri, self._network_xml(net),
+                bool(net.isActive()), bool(net.isPersistent() and net.autostart()), [n for n, _ in mine],
+                [n for n, on in mine if on]))
+        return found
+
+    @staticmethod
+    def _network_xml(net) -> str:
+        """La configuración guardada; la actual si la red es temporal o el controlador no las distingue."""
+        if net.isPersistent():
+            try:
+                return net.XMLDesc(libvirt.VIR_NETWORK_XML_INACTIVE)
+            except libvirt.libvirtError as exc:
+                if exc.get_error_code() not in (libvirt.VIR_ERR_INVALID_ARG, libvirt.VIR_ERR_NO_SUPPORT):
+                    raise
+        return net.XMLDesc()
+
+    def _network(self, uuid) -> tuple:
+        info = next((n for n in self.network_list() if n.id == uuid), None)
+        if not info:
+            raise BackendError("La red ya no existe.")
+        return self.conn.networkLookupByUUIDString(uuid), info
+
+    def create_network(self, spec):
+        if any(n.name() == spec.name for n in self.conn.listAllNetworks()):
+            raise BackendError(f"Ya existe una red llamada «{spec.name}».")
+        net = self.conn.networkDefineXML(networks.network_xml(spec))
+        try:
+            net.create()
+            net.setAutostart(spec.autostart)
+        except libvirt.libvirtError:
+            if net.isActive():
+                net.destroy()
+            net.undefine()  # sin restos si no arranca
+            raise
+
+    def edit_network(self, uuid, spec) -> str:
+        """Guarda los cambios. Devuelve un aviso si no se pudieron aplicar todavía."""
+        net, info = self._network(uuid)
+        original = self._network_xml(net)
+        changed = networks.network_xml(spec, original)
+        if spec.autostart != info.autostart:
+            net.setAutostart(spec.autostart)
+        if ET.canonicalize(changed) == ET.canonicalize(original):
+            return ""
+        self.conn.networkDefineXML(changed)
+        if not info.active:
+            return ""
+        if info.running:
+            return ("Los cambios se guardaron. Se aplicarán al detener e iniciar la red; ahora la usan "
+                    f"{', '.join(info.running)}.")
+        net.destroy()
+        try:
+            net.create()
+        except libvirt.libvirtError:
+            self.conn.networkDefineXML(original)
+            net.create()  # la anterior sí funcionaba
+            raise
+        return ""
+
+    def start_network(self, uuid):
+        self._network(uuid)[0].create()
+
+    def stop_network(self, uuid):
+        self._network(uuid)[0].destroy()
+
+    def delete_network(self, uuid):
+        net, info = self._network(uuid)
+        if info.used_by:
+            raise BackendError(f"La usa {', '.join(info.used_by)}. Cambia antes su adaptador de red.")
+        if net.isActive():
+            net.destroy()
+        if net.isPersistent():
+            net.undefine()
 
     def host_limits(self) -> tuple[int, int]:
         """(MiB de RAM, CPUs lógicas) del anfitrión."""

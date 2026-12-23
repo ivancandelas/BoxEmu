@@ -35,7 +35,8 @@ volúmenes y límites según la imagen, que puedes buscar en Docker Hub.
 
 Windows 11 se puede instalar sin responder preguntas: el asistente lo ofrece al elegir su ISO
 (necesita `xorriso`). En Archivo → «Discos e imágenes» se ven, agrandan y eliminan discos, ISO,
-imágenes y volúmenes; lo que está en uso no se puede borrar.
+imágenes y volúmenes; lo que está en uso no se puede borrar. En Archivo → «Redes» se ven, crean,
+editan y eliminan las redes de libvirt y Docker, y se conectan contenedores.
 
 Con el botón derecho puedes mover una máquina a un grupo, e iniciar o apagar todo el grupo.
 En pantalla completa, lleva el ratón al borde superior para ver la barra con los menús.
@@ -57,6 +58,7 @@ VMware (`.vmx`, `.ova`, `.ovf`). La original no se modifica.
 - `boxemu/osinfo.py`, `advice.py` y `recipes.py`: reconocer sistemas y recomendar.
 - `boxemu/unattended.py`: respuestas para instalar Windows 11.
 - `boxemu/media.py`: discos e imágenes de todas las conexiones.
+- `boxemu/networks.py`: redes de libvirt y Docker.
 - `boxemu/importer.py`: lectura de máquinas de VirtualBox y VMware.
 - `boxemu/system_check.py`: verificación del equipo y diferencias entre sistemas.
 - `boxemu/viewer.py`: ventana de la máquina (GTK y spice-gtk), en un proceso aparte.
@@ -79,6 +81,8 @@ VMware (`.vmx`, `.ova`, `.ovf`). La original no se modifica.
   se aplica al abrir BoxEmu.
 - Crear máquinas solo funciona en conexiones QEMU/KVM.
 - La instalación automática es solo para Windows 11, en la conexión de usuario.
+- Las redes de Docker no se editan: Docker no lo permite. Las de VirtualBox todavía no aparecen.
+- De VMware solo se importan máquinas; todavía no se listan ni se controlan.
 - De Docker Hub solo se descargan imágenes públicas.
 - Con carpetas compartidas conectadas no se puede guardar el estado ni tomar
   instantáneas encendida; en el invitado escribe el usuario 1000, no root.

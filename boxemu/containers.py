@@ -232,6 +232,40 @@ class ContainerHost:
                                 used_by=tuple(sorted(volumes.get(v["Name"], ())))))
         return found
 
+    # --- Redes ----------------------------------------------------------------------------
+    can_network = True
+
+    def network_list(self) -> list:
+        from .networks import parse_docker
+        users: dict[str, list] = {}
+        for c in json.loads(self._call("GET", "/containers/json", all=1)):
+            name = (c.get("Names") or [c["Id"][:12]])[0].lstrip("/")
+            for net, info in ((c.get("NetworkSettings") or {}).get("Networks") or {}).items():
+                # Un contenedor detenido puede recordar solo el nombre de su red.
+                users.setdefault((info or {}).get("NetworkID") or net, []).append((name, c["State"] == "running"))
+        found = []
+        for data in json.loads(self._call("GET", "/networks")):
+            mine = sorted({*users.get(data["Id"], ()), *users.get(data["Name"], ())})
+            found.append(parse_docker(self.uri, data, [n for n, _ in mine], [n for n, on in mine if on]))
+        return found
+
+    def create_network(self, spec):
+        from .networks import docker_body
+        if any(n.name == spec.name for n in self.network_list()):
+            raise BackendError(f"Ya existe una red llamada «{spec.name}».")
+        self._call("POST", "/networks/create", 60, docker_body(spec))
+
+    def delete_network(self, uuid):
+        info = next((n for n in self.network_list() if n.id == uuid), None)
+        if not info:
+            raise BackendError("La red ya no existe.")
+        if info.used_by:  # Docker solo mira los encendidos; los detenidos ya no arrancarían
+            raise BackendError(f"La usa {', '.join(info.used_by)}. Desconéctalos antes.")
+        self._call("DELETE", f"/networks/{uuid}", 60)
+
+    def connect_network(self, uuid, container, on=True):
+        self._call("POST", f"/networks/{uuid}/{'connect' if on else 'disconnect'}", 60, {"Container": container})
+
     def delete_medium(self, kind, name):
         """Sin forzar: el servicio se niega si algo lo usa."""
         self._call("DELETE", f"/{'volumes' if kind == 'volume' else 'images'}/{quote(name)}", 60)

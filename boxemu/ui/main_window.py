@@ -25,6 +25,7 @@ from .icons import STATE_COLORS, draw_kind, engine_icon, icon, item_icon
 from .hub_dialog import HubDialog
 from .import_dialog import ImportDialog
 from .media_dialog import MediaDialog
+from .network_dialog import NetworkDialog
 from .settings import SettingsDialog
 from .snapshots import SnapshotsView
 from .tasks import run_async
@@ -134,6 +135,7 @@ class MainWindow(QMainWindow):
         a("new", "Nueva", self.new_item, "new", "Ctrl+N")
         a("new_container", "Nuevo contenedor…", self.new_container, "new", "Ctrl+Shift+N")
         a("media_manager", "Discos e imágenes…", self.manage_media, "storage", "Ctrl+D")
+        a("networks", "Redes…", self.manage_networks, "network", "Ctrl+Shift+R")
         a("hub", "Buscar en Docker Hub…", self.search_hub, "show")
         a("import", "Importar máquina…", self.import_vm, "storage", "Ctrl+I")
         a("settings", "Configuración", self.edit_vm, "settings", "Ctrl+S")
@@ -162,7 +164,7 @@ class MainWindow(QMainWindow):
             for key in keys:
                 m.addSeparator() if key is None else m.addAction(self.actions_[key])
             return m
-        menu("&Archivo", ["import", "media_manager", "hub", None, "connect", "disconnect", None, "quit"])
+        menu("&Archivo", ["import", "media_manager", "networks", "hub", None, "connect", "disconnect", None, "quit"])
         self.vm_menu = menu("&Máquina", [
             "new", "new_container", "settings", "clone", "delete", "group", "ungroup", None, "start", "headless", "show", None,
             "pause", "reset", "media", None, "save", "shutdown", "poweroff", "discard"])
@@ -563,6 +565,9 @@ class MainWindow(QMainWindow):
         dialog.create_vm.connect(self.new_vm)
         dialog.create_container.connect(lambda image: self.new_container(image=image))
         dialog.open()
+
+    def manage_networks(self):
+        NetworkDialog(self, list(self.hosts.values()), host_label).open()
 
     def search_hub(self):
         host = next((h for u, h in self.hosts.items() if is_container_uri(u)), None)
