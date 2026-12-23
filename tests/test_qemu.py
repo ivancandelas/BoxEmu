@@ -13,9 +13,10 @@ import uuid as uuidlib
 from dataclasses import replace
 from pathlib import Path
 
-from boxemu import backend
+from boxemu import backend, importer
 from boxemu.backend import SESSION, Host, NewVM
 from boxemu.domxml import Forward, Nic, SharedFolder
+from tests.test_importer import MARKS, make_ova
 
 
 @unittest.skipUnless(os.environ.get("BOXEMU_QEMU_TESTS"), "requiere BOXEMU_QEMU_TESTS=1")
@@ -47,6 +48,42 @@ class QemuTest(unittest.TestCase):
 
     def new(self, os_id="linux", **kw):
         return self.host.create(NewVM(self.tag, os_id, 512, 1, 1, **kw))
+
+    def test_import_ova(self):
+        folder = Path(self.tmp.name) / "origen"
+        folder.mkdir()
+        with socket.socket() as s:  # un puerto libre
+            s.bind(("127.0.0.1", 0))
+            port = s.getsockname()[1]
+        make_ova(folder, port)
+        before = (folder / "vm.ova").read_bytes()
+        vm = replace(importer.read_appliance(folder / "vm.ova"), name=self.tag)
+        steps = []
+        u = self.host.import_appliance(vm, steps.append)
+        self.assertEqual((folder / "vm.ova").read_bytes(), before)
+        self.assertEqual((steps[-1], steps), (100, sorted(steps)))
+        cfg = self.host.get(u).config
+        disks = [d for d in cfg.disks if d.device == "disk"]
+        raw = folder / "copia.raw"
+        for disk, mark in zip(disks, MARKS, strict=True):
+            subprocess.run(["qemu-img", "convert", "-O", "raw", disk.source, raw], check=True)
+            self.assertEqual(raw.read_bytes()[2**20:2**20 + len(mark)], mark)
+        self.assertEqual(cfg.nics[0].forwards[0].guest_port, 80)
+        self.assertEqual(self.host.start(u), [])
+        self.assertEqual(self.host.get(u).state, "running")
+        with self.assertRaises(backend.BackendError):
+            self.host.import_appliance(vm)  # nombre repetido
+
+    def test_cancelled_import_leaves_nothing(self):
+        folder = Path(self.tmp.name) / "origen"
+        folder.mkdir()
+        make_ova(folder)
+        vm = replace(importer.read_appliance(folder / "vm.ova"), name=self.tag)
+        calls = iter([False])
+        with self.assertRaises(importer.Cancelled):
+            self.host.import_appliance(vm, None, lambda: next(calls, True))
+        self.assertEqual(self.files(), ["origen"])
+        self.assertNotIn(self.tag, [v.name for v in self.host.list_vms()])
 
     def test_lifecycle(self):
         h, u = self.host, self.new()

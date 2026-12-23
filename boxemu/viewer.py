@@ -26,7 +26,8 @@ import libvirt  # noqa: E402
 
 from .backend import (CRASHED, OFF, PAUSED, RUNNING, SAVED, STOPPING, TOOLS_COMMANDS,  # noqa: E402
                       VIRTIO_WIN_URL, Host, explain)
-from .domxml import PRESETS, SharedFolder, suggest_share_name  # noqa: E402
+from .domxml import (PRESETS, WINDOWS_SHARE_COMMAND, SharedFolder,  # noqa: E402
+                     suggest_share_name)
 
 HOST_KEY, HOST_NAME = Gdk.KEY_Control_R, "Ctrl derecho"
 STATE_TEXT = {RUNNING: "Corriendo", PAUSED: "Pausada", OFF: "Apagada", SAVED: "Guardada",
@@ -58,6 +59,7 @@ class VMWindow(Gtk.ApplicationWindow):
         self.host, self.uuid = host, uuid
         self.vm = host.get(uuid)
         self._closing = self._busy = self._polling = False
+        self._lost = False  # se perdió la conexión SPICE
         self._host_down = self._host_used = self._fullscreen = False
         self._syncing = False  # evita que reflejar el estado dispare acciones
         self.set_default_size(1024, 768)
@@ -124,10 +126,23 @@ class VMWindow(Gtk.ApplicationWindow):
 
     def _on_main_event(self, _channel, event):
         if event == SpiceClientGLib.ChannelEvent.OPENED:
+            self._lost = False
+            self._refresh()
             self.display.set_property("resize-guest", self.resize_item.get_active())
         else:
-            self._message("Se cerró la conexión con la pantalla.")
+            self._lost = True
+            self._refresh()
             self._poll()
+
+    def _reconnect(self):
+        """SPICE admite un solo cliente: abrir otro visor desconecta este."""
+        self.session.disconnect()
+
+        def reopen():
+            if not self._closing:
+                self.session.open_fd(-1)
+            return False
+        GLib.timeout_add(500, reopen)  # deja cerrar los canales anteriores
 
     # --- Menús -------------------------------------------------------------------
     def _item(self, menu, text, action, key=""):
@@ -182,6 +197,7 @@ class VMWindow(Gtk.ApplicationWindow):
         line(view)
         self._item(view, "Ajustar ventana al tamaño de la máquina", self.fit_window, "A")
         self._item(view, "Capturar pantalla…", self.screenshot, "E")
+        self._item(view, "Volver a conectar la pantalla", self._reconnect)
 
         inp = menu("Entrada")
         self._item(inp, "Enviar Ctrl+Alt+Supr", lambda: self.send([*CTRL_ALT, Gdk.KEY_Delete]), "Supr")
@@ -360,7 +376,8 @@ class VMWindow(Gtk.ApplicationWindow):
         self.minititle.set_text(vm.name)
         self.set_title(f"{vm.name} [{STATE_TEXT[vm.state]}] — BoxEmu")
         if not self._busy:
-            self._message(STATE_TEXT[vm.state])
+            self._message("Pantalla desconectada. Para recuperarla: Ver → Volver a conectar la pantalla."
+                          if self._lost and vm.active else STATE_TEXT[vm.state])
         self._syncing = True
         self.pause_item.set_active(vm.state == PAUSED)
         self._syncing = False
@@ -631,8 +648,11 @@ class VMWindow(Gtk.ApplicationWindow):
             area.add(row)
             if not windows:
                 area.add(self._command_row(share.mount_command))
-        text = ("En Windows instala WinFsp y los controladores virtio-win, e inicia el servicio "
-                "«VirtIO-FS Service»." if windows else
+        if windows and shares:
+            area.add(self._command_row(WINDOWS_SHARE_COMMAND))
+        text = ("Instala WinFsp y las herramientas virtio-win. Después ejecuta la orden una sola vez, "
+                "en PowerShell como administrador. Windows muestra una sola carpeta, como unidad Z:."
+                if windows else
                 "Ejecuta la orden en el invitado para ver la carpeta en /mnt.")
         area.add(Gtk.Label(label=(text if shares else "Aún no hay carpetas compartidas.")
                            + " Mientras haya alguna no se puede guardar el estado.",

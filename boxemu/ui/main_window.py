@@ -17,6 +17,7 @@ from ..system_check import own_viewer_available
 from .check_dialog import CheckDialog
 from .details import DetailsView
 from .icons import STATE_COLORS, icon, os_icon
+from .import_dialog import ImportDialog
 from .settings import SettingsDialog
 from .snapshots import SnapshotsView
 from .tasks import run_async
@@ -112,6 +113,7 @@ class MainWindow(QMainWindow):
         self.actions_: dict[str, QAction] = {}
         a = self._action
         a("new", "Nueva", self.new_vm, "new", "Ctrl+N")
+        a("import", "Importar máquina…", self.import_vm, "storage", "Ctrl+I")
         a("settings", "Configuración", self.edit_vm, "settings", "Ctrl+S")
         a("clone", "Clonar…", self.clone_vm, "clone", "Ctrl+O")
         a("delete", "Eliminar…", self.delete_vm, "delete", "Ctrl+R")
@@ -138,7 +140,7 @@ class MainWindow(QMainWindow):
             for key in keys:
                 m.addSeparator() if key is None else m.addAction(self.actions_[key])
             return m
-        menu("&Archivo", ["connect", "disconnect", None, "quit"])
+        menu("&Archivo", ["import", None, "connect", "disconnect", None, "quit"])
         self.vm_menu = menu("&Máquina", [
             "new", "settings", "clone", "delete", "group", "ungroup", None, "start", "headless", "show", None,
             "pause", "reset", "media", None, "save", "shutdown", "poweroff", "discard"])
@@ -215,6 +217,8 @@ class MainWindow(QMainWindow):
         for key, title, text in (
                 ("new", "Crear una máquina virtual",
                  "Elige una ISO y el asistente propone memoria, discos y dispositivos."),
+                ("import", "Importar de VirtualBox o VMware",
+                 "Copia una máquina que ya tienes (.ova, .ovf, .vbox o .vmx)."),
                 ("connect", "Añadir una conexión",
                  "Administra QEMU/KVM, LXC, Xen o bhyve, en este equipo o por SSH.")):
             tile = QCommandLinkButton(title, text, objectName="tile")
@@ -479,17 +483,20 @@ class MainWindow(QMainWindow):
         hosts = [h for h in self.hosts.values() if h.can_create]
 
         def probe():
-            ready = []
+            ready, failed = [], []
             for h in hosts:
                 try:
                     guests = h.guests()
                     if guests:
                         ready.append((h, host_label(h.uri), guests, h.pools(), h.host_limits()))
                 except Exception:  # sin conexión: no se ofrece en el asistente
-                    continue
-            return ready
+                    failed.append(host_label(h.uri))
+            return ready, failed
 
-        def show(ready):
+        def show(result):
+            ready, failed = result
+            if failed:
+                self.statusBar().showMessage(f"No disponible: {', '.join(failed)}", 15000)
             if not ready:
                 QMessageBox.warning(self, "Nueva máquina", "No hay ninguna conexión QEMU disponible.")
                 return
@@ -498,6 +505,19 @@ class MainWindow(QMainWindow):
                 host, spec = wizard.result_spec()
                 self._run("Crear máquina", lambda: host.create(spec))
         self._run("Consultando conexiones", probe, on_done=show)
+
+    def import_vm(self):
+        host = next((h for h in self.hosts.values() if h.can_import), None)
+        if not host:
+            QMessageBox.information(self, "Importar máquina", "Para importar, añade la conexión "
+                                    "«QEMU/KVM — usuario» de este equipo.")
+            return
+
+        def show(limits):
+            dialog = ImportDialog(self, host, limits)
+            dialog.finished.connect(lambda _: self.refresh())
+            dialog.open()
+        self._run("Consultando el equipo", host.host_limits, on_done=show)
 
     def edit_vm(self, page="general"):
         if not self.actions_["settings"].isEnabled():

@@ -5,7 +5,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, 
                                QSizePolicy, QSpinBox, QWidget, QWizard, QWizardPage)
 
 from ..backend import Host, NewVM
-from ..domxml import PRESETS
+from ..domxml import PRESETS, guess_os
 from .icons import os_icon
 from .tasks import run_async
 
@@ -53,18 +53,6 @@ class FilePicker(QWidget):
 
 
 ISO_FILTER = "Imágenes de disco óptico (*.iso);;Todos los archivos (*)"
-
-
-def guess_os(text: str) -> str | None:
-    text = text.lower()
-    for os_id, words in (
-            ("win11", ("windows 11", "win11", "windows11")),
-            ("win10", ("windows", "win10")), ("bsd", ("bsd",)),
-            ("linux", ("ubuntu", "debian", "fedora", "arch", "mint", "suse", "centos", "rocky",
-                       "alma", "kali", "alpine", "linux", "manjaro", "nixos"))):
-        if any(w in text for w in words):
-            return os_id
-    return None
 
 
 class NewVMWizard(QWizard):

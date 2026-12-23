@@ -22,13 +22,18 @@ que se crea con la primera máquina). En `qemu:///system` se usa un pool existen
 Con el botón derecho puedes mover una máquina a un grupo, e iniciar o apagar todo el grupo.
 En pantalla completa, lleva el ratón al borde superior para ver la barra con los menús.
 
-Para emular otras arquitecturas instala su emulador (`qemu-system-arm`,
-`qemu-system-misc`); aparecerán en «Virtualización» al crear una máquina.
+Para emular ARM instala `qemu-system-arm` y `qemu-efi-aarch64`; aparecerá en
+«Virtualización» al crear una máquina. RISC-V necesita un firmware que Ubuntu y Debian no
+ofrecen completo.
+
+En Archivo → «Importar máquina» se copian máquinas de VirtualBox (`.ova`, `.ovf`, `.vbox`) y
+VMware (`.vmx`, `.ova`, `.ovf`). La original no se modifica.
 
 ## Estructura
 
 - `boxemu/domxml.py`: crea y edita el XML, conservando lo que no reconoce.
 - `boxemu/backend.py`: operaciones de libvirt, sin Qt.
+- `boxemu/importer.py`: lectura de máquinas de VirtualBox y VMware.
 - `boxemu/system_check.py`: verificación del equipo y diferencias entre sistemas.
 - `boxemu/viewer.py`: ventana de la máquina (GTK y spice-gtk), en un proceso aparte.
 - `boxemu/ui/`: ventana principal, asistente, configuración e instantáneas (PySide6).
@@ -50,7 +55,7 @@ Para emular otras arquitecturas instala su emulador (`qemu-system-arm`,
   instantáneas encendida; en el invitado escribe el usuario 1000, no root.
 - Con UEFI, las instantáneas exigen la máquina apagada y no incluyen la NVRAM.
 - Un clon UEFI estrena NVRAM y TPM; un Windows con BitLocker pedirá la clave.
-- Faltan: montaje automático de carpetas, filtros USB, importar OVA y clones enlazados.
+- Faltan: montaje automático de carpetas, filtros USB, exportar a OVA y clones enlazados.
 
 ## Licencia
 

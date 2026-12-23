@@ -8,7 +8,8 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, 
                                QPushButton, QSpinBox, QStackedWidget, QTableWidget, QTabWidget, QTreeWidget, QTreeWidgetItem,
                                QVBoxLayout, QWidget)
 
-from ..domxml import PRESETS, DomainConfig, Forward, Nic, SharedFolder, suggest_share_name
+from ..domxml import (PRESETS, WINDOWS_SHARE_COMMAND, DomainConfig, Forward, Nic, SharedFolder,
+                      suggest_share_name)
 from .details import NIC_KINDS
 from .icons import icon, os_icon
 from .wizard import ISO_FILTER, SliderSpin
@@ -383,8 +384,9 @@ class SettingsDialog(QDialog):
             if self.share_list.currentItem() else -1
         note = "Mientras haya carpetas conectadas no se puede guardar el estado de la máquina."
         if 0 <= row < len(self.shares):
-            how = ("Instala WinFsp y los controladores virtio-win, e inicia el servicio "
-                   "«VirtIO-FS Service»." if PRESETS[self.cfg.os_id].windows
+            how = ("Instala WinFsp y las herramientas virtio-win. Después, una sola vez, en "
+                   f"PowerShell como administrador:\n{WINDOWS_SHARE_COMMAND}\n"
+                   "Windows muestra una sola carpeta, como unidad Z:." if PRESETS[self.cfg.os_id].windows
                    else f"Para verla en el invitado:\n{self.shares[row].mount_command}")
             note = f"{how}\n\n{note}"
         self.share_help.setText(note)

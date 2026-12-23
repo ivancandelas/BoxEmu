@@ -18,6 +18,12 @@ class _Dispatcher(QObject):
 _dispatcher = None
 
 
+def on_ui(fn):
+    """Ejecuta fn en el hilo de la interfaz, desde un trabajo en curso."""
+    if _dispatcher:
+        _dispatcher.call.emit(fn)
+
+
 def run_async(work, on_done=None, on_error=None):
     """Corre work() en un hilo; los callbacks se ejecutan en el hilo de Qt."""
     global _dispatcher

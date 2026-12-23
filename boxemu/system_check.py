@@ -45,9 +45,12 @@ PACKAGES = {
             SUSE: "swtpm"},
     "virtiofs": {DEBIAN: "virtiofsd uidmap", FEDORA: "virtiofsd shadow-utils",
                  ARCH: "virtiofsd shadow", SUSE: "virtiofsd shadow"},
-    "arches": {DEBIAN: "qemu-system-arm qemu-system-misc",
-               FEDORA: "qemu-system-aarch64 qemu-system-riscv",
-               ARCH: "qemu-system-aarch64 qemu-system-riscv", SUSE: "qemu-arm qemu-extra"},
+    "qemu-img": {DEBIAN: "qemu-utils", FEDORA: "qemu-img", ARCH: "qemu-img", SUSE: "qemu-img"},
+    # En Debian y Ubuntu, el firmware de RISC-V no trae lo que libvirt necesita.
+    "arches": {DEBIAN: "qemu-system-arm qemu-efi-aarch64",
+               FEDORA: "qemu-system-aarch64 edk2-aarch64 qemu-system-riscv edk2-riscv64",
+               ARCH: "qemu-system-aarch64 edk2-aarch64 qemu-system-riscv edk2-riscv64",
+               SUSE: "qemu-arm qemu-uefi-aarch64 qemu-extra qemu-uefi-riscv64"},
 }
 RELOGIN = "Cierra la sesión y vuelve a entrar para que el grupo tenga efecto."
 
@@ -172,6 +175,11 @@ class Probe:
             return conn.getLibVersion(), conn.getDomainCapabilities()
         finally:
             conn.close()
+
+    def usable_arches(self) -> set[str]:
+        """Arquitecturas con emulador y firmware."""
+        from .backend import SESSION, Host
+        return {arch for arch, _ in Host(SESSION).guests()}
 
     def qemu_version(self, binary) -> str:
         try:
@@ -308,11 +316,15 @@ def run_checks(system: System | None = None, probe: Probe | None = None) -> list
         status=WARNING if daemon and old else None,
         **({"fix": "Actualiza a libvirt 10.0 o posterior para usarlas sin ser administrador."}
            if daemon and old else {}))
+    add("qemu-img", "Importar máquinas (qemu-img)", False, "Convierte los discos de VirtualBox y VMware.",
+        "No se pueden importar máquinas.", bool(probe.which("qemu-img")))
     others = [a for a in ("x86_64", "aarch64", "riscv64") if a != arch]
-    present = [a for a in others if probe.which(f"qemu-system-{a}")]
-    add("arches", "Otras arquitecturas", False, "Emula equipos ARM y RISC-V.",
-        "Solo se ofrecen máquinas de la arquitectura de este equipo.", len(present) == len(others),
-        ", ".join(present))
+    if system.family == DEBIAN:
+        others = [a for a in others if a != "riscv64"]
+    usable = probe.usable_arches() if version else set()
+    add("arches", "Otras arquitecturas", False, "Emula equipos ARM y RISC-V." if "riscv64" in others
+        else "Emula equipos ARM.", "Solo se ofrecen máquinas de la arquitectura de este equipo.",
+        usable.issuperset(others), ", ".join(a for a in others if a in usable))
 
     # --- Recursos ---
     disk, ram = probe.free_disk_gib(), probe.total_ram_gib()

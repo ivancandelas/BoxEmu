@@ -44,6 +44,9 @@ class FakeProbe(sc.Probe):
             raise RuntimeError("sin servicio")
         return self.version, CAPS.format("vnc" if "spice" in self.gone else "spice")
 
+    def usable_arches(self):
+        return {"x86_64", "aarch64", "riscv64"} - self.gone
+
     def qemu_version(self, binary):
         return "8.2"
 
@@ -110,6 +113,11 @@ class SystemCheckTest(unittest.TestCase):
         self.assertEqual(check("spice", "spice").status, sc.MISSING)
         self.assertEqual(check("virtiofs", version=9_000_000).status, sc.WARNING)
         self.assertEqual(check("disk", "disk").status, sc.WARNING)
+
+    def test_only_usable_architectures_count(self):
+        self.assertEqual(check("arches", "riscv64").status, sc.OK)  # Ubuntu no puede tenerla
+        self.assertEqual(check("arches", "aarch64").fix, "sudo apt install qemu-system-arm qemu-efi-aarch64")
+        self.assertEqual(check("arches", "riscv64", on=system("ID=fedora")).status, sc.MISSING)
 
     def test_install_all_joins_packages(self):
         checks = sc.run_checks(UBUNTU, FakeProbe("swtpm", "virt-viewer"))

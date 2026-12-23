@@ -13,6 +13,7 @@ from urllib.parse import urlsplit
 import libvirt
 import libvirt_qemu
 
+from . import importer
 from .domxml import ARCHES, PRESETS, Disk, DomainConfig, Nic, SharedFolder, new_domain
 
 libvirt.registerErrorHandler(lambda *_: None, None)  # los errores llegan como excepciones
@@ -150,12 +151,21 @@ class Host:
         return self._conn
 
     def guests(self) -> list[tuple[str, str]]:
-        """Pares (arquitectura, kvm|qemu) que ofrece el anfitrión, KVM primero."""
+        """Pares (arquitectura, kvm|qemu) con los que se puede crear, KVM primero."""
         found = {(g.find("arch").get("name"), d.get("type"))
                  for g in ET.fromstring(self.conn.getCapabilities()).findall("guest")
                  if g.findtext("os_type") == "hvm" for d in g.findall("arch/domain")}
-        found = {g for g in found if g[0] in ARCHES}
+        found = {g for g in found if g[0] == "x86_64" or g[0] in ARCHES and self._has_efi(*g)}
         return sorted(found, key=lambda g: (g[1] != "kvm", g[0] != "x86_64", g[0]))
+
+    def _has_efi(self, arch, virt) -> bool:
+        """Las placas «virt» no arrancan sin firmware, que suele ir en otro paquete."""
+        try:
+            caps = self.conn.getDomainCapabilities(None, arch, ARCHES[arch], virt)
+        except libvirt.libvirtError:
+            return False
+        return any(v.text == "efi" for v in
+                   ET.fromstring(caps).iterfind("os/enum[@name='firmware']/value"))
 
     def _dom(self, uuid):
         return self.conn.lookupByUUIDString(uuid)
@@ -299,7 +309,13 @@ class Host:
     def pools(self) -> list[str]:
         names = []
         for pool in self.conn.listAllStoragePools(libvirt.VIR_CONNECT_LIST_STORAGE_POOLS_ACTIVE):
-            if ET.fromstring(pool.XMLDesc()).get("type") in ("dir", "fs", "netfs"):
+            try:
+                kind = ET.fromstring(pool.XMLDesc()).get("type")
+            except libvirt.libvirtError as exc:
+                if exc.get_error_code() == libvirt.VIR_ERR_NO_STORAGE_POOL:
+                    continue  # otro programa lo quitó mientras tanto
+                raise
+            if kind in ("dir", "fs", "netfs"):
                 names.append(pool.name())
         preferred = [SESSION_POOL] if self.session else ["default", "images"]
         names.sort(key=lambda n: (preferred.index(n) if n in preferred else 99, n))
@@ -407,6 +423,40 @@ class Host:
             return self.conn.defineXML(cfg.to_xml()).UUIDString()
         except Exception:
             self._delete_volumes(created)
+            raise
+
+    @property
+    def can_import(self) -> bool:
+        """Los discos se escriben directamente en la carpeta del pool del usuario."""
+        return self.session and self.local
+
+    def import_appliance(self, vm: importer.Appliance, progress=None, cancelled=None) -> str:
+        """Crea una máquina con copias qcow2 de los discos de otra aplicación."""
+        self._check_name(vm.name)
+        if not self.can_import:
+            raise BackendError("Solo se puede importar en la conexión de usuario de este equipo.")
+        pool = self._pool()
+        folder = Path(ET.fromstring(pool.XMLDesc()).findtext("target/path"))
+        importer.require_space(folder, sum(importer.check_disk(d) for d in vm.disks))
+        virt = "kvm" if ("x86_64", "kvm") in self.guests() else "qemu"
+        cfg = new_domain(vm.name, vm.os_id, vm.memory, vm.cpus, virt=virt, efi=vm.efi)
+        cfg.description = vm.description
+        cfg.set_nics(vm.nics)
+        created = []
+        try:
+            for i, disk in enumerate(vm.disks):
+                name = ET.fromstring(self._volume_xml(pool, vm.name, 1)).findtext("name")
+                report = (lambda p, i=i: progress((i * 100 + p) / len(vm.disks))) if progress else None
+                importer.convert_disk(disk, folder / name, report, cancelled)
+                created.append(folder / name)
+                cfg.add_disk(str(folder / name), "sata")
+            cfg.add_disk("", "sata", "cdrom")
+            self._refresh(pool)
+            return self.conn.defineXML(cfg.to_xml()).UUIDString()
+        except BaseException:
+            for path in created:
+                path.unlink(missing_ok=True)
+            self._refresh(pool)
             raise
 
     def editable_config(self, uuid) -> DomainConfig:
@@ -519,10 +569,12 @@ class Host:
         ips = []
         if "org.qemu.guest_agent.0" in on:
             try:
-                for name, nic in dom.interfaceAddresses(
-                        libvirt.VIR_DOMAIN_INTERFACE_ADDRESSES_SRC_AGENT).items():
-                    ips += [a["addr"] for a in nic["addrs"] or [] if name != "lo"
-                            and a["type"] == libvirt.VIR_IP_ADDR_TYPE_IPV4]
+                for nic in dom.interfaceAddresses(
+                        libvirt.VIR_DOMAIN_INTERFACE_ADDRESSES_SRC_AGENT).values():
+                    # La interfaz local no se llama «lo» en Windows.
+                    ips += [a["addr"] for a in nic["addrs"] or []
+                            if a["type"] == libvirt.VIR_IP_ADDR_TYPE_IPV4
+                            and not a["addr"].startswith("127.")]
             except libvirt.libvirtError:
                 pass  # el agente está, pero no responde todavía
         return GuestTools("com.redhat.spice.0" in on, "org.qemu.guest_agent.0" in on, tuple(ips))

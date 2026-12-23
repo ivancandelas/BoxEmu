@@ -553,6 +553,22 @@ class DomainConfig:
         return clone
 
 
+def guess_os(text: str) -> str | None:
+    text = text.lower()
+    for os_id, words in (
+            ("win11", ("windows 11", "win11", "windows11")),
+            ("win10", ("windows", "win10")), ("bsd", ("bsd",)),
+            ("linux", ("ubuntu", "debian", "fedora", "arch", "mint", "suse", "centos", "rocky",
+                       "alma", "kali", "alpine", "linux", "manjaro", "nixos"))):
+        if any(w in text for w in words):
+            return os_id
+    return None
+
+
+# El servicio de virtio-win viene en manual; así las carpetas vuelven tras reiniciar.
+WINDOWS_SHARE_COMMAND = "sc.exe config VirtioFsSvc start= auto; sc.exe start VirtioFsSvc"
+
+
 def suggest_share_name(path: str) -> str:
     plain = unicodedata.normalize("NFKD", path.rstrip("/").rsplit("/", 1)[-1])
     plain = plain.encode("ascii", "ignore").decode()

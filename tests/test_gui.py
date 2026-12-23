@@ -1,18 +1,23 @@
 """Pruebas de la interfaz sin pantalla, con el controlador «test» de libvirt."""
 import os
+import tempfile
 import time
 import unittest
+from pathlib import Path
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtWidgets import QApplication
 
+from boxemu import importer
 from boxemu.backend import Host
-from boxemu.domxml import DomainConfig, Forward, Nic, new_domain
+from boxemu.domxml import DomainConfig, Forward, Nic, SharedFolder, new_domain
 from boxemu.ui.check_dialog import CheckDialog
+from boxemu.ui.import_dialog import ImportDialog
 from boxemu.ui.main_window import MainWindow
 from boxemu.ui.settings import ForwardsDialog, SettingsDialog
 from boxemu.ui.wizard import NewVMWizard
+from tests.test_importer import VMX
 from tests.test_system_check import UBUNTU, FakeProbe
 
 app = QApplication.instance() or QApplication([])
@@ -100,6 +105,43 @@ class GuiTest(unittest.TestCase):
         self.assertIn("imprescindible", dialog.summary.text())
         dialog.all_copy.click()
         self.assertIn("python3-libvirt", app.clipboard().text())
+
+    def test_import_dialog(self):
+        class FakeHost:
+            def import_appliance(self, vm, progress, cancelled):
+                self.vm = vm
+                progress(50)
+                while not cancelled():
+                    time.sleep(0.01)
+                raise importer.Cancelled
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "v.vmx"
+            path.write_text(VMX)
+            (Path(folder) / "Disco uno.vmdk").touch()
+            host = FakeHost()
+            dialog = ImportDialog(None, host, (8192, 8))
+            dialog.file.edit.setText(str(path))
+            self.assertTrue(wait_for(lambda: dialog.ok.isEnabled()))
+            self.assertEqual((dialog.name.text(), dialog.memory.value(), dialog.cpus.value()),
+                             ("Oficina ñ", 3072, 4))
+            dialog.macs.setChecked(False)
+            dialog.ok.click()
+            self.assertTrue(wait_for(lambda: dialog.bar.value() == 50))
+            self.assertEqual((host.vm.name, host.vm.nics[0].mac), ("Oficina ñ", ""))
+            done = []
+            dialog.finished.connect(done.append)
+            dialog.reject()  # cancela y espera a que se borre la copia
+            self.assertEqual(done, [])
+            self.assertTrue(wait_for(lambda: done == [0]))
+            dialog.file.edit.setText(folder + "/no-existe.ova")
+            self.assertFalse(dialog.ok.isEnabled())
+
+    def test_windows_share_help(self):
+        cfg = new_domain("w", "win11", 4096, 2)
+        cfg.set_shares([SharedFolder("datos", "/tmp")])
+        dialog = SettingsDialog(None, cfg, ["default"], (8192, 8), session=True, active=False)
+        dialog.share_list.setCurrentItem(dialog.share_list.topLevelItem(0))
+        self.assertIn("VirtioFsSvc", dialog.share_help.text())
 
     def test_forwards_dialog(self):
         rule = Forward("ssh", "tcp", "127.0.0.1", 2222, "", 22)
