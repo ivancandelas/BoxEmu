@@ -6,27 +6,44 @@ así que las señales de SPICE llegan en el hilo de la ventana.
 from __future__ import annotations
 
 import ctypes
+import math
+from pathlib import Path
 
 import gi
 
 gi.require_version("SpiceClientGLib", "2.0")
 from gi.repository import GObject, SpiceClientGLib as Spice  # noqa: E402
 from PySide6.QtCore import QPoint, QRect, QRectF, Qt, QTimer, Signal  # noqa: E402
-from PySide6.QtGui import QColor, QCursor, QImage, QPainter, QPixmap  # noqa: E402
+from PySide6.QtGui import QColor, QCursor, QGuiApplication, QImage, QPainter, QPixmap  # noqa: E402
 from PySide6.QtWidgets import QWidget  # noqa: E402
 
 from .. import keycodes  # noqa: E402
+from .wayland import PointerLock  # noqa: E402
 
 BUTTONS = {Qt.LeftButton: (1, 1), Qt.MiddleButton: (2, 2), Qt.RightButton: (3, 4),
            Qt.BackButton: (6, 32), Qt.ForwardButton: (7, 64)}
 WHEEL_UP, WHEEL_DOWN = 4, 5
 CLIENT_MOUSE = 2
+LOCKS = {"scrolllock": 1, "numlock": 2, "capslock": 4}
+LEDS = Path("/sys/class/leds")
 FORMATS = {32: QImage.Format_RGB32, 16: QImage.Format_RGB555, 80: QImage.Format_RGB16}
 
 
 def on_signal(obj, name, callback):
     """Session y Channel tienen su propio connect(), que tapa el de las señales."""
     return GObject.Object.connect(obj, name, callback)
+
+
+def lock_keys() -> int | None:
+    """Bloq Mayús y demás según las luces del teclado; None si no tiene. Ni Qt ni Wayland lo dicen."""
+    found = None
+    for name, bit in LOCKS.items():
+        for led in LEDS.glob("input*::" + name):
+            try:
+                found = (found or 0) | (bit if int((led / "brightness").read_text()) else 0)
+            except (OSError, ValueError):
+                pass
+    return found
 
 
 class SpiceScreen(QWidget):
@@ -37,6 +54,8 @@ class SpiceScreen(QWidget):
     clicked = Signal()
     host_key = Signal(int)      # tecla pulsada junto con la anfitriona; 0 si se pulsó sola
     hovered = Signal(int)       # altura del ratón, para la barra de pantalla completa
+    mouse_mode = Signal(bool)   # la máquina pasó a manejar ella el puntero (True) o a seguir al del equipo
+    dropped = Signal(list)      # archivos soltados sobre la pantalla
 
     def __init__(self, session, parent=None):
         super().__init__(parent)
@@ -49,7 +68,12 @@ class SpiceScreen(QWidget):
         self._source = None  # memoria de SPICE; se copia al llegar cada cambio
         self._down: set[int] = set()
         self._mask = self._wheel = 0
-        self._pointer = QCursor(Qt.ArrowCursor)
+        self._cursor = None  # imagen del puntero de la máquina y su punto activo; None es la flecha normal
+        self._cursor_shown, self._cursor_scale = True, 0.0
+        self._cursor_at = None  # dónde lo puso la máquina; solo cuenta si lo maneja ella
+        self.pointer_locked, self._lock, self._rest = False, None, [0.0, 0.0]
+        self._last, self._centering = QPoint(), False
+        self.setAcceptDrops(True)
         self.main = self.inputs = self.display = self.cursor_channel = None
         self._resize = QTimer(self, singleShot=True, interval=400, timeout=self.resize_guest)
         on_signal(session, "channel-new", self._channel)
@@ -59,17 +83,20 @@ class SpiceScreen(QWidget):
         if isinstance(channel, Spice.MainChannel):
             self.main = channel
             on_signal(channel, "main-agent-update", lambda *_: self._resize.start())
+            on_signal(channel, "main-mouse-update", self._mouse_mode)
             on_signal(channel, "channel-event", self._main_event)
         elif isinstance(channel, Spice.InputsChannel):
             self.inputs = channel
+            on_signal(channel, "channel-event", lambda _c, event: self.sync_locks()
+                      if event == Spice.ChannelEvent.OPENED and self.hasFocus() else None)
             channel.connect()
         elif isinstance(channel, Spice.CursorChannel):
             self.cursor_channel = channel
             on_signal(channel, "cursor-set", self._cursor_set)
             on_signal(channel, "cursor-reset", self._cursor_reset)
-            on_signal(channel, "cursor-hide", lambda *_: self.setCursor(Qt.BlankCursor))
+            on_signal(channel, "cursor-hide", lambda *_: self._show_cursor(False))
             # No hay señal de «mostrar»: que se mueva es que vuelve a verse.
-            on_signal(channel, "cursor-move", lambda *_: self.setCursor(self._pointer))
+            on_signal(channel, "cursor-move", self._cursor_moved)
             channel.connect()
         elif isinstance(channel, Spice.DisplayChannel) and \
                 channel.get_property("channel-id") == 0:
@@ -88,6 +115,7 @@ class SpiceScreen(QWidget):
             self.inputs = self._source = None
             self._down.clear()
             self._mask = 0
+            self.unlock_pointer()
             self.lost.emit()
 
     def resize_guest(self):
@@ -102,6 +130,7 @@ class SpiceScreen(QWidget):
     def resizeEvent(self, event):
         self._resize.start()
         super().resizeEvent(event)
+        self._update_cursor()
 
     def _created(self, _channel, fmt, width, height, stride, _shmid, data):
         kind = FORMATS.get(int(fmt))
@@ -112,6 +141,7 @@ class SpiceScreen(QWidget):
         self.image.fill(Qt.black)
         self._copy(QRect(0, 0, width, height))
         self._fix_size()
+        self._update_cursor()
         self.resized.emit(width, height)
         self.update()
 
@@ -153,19 +183,27 @@ class SpiceScreen(QWidget):
 
     # --- Dibujo -------------------------------------------------------------------
     def _frame(self) -> QRectF:
-        """Dónde cae la imagen: centrada y sin deformar."""
+        """Dónde cae la imagen: centrada, sin deformar y, si cabe, punto por punto."""
         if self.image is None:
             return QRectF()
+        ratio = self.devicePixelRatioF()
         w, h = self.image.width(), self.image.height()
-        if self.scaling:
-            k = min(self.width() / w, self.height() / h)
+        free_x, free_y = self.width() * ratio - w, self.height() * ratio - h
+        # La resolución se pide en múltiplos de 8: por ese resto no se amplía, que se vería borroso.
+        if not self.scaling or (-1 < free_x < 8 and free_y > -1) or (-1 < free_y < 2 and free_x > -1):
+            k = 1 / ratio
         else:
-            k = 1 / self.devicePixelRatioF()
-        return QRectF((self.width() - w * k) / 2, (self.height() - h * k) / 2, w * k, h * k)
+            k = min(self.width() / w, self.height() / h)
+        # En un punto entero de la pantalla, también con escalas como 125 %.
+        origin = self.mapTo(self.window(), QPoint(0, 0))
+        x = round((origin.x() + (self.width() - w * k) / 2) * ratio) / ratio - origin.x()
+        y = round((origin.y() + (self.height() - h * k) / 2) * ratio) / ratio - origin.y()
+        return QRectF(x, y, w * k, h * k)
 
     def set_scaling(self, on):
         self.scaling = on
         self._fix_size()
+        self._update_cursor()
 
     def _fix_size(self):
         """Sin escalar, la ventana muestra barras si la imagen no cabe."""
@@ -181,11 +219,13 @@ class SpiceScreen(QWidget):
             self._dim = on
             self.update()
 
-    def _to_widget(self, area: QRect) -> QRect:
+    def _place(self, area: QRect) -> QRectF:
         frame = self._frame()
         k = frame.width() / self.image.width()
-        return QRectF(frame.x() + area.x() * k, frame.y() + area.y() * k, area.width() * k,
-                      area.height() * k).toAlignedRect().adjusted(-1, -1, 1, 1)
+        return QRectF(frame.x() + area.x() * k, frame.y() + area.y() * k, area.width() * k, area.height() * k)
+
+    def _to_widget(self, area: QRect) -> QRect:
+        return self._place(area).toAlignedRect().adjusted(-1, -1, 1, 1)
 
     def to_guest(self, point) -> QPoint:
         frame = self._frame()
@@ -202,6 +242,9 @@ class SpiceScreen(QWidget):
             exact = abs(frame.width() * self.devicePixelRatioF() - self.image.width()) < 1
             painter.setRenderHint(QPainter.SmoothPixmapTransform, not exact)
             painter.drawImage(frame, self.image)
+            spot = self._cursor_area()
+            if spot:
+                painter.drawImage(self._place(spot), self._cursor[0])
             if self._dim:
                 painter.fillRect(frame, QColor(0, 0, 0, 128))
 
@@ -215,15 +258,132 @@ class SpiceScreen(QWidget):
         if not rgba or not width or not height:
             return
         raw = ctypes.string_at(int(rgba), width * height * 4)
-        pixmap = QPixmap.fromImage(QImage(raw, width, height, width * 4, QImage.Format_RGBA8888))
-        self._pointer = QCursor(pixmap, min(hot_x, width - 1), min(hot_y, height - 1))
-        self.setCursor(self._pointer)
+        image = QImage(raw, width, height, width * 4, QImage.Format_RGBA8888).copy()
+        self._cursor = image, min(hot_x, width - 1), min(hot_y, height - 1)
+        self._cursor_shown = True
+        self._update_cursor(True)
 
     def _cursor_reset(self, *_):
-        self._pointer = QCursor(Qt.ArrowCursor)
-        self.setCursor(self._pointer)
+        self._cursor, self._cursor_shown = None, True
+        self._update_cursor(True)
+
+    def _cursor_area(self) -> QRect | None:
+        """Sitio del puntero cuando lo mueve la máquina: hay que dibujarlo dentro de la imagen."""
+        if self._cursor and self._cursor_at and self._cursor_shown and self.main and not self._absolute():
+            image, x, y = self._cursor
+            return QRect(self._cursor_at - QPoint(x, y), image.size())
+
+    def _cursor_moved(self, _channel, x, y):
+        before = self._cursor_area()
+        self._cursor_at = QPoint(x, y)
+        self._show_cursor(True)
+        for area in (before, self._cursor_area()):
+            if area and self.image is not None:
+                self.update(self._to_widget(area))
+
+    def _show_cursor(self, on):
+        if on != self._cursor_shown:
+            self._cursor_shown = on
+            self._update_cursor(True)
+
+    def _update_cursor(self, changed=False):
+        """El puntero de la máquina, al mismo tamaño que su imagen."""
+        ratio = self.devicePixelRatioF()
+        frame = self._frame()
+        scale = max(0.5 / ratio, frame.width() / self.image.width()) if self.image and frame.width() else 1 / ratio
+        if changed and self.main and not self._absolute():
+            self.update()  # se dibuja dentro de la imagen
+        if not changed and abs(scale - self._cursor_scale) < 0.01:
+            return
+        self._cursor_scale = scale
+        if self.pointer_locked or not self._cursor_shown:
+            return self.setCursor(Qt.BlankCursor)
+        if self._cursor is None:
+            return self.setCursor(Qt.ArrowCursor)
+        image, x, y = self._cursor
+        # Wayland solo admite punteros con densidad entera y un tamaño múltiplo de ella.
+        density = math.ceil(ratio)
+        width, height = (max(1, round(n * scale)) for n in (image.width(), image.height()))
+        if (width * density, height * density) != (image.width(), image.height()):
+            image = image.scaled(width * density, height * density, Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
+        pixmap = QPixmap.fromImage(image)
+        pixmap.setDevicePixelRatio(density)
+        self.setCursor(QCursor(pixmap, min(int(x * scale), width - 1), min(int(y * scale), height - 1)))
+
+    # --- Ratón relativo ----------------------------------------------------------------
+    # Sin tableta USB ni agente, la máquina solo entiende movimientos: el puntero del equipo se queda
+    # fijo y oculto mientras la usa, y la tecla anfitriona lo devuelve.
+    def _mouse_mode(self, *_):
+        if self._absolute():
+            self.unlock_pointer()
+        self._update_cursor(True)
+        self.mouse_mode.emit(not self._absolute())
+
+    def lock_pointer(self):
+        if self.pointer_locked or self._absolute() or not self.inputs:
+            return
+        if QGuiApplication.platformName().startswith("wayland"):
+            self._lock = self._lock or PointerLock(self._moved)
+            if not self._lock.grab(self.window().windowHandle()):
+                return
+        else:
+            self.grabMouse()
+            self._last = QCursor.pos()
+            self._recenter()
+        self.pointer_locked, self._rest = True, [0.0, 0.0]
+        self._update_cursor(True)
+
+    def unlock_pointer(self):
+        if not self.pointer_locked:
+            return
+        self.pointer_locked = False
+        if self._lock:
+            self._lock.release()
+        else:
+            self.releaseMouse()
+        self._release_buttons()
+        self._update_cursor(True)
+
+    def _center(self):
+        return self.mapToGlobal(self.visibleRegion().boundingRect().center())
+
+    def _recenter(self):
+        self._centering = True
+        QCursor.setPos(self._center())
+
+    def _follow(self, position):
+        """En X11 el puntero se mueve de verdad: se devuelve al centro antes de que llegue al borde."""
+        center = self._center()
+        if self._centering and (position - center).manhattanLength() < (position - self._last).manhattanLength():
+            self._last, self._centering = center, False  # ya volvió: ese salto no es movimiento
+        moved = position - self._last
+        self._last = position
+        self._moved(moved.x(), moved.y())
+        away = position - center
+        if not self._centering and (abs(away.x()) > self.width() // 5 or abs(away.y()) > self.height() // 5):
+            self._recenter()
+
+    def _moved(self, dx, dy):
+        if not self.pointer_locked or not self.inputs:
+            return
+        self._rest = [self._rest[0] + dx, self._rest[1] + dy]
+        x, y = (int(n) for n in self._rest)
+        if x or y:
+            self._rest = [self._rest[0] - x, self._rest[1] - y]
+            self.inputs.motion(x, y, self._mask)
+
+    def _release_buttons(self):
+        for number, bit in BUTTONS.values():
+            if self._mask & bit and self.inputs:
+                self._mask &= ~bit
+                self.inputs.button_release(number, self._mask)
+        self._mask = 0
 
     def mouseMoveEvent(self, event):
+        if self.pointer_locked:
+            if self._lock is None:
+                self._follow(event.globalPosition().toPoint())
+            return
         self.hovered.emit(int(event.position().y()))
         if self.inputs and self.image is not None and self._absolute():
             p = self.to_guest(event.position())
@@ -231,7 +391,10 @@ class SpiceScreen(QWidget):
 
     def mousePressEvent(self, event):
         self.setFocus()
+        ready = self.pointer_locked or self._absolute()
         self.clicked.emit()
+        if not ready:
+            return  # este clic solo captura el ratón
         self.mouseMoveEvent(event)
         if self.inputs and event.button() in BUTTONS:
             number, bit = BUTTONS[event.button()]
@@ -241,7 +404,7 @@ class SpiceScreen(QWidget):
     mouseDoubleClickEvent = mousePressEvent
 
     def mouseReleaseEvent(self, event):
-        if self.inputs and event.button() in BUTTONS:
+        if self.inputs and event.button() in BUTTONS and self._mask & BUTTONS[event.button()][1]:
             number, bit = BUTTONS[event.button()]
             self._mask &= ~bit
             self.inputs.button_release(number, self._mask)
@@ -254,6 +417,22 @@ class SpiceScreen(QWidget):
             self.inputs.button_press(button, self._mask)
             self.inputs.button_release(button, self._mask)
 
+    # --- Archivos soltados -----------------------------------------------------------------
+    @staticmethod
+    def _files(event) -> list[str]:
+        return [u.toLocalFile() for u in event.mimeData().urls() if u.isLocalFile()]
+
+    def dragEnterEvent(self, event):
+        if self._files(event):
+            event.setDropAction(Qt.CopyAction)
+            event.accept()
+
+    dragMoveEvent = dragEnterEvent
+
+    def dropEvent(self, event):
+        self.dragEnterEvent(event)
+        self.dropped.emit(self._files(event))
+
     # --- Teclado ------------------------------------------------------------------------
     def event(self, event):
         if event.type() == event.Type.ShortcutOverride:
@@ -262,6 +441,10 @@ class SpiceScreen(QWidget):
         if event.type() == event.Type.KeyPress:
             self.keyPressEvent(event)  # también Tab, que Qt usaría para cambiar de foco
             return True
+        if event.type() == event.Type.DevicePixelRatioChange:  # pasó a un monitor con otra escala
+            self._resize.start()
+            self._fix_size()
+            self._update_cursor(True)
         return super().event(event)
 
     def keyPressEvent(self, event):
@@ -288,6 +471,16 @@ class SpiceScreen(QWidget):
         elif code in self._down and not event.isAutoRepeat():
             self._down.discard(code)
             self.inputs.key_release(code)
+
+    def focusInEvent(self, event):
+        self.sync_locks()
+        super().focusInEvent(event)
+
+    def sync_locks(self):
+        """Bloq Mayús y Bloq Num pudieron cambiar fuera de esta ventana."""
+        locks = lock_keys()
+        if self.inputs and locks is not None and locks != int(self.inputs.get_property("key-modifiers")):
+            self.inputs.set_key_locks(locks)
 
     def focusOutEvent(self, event):
         self.release_keys()

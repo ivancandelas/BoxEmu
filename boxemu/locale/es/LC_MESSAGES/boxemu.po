@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 22:39-0600\n"
+"POT-Creation-Date: 2026-12-23 09:55-0600\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
 "Language: es\n"
@@ -585,6 +585,9 @@ msgstr "la inició otro usuario."
 msgid "It was started by another user: you do not have permission to terminate it."
 msgstr "La inició otro usuario: no tienes permiso para terminarla."
 
+msgid "the machine does not answer. Log in to it and try again."
+msgstr "la máquina no contesta. Inicia sesión en ella y vuelve a intentarlo."
+
 #, python-brace-format
 msgid "Could not look up the versions: {exc}"
 msgstr "No se pudieron consultar las versiones: {exc}"
@@ -791,6 +794,10 @@ msgid "Right Ctrl"
 msgstr "Ctrl derecho"
 
 #, python-brace-format
+msgid "Sending “{name}”: {percent} %"
+msgstr "Enviando «{name}»: {percent} %"
+
+#, python-brace-format
 msgid "Could not open the display: {exc}"
 msgstr "No se pudo abrir la pantalla: {exc}"
 
@@ -892,6 +899,9 @@ msgstr "Carpetas compartidas…"
 msgid "Shared clipboard"
 msgstr "Portapapeles compartido"
 
+msgid "Send files…"
+msgstr "Enviar archivos…"
+
 msgid "Insert guest tools…"
 msgstr "Insertar herramientas del invitado…"
 
@@ -967,6 +977,13 @@ msgstr "Ninguno"
 msgid "No connection to libvirt: {exc}"
 msgstr "Sin conexión con libvirt: {exc}"
 
+#, python-brace-format
+msgid "The machine has the mouse. Press {host_name} to get it back."
+msgstr "El ratón está dentro de la máquina. Pulsa {host_name} para recuperarlo."
+
+msgid "Click the display to use the mouse in the machine."
+msgstr "Haz clic en la pantalla para usar el ratón en la máquina."
+
 msgid "Keyboard released; click the display to capture it."
 msgstr "Teclado liberado; haz clic en la pantalla para capturarlo."
 
@@ -1027,6 +1044,28 @@ msgstr "Imágenes de disco óptico (*.iso)"
 
 msgid "Inserting disc"
 msgstr "Insertando disco"
+
+msgid "Send files"
+msgstr "Enviar archivos"
+
+msgid "Only files can be sent, not folders."
+msgstr "Solo se pueden enviar archivos, no carpetas."
+
+msgid "Wait for the current files to finish."
+msgstr "Espera a que terminen los archivos actuales."
+
+msgid "To send files, log in to the machine and install its guest tools."
+msgstr "Para enviar archivos, inicia sesión en la máquina e instala sus herramientas del invitado."
+
+msgid "Sending files…"
+msgstr "Enviando archivos…"
+
+#, python-brace-format
+msgid "Could not send: {error}"
+msgstr "No se pudo enviar: {error}"
+
+msgid "Files sent. They are in the machine's downloads folder or desktop."
+msgstr "Archivos enviados. Están en la carpeta de descargas o el escritorio de la máquina."
 
 msgid "Copy"
 msgstr "Copiar"
@@ -1114,11 +1153,11 @@ msgid "Host key: {host_name}"
 msgstr "Tecla anfitrión: {host_name}"
 
 msgid ""
-"Press it alone to release the keyboard.\n"
+"Press it alone to release the keyboard and the mouse.\n"
 "\n"
 "With another key: F full screen, C scaled mode, G fit resolution, A fit window, E screenshot, P pause, T snapshot, S save state, H shut down, R restart, Del Ctrl+Alt+Del, Q close."
 msgstr ""
-"Púlsala sola para liberar el teclado.\n"
+"Púlsala sola para liberar el teclado y el ratón.\n"
 "\n"
 "Con otra tecla: F pantalla completa, C modo escalado, G ajustar resolución, A ajustar ventana, E captura, P pausar, T instantánea, S guardar estado, H apagar, R reiniciar, Supr Ctrl+Alt+Supr, Q cerrar."
 

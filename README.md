@@ -99,8 +99,8 @@ add another one: `python3 tools/translations.py fr`, translate
 - `boxemu/system_check.py`: computer check and differences between systems.
 - `boxemu/viewer.py`: machine window (GTK and spice-gtk), in a separate process.
 - `boxemu/qtviewer.py`: new viewer in Qt, without GTK, in testing (View → Use the new viewer). The display
-  is in `ui/spice_screen.py`, the keyboard in `keycodes.py` and `ui/wayland_keys.py`, and the clipboard in
-  `clipboard.py`.
+  is in `ui/spice_screen.py`, the keyboard in `keycodes.py` and `ui/wayland.py`, the clipboard in
+  `clipboard.py` and sending files in `file_transfer.py`.
 - `boxemu/i18n.py` and `locale/`: language and translations; `launcher.py`: applications menu.
 - `boxemu/ui/`: main window, creation, settings and snapshots (PySide6).
 

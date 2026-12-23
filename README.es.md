@@ -98,7 +98,8 @@ programa y añade el idioma a `NAMES` en `boxemu/i18n.py`.
 - `boxemu/viewer.py`: ventana de la máquina (GTK y spice-gtk), en un proceso aparte.
 - `boxemu/container_config.py`: configuración de un contenedor existente, al momento o creándolo de nuevo.
 - `boxemu/qtviewer.py`: visor nuevo en Qt, sin GTK, en pruebas (Ver → Usar el visor nuevo). La pantalla está en
-  `ui/spice_screen.py`, el teclado en `keycodes.py` y `ui/wayland_keys.py`, y el portapapeles en `clipboard.py`.
+  `ui/spice_screen.py`, el teclado en `keycodes.py` y `ui/wayland.py`,
+  el portapapeles en `clipboard.py` y el envío de archivos en `file_transfer.py`.
 - `boxemu/i18n.py` y `locale/`: idioma y traducciones; `launcher.py`: menú de aplicaciones.
 - `boxemu/ui/`: ventana principal, creación, configuración e instantáneas (PySide6).
 

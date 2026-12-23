@@ -12,6 +12,7 @@ from functools import partial
 from pathlib import Path
 
 import libvirt
+from gi.repository import GLib
 from PySide6.QtCore import QEvent, QLibraryInfo, QSettings, Qt, QTimer, QTranslator, QUrl
 from PySide6.QtGui import QAction, QDesktopServices, QShortcut
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
@@ -23,15 +24,16 @@ from . import keycodes as K
 from .backend import PAUSED, STATE_TEXT, TOOLS_COMMANDS, VIRTIO_WIN_URL, Host, explain
 from .clipboard import Clipboard
 from .domxml import PRESETS, WINDOWS_SHARE_COMMAND, SharedFolder, drive_text, suggest_share_name
+from .file_transfer import FileTransfers
 from .i18n import LANGUAGE, tr, trc
 from .launcher import APP_ID
 from .ui import theme
 from .ui.about import AboutDialog
 from .ui.frame import Frame, remember, wanted
 from .ui.icons import app_icon
-from .ui.spice_screen import Spice, SpiceScreen, on_signal
+from .ui.spice_screen import GObject, Spice, SpiceScreen, on_signal
 from .ui.tasks import run_async
-from .ui.wayland_keys import ShortcutInhibitor
+from .ui.wayland import ShortcutInhibitor
 from .ui.widgets import confirm
 
 HOST_NAME = tr("Right Ctrl")
@@ -50,12 +52,21 @@ class VMWindow(QMainWindow):
         on_signal(self.session, "channel-new", self._channel)
         self.screen = SpiceScreen(self.session)
         self.clipboard = Clipboard(self.session, QApplication.clipboard())
+        self.settings = QSettings("boxemu", "boxemu")
+        self.clipboard.enabled = self.settings.value(f"clipboard/{uuid}", True, bool)
+        self.transfers = FileTransfers(self.session)
+        self.transfers.progress.connect(lambda name, percent: self._say(
+            tr("Sending “{name}”: {percent} %", name=name, percent=percent)))
+        self.transfers.finished.connect(self._sent)
         self.audio = Spice.Audio.get(self.session, None)
         self.screen.lost.connect(self._disconnected)
         self.screen.opened.connect(self._connected)
         self.screen.host_key.connect(self._host_key)
-        self.screen.clicked.connect(self._capture)
+        self.screen.clicked.connect(self._clicked)
         self.screen.hovered.connect(self._hovered)
+        self._mouse_hint = QTimer(self, singleShot=True, interval=1500, timeout=self._explain_mouse)
+        self.screen.mouse_mode.connect(self._mouse_mode)
+        self.screen.dropped.connect(self.send_files)
 
         self.area = QScrollArea(widget=self.screen, widgetResizable=True, frameShape=QFrame.NoFrame)
         self.area.setFocusPolicy(Qt.NoFocus)
@@ -176,7 +187,8 @@ class VMWindow(QMainWindow):
         item(devices, tr("USB…"), self.usb_dialog)
         item(devices, tr("Shared folders…"), self.shares_dialog)
         devices.addSeparator()
-        item(devices, tr("Shared clipboard"), lambda on: setattr(self.clipboard, "enabled", on), check=True)
+        item(devices, tr("Shared clipboard"), self.set_clipboard, check=self.clipboard.enabled)
+        item(devices, tr("Send files…"), self.choose_files)
         devices.addSeparator()
         item(devices, tr("Insert guest tools…"), self.tools_dialog)
         about = menu(tr("Help"))
@@ -347,7 +359,22 @@ class VMWindow(QMainWindow):
                 self.windowHandle().setKeyboardGrabEnabled(True)
             self.capture.setText(f"<b>{HOST_NAME}</b>")
 
+    def _clicked(self):
+        self._capture()
+        self.screen.lock_pointer()
+        if self.screen.pointer_locked:
+            self._say(tr("The machine has the mouse. Press {host_name} to get it back.", host_name=HOST_NAME), 8000)
+
+    def _mouse_mode(self, relative):
+        """Al arrancar o conectar cambia enseguida: solo se explica si se queda así."""
+        self._mouse_hint.start() if relative else self._mouse_hint.stop()
+
+    def _explain_mouse(self):
+        if not self.screen.pointer_locked and not self._lost:
+            self._say(tr("Click the display to use the mouse in the machine."), 8000)
+
     def _release(self):
+        self.screen.unlock_pointer()
         if self.inhibitor:
             self.inhibitor.release()
         if QApplication.platformName() == "xcb" and self.windowHandle():
@@ -454,6 +481,33 @@ class VMWindow(QMainWindow):
         if path:
             self._do(tr("Inserting disc"), "change_media", target, path)
 
+    # --- Archivos y portapapeles ------------------------------------------------------------
+    def set_clipboard(self, on):
+        self.clipboard.enabled = on
+        self.settings.setValue(f"clipboard/{self.uuid}", on)
+        self.clipboard.offer()
+
+    def choose_files(self):
+        self._release()
+        paths, _ = QFileDialog.getOpenFileNames(self, tr("Send files"), str(Path.home()))
+        if paths:
+            self.send_files(paths)
+
+    def send_files(self, paths):
+        files = [p for p in paths if Path(p).is_file()]
+        if not files:
+            self._say(tr("Only files can be sent, not folders."), 8000)
+        elif self.transfers.busy:
+            self._say(tr("Wait for the current files to finish."), 8000)
+        elif not self.transfers.send(files):
+            self._say(tr("To send files, log in to the machine and install its guest tools."), 10000)
+        else:
+            self._say(tr("Sending files…"), 15000)
+
+    def _sent(self, error):
+        self._say(tr("Could not send: {error}", error=error) if error else
+                  tr("Files sent. They are in the machine's downloads folder or desktop."), 10000)
+
     # --- Diálogos ------------------------------------------------------------------------------
     def _panel(self, title):
         self._release()
@@ -486,14 +540,24 @@ class VMWindow(QMainWindow):
         manager = Spice.UsbDeviceManager.get(self.session)
         column.addWidget(QLabel(tr("Check a device to pass it to the machine. In the meantime this computer stops "
                                    "seeing it."), wordWrap=True))
-        devices = manager.get_devices()
-        for device in devices:
-            box = QCheckBox(device.get_description("%s %s %s"))
-            box.setChecked(manager.is_device_connected(device))
-            box.toggled.connect(partial(self._toggle_usb, manager, device, box))
-            column.addWidget(box)
-        if not devices:
-            column.addWidget(QLabel(tr("No USB devices connected.")))
+        rows = QVBoxLayout()
+        column.addLayout(rows)
+
+        def fill(*_):
+            while rows.count():
+                rows.takeAt(0).widget().deleteLater()
+            devices = manager.get_devices()
+            for device in devices:
+                box = QCheckBox(device.get_description("%s %s %s"))
+                box.setChecked(manager.is_device_connected(device))
+                box.toggled.connect(partial(self._toggle_usb, manager, device, box))
+                rows.addWidget(box)
+            if not devices:
+                rows.addWidget(QLabel(tr("No USB devices connected.")))
+        fill()
+        # Lo que se conecte o desconecte con el diálogo abierto también aparece.
+        signals = [on_signal(manager, name, fill) for name in ("device-added", "device-removed")]
+        dialog.finished.connect(lambda _=0: [GObject.Object.disconnect(manager, n) for n in signals])
         dialog.open()
 
     def _toggle_usb(self, manager, device, box, on):
@@ -594,7 +658,7 @@ class VMWindow(QMainWindow):
 
     def help(self):
         QMessageBox.information(self, tr("Host key: {host_name}", host_name=HOST_NAME),
-                                tr("Press it alone to release the keyboard.\n\nWith another key: F full screen, C "
+                                tr("Press it alone to release the keyboard and the mouse.\n\nWith another key: F full screen, C "
                                    "scaled mode, G fit resolution, A fit window, E screenshot, P pause, T snapshot, S "
                                    "save state, H shut down, R restart, Del Ctrl+Alt+Del, Q close."))
 
@@ -650,6 +714,7 @@ def main():
     signal.signal(signal.SIGINT, signal.SIG_DFL)
     app = QApplication([APP_ID])
     app.setApplicationName("BoxEmu")
+    GLib.set_application_name("BoxEmu")  # el nombre que muestra el control de volumen
     app.setDesktopFileName(APP_ID)  # se agrupa con la ventana principal
     app.setWindowIcon(app_icon())
     translator = QTranslator(app)

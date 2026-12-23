@@ -1,15 +1,21 @@
 """Pantalla SPICE en Qt, con canales simulados: no hace falta ninguna máquina."""
 import ctypes
 import os
+import subprocess
+import sys
+import tempfile
 import unittest
+from pathlib import Path
+from unittest import mock
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 try:
-    from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, Qt
-    from PySide6.QtGui import QColor, QFocusEvent, QKeyEvent, QWheelEvent
+    from PySide6.QtCore import QEvent, QMimeData, QPoint, QPointF, QRect, Qt, QUrl
+    from PySide6.QtGui import QColor, QDropEvent, QFocusEvent, QKeyEvent, QWheelEvent
     from PySide6.QtTest import QTest
     from PySide6.QtWidgets import QApplication
 
+    from boxemu.ui import spice_screen
     from boxemu.ui.spice_screen import GObject, Spice, SpiceScreen
 except (ImportError, ValueError) as exc:
     raise unittest.SkipTest(f"Falta el visor Qt: {exc}")
@@ -19,9 +25,49 @@ from boxemu import keycodes
 app = QApplication.instance() or QApplication([])
 
 
+LOCK_KEYS = spice_screen.lock_keys
+SHARP = """
+import ctypes
+from PySide6.QtWidgets import QApplication, QLabel, QVBoxLayout, QWidget
+from boxemu.ui.spice_screen import Spice, SpiceScreen
+app = QApplication([])
+window = QWidget()
+column = QVBoxLayout(window, spacing=0)
+column.setContentsMargins(0, 0, 0, 0)
+label = QLabel()
+label.setFixedHeight(25)
+column.addWidget(label)
+screen = SpiceScreen(Spice.Session())
+column.addWidget(screen, 1)
+window.resize(643, 431)
+window.show()
+ratio = window.devicePixelRatioF()
+w, h = int(screen.width() * ratio) & ~7, int(screen.height() * ratio) & ~1
+row = b"\\0\\0\\0\\0\\xff\\xff\\xff\\xff" * (w // 2)
+memory = ctypes.create_string_buffer((row + row[4:] + row[:4]) * (h // 2))
+screen._created(None, 32, w, h, w * 4, 0, ctypes.addressof(memory))
+shot = window.grab().toImage()
+frame = screen._frame()
+x = round(frame.x() * ratio)
+y = round((frame.y() + screen.y()) * ratio)
+exact = all(shot.pixelColor(x + i, y + j).red() == (255 if (i + j) % 2 else 0)
+            for j in (*range(20), *range(h - 20, h)) for i in range(w))
+rgba = ctypes.create_string_buffer(b"\\xff\\0\\0\\xff" * 24 * 32)
+screen._cursor_set(None, 24, 32, 8, 7, ctypes.addressof(rgba))
+cursor = screen.cursor()
+size = cursor.pixmap().deviceIndependentSize() * ratio
+near = lambda a, b: b if abs(a - b) <= ratio else a
+print(exact, (near(size.width(), 24), near(size.height(), 32)),
+      (near(cursor.hotSpot().x() * ratio, 8), near(cursor.hotSpot().y() * ratio, 7)))
+"""
+
+
 class Inputs:
     def __init__(self):
-        self.calls = []
+        self.calls, self.locks = [], 0
+
+    def get_property(self, _name):
+        return self.locks
 
     def __getattr__(self, name):
         return lambda *args: self.calls.append((name, *args))
@@ -29,6 +75,7 @@ class Inputs:
 
 class Main:
     mode = 2
+    update_display_enabled = update_display = lambda *_: None
 
     def get_property(self, _name):
         return self.mode
@@ -36,6 +83,9 @@ class Main:
 
 class ScreenTest(unittest.TestCase):
     def setUp(self):
+        leds = mock.patch.object(spice_screen, "lock_keys", lambda: None)
+        leds.start()
+        self.addCleanup(leds.stop)
         self.session = Spice.Session()
         self.screen = SpiceScreen(self.session)
         self.inputs, self.screen.main = Inputs(), Main()
@@ -127,6 +177,69 @@ class ScreenTest(unittest.TestCase):
         self.assertEqual(self.inputs.calls, [
             ("key_press", 15), ("key_release", 15), ("key_press", 0x15B), ("key_press", 0x15B),
             ("key_release", 0x15B)])
+
+    def test_lock_keys_follow_the_computer(self):
+        self.inputs.locks = 2
+        with mock.patch.object(spice_screen, "lock_keys", lambda: 6):
+            QApplication.sendEvent(self.screen, QFocusEvent(QEvent.FocusIn))
+        with mock.patch.object(spice_screen, "lock_keys", lambda: 2):  # ya coinciden
+            QApplication.sendEvent(self.screen, QFocusEvent(QEvent.FocusIn))
+        self.assertEqual(self.inputs.calls, [("set_key_locks", 6)])
+
+    def test_lock_keys_are_read_from_the_leds(self):
+        with tempfile.TemporaryDirectory() as folder:
+            with mock.patch.object(spice_screen, "LEDS", Path(folder)):
+                self.assertIsNone(LOCK_KEYS())
+                for name, value in (("input3::capslock", "1"), ("input3::numlock", "0"), ("input9::numlock", "1")):
+                    (Path(folder) / name).mkdir()
+                    (Path(folder) / name / "brightness").write_text(value + "\n")
+                self.assertEqual(LOCK_KEYS(), 6)
+
+    def test_mouse_without_tablet(self):
+        self.screen.main.mode = 1
+        QTest.mouseClick(self.screen, Qt.LeftButton, pos=QPoint(500, 300))
+        self.assertEqual(self.inputs.calls, [])  # sin capturar, ni clics ni movimientos
+        self.screen.lock_pointer()
+        self.assertTrue(self.screen.pointer_locked)
+        self.assertEqual(self.screen.cursor().shape(), Qt.BlankCursor)
+        self.inputs.calls.clear()
+        for _ in range(3):
+            self.screen._moved(0.5, -2.5)  # no se pierden las fracciones
+        self.assertEqual([sum(c[i] for c in self.inputs.calls) for i in (1, 2)], [1, -7])
+        self.inputs.calls.clear()
+        QTest.mousePress(self.screen, Qt.LeftButton, pos=QPoint(500, 300))
+        self.screen.unlock_pointer()  # con un botón pulsado: se suelta
+        QTest.mouseRelease(self.screen, Qt.LeftButton, pos=QPoint(500, 300))
+        self.assertEqual([c for c in self.inputs.calls if c[0] != "motion"],
+                         [("button_press", 1, 1), ("button_release", 1, 0)])
+        self.assertEqual(self.screen.cursor().shape(), Qt.ArrowCursor)
+        self.screen.lock_pointer()
+        rgba = ctypes.create_string_buffer(b"\xff\x00\x00\xff" * 10 * 10)
+        self.screen._cursor_set(None, 10, 10, 2, 2, ctypes.addressof(rgba))
+        self.screen._cursor_moved(None, 402, 302)  # la máquina dice dónde está su puntero
+        color = self.screen.grab().toImage().pixelColor
+        self.assertEqual([color(*p) == QColor("red") for p in ((499, 300), (500, 300), (509, 309), (510, 310))],
+                         [False, True, True, False])
+        self.screen.main.mode = 2  # la máquina ya tiene tableta
+        self.screen._mouse_mode()
+        self.assertFalse(self.screen.pointer_locked)
+        self.assertNotEqual(self.screen.grab().toImage().pixelColor(505, 305), QColor("red"))
+
+    def test_dropped_files(self):
+        got, mime = [], QMimeData()
+        self.screen.dropped.connect(got.append)
+        mime.setUrls([QUrl.fromLocalFile("/tmp/a.txt"), QUrl("https://example.org/b")])
+        self.screen.dropEvent(QDropEvent(QPointF(5, 5), Qt.CopyAction, mime, Qt.LeftButton, Qt.NoModifier))
+        self.assertEqual(got, [["/tmp/a.txt"]])
+
+    def test_sharp_at_any_scale(self):
+        """Un tablero de puntos negros y blancos debe llegar intacto a la pantalla."""
+        jobs = [subprocess.Popen([sys.executable, "-c", SHARP], env={**os.environ, "QT_SCALE_FACTOR": scale},
+                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+                for scale in ("1", "1.25", "1.5", "2")]
+        for job in jobs:
+            out, err = job.communicate(timeout=60)
+            self.assertEqual(out.strip(), "True (24, 32) (8, 7)", err)
 
     def test_keycodes(self):
         self.assertEqual([keycodes.from_evdev(c) for c in (1, 30, 86, 103, 97, 111, 0, 84, 500)],
