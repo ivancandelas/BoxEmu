@@ -94,6 +94,7 @@ its file, run the program again and add the language to `NAMES` in `boxemu/i18n.
 - `boxemu/unattended.py`: answers to install Windows 11.
 - `boxemu/media.py`: disks and images of all connections.
 - `boxemu/networks.py`: libvirt and Docker networks.
+- `boxemu/firmware.py`: UEFI boot configuration of each snapshot.
 - `boxemu/trash.py`: trash.
 - `boxemu/usage.py`: usage of the computer, machines and containers.
 - `boxemu/importer.py`: reads VirtualBox and VMware machines.
@@ -135,7 +136,8 @@ Pushing a `v1.2.3` tag that matches `__version__` builds, tests and publishes th
 - Only public images are downloaded from Docker Hub.
 - With shared folders connected you cannot save the state or take snapshots while running; in the guest,
   user 1000 can write, not root.
-- With UEFI, snapshots require the machine to be powered off and do not include the NVRAM.
+- With UEFI, snapshots require the machine to be powered off; they include its boot configuration (NVRAM) only
+  in `qemu:///session`, and never the TPM.
 - A UEFI clone gets a new NVRAM and TPM; a Windows with BitLocker will ask for the key.
 - Missing: automatic mounting of folders, USB filters, exporting to OVA and linked clones.
 

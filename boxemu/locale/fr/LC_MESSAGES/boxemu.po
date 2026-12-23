@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 12:51-0600\n"
+"POT-Creation-Date: 2026-12-23 13:06-0600\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -249,6 +249,14 @@ msgstr "prendre un instantané pendant que la machine est en marche"
 
 msgid "UEFI machines only allow snapshots while powered off."
 msgstr "Les machines UEFI ne permettent les instantanés qu’à l’arrêt."
+
+#, python-brace-format
+msgid "The UEFI boot configuration could not be saved: {exc}"
+msgstr "Impossible d’enregistrer la configuration de démarrage UEFI : {exc}"
+
+#, python-brace-format
+msgid "The disks were restored, but not the UEFI boot configuration: {exc}"
+msgstr "Les disques ont été restaurés, mais pas la configuration de démarrage UEFI : {exc}"
 
 msgid "This computer has a single processor, so it cannot be shared out."
 msgstr "Cet ordinateur n’a qu’un seul processeur : impossible de le répartir."

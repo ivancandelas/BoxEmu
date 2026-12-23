@@ -14,7 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from pathlib import Path
 
-from boxemu import backend, importer, media
+from boxemu import backend, firmware, importer, media
 from boxemu.importer import Cancelled
 from boxemu.backend import SESSION, BackendError, Host, NewVM
 from boxemu.domxml import Forward, Nic, SharedFolder
@@ -243,6 +243,30 @@ class QemuTest(unittest.TestCase):
 
     def test_snapshots_uefi(self):
         self._snapshots(self.new(efi=True))
+
+    def test_snapshots_keep_uefi_boot(self):
+        h, u = self.host, self.new(efi=True)
+        h.take_snapshot(u, "sin estrenar")
+        h.start(u)
+        h.power_off(u)
+        nvram = h._nvram(h._dom(u))
+        first = nvram.read_bytes()
+        h.take_snapshot(u, "buena")
+        self.assertEqual([s.boot for s in h.snapshots(u)], [True, True])
+        nvram.write_bytes(b"arranque roto")
+        h.restore_snapshot(u, "buena")
+        self.assertEqual(nvram.read_bytes(), first)
+        h.start(u)  # libvirt la acepta de vuelta
+        h.power_off(u)
+        h.delete_snapshot(u, "buena")
+        h.restore_snapshot(u, "sin estrenar")
+        self.assertFalse(nvram.exists())
+        h.start(u)
+        h.power_off(u)
+        folder = firmware.folder(u)
+        self.assertEqual(len(list(folder.iterdir())), 1)
+        h.delete(u, with_disks=True)
+        self.assertFalse(folder.exists())
 
     def _snapshots(self, u):
         h = self.host

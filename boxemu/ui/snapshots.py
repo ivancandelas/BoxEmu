@@ -6,7 +6,7 @@ from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QFormLayout, QHBoxLayo
                                QPlainTextEdit, QPushButton, QTreeWidget,
                                QTreeWidgetItem, QVBoxLayout, QWidget)
 
-from ..backend import VM
+from ..backend import SESSION, VM
 from ..i18n import tr
 from .icons import icon
 from .widgets import confirm
@@ -24,7 +24,7 @@ class TakeDialog(QDialog):
         self.description.setFixedHeight(90)
         form.addRow(tr("Name:"), self.name)
         form.addRow(tr("Description:"), self.description)
-        if efi:
+        if efi:  # la copia la hace BoxEmu, y solo puede en la conexión de usuario
             form.addRow(QLabel(tr("UEFI machine: the disks are saved, but not the firmware's boot configuration "
                                   "(NVRAM)."), wordWrap=True))
         box = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
@@ -42,7 +42,7 @@ class SnapshotsView(QWidget):
 
     def __init__(self):
         super().__init__()
-        self._vm, self._names = None, []
+        self._vm, self._names, self._boot = None, [], set()
         self.buttons = {}
         bar = QHBoxLayout()
         for key, text, icon_name, slot in (
@@ -72,6 +72,7 @@ class SnapshotsView(QWidget):
 
     def show_snapshots(self, vm: VM, snaps):
         self._vm, self._names = vm, [s.name for s in snaps]
+        self._boot = {s.name for s in snaps if s.boot}
         previous = self._selected()
         self.tree.clear()
         items, current = {}, None
@@ -95,14 +96,14 @@ class SnapshotsView(QWidget):
 
     def _take(self):
         vm = self._vm
-        dialog = TakeDialog(self, len(self._names), vm.config.efi)
+        dialog = TakeDialog(self, len(self._names), vm.config.efi and vm.uri != SESSION)
         if dialog.exec():
             self.take.emit(vm, dialog.name.text().strip(), dialog.description.toPlainText().strip())
 
     def _restore(self):
         vm, name = self._vm, self._selected()
         note = (tr(" The UEFI boot configuration (NVRAM) stays as it is now.")
-                if vm.config.efi else "")
+                if vm.config.efi and name not in self._boot else "")
         if confirm(self, tr("Restore"), tr(
                 "Restore “{name}”? The current state of “{name2}” will be lost unless you took another "
                             "snapshot.{note}", name=name, name2=vm.name, note=note)):

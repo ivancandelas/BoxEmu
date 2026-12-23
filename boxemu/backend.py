@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 import libvirt
 import libvirt_qemu
 
-from . import importer, networks
+from . import firmware, importer, networks
 from .advice import Machine
 from .domxml import ARCHES, PRESETS, Disk, DomainConfig, Nic, SharedFolder, new_domain
 from .i18n import tr
@@ -102,6 +102,7 @@ class Snapshot:
     created: int
     state: str
     current: bool
+    boot: bool = False  # guarda también el arranque UEFI
 
 
 @dataclass(frozen=True)
@@ -1024,6 +1025,8 @@ class Host:
             flags |= libvirt.VIR_DOMAIN_UNDEFINE_NVRAM
         answers = DomainConfig(dom.XMLDesc(libvirt.VIR_DOMAIN_XML_INACTIVE)).answers
         dom.undefineFlags(flags)
+        if self.session and self.local:
+            firmware.forget_all(uuid)
         if answers:
             self._forget_answers(answers)
         return self._delete_volumes(disks)
@@ -1064,12 +1067,13 @@ class Host:
     # --- Instantáneas -------------------------------------------------------------
     def snapshots(self, uuid) -> list[Snapshot]:
         out = []
+        own = self.session and self.local
         for snap in self._dom(uuid).listAllSnapshots():
             root = ET.fromstring(snap.getXMLDesc())
             out.append(Snapshot(
                 snap.getName(), root.findtext("parent/name", ""), root.findtext("description", ""),
                 int(root.findtext("creationTime", "0")), root.findtext("state", ""),
-                bool(snap.isCurrent())))
+                bool(snap.isCurrent()), own and firmware.has(uuid, snap)))
         # La fecha solo tiene resolución de segundos: a igualdad, el padre va primero.
         parents = {s.name: s.parent for s in out}
 
@@ -1093,14 +1097,37 @@ class Host:
             if dom.isActive():
                 raise BackendError(tr("UEFI machines only allow snapshots while powered off."))
             flags |= libvirt.VIR_DOMAIN_SNAPSHOT_CREATE_DISK_ONLY
-        dom.snapshotCreateXML(ET.tostring(root, encoding="unicode"), flags)
+        snap, nvram = dom.snapshotCreateXML(ET.tostring(root, encoding="unicode"), flags), self._nvram(dom)
+        if nvram:
+            try:
+                firmware.keep(uuid, snap, nvram)
+            except OSError as exc:  # mejor ninguna que una a la que no se pueda volver
+                snap.delete()
+                raise BackendError(tr("The UEFI boot configuration could not be saved: {exc}", exc=exc)) from None
+
+    def _nvram(self, dom) -> Path | None:
+        if not (self.session and self.local):
+            return None
+        return firmware.nvram(dom.XMLDesc(libvirt.VIR_DOMAIN_XML_INACTIVE))
 
     def restore_snapshot(self, uuid, name):
         dom = self._dom(uuid)
-        dom.revertToSnapshot(dom.snapshotLookupByName(name))
+        snap = dom.snapshotLookupByName(name)
+        dom.revertToSnapshot(snap)
+        nvram = self._nvram(dom)
+        if nvram and not dom.isActive():
+            try:
+                firmware.bring_back(uuid, snap, nvram)
+            except OSError as exc:
+                raise BackendError(tr("The disks were restored, but not the UEFI boot configuration: {exc}",
+                                      exc=exc)) from None
 
     def delete_snapshot(self, uuid, name):
-        self._dom(uuid).snapshotLookupByName(name).delete()
+        snap = self._dom(uuid).snapshotLookupByName(name)
+        kept = firmware.kept(uuid, snap)
+        snap.delete()
+        if self.session and self.local:
+            firmware.forget(kept)
 
 
 __all__ = ["Host", "VM", "NewVM", "Snapshot", "BackendError", "Disk", "Nic", "SharedFolder",

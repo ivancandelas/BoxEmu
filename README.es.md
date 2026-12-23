@@ -93,6 +93,7 @@ su archivo, vuelve a ejecutar el programa y añade el idioma a `NAMES` en `boxem
 - `boxemu/unattended.py`: respuestas para instalar Windows 11.
 - `boxemu/media.py`: discos e imágenes de todas las conexiones.
 - `boxemu/networks.py`: redes de libvirt y Docker.
+- `boxemu/firmware.py`: configuración de arranque UEFI de cada instantánea.
 - `boxemu/trash.py`: papelera.
 - `boxemu/usage.py`: consumo del equipo, las máquinas y los contenedores.
 - `boxemu/importer.py`: lectura de máquinas de VirtualBox y VMware.
@@ -135,7 +136,8 @@ Al subir una etiqueta `v1.2.3` igual a `__version__` se construye, prueba y publ
 - De Docker Hub solo se descargan imágenes públicas.
 - Con carpetas compartidas conectadas no se puede guardar el estado ni tomar
   instantáneas encendida; en el invitado escribe el usuario 1000, no root.
-- Con UEFI, las instantáneas exigen la máquina apagada y no incluyen la NVRAM.
+- Con UEFI, las instantáneas exigen apagar la máquina; incluyen su configuración de arranque (NVRAM) solo en
+  `qemu:///session`, y nunca el TPM.
 - Un clon UEFI estrena NVRAM y TPM; un Windows con BitLocker pedirá la clave.
 - Faltan: montaje automático de carpetas, filtros USB, exportar a OVA y clones enlazados.
 
