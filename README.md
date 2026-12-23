@@ -7,6 +7,8 @@ No está afiliada a Oracle, VMware ni Docker.
 
 Autor: Ivan Candelas. Sponsored by Nexus Core.
 
+![Ventana principal de BoxEmu con máquinas virtuales y contenedores](assets/boxemu.png)
+
 ## Uso
 
     sudo apt install python3-libvirt libvirt-daemon-system qemu-system-x86 swtpm ovmf
@@ -26,6 +28,10 @@ Los contenedores de Docker y Podman aparecen en la misma lista, agrupados por pr
 Compose: iniciar, detener, pausar, reiniciar, terminal, registro y consumo. Cada máquina o
 contenedor lleva una etiqueta de color con su tipo (KVM, QEMU, Docker, LXC…). Docker exige
 que tu usuario tenga permiso; Podman, activar `podman.socket`.
+
+En su Configuración, el nombre, la memoria, los procesadores y el reinicio automático se cambian
+al momento. Para cambiar puertos, volúmenes o variables se crea de nuevo y el anterior queda en
+la papelera; en los de Compose solo se muestran, porque se cambian en su archivo.
 
 Las máquinas de VirtualBox se inician, pausan, guardan y apagan desde BoxEmu; su configuración
 se cambia en VirtualBox. Un QEMU iniciado a mano también aparece: siempre se puede terminar, y
@@ -73,6 +79,7 @@ VMware (`.vmx`, `.ova`, `.ovf`). La original no se modifica.
 - `boxemu/importer.py`: lectura de máquinas de VirtualBox y VMware.
 - `boxemu/system_check.py`: verificación del equipo y diferencias entre sistemas.
 - `boxemu/viewer.py`: ventana de la máquina (GTK y spice-gtk), en un proceso aparte.
+- `boxemu/container_config.py`: configuración de un contenedor existente, al momento o creándolo de nuevo.
 - `boxemu/qtviewer.py`: visor nuevo en Qt, sin GTK, en pruebas (Ver → Usar el visor nuevo). La pantalla está en
   `ui/spice_screen.py`, el teclado en `keycodes.py` y `ui/wayland_keys.py`, y el portapapeles en `clipboard.py`.
 - `boxemu/ui/`: ventana principal, creación, configuración e instantáneas (PySide6).

@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import QApplication, QDialog, QWidget
 
 from boxemu import importer
@@ -20,10 +20,12 @@ from boxemu.domxml import DomainConfig, Forward, Nic, SharedFolder, new_domain
 from boxemu.ui import theme
 from boxemu.ui.check_dialog import CheckDialog
 from boxemu.ui.command_dialog import CommandDialog
+from boxemu.ui.container_settings import ContainerSettingsDialog
 from boxemu.ui.import_dialog import ImportDialog
 from boxemu.ui.main_window import VM_ROLE, MainWindow
 from boxemu.ui.settings import ForwardsDialog, SettingsDialog
 from boxemu.ui.wizard import NewVMDialog
+from tests.test_container_config import current
 from tests.test_containers import FakeDocker, fake_host
 from tests.test_importer import VMX
 from tests.test_system_check import UBUNTU, FakeProbe
@@ -144,6 +146,37 @@ class GuiTest(unittest.TestCase):
             dialog.file.edit.setText(folder + "/no-existe.ova")
             self.assertFalse(dialog.ok.isEnabled())
 
+    def test_one_dialog_at_a_time(self):
+        window = MainWindow([])
+        self.addCleanup(window.close)
+        self.addCleanup(window.timer.stop)
+        window._add_host(DOCKER)
+        host = window.hosts[DOCKER] = fake_host(self)
+        window.refresh()
+        self.assertTrue(wait_for(lambda: window.items))
+        window.tree.setCurrentItem(next(iter(window.items.values())))
+        window.show()
+        asked = []
+        host.configuration = lambda uuid: (time.sleep(0.1), asked.append(uuid), current())[2]
+        opened = []
+
+        def look():  # exec() no vuelve hasta que se cierra
+            if isinstance(app.activeModalWidget(), ContainerSettingsDialog):
+                opened.append(app.activeModalWidget())
+                app.activeModalWidget().reject()
+        timer = QTimer(interval=20, timeout=look)
+        timer.start()
+        self.addCleanup(timer.stop)
+        window.edit_vm()
+        other = QDialog(window)
+        other.open()  # se abre mientras se consultaba la configuración
+        self.assertTrue(wait_for(lambda: asked and not window._busy))
+        self.assertFalse(wait_for(lambda: opened, 0.3))
+        self.assertIs(app.activeModalWidget(), other)
+        other.reject()
+        window.edit_vm()
+        self.assertTrue(wait_for(lambda: opened))
+
     def test_containers_in_main_window(self):
         window = MainWindow([])
         self.addCleanup(window.close)
@@ -157,7 +190,8 @@ class GuiTest(unittest.TestCase):
         window.tree.setCurrentItem(item)
         on = {k for k, a in window.actions_.items() if a.isEnabled()}
         self.assertLessEqual({"show", "pause", "reset", "shutdown", "poweroff"}, on)
-        self.assertFalse({"settings", "clone", "media", "save", "group", "headless", "delete", "start"} & on)
+        self.assertIn("settings", on)
+        self.assertFalse({"clone", "media", "save", "group", "headless", "delete", "start"} & on)
         self.assertEqual(window.actions_["show"].text(), "Abrir terminal")
         self.assertFalse(window.grab().isNull())  # dibuja la etiqueta de tipo
         window._simple("Detener", "shutdown")

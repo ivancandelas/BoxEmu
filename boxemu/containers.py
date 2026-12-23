@@ -11,6 +11,7 @@ import os
 import re
 import shutil
 import socket
+import time
 from dataclasses import dataclass
 from urllib.parse import quote, urlencode
 
@@ -22,6 +23,7 @@ DOCKER, PODMAN = "docker:///system", "podman:///session"
 API = "/v1.41"  # la admiten Docker 20.10 o posterior y Podman 4 o posterior
 STATES = {"running": RUNNING, "restarting": RUNNING, "paused": PAUSED}
 MAX_LOG_LINES = 2000
+SETTLE = 3  # segundos que debe aguantar un contenedor recién creado de nuevo
 
 
 def socket_path(uri: str) -> str:
@@ -52,7 +54,7 @@ class Container:
     mounts: tuple[tuple[str, str], ...]  # (destino, origen)
 
     is_container, is_qemu, has_forwards = True, False, False
-    can = frozenset(("start", "show", "pause", "reset", "shutdown", "poweroff", "delete"))
+    can = frozenset(("settings", "start", "show", "pause", "reset", "shutdown", "poweroff", "delete"))
     snapshots = 0
 
     @property
@@ -336,6 +338,89 @@ class ContainerHost:
                 self.delete(uuid, True)
                 raise
         return uuid
+
+    # --- Configurar -----------------------------------------------------------------------
+    def _inspect(self, uuid) -> dict:
+        return json.loads(self._call("GET", f"/containers/{quote(uuid, safe='')}/json"))
+
+    def configuration(self, uuid):
+        from .container_config import Current
+        info, machine = self._inspect(uuid), json.loads(self._call("GET", "/info"))
+        used = 0
+        if info["State"]["Running"]:
+            used = (json.loads(self._call("GET", f"/containers/{uuid}/stats", stream="false", **{"one-shot": "true"}))
+                    .get("memory_stats") or {}).get("usage", 0)
+        sharing = [c["Names"][0].lstrip("/") for c in json.loads(self._call("GET", "/containers/json", all=1))
+                   if (c.get("HostConfig") or {}).get("NetworkMode") == f"container:{info['Id']}"]
+        return Current(info, self.image_details(info["Image"]), machine["MemTotal"], machine["NCPU"], used, sharing,
+                       (self.image_details(info["Config"]["Image"]) or {}).get("Id", ""))
+
+    def reconfigure(self, uuid, new) -> tuple[str, str]:
+        """Aplica los cambios. Devuelve (contenedor, el anterior si hubo que crearlo de nuevo)."""
+        now = self.configuration(uuid)
+        if problem := new.problem():
+            raise BackendError(problem)
+        names = {c.name for c in self.list_vms()}
+        if new.name != now.settings.name and new.name in names:
+            raise BackendError(f"Ya hay un contenedor llamado «{new.name}».")
+        if new.rebuilds(now.settings):
+            return self._rebuild(uuid, now, new, names)
+        if body := now.update_body(new):
+            self._call("POST", f"/containers/{uuid}/update", 60, body)
+        if new.name != now.settings.name:
+            self._post(uuid, "rename", name=new.name)
+        return uuid, ""
+
+    def _rebuild(self, uuid, now, new, names) -> tuple[str, str]:
+        """Aparta el actual, crea otro con los cambios y, si no funciona, deja todo como estaba."""
+        if reason := now.fixed_reason():
+            raise BackendError(reason)
+        body, networks = now.rebuild_body(new)
+        state, fresh, moved = now.info["State"], "", False
+        ran = state["Running"] or state.get("Restarting", False)
+        try:
+            if ran:
+                if state.get("Paused"):
+                    self._post(uuid, "unpause")
+                self._post(uuid, "stop")
+            self._post(uuid, "rename", name=now.old_name(names))
+            moved = True
+            fresh = json.loads(self._call("POST", "/containers/create", 60, body, name=new.name))["Id"]
+            for network, endpoint in networks.items():
+                self._call("POST", f"/networks/{quote(network, safe='')}/connect", 60,
+                           {"Container": fresh, "EndpointConfig": endpoint})
+            if ran:
+                self._post(fresh, "start")
+                self._settle(fresh)
+        except Exception as exc:
+            try:
+                if fresh:
+                    self._call("DELETE", f"/containers/{fresh}", 60, force=1, v=1)
+                if moved:
+                    self._post(uuid, "rename", name=now.settings.name)
+                if ran:
+                    self._post(uuid, "start")
+            except BackendError as worse:
+                raise BackendError(f"{exc}\n\nAdemás, no se pudo dejar como estaba: {worse}\nEl contenedor original "
+                                   f"sigue existiendo, con sus datos ({uuid[:12]}).") from exc
+            raise BackendError(f"{exc}\n\nNo se cambió nada: el contenedor sigue como estaba.") from exc
+        if now.settings.restart != "no":  # si no, el anterior podría encenderse al reiniciar el equipo
+            self._call("POST", f"/containers/{uuid}/update", 60, {"RestartPolicy": {"Name": "no"}})
+        return fresh, uuid
+
+    def _settle(self, uuid):
+        """Falla si se cae nada más empezar; terminar sin error es válido."""
+        end = time.monotonic() + SETTLE
+        while time.monotonic() < end:
+            info = self._inspect(uuid)
+            state = info["State"]
+            if info.get("RestartCount") or state.get("Restarting") or (not state["Running"] and state["ExitCode"]):
+                lines = decode_log(self._call("GET", f"/containers/{uuid}/logs", stdout=1, stderr=1, tail=5)).strip()
+                raise BackendError("Con esos cambios el contenedor se detiene al empezar."
+                                   + (f"\n\n{lines}" if lines else ""))
+            if not state["Running"]:
+                return
+            time.sleep(0.25)
 
     # --- Operaciones ----------------------------------------------------------------------
     def start(self, uuid) -> list[str]:

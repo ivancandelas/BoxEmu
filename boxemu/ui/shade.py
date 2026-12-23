@@ -1,5 +1,5 @@
 """Oscurece la ventana de atrás mientras hay un diálogo abierto, para que se distingan."""
-from PySide6.QtCore import QEvent, QObject, Qt
+from PySide6.QtCore import QEvent, QObject, Qt, QTimer
 from PySide6.QtGui import QColor, QPainter
 from PySide6.QtWidgets import QApplication, QDialog, QWidget
 
@@ -43,10 +43,18 @@ class Shade(QObject):
                 frame.raise_rim()  # las esquinas siguen recortadas
             dialog.installEventFilter(self)
 
+    @staticmethod
+    def _refocus():
+        """Al cerrar un diálogo, el que siga abierto recibe el teclado."""
+        if (left := QApplication.activeModalWidget()) and not left.isActiveWindow():
+            left.raise_()
+            left.activateWindow()
+
     def eventFilter(self, dialog, event):
         if event.type() == QEvent.Hide and dialog in self.covers:
             dialog.removeEventFilter(self)
             cover = self.covers.pop(dialog)
             cover.hide()
             cover.deleteLater()
+            QTimer.singleShot(0, self._refocus)
         return False

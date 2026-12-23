@@ -31,6 +31,7 @@ class RowTable(QWidget):
         add, remove = QPushButton(icon("add"), "Añadir"), QPushButton(icon("delete"), "Quitar")
         add.clicked.connect(lambda: self._add(None))
         remove.clicked.connect(self._remove)
+        self._buttons = add, remove
         bar = QHBoxLayout()
         bar.addWidget(add)
         bar.addWidget(remove)
@@ -38,6 +39,14 @@ class RowTable(QWidget):
         layout = QVBoxLayout(self)
         layout.addLayout(bar)
         layout.addWidget(self.table)
+
+    def set_read_only(self):
+        for button in self._buttons:
+            button.hide()
+        for row in range(self.table.rowCount()):
+            for column in range(self.table.columnCount()):
+                widget = self.table.cellWidget(row, column)
+                widget.setReadOnly(True) if hasattr(widget, "setReadOnly") else widget.setEnabled(False)
 
     def _add(self, value):
         row = self.table.rowCount()

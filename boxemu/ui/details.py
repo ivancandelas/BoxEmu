@@ -34,14 +34,14 @@ def container_sections(vm):
         rows.append(("Proyecto", vm.group))
     if vm.service:
         rows.append(("Servicio", vm.service))
-    yield "", "general", "General", rows
+    yield "general", "general", "General", rows
     yield "", "system", "Imagen", [("Imagen", vm.image), ("Identificador", vm.uuid[:12])]
     if tips := recipes.review(vm):
         yield "", "tip", "Sugerencias", [("", text) for text in tips]
-    yield "", "network", "Red", (
+    yield "network", "network", "Red", (
         [("Puerto", p) for p in vm.ports] + [(name, ip or "sin dirección") for name, ip in vm.networks]
         or [("", "Sin red")])
-    yield "", "storage", "Almacenamiento", list(vm.mounts) or [
+    yield "storage", "storage", "Almacenamiento", list(vm.mounts) or [
         ("", "Sin volúmenes: lo que se guarde dentro se pierde al eliminar el contenedor.")]
 
 

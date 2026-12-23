@@ -8,7 +8,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QProcess, QSettings, QSize, Qt, QTimer, QUrl
 from PySide6.QtGui import QAction, QActionGroup, QColor, QDesktopServices, QFontDatabase, QIcon, QPainter, QPen
-from PySide6.QtWidgets import (QFileDialog, QFrame, QHBoxLayout, QInputDialog, QLabel, QMainWindow,
+from PySide6.QtWidgets import (QApplication, QFileDialog, QFrame, QHBoxLayout, QInputDialog, QLabel, QMainWindow,
                                QMenu, QMessageBox, QPlainTextEdit, QSplitter, QStackedWidget, QStyle,
                                QStyledItemDelegate, QTabWidget, QToolButton, QTreeWidget, QTreeWidgetItem,
                                QVBoxLayout, QWidget)
@@ -28,6 +28,7 @@ from .about import AboutDialog
 from .check_dialog import CheckDialog
 from .command_dialog import CommandDialog, plain
 from .container_dialog import ContainerDialog
+from .container_settings import ContainerSettingsDialog
 from .details import DetailsView
 from .icons import STATE_COLORS, draw_kind, engine_icon, icon, item_icon, kind_label
 from .home import HomeView
@@ -876,6 +877,9 @@ class MainWindow(QMainWindow):
                 host.start_network(next(n.id for n in host.network_list() if n.name == network[1]))
             actions.append((f"Iniciar la red «{network[1]}» y reintentar", lambda: self._run(
                 "Iniciar red", fix, key, lambda _: (self.go_to(key), self.start_vm()))))
+        elif vm and vm.is_container and "settings" in vm.can and re.search(
+                r"port is already allocated|address already in use", str(exc)):
+            actions.append(("Cambiar puertos…", lambda: (self.set_view(LIST), self.go_to(key), self.edit_vm("ports"))))
         elif vm:
             actions.append(("Ver registro", lambda: (self.set_view(LIST), self.go_to(key),
                                                      self.tabs.setCurrentWidget(self.log))))
@@ -940,6 +944,8 @@ class MainWindow(QMainWindow):
             return ready
 
         def show(ready):
+            if self._dialog_open():
+                return
             dialog = ContainerDialog(self, ready, image, any(h.can_create for h in self.hosts.values()))
             dialog.switched.connect(self.new_vm)
 
@@ -966,6 +972,8 @@ class MainWindow(QMainWindow):
             return ready, failed
 
         def show(result):
+            if self._dialog_open():
+                return
             ready, failed = result
             if failed:
                 self.statusBar().showMessage(f"No disponible: {', '.join(failed)}", 15000)
@@ -999,17 +1007,28 @@ class MainWindow(QMainWindow):
             return
 
         def show(limits):
+            if self._dialog_open():
+                return
             dialog = ImportDialog(self, host, limits)
             dialog.finished.connect(lambda _: self.refresh())
             dialog.open()
         self._run("Consultando el equipo", host.host_limits, on_done=show)
 
+    @staticmethod
+    def _dialog_open() -> bool:
+        """Mientras se consultaban los datos pudo abrirse otro: dos a la vez bloquearían la ventana."""
+        return QApplication.activeModalWidget() is not None
+
     def edit_vm(self, page="general"):
         if not self.actions_["settings"].isEnabled():
             return
         vm, host = self.current_vm(), self.current_host()
+        if vm.is_container:
+            return self._edit_container(vm, host, page)
 
         def show(data):
+            if self._dialog_open():
+                return
             cfg, networks, limits = data
             dialog = SettingsDialog(self, cfg, networks, limits, session=host.session,
                                     active=vm.active, page=page)
@@ -1028,6 +1047,35 @@ class MainWindow(QMainWindow):
                 networks = []
             return host.editable_config(vm.uuid), networks, host.host_limits()
         self._run("Abrir configuración", load, vm.key, show)
+
+    def _edit_container(self, vm, host, page):
+        def show(data):
+            if self._dialog_open():
+                return
+            current, others = data
+            taken = {int(p.split(" ")[0]) for c in others for p in c.ports if "→" in p}
+            dialog = ContainerSettingsDialog(self, current, taken, {c.name for c in others}, page)
+            if dialog.exec():
+                new = dialog.settings()
+                title = "Crear de nuevo" if new.rebuilds(current.settings) else "Guardar configuración"
+                self._run(title, save(new), vm.key, partial(self._reconfigured, vm.uri, new.name))
+
+        def save(new):
+            def work():
+                fresh, old = host.reconfigure(vm.uuid, new)
+                return fresh, old and host.get(old)
+            return work
+        self._run("Abrir configuración", lambda: (host.configuration(vm.uuid), [
+            c for c in host.list_vms() if c.uuid != vm.uuid]), vm.key, show)
+
+    def _reconfigured(self, uri, name, result):
+        fresh, old = result
+        if not old:
+            return self.toast.tell(f"Se guardó la configuración de «{name}».")
+        self.trash.put([old])
+        self._want = (uri, fresh)
+        self._trash_changed()
+        self.toast.tell(f"«{name}» se creó de nuevo. El anterior está en la papelera.")
 
     def clone_vm(self):
         vm, host = self.current_vm(), self.current_host()

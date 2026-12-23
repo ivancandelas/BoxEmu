@@ -1,0 +1,194 @@
+"""Configuración de un contenedor que ya existe: leerla, cambiarla al momento o prepararlo de nuevo. Sin Qt."""
+from __future__ import annotations
+
+import copy
+from dataclasses import dataclass, replace
+
+from .recipes import Mount, NewContainer, Port
+
+MB = 2**20
+LOCAL = ("127.0.0.1", "::1")
+OLD_SUFFIX = "-anterior"
+
+
+@dataclass(frozen=True)
+class Settings:
+    name: str
+    restart: str
+    memory: int  # MiB; 0 = sin límite
+    cpus: float  # 0 = sin límite
+    ports: tuple[Port, ...]
+    mounts: tuple[Mount, ...]
+    env: tuple[tuple[str, str], ...]  # sin lo que ya trae la imagen
+
+    def rebuilds(self, other) -> bool:
+        """Docker solo permite cambiar esto creando el contenedor de nuevo."""
+        return (set(self.ports), set(self.mounts), dict(self.env)) != (
+            set(other.ports), set(other.mounts), dict(other.env))
+
+    def problem(self) -> str:
+        fixed = tuple(p for p in self.ports if p.host)  # 0: Docker elige el puerto y puede repetirse
+        if len({k for k, _ in self.env}) < len(self.env):
+            return "Hay dos variables con el mismo nombre."
+        if 0 < self.memory < 6:
+            return "El límite de memoria mínimo es de 6 MB."
+        return NewContainer(self.name, "imagen", fixed, self.mounts, self.env).problem()
+
+
+def _pairs(env):
+    return [(k, v) for k, _, v in (e.partition("=") for e in env or [])]
+
+
+def _target(bind: str) -> str:
+    return bind.split(":")[1]
+
+
+class Current:
+    """Lo que respondió Docker sobre un contenedor, su imagen y el equipo."""
+
+    def __init__(self, info: dict, image: dict | None, total_memory: int, processors: int, used_memory=0,
+                 sharing=(), tag_id=""):
+        self.info, self.config, self.host = info, info["Config"], info["HostConfig"]
+        self.image, self.total, self.processors = image or {}, total_memory, processors
+        self.used_memory, self.sharing, self.tag_id = used_memory, tuple(sharing), tag_id
+        labels = self.config.get("Labels") or {}
+        self.project = labels.get("com.docker.compose.project", "")
+        self.service = labels.get("com.docker.compose.service", "")
+        self.folder = labels.get("com.docker.compose.project.working_dir", "")
+        self.files = [f for f in labels.get("com.docker.compose.project.config_files", "").split(",") if f]
+        self.swarm = "com.docker.swarm.service.id" in labels
+        self.temporary = bool(self.host.get("AutoRemove"))
+        self._ports = self._read_ports()
+        self._image_env = dict(_pairs((self.image.get("Config") or {}).get("Env")))
+        self.settings = Settings(
+            info["Name"].lstrip("/"), (self.host.get("RestartPolicy") or {}).get("Name") or "no",
+            self._memory(), self._cpus(), tuple(self._ports), self._mounts(),
+            tuple((k, v) for k, v in _pairs(self.config.get("Env")) if self._image_env.get(k) != v))
+
+    # --- Leer ---------------------------------------------------------------------------
+    def _memory(self):
+        limit = self.host.get("Memory") or 0
+        return 0 if limit >= self.total else limit // MB
+
+    def _cpus(self):
+        limit = (self.host.get("NanoCpus") or 0) / 1e9
+        if not limit and (self.host.get("CpuQuota") or 0) > 0:
+            limit = self.host["CpuQuota"] / (self.host.get("CpuPeriod") or 100000)
+        return 0 if limit >= self.processors else round(limit, 2)
+
+    def _read_ports(self) -> dict[Port, list]:
+        found = {}
+        for inner, bindings in (self.host.get("PortBindings") or {}).items():
+            number, _, proto = inner.partition("/")
+            for b in bindings or []:
+                text = b.get("HostPort") or "0"
+                port = Port(int(text) if text.isdigit() else 0, int(number), proto or "tcp", b.get("HostIp") in LOCAL)
+                found.setdefault(port, []).append(b)  # IPv4 e IPv6 pueden venir por separado
+        return found
+
+    def _mounts(self):
+        return tuple(Mount((m.get("Name") if m["Type"] == "volume" else m.get("Source")) or "", m["Destination"],
+                           not m.get("RW", True))
+                     for m in self.info.get("Mounts") or [] if m.get("Type") in ("volume", "bind"))
+
+    def fixed_reason(self) -> str:
+        """Por qué no se pueden cambiar puertos, volúmenes y variables, o vacío si se puede."""
+        if self.project:
+            return ("Lo administra Docker Compose. Sus puertos, volúmenes y variables se cambian en su archivo; aquí "
+                    "solo se muestran.")
+        if self.swarm:
+            return "Lo administra Docker Swarm: sus puertos, volúmenes y variables se cambian en el servicio."
+        if self.temporary:
+            return "Es temporal: Docker lo borra al detenerlo, así que no se puede crear de nuevo con cambios."
+        if not self.image:
+            return "Su imagen ya no está en este equipo: descárgala otra vez para poder cambiar esto."
+        if self.sharing:
+            return f"Comparte su red con {', '.join(self.sharing)}, que dejaría de funcionar si se crea de nuevo."
+        return ""
+
+    # --- Cambiar al momento ------------------------------------------------------------------
+    def update_body(self, new: Settings) -> dict:
+        """Solo lo que cambió. Docker ignora un 0, así que «sin límite» es el total del equipo."""
+        old, body = self.settings, {}
+        if new.memory != old.memory:
+            body["Memory"] = new.memory * MB or self.total
+            body["MemorySwap"] = 2 * body["Memory"]
+        if new.cpus != old.cpus:
+            cpus = new.cpus or self.processors
+            if (self.host.get("CpuQuota") or 0) > 0:
+                period = self.host.get("CpuPeriod") or 100000
+                body |= {"CpuPeriod": period, "CpuQuota": round(cpus * period)}
+            else:
+                body["NanoCpus"] = round(cpus * 1e9)
+        if new.restart != old.restart:
+            body["RestartPolicy"] = {"Name": new.restart}
+        return body
+
+    # --- Crear de nuevo --------------------------------------------------------------------------
+    def rebuild_body(self, new: Settings) -> tuple[dict, dict]:
+        """(petición para crear uno igual con los cambios, {red adicional: datos}).
+
+        Se parte de todo lo que tenía, para no perder opciones que BoxEmu no muestra."""
+        body, host = copy.deepcopy(self.config), copy.deepcopy(self.host)
+        short = self.info["Id"][:12]
+        mode = host.get("NetworkMode") or "default"
+        shared = mode == "host" or mode.startswith("container:")
+        if shared or body.get("Hostname") == short:
+            body.pop("Hostname", None)
+        body.pop("MacAddress", None)
+        # La etiqueta pudo pasar a otra versión desde entonces: se usa exactamente la misma imagen.
+        if self.tag_id != self.info["Image"]:
+            body["Image"] = self.info["Image"]
+
+        bindings: dict[str, list] = {}
+        for p in new.ports:
+            bindings.setdefault(f"{p.inner}/{p.proto}", []).extend(self._ports.get(p) or [
+                {"HostIp": "127.0.0.1" if p.local else "", "HostPort": str(p.host or "")}])
+        host["PortBindings"] = bindings
+        if mode.startswith("container:"):
+            body.pop("ExposedPorts", None)
+        else:
+            body["ExposedPorts"] = {**(body.get("ExposedPorts") or {}), **{k: {} for k in bindings}}
+
+        same = {m.target for m in set(new.mounts) & set(self.settings.mounts)}
+        host["Binds"] = [b for b in host.get("Binds") or [] if _target(b) in same]
+        kept = [m for m in host.get("Mounts") or [] if m.get("Type") not in ("volume", "bind") or m["Target"] in same]
+        done = {_target(b) for b in host["Binds"]} | {m["Target"] for m in kept}
+        host["Mounts"] = kept + [
+            {"Type": "bind" if m.source.startswith("/") else "volume", "Source": m.source, "Target": m.target,
+             "ReadOnly": m.read_only} for m in new.mounts if m.target not in done]
+
+        env = {**self._image_env, **dict(new.env)}
+        body["Env"] = [f"{k}={v}" for k, v in env.items()]
+        if new.memory != self.settings.memory:
+            host["Memory"], host["MemorySwap"] = new.memory * MB, 0
+        if new.cpus != self.settings.cpus:
+            host |= {"CpuQuota": 0, "CpuPeriod": 0, "NanoCpus": round(new.cpus * 1e9)}
+        if new.restart != self.settings.restart:
+            host["RestartPolicy"] = {"Name": new.restart}
+        host["Links"] = [f"{a.lstrip('/')}:{b.rpartition('/')[2]}" for a, _, b in
+                         (link.partition(":") for link in host.get("Links") or [])] or None
+
+        nets = {} if shared or mode == "none" else {
+            name: {k: v for k, v in {
+                "IPAMConfig": ep.get("IPAMConfig"), "Links": ep.get("Links"), "DriverOpts": ep.get("DriverOpts"),
+                "Aliases": [a for a in ep.get("Aliases") or [] if a != short]}.items() if v}
+            for name, ep in ((self.info.get("NetworkSettings") or {}).get("Networks") or {}).items()}
+        main = "bridge" if mode == "default" else mode
+        if nets and main not in nets:  # se cambió de red después de crearlo
+            main = host["NetworkMode"] = next(iter(nets))
+        body["HostConfig"] = host
+        if main in nets:
+            body["NetworkingConfig"] = {"EndpointsConfig": {main: nets.pop(main)}}
+        return body, nets
+
+    def old_name(self, names) -> str:
+        base = name = self.settings.name + OLD_SUFFIX
+        n = 2
+        while name in names:
+            name, n = f"{base}-{n}", n + 1
+        return name
+
+
+def changed(old: Settings, new: Settings) -> bool:
+    return new.rebuilds(old) or replace(new, ports=(), mounts=(), env=()) != replace(old, ports=(), mounts=(), env=())
