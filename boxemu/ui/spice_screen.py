@@ -68,6 +68,7 @@ class SpiceScreen(QWidget):
         self._source = None  # memoria de SPICE; se copia al llegar cada cambio
         self._down: set[int] = set()
         self._mask = self._wheel = 0
+        self._clicking = False
         self._cursor = None  # imagen del puntero de la máquina y su punto activo; None es la flecha normal
         self._cursor_shown, self._cursor_scale = True, 0.0
         self._cursor_at = None  # dónde lo puso la máquina; solo cuenta si lo maneja ella
@@ -76,34 +77,64 @@ class SpiceScreen(QWidget):
         self.setAcceptDrops(True)
         self.main = self.inputs = self.display = self.cursor_channel = None
         self._resize = QTimer(self, singleShot=True, interval=400, timeout=self.resize_guest)
-        on_signal(session, "channel-new", self._channel)
+        self._session, self._signals = session, []
+        self._on(session, "channel-new", self._channel)
 
     # --- Canales ---------------------------------------------------------------
+    def _on(self, obj, name, callback):
+        self._signals.append((obj, on_signal(obj, name, callback)))
+
+    def join(self, other):
+        """Muestra lo mismo que otra pantalla ya conectada, con sus mismos canales."""
+        for channel in self._session.get_channels():
+            self._channel(None, channel)
+        self._cursor, self._cursor_shown, self._cursor_at = other._cursor, other._cursor_shown, other._cursor_at
+        if other.image is not None:
+            self._source, self.image = other._source, other.image.copy()
+            self._fix_size()
+        self._update_cursor(True)
+
+    @staticmethod
+    def _forget(signals):
+        for obj, number in signals:
+            GObject.Object.disconnect(obj, number)
+
+    def leave(self):
+        """Deja de escuchar a la conexión, que sigue para las demás ventanas."""
+        self.unlock_pointer()
+        self._resize.stop()
+        self._forget(self._signals)
+        self._signals.clear()
+        self._source = self.main = self.inputs = None
+
     def _channel(self, _session, channel):
         if isinstance(channel, Spice.MainChannel):
+            if self.main is not None:  # reconexión: los canales de antes ya no sirven
+                self._forget(self._signals[1:])
+                del self._signals[1:]
             self.main = channel
-            on_signal(channel, "main-agent-update", lambda *_: self._resize.start())
-            on_signal(channel, "main-mouse-update", self._mouse_mode)
-            on_signal(channel, "channel-event", self._main_event)
+            self._on(channel, "main-agent-update", lambda *_: self._resize.start())
+            self._on(channel, "main-mouse-update", self._mouse_mode)
+            self._on(channel, "channel-event", self._main_event)
         elif isinstance(channel, Spice.InputsChannel):
             self.inputs = channel
-            on_signal(channel, "channel-event", lambda _c, event: self.sync_locks()
+            self._on(channel, "channel-event", lambda _c, event: self.sync_locks()
                       if event == Spice.ChannelEvent.OPENED and self.hasFocus() else None)
             channel.connect()
         elif isinstance(channel, Spice.CursorChannel):
             self.cursor_channel = channel
-            on_signal(channel, "cursor-set", self._cursor_set)
-            on_signal(channel, "cursor-reset", self._cursor_reset)
-            on_signal(channel, "cursor-hide", lambda *_: self._show_cursor(False))
+            self._on(channel, "cursor-set", self._cursor_set)
+            self._on(channel, "cursor-reset", self._cursor_reset)
+            self._on(channel, "cursor-hide", lambda *_: self._show_cursor(False))
             # No hay señal de «mostrar»: que se mueva es que vuelve a verse.
-            on_signal(channel, "cursor-move", self._cursor_moved)
+            self._on(channel, "cursor-move", self._cursor_moved)
             channel.connect()
         elif isinstance(channel, Spice.DisplayChannel) and \
                 channel.get_property("channel-id") == 0:
             self.display = channel
-            on_signal(channel, "display-primary-create", self._created)
-            on_signal(channel, "display-primary-destroy", self._destroyed)
-            on_signal(channel, "display-invalidate", self._changed)
+            self._on(channel, "display-primary-create", self._created)
+            self._on(channel, "display-primary-destroy", self._destroyed)
+            self._on(channel, "display-invalidate", self._changed)
             channel.connect()
 
     def _main_event(self, channel, event):
@@ -372,14 +403,24 @@ class SpiceScreen(QWidget):
             self._rest = [self._rest[0] - x, self._rest[1] - y]
             self.inputs.motion(x, y, self._mask)
 
-    def _release_buttons(self):
-        for number, bit in BUTTONS.values():
-            if self._mask & bit and self.inputs:
+    def _release_buttons(self, held=Qt.NoButton):
+        """Suelta en la máquina los botones que ya no están pulsados.
+
+        El escritorio puede quedarse con el ratón a mitad de un clic (un permiso, la vista de actividades)
+        y entonces no avisa de que se soltó. Un botón atascado deja a la máquina sin responder a los clics.
+        """
+        for button, (number, bit) in BUTTONS.items():
+            if self._mask & bit and not held & button:
                 self._mask &= ~bit
-                self.inputs.button_release(number, self._mask)
-        self._mask = 0
+                if self.inputs:
+                    self.inputs.button_release(number, self._mask)
+
+    def leaveEvent(self, event):
+        self._release_buttons(QGuiApplication.mouseButtons())
+        super().leaveEvent(event)
 
     def mouseMoveEvent(self, event):
+        self._release_buttons(event.buttons())
         if self.pointer_locked:
             if self._lock is None:
                 self._follow(event.globalPosition().toPoint())
@@ -391,10 +432,11 @@ class SpiceScreen(QWidget):
 
     def mousePressEvent(self, event):
         self.setFocus()
-        ready = self.pointer_locked or self._absolute()
-        self.clicked.emit()
-        if not ready:
+        self._clicking = True
+        if not self.pointer_locked and not self._absolute():
             return  # este clic solo captura el ratón
+        if event.button() in BUTTONS and self._mask & BUTTONS[event.button()][1]:
+            self._release_buttons(event.buttons() & ~event.button())  # quedó pulsado de antes
         self.mouseMoveEvent(event)
         if self.inputs and event.button() in BUTTONS:
             number, bit = BUTTONS[event.button()]
@@ -408,6 +450,9 @@ class SpiceScreen(QWidget):
             number, bit = BUTTONS[event.button()]
             self._mask &= ~bit
             self.inputs.button_release(number, self._mask)
+        if self._clicking and not event.buttons():
+            self._clicking = False
+            self.clicked.emit()  # al soltar: capturar antes puede abrir un permiso que se quede con el clic
 
     def wheelEvent(self, event):
         self._wheel += event.angleDelta().y()
@@ -484,6 +529,7 @@ class SpiceScreen(QWidget):
 
     def focusOutEvent(self, event):
         self.release_keys()
+        self._release_buttons()
         self._host_down = False
         super().focusOutEvent(event)
 

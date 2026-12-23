@@ -13,6 +13,7 @@ AGENT_CLIPBOARD, AGENT_CRLF = 5, 9  # el agente admite portapapeles; la máquina
 IMAGES = {PNG: ("image/png", "PNG"), BMP: ("image/bmp", "BMP"), JPEG: ("image/jpeg", "JPEG"),
           TIFF: ("image/tiff", "TIFF")}
 OFFERED = (PNG, BMP)
+OFF, TO_GUEST, TO_HOST, BOTH = "off", "to-guest", "to-host", "both"  # hacia dónde se comparte
 
 
 def _array(data, count, kind):
@@ -24,7 +25,7 @@ def _array(data, count, kind):
 
 class Clipboard:
     def __init__(self, session, clipboard):
-        self.clipboard, self.main, self.enabled = clipboard, None, True
+        self.clipboard, self.main, self.mode = clipboard, None, BOTH
         self._ours = False  # el contenido actual vino de la máquina
         self._pending, self._content = [], {}  # tipos que faltan por recibir y lo ya recibido
         clipboard.dataChanged.connect(self.offer)
@@ -38,15 +39,15 @@ class Clipboard:
             on_signal(channel, "main-clipboard-selection", self._received)
             on_signal(channel, "main-clipboard-selection-request", self._requested)
 
-    def _ready(self):
+    def _ready(self, direction):
         # Al conectar, el agente tarda un momento en decir lo que admite.
-        return self.enabled and self.main is not None and self.main.get_property("agent-connected") and \
+        return self.mode in (direction, BOTH) and self.main is not None and self.main.get_property("agent-connected") and \
             self.main.agent_test_capability(AGENT_CLIPBOARD)
 
     # --- Del equipo a la máquina -----------------------------------------------------
     def offer(self):
         """Avisa a la máquina de lo que hay. Algunos sistemas lo piden al momento, sin esperar a pegar."""
-        if not self._ready() or self._ours:
+        if not self._ready(TO_GUEST) or self._ours:
             return
         data = self.clipboard.mimeData()
         if data is None:
@@ -56,7 +57,7 @@ class Clipboard:
             self.main.clipboard_selection_grab(SELECTION, types)
 
     def _requested(self, _channel, selection, kind):
-        if selection != SELECTION or not self._ready():
+        if selection != SELECTION or not self._ready(TO_GUEST):
             return False
         if kind == TEXT:
             text = self.clipboard.text()
@@ -83,7 +84,7 @@ class Clipboard:
 
     # --- De la máquina al equipo -----------------------------------------------------
     def _grabbed(self, channel, selection, types, count):
-        if selection != SELECTION or not self._ready() or not types:
+        if selection != SELECTION or not self._ready(TO_HOST) or not types:
             return False
         types = set(_array(types, count, ctypes.c_uint32))
         self._content = {}
@@ -97,7 +98,7 @@ class Clipboard:
             channel.clipboard_selection_request(SELECTION, self._pending[0])
 
     def _received(self, channel, selection, kind, data, size):
-        if selection != SELECTION or kind not in self._pending or not self._ready():
+        if selection != SELECTION or kind not in self._pending or not self._ready(TO_HOST):
             return
         self._pending.remove(kind)
         if data and size:

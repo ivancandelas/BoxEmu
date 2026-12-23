@@ -11,7 +11,7 @@ from unittest import mock
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 try:
     from PySide6.QtCore import QEvent, QMimeData, QPoint, QPointF, QRect, Qt, QUrl
-    from PySide6.QtGui import QColor, QDropEvent, QFocusEvent, QKeyEvent, QWheelEvent
+    from PySide6.QtGui import QColor, QDropEvent, QFocusEvent, QKeyEvent, QMouseEvent, QWheelEvent
     from PySide6.QtTest import QTest
     from PySide6.QtWidgets import QApplication
 
@@ -159,6 +159,36 @@ class ScreenTest(unittest.TestCase):
         QTest.mouseRelease(self.screen, Qt.RightButton, pos=QPoint(300, 100))
         self.assertIn(("position", 200, 100, 0, 4), self.inputs.calls)
         self.assertEqual(self.inputs.calls[-1], ("button_release", 3, 0))
+
+    def test_button_is_not_left_pressed(self):
+        """El escritorio se queda con el ratón a mitad de un clic y no avisa de que se soltó."""
+        def mouse(kind, button, held, x=500):
+            QApplication.sendEvent(self.screen, QMouseEvent(kind, QPointF(x, 300), QPointF(x, 300), button, held,
+                                                            Qt.NoModifier))
+        press, release = ("button_press", 1, 1), ("button_release", 1, 0)
+        back = {"se mueve": lambda: mouse(QEvent.MouseMove, Qt.NoButton, Qt.NoButton, 510),
+                "sale": lambda: QApplication.sendEvent(self.screen, QEvent(QEvent.Leave)),
+                "pierde el foco": lambda: QApplication.sendEvent(self.screen, QFocusEvent(QEvent.FocusOut)),
+                "pulsa otra vez": lambda: mouse(QEvent.MouseButtonPress, Qt.LeftButton, Qt.LeftButton)}
+        for name, action in back.items():
+            with self.subTest(name):
+                self.screen._mask = 0
+                self.inputs.calls.clear()
+                mouse(QEvent.MouseButtonPress, Qt.LeftButton, Qt.LeftButton)
+                action()
+                clicks = [c for c in self.inputs.calls if c[0] != "position"]
+                self.assertEqual(clicks, [press, release] + ([press] if name == "pulsa otra vez" else []))
+        self.assertTrue(self.screen._mask)  # y con el botón pulsado de verdad, arrastrar no lo suelta
+        mouse(QEvent.MouseMove, Qt.NoButton, Qt.LeftButton, 520)
+        self.assertTrue(self.screen._mask)
+
+    def test_capture_waits_for_the_release(self):
+        order = []
+        self.screen.clicked.connect(lambda: order.append(len(self.inputs.calls)))
+        QTest.mousePress(self.screen, Qt.LeftButton, pos=QPoint(500, 300))
+        self.assertEqual(order, [])
+        QTest.mouseRelease(self.screen, Qt.LeftButton, pos=QPoint(500, 300))
+        self.assertEqual((order, self.inputs.calls[-1]), ([len(self.inputs.calls)], ("button_release", 1, 0)))
 
     def test_wheel_adds_up_small_steps(self):
         for _ in range(4):

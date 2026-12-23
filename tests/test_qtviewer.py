@@ -11,10 +11,10 @@ try:
     from PySide6.QtCore import QMimeData, QSettings, Qt, QTimer
     from PySide6.QtGui import QColor, QImage
     from PySide6.QtTest import QTest
-    from PySide6.QtWidgets import QApplication, QCheckBox, QLabel, QRadioButton
+    from PySide6.QtWidgets import QApplication, QCheckBox, QLabel, QMenu, QRadioButton
 
     from boxemu import qtviewer
-    from boxemu.clipboard import AGENT_CRLF, BMP, JPEG, PNG, TEXT, Clipboard
+    from boxemu.clipboard import AGENT_CRLF, BMP, BOTH, JPEG, OFF, PNG, TEXT, TO_GUEST, TO_HOST, Clipboard
     from boxemu.ui.spice_screen import GObject, Spice
 except (ImportError, ValueError) as exc:
     raise unittest.SkipTest(f"Falta el visor Qt: {exc}")
@@ -108,10 +108,20 @@ class ViewerTest(unittest.TestCase):
     def test_clipboard_choice_is_kept_per_machine(self):
         with tempfile.TemporaryDirectory() as folder:
             self.window.settings = QSettings(folder + "/a.ini", QSettings.IniFormat)
-            self.window.set_clipboard(False)
-            self.assertFalse(self.window.clipboard.enabled)
-            self.assertFalse(self.window.settings.value("clipboard/u", True, bool))
-            self.assertTrue(self.window.settings.value("clipboard/otra", True, bool))
+            menu = QMenu()
+            self.window._fill_clipboard(menu)
+            self.assertEqual([a.isChecked() for a in menu.actions()], [False, False, False, True])
+            menu.actions()[1].trigger()
+            self.assertEqual(self.window.clipboard.mode, TO_GUEST)
+            for saved, expected in ((None, TO_GUEST), (False, OFF), (True, BOTH), ("raro", OFF)):
+                if saved is not None:
+                    self.window.settings.setValue("clipboard/u", saved)
+                self.window.settings.sync()
+                with mock.patch.object(qtviewer, "QSettings",
+                                       lambda *_: QSettings(folder + "/a.ini", QSettings.IniFormat)):
+                    other = qtviewer.VMWindow(self.host, "u")
+                self.assertEqual(other.clipboard.mode, expected)
+                other._quit()
 
     def test_mouse_capture_is_explained(self):
         self.window.screen.main = SimpleNamespace(get_property=lambda _n: 1)
@@ -128,6 +138,24 @@ class ViewerTest(unittest.TestCase):
         self.window._host_key(0)
         self.assertFalse(self.window.screen.pointer_locked)
         self.window.screen.inputs = None
+
+    def test_second_window_shares_the_machine(self):
+        first = self.window
+        memory = ctypes.create_string_buffer(b"\x10\x20\x30\x00" * 64 * 64)
+        first.screen._created(None, 32, 64, 64, 256, 0, ctypes.addressof(memory))
+        second = first.new_window()
+        third = second.new_window()
+        self.assertIs(second.session, first.session)
+        self.assertIn("prueba (3)", third.windowTitle())
+        self.assertEqual(second.screen.image.pixelColor(5, 5), QColor(0x30, 0x20, 0x10))
+        self.assertEqual([w.screen.fit_guest for w in first.group], [True, False, False])
+        second.fit_act.setChecked(True)  # solo una decide la resolución
+        self.assertEqual([w.screen.fit_guest for w in first.group], [False, True, False])
+        second.close()  # sin preguntar: la máquina sigue en la primera
+        self.assertEqual((first.group, first.isVisible(), second.screen._signals), ([first, third], True, []))
+        first._quit()
+        self.assertFalse(third.isVisible())
+        self.assertEqual(self.host.calls, [])
 
     def test_files(self):
         self.window.send_files(["/tmp"])
@@ -197,7 +225,7 @@ class ClipboardTest(unittest.TestCase):
         self.assertTrue(self.shared._requested(self.main, 0, TEXT))
         self.assertEqual(self.main.sent[-1], ("clipboard_selection_notify", 0, TEXT, b"uno\r\ndos"))
         self.assertFalse(self.shared._requested(self.main, 1, TEXT))  # la selección con el ratón no se comparte
-        self.shared.enabled = False
+        self.shared.mode = OFF
         self.assertFalse(self.shared._requested(self.main, 0, TEXT))
 
     def test_text_from_the_machine_is_not_sent_back(self):
@@ -209,6 +237,18 @@ class ClipboardTest(unittest.TestCase):
         data = ctypes.create_string_buffer("añil".encode())
         self.shared._received(self.main, 0, TEXT, ctypes.addressof(data), 5)
         self.assertEqual((QApplication.clipboard().text(), len(self.main.sent)), ("añil", 1))
+
+    def test_direction(self):
+        for mode, out, back in ((OFF, 0, False), (TO_GUEST, 1, False), (TO_HOST, 0, True), (BOTH, 1, True)):
+            with self.subTest(mode):
+                self.shared.mode = mode
+                self.main.sent.clear()
+                QApplication.clipboard().setText("equipo " + mode)
+                self.assertEqual(len(self.main.sent), out)
+                self.assertEqual(self.shared._requested(self.main, 0, TEXT), bool(out))
+                self.assertEqual(self.shared._grabbed(self.main, 0, [TEXT], 1), back)
+                self.shared._received(self.main, 0, TEXT, b"maquina", 7)
+                self.assertEqual(QApplication.clipboard().text(), "maquina" if back else "equipo " + mode)
 
     def test_image_goes_to_the_machine(self):
         image = QImage(20, 10, QImage.Format_RGB32)

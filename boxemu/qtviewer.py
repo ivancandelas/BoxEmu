@@ -14,7 +14,7 @@ from pathlib import Path
 import libvirt
 from gi.repository import GLib
 from PySide6.QtCore import QEvent, QLibraryInfo, QSettings, Qt, QTimer, QTranslator, QUrl
-from PySide6.QtGui import QAction, QDesktopServices, QShortcut
+from PySide6.QtGui import QAction, QActionGroup, QDesktopServices, QShortcut
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtWidgets import (QApplication, QCheckBox, QDialog, QDialogButtonBox, QFileDialog, QFrame, QHBoxLayout,
                                QInputDialog, QLabel, QLineEdit, QMainWindow, QMenu, QMessageBox, QPushButton,
@@ -22,7 +22,7 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QDialog, QDialogButtonBo
 
 from . import keycodes as K
 from .backend import PAUSED, STATE_TEXT, TOOLS_COMMANDS, VIRTIO_WIN_URL, Host, explain
-from .clipboard import Clipboard
+from .clipboard import BOTH, OFF, TO_GUEST, TO_HOST, Clipboard
 from .domxml import PRESETS, WINDOWS_SHARE_COMMAND, SharedFolder, drive_text, suggest_share_name
 from .file_transfer import FileTransfers
 from .i18n import LANGUAGE, tr, trc
@@ -41,24 +41,37 @@ CTRL_ALT = [K.CTRL, K.ALT]
 
 
 class VMWindow(QMainWindow):
-    def __init__(self, host: Host, uuid: str):
+    def __init__(self, host: Host, uuid: str, first: VMWindow | None = None):
+        """first: ventana ya abierta de la misma máquina; comparten la conexión, que solo puede ser una."""
         super().__init__()
+        self.first = first
+        self.group = first.group if first else []  # todas las ventanas de la máquina
+        self.number = max((w.number for w in self.group), default=0) + 1
+        self.group.append(self)
         self.host, self.uuid, self.vm = host, uuid, host.get(uuid)
         self._closing = self._busy = self._polling = self._lost = False
         self._note, self._note_end = "", 0.0
         self.inhibitor, self._captured = None, False
-        self.session = Spice.Session()
-        # Antes que la pantalla: cada canal pide su descriptor en cuanto se conecta.
-        on_signal(self.session, "channel-new", self._channel)
-        self.screen = SpiceScreen(self.session)
-        self.clipboard = Clipboard(self.session, QApplication.clipboard())
         self.settings = QSettings("boxemu", "boxemu")
-        self.clipboard.enabled = self.settings.value(f"clipboard/{uuid}", True, bool)
-        self.transfers = FileTransfers(self.session)
+        if first:
+            self.session, self.clipboard, self.transfers = first.session, first.clipboard, first.transfers
+            self.screen = SpiceScreen(self.session)
+            self.screen.fit_guest = False  # la resolución la sigue decidiendo la otra
+            self._lost = first._lost
+        else:
+            self.session = Spice.Session()
+            # Antes que la pantalla: cada canal pide su descriptor en cuanto se conecta.
+            on_signal(self.session, "channel-new", self._channel)
+            self.screen = SpiceScreen(self.session)
+            self.clipboard = Clipboard(self.session, QApplication.clipboard())
+            mode = self.settings.value(f"clipboard/{uuid}", BOTH)
+            # La versión 0.2.0 guardaba solo encendido o apagado.
+            self.clipboard.mode = mode if mode in (TO_GUEST, TO_HOST, BOTH) else BOTH if str(mode).lower() == "true" else OFF
+            self.transfers = FileTransfers(self.session)
+            self.audio = Spice.Audio.get(self.session, None)
         self.transfers.progress.connect(lambda name, percent: self._say(
             tr("Sending “{name}”: {percent} %", name=name, percent=percent)))
         self.transfers.finished.connect(self._sent)
-        self.audio = Spice.Audio.get(self.session, None)
         self.screen.lost.connect(self._disconnected)
         self.screen.opened.connect(self._connected)
         self.screen.host_key.connect(self._host_key)
@@ -84,9 +97,13 @@ class VMWindow(QMainWindow):
         self._build_minibar()
         self._build_bar()
         self.resize(1024, 768)
+        if first:
+            self.resize(first.size() * 0.75)
+            self.screen.join(first.screen)
         self._refresh()
         self.screen.setFocus()
-        self.session.open_fd(-1)  # sin puerto de red: libvirt entrega un descriptor por canal
+        if not first:
+            self.session.open_fd(-1)  # sin puerto de red: libvirt entrega un descriptor por canal
         self.timer = QTimer(self, interval=1000, timeout=self._poll)
         self.timer.start()
 
@@ -166,9 +183,11 @@ class VMWindow(QMainWindow):
         view = menu(tr("View"))
         self.full_act = item(view, tr("Full screen"), self.set_fullscreen, Qt.Key_F, "F", False)
         item(view, tr("Scaled mode"), self.set_scaling, Qt.Key_C, "C", True)
-        item(view, tr("Fit the machine's resolution to the window"), self.set_fit, Qt.Key_G, "G", True)
+        self.fit_act = item(view, tr("Fit the machine's resolution to the window"), self.set_fit, Qt.Key_G, "G",
+                            self.screen.fit_guest)
         self.integrated = item(view, tr("Integrated title bar"), self.set_integrated, check=False)
         view.addSeparator()
+        item(view, tr("New window"), self.new_window, Qt.Key_N, "N")
         item(view, tr("Fit the window to the machine's size"), self.fit_window, Qt.Key_A, "A")
         item(view, tr("Take screenshot…"), self.screenshot, Qt.Key_E, "E")
         item(view, tr("Reconnect the display"), self.reconnect)
@@ -187,7 +206,8 @@ class VMWindow(QMainWindow):
         item(devices, tr("USB…"), self.usb_dialog)
         item(devices, tr("Shared folders…"), self.shares_dialog)
         devices.addSeparator()
-        item(devices, tr("Shared clipboard"), self.set_clipboard, check=self.clipboard.enabled)
+        sub = devices.addMenu(tr("Shared clipboard"))
+        sub.aboutToShow.connect(partial(self._refill, sub, self._fill_clipboard))
         item(devices, tr("Send files…"), self.choose_files)
         devices.addSeparator()
         item(devices, tr("Insert guest tools…"), self.tools_dialog)
@@ -218,6 +238,16 @@ class VMWindow(QMainWindow):
             act.toggled.connect(lambda on, mac=nic.mac: self._do(tr("Changing network"), "set_link", mac, on))
         if not self.vm.config.nics:
             menu.addAction(tr("No network adapters")).setEnabled(False)
+
+    def _fill_clipboard(self, menu):
+        choices = QActionGroup(menu)
+        for mode, text in ((OFF, tr("Disabled")), (TO_GUEST, tr("From this computer to the machine")),
+                           (TO_HOST, tr("From the machine to this computer")), (BOTH, tr("Both directions"))):
+            act = choices.addAction(text)
+            act.setCheckable(True)
+            act.setChecked(mode == self.clipboard.mode)
+            act.triggered.connect(partial(self.set_clipboard, mode))
+            menu.addAction(act)
 
     def _build_status(self):
         self.status = QLabel()
@@ -301,8 +331,9 @@ class VMWindow(QMainWindow):
     # --- Estado -------------------------------------------------------------------------
     def _refresh(self):
         vm, cfg = self.vm, self.vm.config
-        self.setWindowTitle(f"{vm.name} [{STATE_TEXT[vm.state]}] — BoxEmu")
-        self.mini_title.setText(vm.name)
+        name = f"{vm.name} ({self.number})" if self.first else vm.name
+        self.setWindowTitle(f"{name} [{STATE_TEXT[vm.state]}] — BoxEmu")
+        self.mini_title.setText(name)
         if not self._busy:
             self.status.setText(self._note if time.monotonic() < self._note_end else STATE_TEXT[vm.state])
         self.notice.setVisible(self._lost and vm.active)
@@ -345,7 +376,14 @@ class VMWindow(QMainWindow):
             self._closing = True
             self.timer.stop()
             self._release()
-            self.session.disconnect()
+            self._mouse_hint.stop()
+            self.group.remove(self)
+            if self.first:
+                self.screen.leave()
+            else:
+                for window in list(self.group):
+                    window._quit()
+                self.session.disconnect()
             self.close()
 
     # --- Teclado --------------------------------------------------------------------------
@@ -449,7 +487,17 @@ class VMWindow(QMainWindow):
 
     def set_fit(self, on):
         self.screen.fit_guest = on
+        if on:
+            for window in self.group:  # solo una puede decidirla
+                if window is not self:
+                    window.fit_act.setChecked(False)
         self.screen.resize_guest()
+
+    def new_window(self):
+        self._release()
+        window = VMWindow(self.host, self.uuid, self.first or self)
+        window.show()
+        return window
 
     def fit_window(self):
         image = self.screen.image
@@ -482,9 +530,9 @@ class VMWindow(QMainWindow):
             self._do(tr("Inserting disc"), "change_media", target, path)
 
     # --- Archivos y portapapeles ------------------------------------------------------------
-    def set_clipboard(self, on):
-        self.clipboard.enabled = on
-        self.settings.setValue(f"clipboard/{self.uuid}", on)
+    def set_clipboard(self, mode, _checked=False):
+        self.clipboard.mode = mode
+        self.settings.setValue(f"clipboard/{self.uuid}", mode)
         self.clipboard.offer()
 
     def choose_files(self):
@@ -658,9 +706,9 @@ class VMWindow(QMainWindow):
 
     def help(self):
         QMessageBox.information(self, tr("Host key: {host_name}", host_name=HOST_NAME),
-                                tr("Press it alone to release the keyboard and the mouse.\n\nWith another key: F full screen, C "
-                                   "scaled mode, G fit resolution, A fit window, E screenshot, P pause, T snapshot, S "
-                                   "save state, H shut down, R restart, Del Ctrl+Alt+Del, Q close."))
+                                tr("Press it alone to release the keyboard and the mouse.\n\nWith another key: F full screen, N "
+                                   "new window, C scaled mode, G fit resolution, A fit window, E screenshot, P pause, "
+                                   "T snapshot, S save state, H shut down, R restart, Del Ctrl+Alt+Del, Q close."))
 
     def about(self):
         self._release()
@@ -668,6 +716,9 @@ class VMWindow(QMainWindow):
 
     def closeEvent(self, event):
         if self._closing:
+            return event.accept()
+        if self.first:  # la máquina sigue en la primera ventana
+            self._quit()
             return event.accept()
         event.ignore()
         self._release()

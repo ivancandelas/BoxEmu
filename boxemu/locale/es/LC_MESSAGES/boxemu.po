@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 09:55-0600\n"
+"POT-Creation-Date: 2026-12-23 10:07-0600\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
 "Language: es\n"
@@ -852,6 +852,9 @@ msgstr "Ajustar la resolución de la máquina a la ventana"
 msgid "Integrated title bar"
 msgstr "Barra integrada"
 
+msgid "New window"
+msgstr "Ventana nueva"
+
 msgid "Fit the window to the machine's size"
 msgstr "Ajustar ventana al tamaño de la máquina"
 
@@ -935,6 +938,18 @@ msgstr "Cambiando red"
 
 msgid "No network adapters"
 msgstr "Sin adaptadores de red"
+
+msgid "Disabled"
+msgstr "Deshabilitado"
+
+msgid "From this computer to the machine"
+msgstr "De este equipo a la máquina"
+
+msgid "From the machine to this computer"
+msgstr "De la máquina a este equipo"
+
+msgid "Both directions"
+msgstr "En ambos sentidos"
 
 msgid "Folders"
 msgstr "Carpetas"
@@ -1155,11 +1170,11 @@ msgstr "Tecla anfitrión: {host_name}"
 msgid ""
 "Press it alone to release the keyboard and the mouse.\n"
 "\n"
-"With another key: F full screen, C scaled mode, G fit resolution, A fit window, E screenshot, P pause, T snapshot, S save state, H shut down, R restart, Del Ctrl+Alt+Del, Q close."
+"With another key: F full screen, N new window, C scaled mode, G fit resolution, A fit window, E screenshot, P pause, T snapshot, S save state, H shut down, R restart, Del Ctrl+Alt+Del, Q close."
 msgstr ""
 "Púlsala sola para liberar el teclado y el ratón.\n"
 "\n"
-"Con otra tecla: F pantalla completa, C modo escalado, G ajustar resolución, A ajustar ventana, E captura, P pausar, T instantánea, S guardar estado, H apagar, R reiniciar, Supr Ctrl+Alt+Supr, Q cerrar."
+"Con otra tecla: F pantalla completa, N ventana nueva, C modo escalado, G ajustar resolución, A ajustar ventana, E captura, P pausar, T instantánea, S guardar estado, H apagar, R reiniciar, Supr Ctrl+Alt+Supr, Q cerrar."
 
 #, python-brace-format
 msgid "Close “{name}”"
@@ -1944,9 +1959,6 @@ msgstr "Audio"
 
 msgid "Controller"
 msgstr "Controlador"
-
-msgid "Disabled"
-msgstr "Deshabilitado"
 
 #, python-brace-format
 msgid "Adapter {i}"
