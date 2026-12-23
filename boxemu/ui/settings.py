@@ -9,7 +9,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, 
                                QTreeWidgetItem,
                                QVBoxLayout, QWidget)
 
-from ..domxml import (PRESETS, WINDOWS_SHARE_COMMAND, DomainConfig, Forward, Nic, SharedFolder,
+from ..domxml import (MAX_MONITORS, MULTI_MONITOR, PRESETS, WINDOWS_SHARE_COMMAND, DomainConfig, Forward, Nic, SharedFolder,
                       suggest_share_name)
 from ..i18n import tr, trc
 from .details import NIC_KINDS
@@ -245,8 +245,18 @@ class SettingsDialog(QDialog):
         fill(self.video, {"virtio": "virtio (Linux)", "qxl": "QXL (Windows, SPICE)",
                           "vga": tr("Standard VGA"), "bochs": "Bochs (UEFI)"}, self.cfg.video)
         form.addRow(tr("Graphics controller:"), self.video)
+        self.monitors = QSpinBox(minimum=1, maximum=max(MAX_MONITORS, self.cfg.monitors), value=self.cfg.monitors)
+        form.addRow(tr("Monitors:"), self.monitors)
+        hint = QLabel(tr("Each one can be opened in its own window: View → New window. It needs the new viewer, and the "
+                         "guest tools installed in the machine."), wordWrap=True)
+        form.addRow("", hint)
+        self.video.currentIndexChanged.connect(self._limit_monitors)
+        self._limit_monitors()
         form.addRow(tr("Protocol:"), QLabel(self.cfg.graphics.upper() or tr("None")))
         return page
+
+    def _limit_monitors(self, *_):
+        self.monitors.setEnabled(self.video.currentData() in MULTI_MONITOR)
 
     def _audio(self):
         page, form = self._form()
@@ -432,4 +442,5 @@ class SettingsDialog(QDialog):
             c.boot_order = [i.data(Qt.UserRole) for i in items if i.checkState() == Qt.Checked]
         c.efi, c.tpm = self.efi.isChecked(), self.tpm.isChecked()
         c.video, c.sound = self.video.currentData(), self.sound.currentData()
+        c.monitors = self.monitors.value()
         self.accept()

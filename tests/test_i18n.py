@@ -38,7 +38,8 @@ class CatalogTest(unittest.TestCase):
             if code == "en":
                 continue
             with open(i18n.FOLDER / code / "LC_MESSAGES/boxemu.mo", "rb") as file:
-                known = gettext.GNUTranslations(file)._catalog
+                catalog = gettext.GNUTranslations(file)
+            known, forms = catalog._catalog, sorted({catalog.plural(n) for n in range(200)})
             for path, tree in sources():
                 for call in calls(tree):
                     where = f"{code} {path.name}:{call.lineno}"
@@ -49,7 +50,7 @@ class CatalogTest(unittest.TestCase):
                     texts = [a.value for a in call.args[:count]]
                     given = {k.arg for k in call.keywords} | ({"count"} if call.func.id == "trn" else set())
                     if call.func.id == "trn":
-                        found = [known.get((texts[0], n)) for n in (0, 1)]
+                        found = [known.get((texts[0], n)) for n in forms]
                     else:
                         found = [known.get("\x04".join(texts))]
                         texts = texts[-1:]
@@ -90,10 +91,12 @@ class LanguageTest(unittest.TestCase):
             os.environ.pop(key, None)
 
     def test_follows_the_system(self):
-        for value, code in (("es_MX.UTF-8", "es"), ("en_US.UTF-8", "en"), ("de_DE.UTF-8", "en"), ("C", "en")):
+        for value, code in (("es_MX.UTF-8", "es"), ("en_US.UTF-8", "en"), ("nl_NL.UTF-8", "en"), ("C", "en"),
+                            ("pt_PT.UTF-8", "pt_BR"), ("zh_CN.UTF-8", "zh_CN"), ("zh-Hans-CN", "zh_CN"), ("zh_TW", "en"),
+                            ("de_DE@euro", "de"), ("German_Germany.1252", "de")):
             with mock.patch.dict(os.environ, LANG=value):
                 self.assertEqual(i18n._decide(), code, value)
-        with mock.patch.dict(os.environ, LANG="en_US.UTF-8", LANGUAGE="fr:es:en"):
+        with mock.patch.dict(os.environ, LANG="en_US.UTF-8", LANGUAGE="nl:es:en"):
             self.assertEqual(i18n._decide(), "es")
 
     def test_choice_wins(self):

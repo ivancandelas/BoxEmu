@@ -3,7 +3,7 @@ from pathlib import Path
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QFontDatabase, QFontMetrics, QPixmap
-from PySide6.QtWidgets import (QFormLayout, QFrame, QHBoxLayout, QLabel, QScrollArea, QToolButton,
+from PySide6.QtWidgets import (QBoxLayout, QFormLayout, QFrame, QHBoxLayout, QLabel, QScrollArea, QToolButton,
                                QVBoxLayout, QWidget)
 
 from .. import recipes
@@ -16,6 +16,7 @@ from .widgets import restyle
 
 NIC_KINDS = {"user": "NAT", "network": tr("Virtual network"), "bridge": tr("Bridged adapter")}
 PREVIEW = (320, 200)
+TWO_COLUMNS = 640  # con menos ancho, la vista previa va arriba
 
 
 def nic_text(nic) -> str:
@@ -159,7 +160,7 @@ class DetailsView(QScrollArea):
 
     def __init__(self):
         super().__init__(widgetResizable=True, frameShape=QFrame.NoFrame)
-        self._vm = None
+        self._vm = self._top = None
         self.preview = Preview()
 
     def show_vm(self, vm: VM, limits=None):
@@ -186,7 +187,7 @@ class DetailsView(QScrollArea):
         side = Section("preview", tr("Last lines") if vm.is_container else tr("Preview"))
         side.body.addWidget(self.preview)
         side.body.addStretch()
-        top, left = QHBoxLayout(), QVBoxLayout()
+        top, left = QBoxLayout(QBoxLayout.LeftToRight), QVBoxLayout()
         left.addWidget(blocks[0])
         left.addWidget(blocks[1], 1)
         top.addLayout(left, 1)
@@ -195,7 +196,17 @@ class DetailsView(QScrollArea):
         for block in blocks[2:]:
             outer.addWidget(block)
         outer.addStretch()
+        self._top = top
+        self._arrange()
         scroll = self.verticalScrollBar().value() if same else 0
         self.setWidget(page)
         self.verticalScrollBar().setValue(scroll)
         self.preview.show_vm(vm)
+
+    def _arrange(self):
+        if self._top:
+            self._top.setDirection(QBoxLayout.LeftToRight if self.width() >= TWO_COLUMNS else QBoxLayout.BottomToTop)
+
+    def resizeEvent(self, event):
+        self._arrange()
+        super().resizeEvent(event)

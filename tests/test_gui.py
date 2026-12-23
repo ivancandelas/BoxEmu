@@ -5,6 +5,7 @@ import time
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest import mock
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -55,6 +56,15 @@ def settings(cfg):
 
 
 class GuiTest(unittest.TestCase):
+    def test_language_without_font_is_explained(self):
+        window = MainWindow(["test:///default"])
+        self.addCleanup(window.close)
+        with mock.patch("boxemu.ui.main_window.can_draw", lambda text: text != "한국어"):
+            actions = window._language_menu().actions()
+        off = [a.text() for a in actions if not a.isEnabled()]
+        self.assertEqual(len(off), 1)
+        self.assertIn("Korean", off[0])
+
     def test_main_window_lists_and_operates(self):
         window = MainWindow(["test:///default"])
         self.addCleanup(window.close)

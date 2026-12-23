@@ -6,6 +6,18 @@ from boxemu.domxml import PRESETS, DomainConfig, Forward, Nic, SharedFolder, new
 
 
 class DomXmlTest(unittest.TestCase):
+    def test_monitors(self):
+        for video, cards in (("virtio", [("virtio", "3")]), ("qxl", [("qxl", "1")] * 3), ("vga", [("vga", None)])):
+            with self.subTest(video):
+                cfg = self.make()
+                self.assertEqual(cfg.monitors, 1)
+                cfg.video = video
+                cfg.monitors = 3
+                shown = [(m.get("type"), m.get("heads")) for m in cfg.root.findall("devices/video/model")]
+                self.assertEqual((shown, cfg.monitors), (cards, 1 if video == "vga" else 3))
+                cfg.monitors = 1
+                self.assertEqual((len(cfg.root.findall("devices/video")), cfg.monitors), (1, 1))
+
     def make(self, os_id="linux", **kw):
         return new_domain("vm", os_id, 2048, 2, **kw)
 

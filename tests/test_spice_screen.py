@@ -190,6 +190,46 @@ class ScreenTest(unittest.TestCase):
         QTest.mouseRelease(self.screen, Qt.LeftButton, pos=QPoint(500, 300))
         self.assertEqual((order, self.inputs.calls[-1]), ([len(self.inputs.calls)], ("button_release", 1, 0)))
 
+    def display(self, number):
+        channel = GObject.new(Spice.DisplayChannel, **{"spice-session": self.session, "channel-id": number,
+                                                       "channel-type": 2})
+        channel.connect = lambda: None
+        self.screen._channel(None, channel)
+        return channel
+
+    def test_each_screen_shows_its_monitor(self):
+        channels = [self.display(0), self.display(1)]
+        second = ctypes.create_string_buffer(b"\xff\xff\xff\x00" * 400 * 300)
+        self.screen._created(channels[0], 32, 800, 600, 3200, 0, ctypes.addressof(self.memory))
+        self.screen._created(channels[1], 32, 400, 300, 1600, 0, ctypes.addressof(second))
+        self.assertEqual(self.screen.image.width(), 800)  # el otro monitor no se cuela
+        ctypes.memset(self.memory, 0x55, len(self.memory))
+        self.screen._changed(channels[1], 0, 0, 400, 300)
+        self.assertEqual(self.screen.image.pixelColor(5, 5).red(), 0x30)
+        with mock.patch.object(Spice.Session, "get_channels", lambda _s: channels, create=True):
+            self.assertEqual(self.screen.monitors(), 2)
+            self.screen.show_monitor(1)
+            self.assertEqual((self.screen.image.width(), self.screen.image.pixelColor(5, 5).red()), (400, 0xFF))
+            QTest.mouseMove(self.screen, QPoint(500, 300))
+            self.assertEqual([c[3] for c in self.inputs.calls if c[0] == "position"][-1:], [1])
+            self.screen._destroyed(channels[0])
+            self.screen.show_monitor(0)
+        self.assertIsNone(self.screen.image)  # ya no existe esa imagen: no se lee memoria liberada
+
+    def test_second_monitor_does_not_turn_off_the_first(self):
+        asked = []
+        main = self.screen.main = mock.Mock()
+        main.get_property.return_value = 1
+        main.update_display_enabled.side_effect = lambda *a: asked.append(a)
+        main.update_display.side_effect = lambda *a: asked.append(a)
+        self.screen._sources[0] = self.screen._source
+        self.screen.monitor = 1
+        self.screen.resize_guest()
+        self.assertEqual(asked, [(0, True, False), (0, 0, 0, 800, 600, False), (1, True, True),
+                                 (1, 0, 0, 1000, 600, True)])
+        self.screen.turn_off(1)
+        self.assertEqual(asked[-1], (1, False, True))
+
     def test_wheel_adds_up_small_steps(self):
         for _ in range(4):
             QApplication.sendEvent(self.screen, QWheelEvent(

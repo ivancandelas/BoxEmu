@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 10:07-0600\n"
+"POT-Creation-Date: 2026-12-23 12:51-0600\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
 "Language: es\n"
@@ -585,6 +585,13 @@ msgstr "la inició otro usuario."
 msgid "It was started by another user: you do not have permission to terminate it."
 msgstr "La inició otro usuario: no tienes permiso para terminarla."
 
+msgid "the machine is locked. Unlock it and try again."
+msgstr "la máquina está bloqueada. Desbloquéala e inténtalo de nuevo."
+
+#, python-brace-format
+msgid "{n} items"
+msgstr "{n} elementos"
+
 msgid "the machine does not answer. Log in to it and try again."
 msgstr "la máquina no contesta. Inicia sesión en ella y vuelve a intentarlo."
 
@@ -794,10 +801,6 @@ msgid "Right Ctrl"
 msgstr "Ctrl derecho"
 
 #, python-brace-format
-msgid "Sending “{name}”: {percent} %"
-msgstr "Enviando «{name}»: {percent} %"
-
-#, python-brace-format
 msgid "Could not open the display: {exc}"
 msgstr "No se pudo abrir la pantalla: {exc}"
 
@@ -855,6 +858,9 @@ msgstr "Barra integrada"
 msgid "New window"
 msgstr "Ventana nueva"
 
+msgid "Monitor of the machine"
+msgstr "Monitor de la máquina"
+
 msgid "Fit the window to the machine's size"
 msgstr "Ajustar ventana al tamaño de la máquina"
 
@@ -905,6 +911,12 @@ msgstr "Portapapeles compartido"
 msgid "Send files…"
 msgstr "Enviar archivos…"
 
+msgid "Send folder…"
+msgstr "Enviar carpeta…"
+
+msgid "Let the machine use the microphone"
+msgstr "Permitir que la máquina use el micrófono"
+
 msgid "Insert guest tools…"
 msgstr "Insertar herramientas del invitado…"
 
@@ -951,8 +963,18 @@ msgstr "De la máquina a este equipo"
 msgid "Both directions"
 msgstr "En ambos sentidos"
 
+#, python-brace-format
+msgid "Monitor {n}"
+msgstr "Monitor {n}"
+
+msgid "To add more, turn it off and go to Settings → Display"
+msgstr "Para añadir más, apágala y ve a Configuración → Pantalla"
+
 msgid "Folders"
 msgstr "Carpetas"
+
+msgid "Cancel"
+msgstr "Cancelar"
 
 msgid "Press it to release the keyboard, or with another key to use a shortcut"
 msgstr "Púlsala para soltar el teclado, o con otra tecla para usar un atajo"
@@ -965,6 +987,10 @@ msgstr "Minimizar"
 
 msgid "Exit full screen"
 msgstr "Salir de pantalla completa"
+
+#, python-brace-format
+msgid "{name}, monitor {n}"
+msgstr "{name}, monitor {n}"
 
 msgid "Empty drive"
 msgstr "Unidad vacía"
@@ -1028,6 +1054,9 @@ msgstr "Se perderán los datos no guardados. ¿Apagar?"
 msgid "Turning off"
 msgstr "Apagando"
 
+msgid "To use more than one monitor, log in to the machine and install its guest tools."
+msgstr "Para usar más de un monitor, inicia sesión en la máquina e instala sus herramientas del invitado."
+
 msgid "Save screenshot"
 msgstr "Guardar captura"
 
@@ -1063,17 +1092,25 @@ msgstr "Insertando disco"
 msgid "Send files"
 msgstr "Enviar archivos"
 
-msgid "Only files can be sent, not folders."
-msgstr "Solo se pueden enviar archivos, no carpetas."
-
-msgid "Wait for the current files to finish."
-msgstr "Espera a que terminen los archivos actuales."
+msgid "Send folder"
+msgstr "Enviar carpeta"
 
 msgid "To send files, log in to the machine and install its guest tools."
 msgstr "Para enviar archivos, inicia sesión en la máquina e instala sus herramientas del invitado."
 
-msgid "Sending files…"
-msgstr "Enviando archivos…"
+msgid "They will be sent after the current ones."
+msgstr "Se enviarán cuando terminen los actuales."
+
+#, python-brace-format
+msgid "Preparing “{name}”"
+msgstr "Preparando «{name}»"
+
+#, python-brace-format
+msgid "Sending “{name}”"
+msgstr "Enviando «{name}»"
+
+msgid "Sending cancelled."
+msgstr "Envío cancelado."
 
 #, python-brace-format
 msgid "Could not send: {error}"
@@ -1081,6 +1118,9 @@ msgstr "No se pudo enviar: {error}"
 
 msgid "Files sent. They are in the machine's downloads folder or desktop."
 msgstr "Archivos enviados. Están en la carpeta de descargas o el escritorio de la máquina."
+
+msgid "The machine wants to use the microphone. To allow it: Devices → Let the machine use the microphone."
+msgstr "La máquina quiere usar el micrófono. Para permitirlo: Dispositivos → Permitir que la máquina use el micrófono."
 
 msgid "Copy"
 msgstr "Copiar"
@@ -2045,9 +2085,6 @@ msgstr "Crear contenedor…"
 msgid "Download only"
 msgstr "Solo descargar"
 
-msgid "Cancel"
-msgstr "Cancelar"
-
 msgid "Version:"
 msgstr "Versión:"
 
@@ -2247,6 +2284,10 @@ msgstr "Idioma"
 
 msgid "System language"
 msgstr "Idioma del sistema"
+
+#, python-brace-format
+msgid "{language}: install a font for it, such as {package}"
+msgstr "{language}: instala una tipografía para verlo, como {package}"
 
 msgid "The language could not be changed"
 msgstr "No se pudo cambiar el idioma"
@@ -3096,6 +3137,12 @@ msgstr "VGA estándar"
 
 msgid "Graphics controller:"
 msgstr "Controlador gráfico:"
+
+msgid "Monitors:"
+msgstr "Monitores:"
+
+msgid "Each one can be opened in its own window: View → New window. It needs the new viewer, and the guest tools installed in the machine."
+msgstr "Cada uno puede abrirse en su propia ventana: Ver → Ventana nueva. Hace falta el visor nuevo y tener instaladas las herramientas del invitado en la máquina."
 
 msgid "Protocol:"
 msgstr "Protocolo:"

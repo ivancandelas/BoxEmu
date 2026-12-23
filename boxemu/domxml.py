@@ -48,6 +48,7 @@ PRESETS = {p.id: p for p in (
 )}
 
 # Arquitecturas para las que sabemos generar máquinas -> tipo de placa.
+MULTI_MONITOR, MAX_MONITORS = ("virtio", "qxl"), 4
 ARCHES = {"x86_64": "q35", "aarch64": "virt", "riscv64": "virt"}
 
 DISK_PREFIX = {"virtio": "vd", "sata": "sd", "scsi": "sd", "usb": "sd", "ide": "hd", "fdc": "fd"}
@@ -355,6 +356,25 @@ class DomainConfig:
         for el in self.devices.findall("video"):
             self.devices.remove(el)
         _sub(_sub(self.devices, "video"), "model", type=model)
+
+    @property
+    def monitors(self) -> int:
+        cards = self.root.findall("devices/video/model")
+        return max(len(cards), *(int(m.get("heads") or 1) for m in cards), 1) if cards else 1
+
+    @monitors.setter
+    def monitors(self, count):
+        """virtio lleva varios en una tarjeta; QXL necesita una tarjeta por monitor, que es lo que entiende Windows."""
+        if count == self.monitors or self.video not in MULTI_MONITOR:
+            return
+        first, *others = self.devices.findall("video")
+        for el in others:
+            self.devices.remove(el)
+        first.find("model").set("heads", str(count if self.video == "virtio" else 1))
+        if self.video == "qxl":
+            first.find("model").set("primary", "yes")
+            for _ in range(count - 1):
+                _sub(_sub(self.devices, "video"), "model", type="qxl", heads=1)
 
     @property
     def graphics(self) -> str:

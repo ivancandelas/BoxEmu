@@ -41,8 +41,8 @@ from .snapshots import SnapshotsView
 from .table_view import TableView, public_ports, show_load
 from .tasks import on_ui, run_async
 from .trash_dialog import TrashDialog
-from .widgets import (ALL, CONTAINERS, MACHINES, ON, ActionBar, Banner, FilterBar, Gauge, TaskRow, Toast,
-                      confirm, tool)
+from .widgets import (ALL, CONTAINERS, MACHINES, ON, ActionBar, Banner, FilterBar, Gauge, ShortButton, TaskRow, Toast,
+                      can_draw, confirm, tool)
 from .wizard import ISO_FILTER, ConnectionDialog, NewVMDialog
 
 HOST_LABELS = {SESSION: tr("QEMU/KVM — user"), SYSTEM: tr("QEMU/KVM — system"),
@@ -237,6 +237,10 @@ class MainWindow(QMainWindow):
         group = QActionGroup(self)
         for code, text in ((i18n.SYSTEM, tr("System language")), *i18n.NAMES.items()):
             action = QAction(text, group, checkable=True, checked=code == i18n.chosen())
+            if not can_draw(text):  # se verían cuadros
+                action.setText(tr("{language}: install a font for it, such as {package}",
+                                  language=i18n.ENGLISH_NAMES.get(code, code), package="Noto Sans CJK"))
+                action.setEnabled(False)
             action.triggered.connect(lambda _, c=code: self.set_language(c))
             menu.addAction(action)
         return menu
@@ -326,7 +330,7 @@ class MainWindow(QMainWindow):
             self.view_buttons[view] = button
         self.view_buttons[LIST].setChecked(True)
         row.addSpacing(10)
-        row.addWidget(tool(tr("Search actions  Ctrl+K"), slot=self.search_command))
+        row.addWidget(ShortButton(tr("Search actions  Ctrl+K"), "Ctrl+K", self.search_command))
         self.top_bar, self.top_row = top, row
         return top
 

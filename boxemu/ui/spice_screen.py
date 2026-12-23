@@ -57,8 +57,12 @@ class SpiceScreen(QWidget):
     mouse_mode = Signal(bool)   # la máquina pasó a manejar ella el puntero (True) o a seguir al del equipo
     dropped = Signal(list)      # archivos soltados sobre la pantalla
 
-    def __init__(self, session, parent=None):
+    def __init__(self, session, parent=None, monitor=0):
+        """monitor: cuál de los de la máquina se ve aquí. SPICE da un canal de imagen y otro de puntero a cada uno."""
         super().__init__(parent)
+        self.monitor = monitor
+        self._sources = {}  # memoria de la imagen de cada monitor, aunque ahora no se vea
+        self._sized = set()  # monitores a los que ya se les pidió una resolución
         self.setAttribute(Qt.WA_OpaquePaintEvent)
         self.setFocusPolicy(Qt.StrongFocus)
         self.setMouseTracking(True)
@@ -86,13 +90,51 @@ class SpiceScreen(QWidget):
 
     def join(self, other):
         """Muestra lo mismo que otra pantalla ya conectada, con sus mismos canales."""
+        self._sources, self._sized = other._sources, other._sized
         for channel in self._session.get_channels():
             self._channel(None, channel)
-        self._cursor, self._cursor_shown, self._cursor_at = other._cursor, other._cursor_shown, other._cursor_at
-        if other.image is not None:
-            self._source, self.image = other._source, other.image.copy()
-            self._fix_size()
+        if self.monitor == other.monitor:
+            self._cursor, self._cursor_shown, self._cursor_at = other._cursor, other._cursor_shown, other._cursor_at
+            if other.image is not None:
+                self._source, self.image = other._source, other.image.copy()
+                self._fix_size()
+        else:
+            self._show_source()
         self._update_cursor(True)
+
+    def monitors(self) -> int:
+        """Cuántos monitores tiene la máquina, estén o no en uso."""
+        return max(1, sum(isinstance(c, Spice.DisplayChannel) for c in self._session.get_channels()))
+
+    def show_monitor(self, number):
+        if number == self.monitor:
+            return
+        self._release_buttons()
+        self.monitor, self.display, self.cursor_channel = number, None, None
+        self._source = self.image = self._cursor = self._cursor_at = None
+        self._cursor_shown = True
+        for channel in self._session.get_channels():
+            self._use(channel)
+        self._show_source()
+        self._update_cursor(True)
+        self._resize.start()
+        self.update()
+
+    def turn_off(self, number):
+        """La máquina deja de usar ese monitor y recoge sus ventanas en los demás."""
+        self._sized.discard(number)
+        if self.main and self.main.get_property("agent-connected"):
+            self.main.update_display_enabled(number, False, True)
+
+    def _use(self, channel):
+        """Se queda con los canales de su monitor y los abre."""
+        if isinstance(channel, (Spice.DisplayChannel, Spice.CursorChannel)) and \
+                channel.get_property("channel-id") == self.monitor:
+            if isinstance(channel, Spice.DisplayChannel):
+                self.display = channel
+            else:
+                self.cursor_channel = channel
+            channel.connect()
 
     @staticmethod
     def _forget(signals):
@@ -122,20 +164,17 @@ class SpiceScreen(QWidget):
                       if event == Spice.ChannelEvent.OPENED and self.hasFocus() else None)
             channel.connect()
         elif isinstance(channel, Spice.CursorChannel):
-            self.cursor_channel = channel
             self._on(channel, "cursor-set", self._cursor_set)
             self._on(channel, "cursor-reset", self._cursor_reset)
-            self._on(channel, "cursor-hide", lambda *_: self._show_cursor(False))
+            self._on(channel, "cursor-hide", self._cursor_hidden)
             # No hay señal de «mostrar»: que se mueva es que vuelve a verse.
             self._on(channel, "cursor-move", self._cursor_moved)
-            channel.connect()
-        elif isinstance(channel, Spice.DisplayChannel) and \
-                channel.get_property("channel-id") == 0:
-            self.display = channel
+            self._use(channel)
+        elif isinstance(channel, Spice.DisplayChannel):
             self._on(channel, "display-primary-create", self._created)
             self._on(channel, "display-primary-destroy", self._destroyed)
             self._on(channel, "display-invalidate", self._changed)
-            channel.connect()
+            self._use(channel)
 
     def _main_event(self, channel, event):
         if channel is not self.main:
@@ -144,6 +183,8 @@ class SpiceScreen(QWidget):
             self.opened.emit()
         else:
             self.inputs = self._source = None
+            self._sources.clear()
+            self._sized.clear()
             self._down.clear()
             self._mask = 0
             self.unlock_pointer()
@@ -154,20 +195,39 @@ class SpiceScreen(QWidget):
         if self.fit_guest and self.main and self.inputs and self.main.get_property("agent-connected"):
             ratio = self.devicePixelRatioF()
             width, height = int(self.width() * ratio) & ~7, int(self.height() * ratio) & ~1
-            if self.image is None or (width, height) != (self.image.width(), self.image.height()):
-                self.main.update_display_enabled(0, True, False)
-                self.main.update_display(0, 0, 0, max(width, 320), max(height, 200), True)
+            if self.image is None or self.monitor and self.monitor not in self._sized or \
+                    (width, height) != (self.image.width(), self.image.height()):
+                if self.monitor and 0 in self._sources and 0 not in self._sized:
+                    self._ask(0, *self._sources[0][3:], False)  # sin decirlo, la máquina apagaría el primero
+                self._ask(self.monitor, max(width, 320), max(height, 200), True)
+
+    def _ask(self, monitor, width, height, now):
+        self._sized.add(monitor)
+        self.main.update_display_enabled(monitor, True, now)  # con el mismo tamaño, lo siguiente no avisa
+        self.main.update_display(monitor, 0, 0, width, height, now)
 
     def resizeEvent(self, event):
         self._resize.start()
         super().resizeEvent(event)
         self._update_cursor()
 
-    def _created(self, _channel, fmt, width, height, stride, _shmid, data):
+    def _mine(self, channel) -> bool:
+        return channel is None or channel in (self.display, self.cursor_channel)
+
+    def _created(self, channel, fmt, width, height, stride, _shmid, data):
         kind = FORMATS.get(int(fmt))
         if kind is None or not data:
             return
-        self._source = (int(data), stride, kind)
+        number = channel.get_property("channel-id") if channel else self.monitor
+        self._sources[number] = (int(data), stride, kind, width, height)
+        if number == self.monitor:
+            self._show_source()
+
+    def _show_source(self):
+        self._source = self._sources.get(self.monitor)
+        if self._source is None:
+            return
+        *_, kind, width, height = self._source
         self.image = QImage(width, height, kind)
         self.image.fill(Qt.black)
         self._copy(QRect(0, 0, width, height))
@@ -176,11 +236,13 @@ class SpiceScreen(QWidget):
         self.resized.emit(width, height)
         self.update()
 
-    def _destroyed(self, *_):
-        self._source = None  # la última imagen se queda a la vista
+    def _destroyed(self, channel=None):
+        self._sources.pop(channel.get_property("channel-id") if channel else self.monitor, None)
+        if self._mine(channel):
+            self._source = None  # la última imagen se queda a la vista
 
-    def _changed(self, _channel, x, y, width, height):
-        if self._source is None:
+    def _changed(self, channel, x, y, width, height):
+        if self._source is None or not self._mine(channel):
             return
         area = QRect(x, y, width, height) & self.image.rect()
         self._copy(area)
@@ -189,7 +251,7 @@ class SpiceScreen(QWidget):
 
     def _copy(self, area: QRect):
         """Copia un rectángulo: SPICE puede liberar su memoria en cualquier momento."""
-        address, stride, _kind = self._source
+        address, stride = self._source[:2]
         if area.isEmpty():
             return
         depth, step = self.image.depth() // 8, self.image.bytesPerLine()
@@ -283,10 +345,10 @@ class SpiceScreen(QWidget):
     def _absolute(self) -> bool:
         return bool(self.main) and int(self.main.get_property("mouse-mode")) == CLIENT_MOUSE
 
-    def _cursor_set(self, _channel, width, height, hot_x, hot_y, rgba):
+    def _cursor_set(self, channel, width, height, hot_x, hot_y, rgba):
         # Los datos llegan aquí y no por la propiedad «cursor»: su descripción para Python
         # tiene los campos desplazados y daría un tamaño equivocado.
-        if not rgba or not width or not height:
+        if not rgba or not width or not height or not self._mine(channel):
             return
         raw = ctypes.string_at(int(rgba), width * height * 4)
         image = QImage(raw, width, height, width * 4, QImage.Format_RGBA8888).copy()
@@ -294,9 +356,14 @@ class SpiceScreen(QWidget):
         self._cursor_shown = True
         self._update_cursor(True)
 
-    def _cursor_reset(self, *_):
-        self._cursor, self._cursor_shown = None, True
-        self._update_cursor(True)
+    def _cursor_reset(self, channel=None):
+        if self._mine(channel):
+            self._cursor, self._cursor_shown = None, True
+            self._update_cursor(True)
+
+    def _cursor_hidden(self, channel=None):
+        if self._mine(channel):
+            self._show_cursor(False)
 
     def _cursor_area(self) -> QRect | None:
         """Sitio del puntero cuando lo mueve la máquina: hay que dibujarlo dentro de la imagen."""
@@ -304,7 +371,9 @@ class SpiceScreen(QWidget):
             image, x, y = self._cursor
             return QRect(self._cursor_at - QPoint(x, y), image.size())
 
-    def _cursor_moved(self, _channel, x, y):
+    def _cursor_moved(self, channel, x, y):
+        if not self._mine(channel):
+            return
         before = self._cursor_area()
         self._cursor_at = QPoint(x, y)
         self._show_cursor(True)
@@ -428,7 +497,7 @@ class SpiceScreen(QWidget):
         self.hovered.emit(int(event.position().y()))
         if self.inputs and self.image is not None and self._absolute():
             p = self.to_guest(event.position())
-            self.inputs.position(p.x(), p.y(), 0, self._mask)
+            self.inputs.position(p.x(), p.y(), self.monitor, self._mask)
 
     def mousePressEvent(self, event):
         self.setFocus()

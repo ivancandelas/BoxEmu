@@ -17,7 +17,7 @@ from PySide6.QtCore import QEvent, QLibraryInfo, QSettings, Qt, QTimer, QTransla
 from PySide6.QtGui import QAction, QActionGroup, QDesktopServices, QShortcut
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtWidgets import (QApplication, QCheckBox, QDialog, QDialogButtonBox, QFileDialog, QFrame, QHBoxLayout,
-                               QInputDialog, QLabel, QLineEdit, QMainWindow, QMenu, QMessageBox, QPushButton,
+                               QInputDialog, QLabel, QLineEdit, QMainWindow, QMenu, QMessageBox, QProgressBar, QPushButton,
                                QRadioButton, QScrollArea, QToolButton, QVBoxLayout, QWidget)
 
 from . import keycodes as K
@@ -27,6 +27,7 @@ from .domxml import PRESETS, WINDOWS_SHARE_COMMAND, SharedFolder, drive_text, su
 from .file_transfer import FileTransfers
 from .i18n import LANGUAGE, tr, trc
 from .launcher import APP_ID
+from .microphone import Microphone
 from .ui import theme
 from .ui.about import AboutDialog
 from .ui.frame import Frame, remember, wanted
@@ -55,8 +56,11 @@ class VMWindow(QMainWindow):
         self.settings = QSettings("boxemu", "boxemu")
         if first:
             self.session, self.clipboard, self.transfers = first.session, first.clipboard, first.transfers
-            self.screen = SpiceScreen(self.session)
-            self.screen.fit_guest = False  # la resolución la sigue decidiendo la otra
+            self.microphone = first.microphone
+            used = {w.screen.monitor for w in self.group if w is not self}
+            free = [n for n in range(first.screen.monitors()) if n not in used]
+            self.screen = SpiceScreen(self.session, monitor=free[0] if free else first.screen.monitor)
+            self.screen.fit_guest = bool(free)  # si repite monitor, la resolución la sigue decidiendo la otra
             self._lost = first._lost
         else:
             self.session = Spice.Session()
@@ -68,10 +72,12 @@ class VMWindow(QMainWindow):
             # La versión 0.2.0 guardaba solo encendido o apagado.
             self.clipboard.mode = mode if mode in (TO_GUEST, TO_HOST, BOTH) else BOTH if str(mode).lower() == "true" else OFF
             self.transfers = FileTransfers(self.session)
+            self.microphone = Microphone(self.session, self._microphone_asked)
+            self.microphone.allowed = self.settings.value(f"microphone/{uuid}", False, bool)
             self.audio = Spice.Audio.get(self.session, None)
-        self.transfers.progress.connect(lambda name, percent: self._say(
-            tr("Sending “{name}”: {percent} %", name=name, percent=percent)))
+        self.transfers.progress.connect(self._sending)
         self.transfers.finished.connect(self._sent)
+        self.transfers.cancelled.connect(lambda: self._sent(None))
         self.screen.lost.connect(self._disconnected)
         self.screen.opened.connect(self._connected)
         self.screen.host_key.connect(self._host_key)
@@ -188,6 +194,8 @@ class VMWindow(QMainWindow):
         self.integrated = item(view, tr("Integrated title bar"), self.set_integrated, check=False)
         view.addSeparator()
         item(view, tr("New window"), self.new_window, Qt.Key_N, "N")
+        sub = view.addMenu(tr("Monitor of the machine"))
+        sub.aboutToShow.connect(partial(self._refill, sub, self._fill_monitors))
         item(view, tr("Fit the window to the machine's size"), self.fit_window, Qt.Key_A, "A")
         item(view, tr("Take screenshot…"), self.screenshot, Qt.Key_E, "E")
         item(view, tr("Reconnect the display"), self.reconnect)
@@ -209,6 +217,10 @@ class VMWindow(QMainWindow):
         sub = devices.addMenu(tr("Shared clipboard"))
         sub.aboutToShow.connect(partial(self._refill, sub, self._fill_clipboard))
         item(devices, tr("Send files…"), self.choose_files)
+        item(devices, tr("Send folder…"), self.choose_folder)
+        devices.addSeparator()
+        self.microphone_act = item(devices, tr("Let the machine use the microphone"), self.set_microphone,
+                                   check=self.microphone.allowed)
         devices.addSeparator()
         item(devices, tr("Insert guest tools…"), self.tools_dialog)
         about = menu(tr("Help"))
@@ -249,6 +261,18 @@ class VMWindow(QMainWindow):
             act.triggered.connect(partial(self.set_clipboard, mode))
             menu.addAction(act)
 
+    def _fill_monitors(self, menu):
+        count = self.screen.monitors()
+        choices = QActionGroup(menu)
+        for n in range(count):
+            act = choices.addAction(tr("Monitor {n}", n=n + 1))
+            act.setCheckable(True)
+            act.setChecked(n == self.screen.monitor)
+            act.triggered.connect(partial(self.show_monitor, n))
+            menu.addAction(act)
+        if count == 1:
+            menu.addAction(tr("To add more, turn it off and go to Settings → Display")).setEnabled(False)
+
     def _build_status(self):
         self.status = QLabel()
         self.statusBar().addWidget(self.status, 1)
@@ -266,6 +290,21 @@ class VMWindow(QMainWindow):
                 button.clicked.connect(self.usb_dialog if key == "usb" else self.shares_dialog)
             self.buttons[key] = button
             self.statusBar().addPermanentWidget(button)
+        self.transfer = QFrame()
+        row = QHBoxLayout(self.transfer)
+        row.setContentsMargins(6, 0, 6, 0)
+        self.transfer_name, self.transfer_bar = QLabel(textFormat=Qt.PlainText), QProgressBar()
+        self.transfer_bar.setFixedWidth(140)
+        for widget in (self.transfer_name, self.transfer_bar, QToolButton(
+                text=tr("Cancel"), clicked=lambda: self.transfers.cancel(), focusPolicy=Qt.NoFocus)):
+            row.addWidget(widget)
+        self.transfer_place = QHBoxLayout()  # su sitio cuando no flota
+        self.transfer_place.setContentsMargins(0, 0, 0, 0)
+        self.transfer_place.addWidget(self.transfer)
+        holder = QWidget()
+        holder.setLayout(self.transfer_place)
+        self.statusBar().addPermanentWidget(holder)
+        self.transfer.hide()
         self.capture = QLabel(HOST_NAME, toolTip=tr("Press it to release the keyboard, or with another key to use a "
                                                     "shortcut"))
         self.statusBar().addPermanentWidget(self.capture)
@@ -332,6 +371,8 @@ class VMWindow(QMainWindow):
     def _refresh(self):
         vm, cfg = self.vm, self.vm.config
         name = f"{vm.name} ({self.number})" if self.first else vm.name
+        if self.screen.monitors() > 1:
+            name = tr("{name}, monitor {n}", name=name, n=self.screen.monitor + 1)
         self.setWindowTitle(f"{name} [{STATE_TEXT[vm.state]}] — BoxEmu")
         self.mini_title.setText(name)
         if not self._busy:
@@ -379,6 +420,7 @@ class VMWindow(QMainWindow):
             self._mouse_hint.stop()
             self.group.remove(self)
             if self.first:
+                self._free_monitor(self.screen.monitor)
                 self.screen.leave()
             else:
                 for window in list(self.group):
@@ -480,6 +522,7 @@ class VMWindow(QMainWindow):
             QTimer.singleShot(300, lambda: self._show_minibar(3000))  # para que se sepa que existe
         else:
             self.minibar.hide()
+        QTimer.singleShot(350, self._place_transfer)  # cuando la ventana ya tenga su tamaño
         self.screen.setFocus()
 
     def set_scaling(self, on):
@@ -488,10 +531,27 @@ class VMWindow(QMainWindow):
     def set_fit(self, on):
         self.screen.fit_guest = on
         if on:
-            for window in self.group:  # solo una puede decidirla
-                if window is not self:
+            for window in self.group:  # solo una puede decidir la de cada monitor
+                if window is not self and window.screen.monitor == self.screen.monitor:
                     window.fit_act.setChecked(False)
         self.screen.resize_guest()
+
+    def show_monitor(self, number, _checked=False):
+        before = self.screen.monitor
+        if number == before:
+            return
+        shared = any(w.screen.monitor == number for w in self.group)
+        self.screen.show_monitor(number)
+        self._free_monitor(before)
+        self.fit_act.setChecked(not shared)
+        self._refresh()
+        if number and not self.screen.main.get_property("agent-connected"):
+            self._say(tr("To use more than one monitor, log in to the machine and install its guest tools."), 10000)
+
+    def _free_monitor(self, number):
+        """El primero nunca se apaga: ahí arranca la máquina."""
+        if number and self.group and all(w.screen.monitor != number for w in self.group):
+            self.group[0].screen.turn_off(number)
 
     def new_window(self):
         self._release()
@@ -541,20 +601,61 @@ class VMWindow(QMainWindow):
         if paths:
             self.send_files(paths)
 
+    def choose_folder(self):
+        self._release()
+        path = QFileDialog.getExistingDirectory(self, tr("Send folder"), str(Path.home()))
+        if path:
+            self.send_files([path])
+
     def send_files(self, paths):
-        files = [p for p in paths if Path(p).is_file()]
-        if not files:
-            self._say(tr("Only files can be sent, not folders."), 8000)
-        elif self.transfers.busy:
-            self._say(tr("Wait for the current files to finish."), 8000)
-        elif not self.transfers.send(files):
+        paths = [p for p in paths if Path(p).is_file() or Path(p).is_dir()]
+        waiting = self.transfers.busy
+        if paths and not self.transfers.send(paths):
             self._say(tr("To send files, log in to the machine and install its guest tools."), 10000)
-        else:
-            self._say(tr("Sending files…"), 15000)
+        elif paths and waiting:
+            self._say(tr("They will be sent after the current ones."), 8000)
+
+    def _sending(self, name, percent):
+        self.transfer_name.setText(self.transfer_name.fontMetrics().elidedText(
+            tr("Preparing “{name}”", name=name) if percent < 0 else tr("Sending “{name}”", name=name),
+            Qt.ElideMiddle, 260))
+        self.transfer_bar.setRange(0, 0 if percent < 0 else 100)
+        self.transfer_bar.setValue(percent)
+        if self.transfer.isHidden():
+            self.transfer.show()
+            self._place_transfer()
+
+    def _place_transfer(self):
+        """A pantalla completa no hay barra de estado: flota abajo, sin quitarle sitio a la máquina."""
+        shown, floating = not self.transfer.isHidden(), self.full_act.isChecked()
+        if floating:
+            self.transfer.setParent(self.area)
+            self.transfer.adjustSize()
+            self.transfer.move((self.area.width() - self.transfer.width()) // 2,
+                               self.area.height() - self.transfer.height() - 12)
+        elif self.transfer.parent() is self.area:
+            self.transfer_place.addWidget(self.transfer)
+        self.transfer.setAutoFillBackground(floating)  # si no, el nombre se lee sobre la imagen de la máquina
+        self.transfer.setVisible(shown)
+        if floating:
+            self.transfer.raise_()
 
     def _sent(self, error):
-        self._say(tr("Could not send: {error}", error=error) if error else
+        self.transfer.hide()
+        self._say(tr("Sending cancelled.") if error is None else tr("Could not send: {error}", error=error) if error else
                   tr("Files sent. They are in the machine's downloads folder or desktop."), 10000)
+
+    # --- Micrófono -----------------------------------------------------------------------------
+    def set_microphone(self, on):
+        self.settings.setValue(f"microphone/{self.uuid}", on)
+        self.microphone.allow(on)
+        for window in self.group:
+            window.microphone_act.setChecked(on)
+
+    def _microphone_asked(self):
+        for window in self.group:
+            window._say(tr("The machine wants to use the microphone. To allow it: Devices → Let the machine use the "
+                           "microphone."), 12000)
 
     # --- Diálogos ------------------------------------------------------------------------------
     def _panel(self, title):

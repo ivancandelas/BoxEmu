@@ -1,0 +1,3585 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: BoxEmu\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-23 12:51-0600\n"
+"Language: zh_CN\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "use only this libvirt connection (repeatable)"
+msgstr "仅使用此 libvirt 连接（可重复指定）"
+
+msgid "print the computer check in the terminal and exit"
+msgstr "在终端中输出计算机检查结果后退出"
+
+msgid "add BoxEmu to your applications menu, or remove it, and exit"
+msgstr "将 BoxEmu 添加到应用程序菜单或从中移除，然后退出"
+
+msgid "BoxEmu is in the applications menu:"
+msgstr "BoxEmu 已在应用程序菜单中："
+
+msgid "BoxEmu is no longer in the applications menu."
+msgstr "BoxEmu 已不在应用程序菜单中。"
+
+msgid ""
+"PySide6, the interface library, is missing. Install it with:\n"
+"  pip install --user PySide6\n"
+"\n"
+"To check the rest of the computer: python3 -m boxemu --check"
+msgstr ""
+"缺少界面库 PySide6。请用以下命令安装：\n"
+"  pip install --user PySide6\n"
+"\n"
+"要检查计算机的其他部分：python3 -m boxemu --check"
+
+#, python-brace-format
+msgid "Comfortable for {name}"
+msgstr "足够 {name} 流畅运行"
+
+#, python-brace-format
+msgid "; the minimum is {minimum}."
+msgstr "；最低要求为 {minimum}。"
+
+#, python-brace-format
+msgid "Half of this computer's memory; {name} would prefer more."
+msgstr "本机内存的一半；{name} 最好能有更多。"
+
+#, python-brace-format
+msgid "Half of this computer's {cpus}, so that it stays responsive."
+msgstr "本机 {cpus} 的一半，使本机保持流畅响应。"
+
+#, python-brace-format
+msgid "Enough for {name}; the computer has {cpus}."
+msgstr "对 {name} 来说足够；本机有 {cpus}。"
+
+msgid "System, updates and a few programs"
+msgstr "系统、更新和少量程序"
+
+#, python-brace-format
+msgid "; the minimum is {min_disk} GB."
+msgstr "；最低要求为 {min_disk} GB。"
+
+msgid " It only takes up what is used."
+msgstr " 只占用实际使用的空间。"
+
+#, python-brace-format
+msgid "The image is for {arch}, but the machine would be {arch2}: it will not boot."
+msgstr "该镜像适用于 {arch}，但虚拟机将是 {arch2}：无法启动。"
+
+#, python-brace-format
+msgid "{name} no longer receives security updates (since {eol})."
+msgstr "{name} 已不再接收安全更新（自 {eol} 起）。"
+
+#, python-brace-format
+msgid "{name} needs at least {min_memory} of memory."
+msgstr "{name} 至少需要 {min_memory} 内存。"
+
+#, python-brace-format
+msgid "{name} needs at least {min_cpus} processors."
+msgstr "{name} 至少需要 {min_cpus} 个处理器。"
+
+#, python-brace-format
+msgid "{name} needs a disk of at least {min_disk} GB."
+msgstr "{name} 至少需要 {min_disk} GB 的磁盘。"
+
+msgid "Without KVM the machine is emulated in software: it will be much slower."
+msgstr "没有 KVM，虚拟机将用软件模拟运行：速度会慢很多。"
+
+msgid "That is more than three quarters of the computer's memory: it may become slow."
+msgstr "这超过了本机内存的四分之三：本机可能会变慢。"
+
+#, python-brace-format
+msgid "Only {free_memory} are free right now. Close programs or other machines before starting it."
+msgstr "当前仅有 {free_memory} 空闲内存。启动前请关闭一些程序或其他虚拟机。"
+
+msgid "It uses all of the computer's processors: leave at least one free."
+msgstr "它会占用本机的全部处理器：请至少留出一个。"
+
+#, python-brace-format
+msgid "Only {free_disk} GB are free: the disk will not be able to fill up."
+msgstr "仅剩 {free_disk} GB 可用空间：磁盘将无法写满。"
+
+msgid "Windows 11 requires UEFI and TPM 2.0; one of them is missing."
+msgstr "Windows 11 需要 UEFI 和 TPM 2.0；其中有一项缺失。"
+
+#, python-brace-format
+msgid "It has {cpus} processors and the computer has {cpus2}: it will run slower."
+msgstr "它有 {cpus} 个处理器，而本机只有 {cpus2} 个：运行会较慢。"
+
+msgid "It uses more than three quarters of the computer's memory."
+msgstr "它占用了本机四分之三以上的内存。"
+
+#, python-brace-format
+msgid "Disk {names}: VirtIO would be faster. Linux already includes the driver, but make a copy before changing it."
+msgstr "磁盘 {names}：使用 VirtIO 会更快。Linux 已自带驱动，但更改前请先做一份副本。"
+
+msgid "Network adapter: VirtIO would be faster."
+msgstr "网卡：使用 VirtIO 会更快。"
+
+msgid "It is emulated in software. KVM would be much faster."
+msgstr "它用软件模拟运行。使用 KVM 会快得多。"
+
+msgid "Running"
+msgstr "正在运行"
+
+msgid "Paused"
+msgstr "已暂停"
+
+msgid "Powered off"
+msgstr "已关机"
+
+msgid "Saved"
+msgstr "已保存状态"
+
+msgid "Shutting down"
+msgstr "正在关机"
+
+msgid "Crashed"
+msgstr "已崩溃"
+
+msgid ""
+"\n"
+"\n"
+"Hint: on the system connection QEMU runs as another user and cannot read your home folder. Move the file to /var/lib/libvirt/images or create the machine on the user connection."
+msgstr ""
+"\n"
+"\n"
+"提示：在系统连接上，QEMU 以另一个用户身份运行，无法读取您的主文件夹。请将文件移到 /var/lib/libvirt/images，或在用户连接上创建虚拟机。"
+
+msgid "The network no longer exists."
+msgstr "该网络已不存在。"
+
+#, python-brace-format
+msgid "A network named “{name}” already exists."
+msgstr "名为“{name}”的网络已存在。"
+
+#, python-brace-format
+msgid "The changes were saved. They will apply after you stop and start the network; it is now used by {names}."
+msgstr "更改已保存。停止并重新启动网络后生效；该网络当前正由 {names} 使用。"
+
+#, python-brace-format
+msgid "It is used by {names}. Change their network adapter first."
+msgstr "它正由 {names} 使用。请先更改它们的网卡。"
+
+msgid "The log is not available for this connection."
+msgstr "此连接无法提供日志。"
+
+#, python-brace-format
+msgid "Could not read {path}: {error}"
+msgstr "无法读取 {path}：{error}"
+
+#, python-brace-format
+msgid "Cannot {action} while shared folders are connected. Remove them in Devices → Shared folders, or shut down the machine."
+msgstr "连接着共享文件夹时无法{action}。请在“设备 → 共享文件夹”中移除它们，或关闭虚拟机。"
+
+msgid "save the state"
+msgstr "保存状态"
+
+#, python-brace-format
+msgid "Could not forward port {host_port}/{proto} (in use or below 1024?): {error}"
+msgstr "无法转发端口 {host_port}/{proto}（已被占用或低于 1024？）：{error}"
+
+msgid "There is no active storage pool on this connection."
+msgstr "此连接上没有活动的存储池。"
+
+#, python-brace-format
+msgid "{name} (derived disk)"
+msgstr "{name}（派生磁盘）"
+
+msgid "A disk can only be enlarged."
+msgstr "磁盘只能扩大。"
+
+msgid "Other disks derive from this one; changing it would damage them."
+msgstr "其他磁盘派生自此磁盘；更改它会损坏那些磁盘。"
+
+#, python-brace-format
+msgid "“{name}” has a saved state. Start it or discard the state first."
+msgstr "“{name}”有已保存的状态。请先启动它或丢弃该状态。"
+
+msgid "The name cannot be empty or contain “/”."
+msgstr "名称不能为空，也不能包含“/”。"
+
+#, python-brace-format
+msgid "A machine named “{name}” already exists."
+msgstr "名为“{name}”的虚拟机已存在。"
+
+#, python-brace-format
+msgid "The ISO image does not exist: {iso}"
+msgstr "ISO 镜像不存在：{iso}"
+
+msgid "Unattended installation needs Windows 11, its ISO, a new disk and the user connection."
+msgstr "无人值守安装需要 Windows 11、其 ISO、一个新磁盘以及用户连接。"
+
+msgid "You can only import into this computer's user connection."
+msgstr "只能导入到本机的用户连接。"
+
+msgid "There are two shared folders with the same name."
+msgstr "有两个共享文件夹同名。"
+
+#, python-brace-format
+msgid "The folder {path} does not exist"
+msgstr "文件夹 {path} 不存在"
+
+#, python-brace-format
+msgid "“{name}” will be removed on shutdown: {exc}"
+msgstr "“{name}”将在关机时移除：{exc}"
+
+#, python-brace-format
+msgid "“{name}” will be connected after you shut down and start again."
+msgstr "“{name}”将在您关机并重新启动后连接。"
+
+#, python-brace-format
+msgid "“{name}” will be connected on the next start: {exc}"
+msgstr "“{name}”将在下次启动时连接：{exc}"
+
+msgid "Shut down the machine before deleting it."
+msgstr "删除虚拟机前请先将其关机。"
+
+msgid "Shut down the machine before cloning it."
+msgstr "克隆虚拟机前请先将其关机。"
+
+msgid "Snapshot %Y-%m-%d %H.%M.%S"
+msgstr "快照 %Y-%m-%d %H.%M.%S"
+
+msgid "take a snapshot while the machine is running"
+msgstr "在虚拟机运行时生成快照"
+
+msgid "UEFI machines only allow snapshots while powered off."
+msgstr "UEFI 虚拟机只允许在关机状态下生成快照。"
+
+msgid "This computer has a single processor, so it cannot be shared out."
+msgstr "本机只有一个处理器，无法进行分配。"
+
+msgid "There are two variables with the same name."
+msgstr "有两个变量同名。"
+
+msgid "The minimum memory limit is 6 MB."
+msgstr "内存限制最小为 6 MB。"
+
+msgid "It is managed by Docker Compose. Its ports, volumes and variables are changed in its file; here they are only shown."
+msgstr "它由 Docker Compose 管理。端口、卷和变量需在其文件中修改；此处仅供查看。"
+
+msgid "It is managed by Docker Swarm: its ports, volumes and variables are changed in the service."
+msgstr "它由 Docker Swarm 管理：端口、卷和变量需在服务中修改。"
+
+msgid "It is temporary: Docker deletes it when it stops, so it cannot be recreated with changes."
+msgstr "它是临时容器：停止时 Docker 会将其删除，因此无法带更改重新创建。"
+
+msgid "Its image is no longer on this computer: download it again to be able to change this."
+msgstr "它的镜像已不在本机上：请重新下载后再进行此更改。"
+
+#, python-brace-format
+msgid "It shares its network with {names}, which would stop working if this one is recreated."
+msgstr "它与 {names} 共享网络，重新创建此容器会导致它们无法工作。"
+
+#, python-brace-format
+msgid "Unknown container connection: {uri}"
+msgstr "未知的容器连接：{uri}"
+
+msgid "Running, with problems"
+msgstr "正在运行，但有问题"
+
+msgid "Running, starting up"
+msgstr "正在运行，启动中"
+
+msgctxt "container"
+msgid "Running"
+msgstr "正在运行"
+
+#, python-brace-format
+msgid "Stopped (code {code})"
+msgstr "已停止（代码 {code}）"
+
+msgid "Stopped"
+msgstr "已停止"
+
+msgid "Restarting"
+msgstr "正在重启"
+
+msgid "Not started"
+msgstr "未启动"
+
+msgid "Being removed"
+msgstr "正在移除"
+
+msgid "Broken"
+msgstr "已损坏"
+
+msgid " (this computer only)"
+msgstr " （仅本机）"
+
+#, python-brace-format
+msgid "{inner} (not published)"
+msgstr "{inner}（未发布）"
+
+#, python-brace-format
+msgid "No permission to use {engine}. See Help → Check computer."
+msgstr "没有使用 {engine} 的权限。请参阅“帮助 → 检查计算机”。"
+
+#, python-brace-format
+msgid "{engine} is not running."
+msgstr "{engine} 未在运行。"
+
+#, python-brace-format
+msgid "{engine} is taking too long to respond."
+msgstr "{engine} 响应时间过长。"
+
+#, python-brace-format
+msgid "Error {status}"
+msgstr "错误 {status}"
+
+msgid "The container no longer exists."
+msgstr "该容器已不存在。"
+
+#, python-brace-format
+msgid "Untagged ({i})"
+msgstr "无标签（{i}）"
+
+#, python-brace-format
+msgid "It is used by {names}. Disconnect them first."
+msgstr "它正由 {names} 使用。请先断开它们的连接。"
+
+#, python-brace-format
+msgid "The image “{image}” does not exist, or it is private."
+msgstr "镜像“{image}”不存在，或者是私有的。"
+
+#, python-brace-format
+msgid "A container named “{name}” already exists."
+msgstr "名为“{name}”的容器已存在。"
+
+#, python-brace-format
+msgid ""
+"{exc}\n"
+"\n"
+"Also, it could not be put back as it was: {worse}\n"
+"The original container still exists, with its data ({uuid})."
+msgstr ""
+"{exc}\n"
+"\n"
+"另外，无法将其恢复原状：{worse}\n"
+"原容器仍然存在，数据完好（{uuid}）。"
+
+#, python-brace-format
+msgid ""
+"{exc}\n"
+"\n"
+"Nothing was changed: the container is as it was."
+msgstr ""
+"{exc}\n"
+"\n"
+"未做任何更改：容器保持原样。"
+
+msgid "With those changes the container stops as soon as it starts."
+msgstr "应用这些更改后，容器一启动就会停止。"
+
+#, python-brace-format
+msgid "The program “{scheme}” is missing."
+msgstr "缺少程序“{scheme}”。"
+
+msgid "Linux (64-bit)"
+msgstr "Linux（64 位）"
+
+msgid "BSD (64-bit)"
+msgstr "BSD（64 位）"
+
+msgid "Other / unknown"
+msgstr "其他/未知"
+
+#, python-brace-format
+msgid "Invalid protocol: {proto}"
+msgstr "无效的协议：{proto}"
+
+#, python-brace-format
+msgid "Port out of range: {port}"
+msgstr "端口超出范围：{port}"
+
+#, python-brace-format
+msgid "Invalid IPv4 address: {ip}"
+msgstr "无效的 IPv4 地址：{ip}"
+
+msgid "The folder name allows up to 36 characters: unaccented letters, numbers, dots, hyphens and underscores."
+msgstr "文件夹名称最多 36 个字符，可用：不带重音的字母、数字、点、连字符和下划线。"
+
+msgid "The folder path must be absolute."
+msgstr "文件夹路径必须是绝对路径。"
+
+msgid "empty"
+msgstr "空"
+
+msgid "shared"
+msgstr "共享"
+
+msgid "Windows profiles are only available for x86_64."
+msgstr "Windows 配置方案仅适用于 x86_64。"
+
+msgid "The machine no longer exists."
+msgstr "该虚拟机已不存在。"
+
+msgid "This machine does not keep a log that BoxEmu can read."
+msgstr "此虚拟机没有保留 BoxEmu 可读取的日志。"
+
+#, python-brace-format
+msgid "Could not read {log}: {error}"
+msgstr "无法读取 {log}：{error}"
+
+msgid "Bridged adapter"
+msgstr "桥接网卡"
+
+msgid "Host-only"
+msgstr "仅主机"
+
+msgid "Internal network"
+msgstr "内部网络"
+
+msgid "NAT network"
+msgstr "NAT 网络"
+
+msgid "Not attached"
+msgstr "未连接"
+
+#, python-brace-format
+msgid "Adapter {n}"
+msgstr "网卡 {n}"
+
+#, python-brace-format
+msgid "Port {port}"
+msgstr "端口 {port}"
+
+msgid "Name"
+msgstr "名称"
+
+msgid "Type"
+msgstr "类型"
+
+msgid "VirtualBox machine"
+msgstr "VirtualBox 虚拟机"
+
+msgid "Operating system"
+msgstr "操作系统"
+
+msgid "Base memory"
+msgstr "基本内存"
+
+msgid "Processors"
+msgstr "处理器"
+
+msgid "Firmware"
+msgstr "固件"
+
+msgid "Graphics controller"
+msgstr "显卡控制器"
+
+msgid "Video memory"
+msgstr "显存"
+
+msgid "General"
+msgstr "常规"
+
+msgid "System"
+msgstr "系统"
+
+msgid "Display"
+msgstr "显示"
+
+msgid "Storage"
+msgstr "存储"
+
+msgid "No disks"
+msgstr "无磁盘"
+
+msgid "Network"
+msgstr "网络"
+
+msgid "No adapters"
+msgstr "无网卡"
+
+msgid "VirtualBox is not installed."
+msgstr "未安装 VirtualBox。"
+
+msgid "VirtualBox is taking too long to respond."
+msgstr "VirtualBox 响应时间过长。"
+
+msgid "VirtualBox cannot use virtualization because KVM is holding it. Shut down your QEMU/KVM machines first. If none is running, your system reserves it at boot; in that case “sudo modprobe -r kvm_intel” (or kvm_amd) helps."
+msgstr "VirtualBox 无法使用虚拟化功能，因为它被 KVM 占用。请先关闭 QEMU/KVM 虚拟机。如果没有虚拟机在运行，则是系统在启动时保留了该功能；这种情况下执行“sudo modprobe -r kvm_intel”（或 kvm_amd）会有帮助。"
+
+msgid "The VirtualBox module is not loaded. Try “sudo /sbin/vboxconfig”."
+msgstr "VirtualBox 内核模块未加载。请尝试“sudo /sbin/vboxconfig”。"
+
+msgid "VirtualBox returned an error."
+msgstr "VirtualBox 返回了错误。"
+
+msgid "it was already running with all the processors and VirtualBox does not allow changing them. Shut it down and start it again from BoxEmu."
+msgstr "它原本就在使用全部处理器运行，而 VirtualBox 不允许更改。请将其关机，再从 BoxEmu 启动。"
+
+msgid "its process was not found."
+msgstr "找不到它的进程。"
+
+msgid "This machine already has its VirtualBox window open."
+msgstr "此虚拟机的 VirtualBox 窗口已打开。"
+
+msgid "Disk"
+msgstr "磁盘"
+
+msgid "Optical disc"
+msgstr "光盘"
+
+#, python-brace-format
+msgid "QEMU in {name}"
+msgstr "{name} 中的 QEMU"
+
+msgid "QEMU started outside BoxEmu"
+msgstr "在 BoxEmu 之外启动的 QEMU"
+
+msgid "Process"
+msgstr "进程"
+
+msgid "Folder"
+msgstr "文件夹"
+
+msgid "Control"
+msgstr "控制"
+
+msgid "It can only be terminated. To pause or shut it down from here, start it with -qmp unix:control.sock,server,nowait"
+msgstr "只能将其终止。要在此暂停或关闭它，请使用 -qmp unix:control.sock,server,nowait 启动它"
+
+msgid "Acceleration"
+msgstr "加速"
+
+msgid "Software emulation (TCG)"
+msgstr "软件模拟（TCG）"
+
+msgid "Architecture"
+msgstr "架构"
+
+msgid "none"
+msgstr "无"
+
+msgid "window"
+msgstr "窗口"
+
+msgid "Output"
+msgstr "输出"
+
+msgid "QEMU does not respond on its control channel; another program may be using it."
+msgstr "QEMU 的控制通道无响应；可能有其他程序正在使用它。"
+
+msgid "QEMU rejected the command."
+msgstr "QEMU 拒绝了该命令。"
+
+msgid "The machine has already ended."
+msgstr "该虚拟机已结束运行。"
+
+msgid "it was started by another user."
+msgstr "它是由其他用户启动的。"
+
+msgid "It was started by another user: you do not have permission to terminate it."
+msgstr "它是由其他用户启动的：您没有终止它的权限。"
+
+msgid "the machine is locked. Unlock it and try again."
+msgstr "虚拟机已锁定。请解锁后重试。"
+
+#, python-brace-format
+msgid "{n} items"
+msgstr "{n} 项"
+
+msgid "the machine does not answer. Log in to it and try again."
+msgstr "虚拟机没有响应。请登录虚拟机后重试。"
+
+#, python-brace-format
+msgid "Could not look up the versions: {exc}"
+msgstr "无法查询版本：{exc}"
+
+msgid "."
+msgstr "."
+
+msgid "Virtual machines (*.ova *.ovf *.vbox *.vmx)"
+msgstr "虚拟机 (*.ova *.ovf *.vbox *.vmx)"
+
+msgid "Choose an .ova, .ovf, .vbox or .vmx file."
+msgstr "请选择 .ova、.ovf、.vbox 或 .vmx 文件。"
+
+#, python-brace-format
+msgid "The file does not exist: {path}"
+msgstr "文件不存在：{path}"
+
+#, python-brace-format
+msgid "The file is damaged or cannot be understood: {exc}"
+msgstr "文件已损坏或无法识别：{exc}"
+
+msgid "The machine has no hard disks."
+msgstr "该虚拟机没有硬盘。"
+
+msgid "It uses UEFI: a new firmware is created. If it does not boot, choose the disk in the boot menu (Esc when powering on)."
+msgstr "它使用 UEFI：将创建新的固件配置。如果无法启动，请在启动菜单中选择磁盘（开机时按 Esc）。"
+
+msgid "A new TPM is created: if the disk uses BitLocker, Windows will ask for the recovery key."
+msgstr "将创建新的 TPM：如果磁盘使用了 BitLocker，Windows 会要求输入恢复密钥。"
+
+msgid "The configuration file is too large."
+msgstr "配置文件过大。"
+
+#, python-brace-format
+msgid "Unsupported disk format: {name}"
+msgstr "不支持的磁盘格式：{name}"
+
+#, python-brace-format
+msgid "The disk is missing: {path}"
+msgstr "缺少磁盘：{path}"
+
+msgid "The disk moves from another controller to SATA. If Windows does not boot, use safe mode once so that it enables that controller."
+msgstr "磁盘将从另一种控制器移到 SATA。如果 Windows 无法启动，请进入一次安全模式，让它启用该控制器。"
+
+msgid "Bridged, internal and host-only networks become NAT."
+msgstr "桥接、内部和仅主机网络将变为 NAT。"
+
+msgid "The .ova file does not contain the machine description."
+msgstr ".ova 文件中不包含虚拟机描述。"
+
+#, python-brace-format
+msgid "A disk is missing inside the file: {file}"
+msgstr "文件中缺少一个磁盘：{file}"
+
+#, python-brace-format
+msgid "Unsupported disk format: {file}"
+msgstr "不支持的磁盘格式：{file}"
+
+#, python-brace-format
+msgid "The disk points outside the machine's folder: {file}"
+msgstr "磁盘指向虚拟机文件夹之外：{file}"
+
+msgid "The file does not describe any machine."
+msgstr "该文件没有描述任何虚拟机。"
+
+msgid "The file does not describe the machine's hardware."
+msgstr "该文件没有描述虚拟机的硬件。"
+
+#, python-brace-format
+msgid "The file contains {count} machine; only the first one is imported."
+msgid_plural "The file contains {count} machines; only the first one is imported."
+msgstr[0] "文件中包含 {count} 台虚拟机；仅导入第一台。"
+
+msgid "One of the machine's disks has no associated file."
+msgstr "该虚拟机有一个磁盘没有对应的文件。"
+
+msgid "Compressed or split disks are not supported; export the machine again without that option."
+msgstr "不支持压缩或分割的磁盘；请不使用该选项重新导出虚拟机。"
+
+#, python-brace-format
+msgid "Port forwarding “{rule}” was not imported."
+msgstr "端口转发“{rule}”未导入。"
+
+msgid "Shared folders are not imported; add them in Settings."
+msgstr "共享文件夹不会导入；请在“设置”中添加。"
+
+msgid "The machine is encrypted or the file is not from VirtualBox. Remove the encryption in VirtualBox and try again."
+msgstr "该虚拟机已加密，或文件并非来自 VirtualBox。请在 VirtualBox 中移除加密后重试。"
+
+msgid "It has a saved state, which is not imported: it is better to shut it down first in VirtualBox."
+msgstr "它有已保存的状态，该状态不会导入：最好先在 VirtualBox 中将其关机。"
+
+msgid "A disk is not in the machine's configuration. Export it as .ova from VirtualBox and import that file."
+msgstr "有一个磁盘不在虚拟机配置中。请从 VirtualBox 将其导出为 .ova，再导入该文件。"
+
+msgid "The machine has snapshots and its disk is spread over several files. In VirtualBox use File → Export Appliance and import the .ova here; exporting merges them."
+msgstr "该虚拟机有快照，其磁盘分散在多个文件中。请在 VirtualBox 中使用“文件 → 导出虚拟电脑”，然后在此导入 .ova；导出时会合并这些文件。"
+
+msgid "The disk is encrypted. Remove the encryption in VirtualBox and try again."
+msgstr "磁盘已加密。请在 VirtualBox 中移除加密后重试。"
+
+msgid "The machine is encrypted. Remove the encryption in VMware and try again."
+msgstr "虚拟机已加密。请在 VMware 中移除加密后重试。"
+
+msgid "The machine seems to be open in VMware. Shut it down and close it first."
+msgstr "该虚拟机似乎正在 VMware 中打开。请先将其关机并关闭。"
+
+msgid "It is suspended; that state is not imported. It is better to shut it down first in VMware."
+msgstr "它处于挂起状态；该状态不会导入。最好先在 VMware 中将其关机。"
+
+msgid "qemu-img is missing. See Help → Check computer."
+msgstr "缺少 qemu-img。请参阅“帮助 → 检查计算机”。"
+
+msgid "The disk is taking too long to respond."
+msgstr "磁盘响应时间过长。"
+
+#, python-brace-format
+msgid "The disk cannot be read: {error}"
+msgstr "无法读取磁盘：{error}"
+
+#, python-brace-format
+msgid "The disk {name} refers to external files."
+msgstr "磁盘 {name} 引用了外部文件。"
+
+#, python-brace-format
+msgid "The disk {name} points outside its folder: {name2}"
+msgstr "磁盘 {name} 指向其文件夹之外：{name2}"
+
+#, python-brace-format
+msgid "Could not copy {label}: {message}"
+msgstr "无法复制 {label}：{message}"
+
+#, python-brace-format
+msgid "Not enough space: up to {value:.1f} GB are needed and {value2:.1f} GB are free."
+msgstr "空间不足：最多需要 {value:.1f} GB，可用仅 {value2:.1f} GB。"
+
+msgid ""
+"Usage cannot be checked on all connections, so nothing was deleted.\n"
+"\n"
+msgstr ""
+"无法检查所有连接上的使用情况，因此未删除任何内容。\n"
+"\n"
+
+#, python-brace-format
+msgid "{name}: used by {names}."
+msgstr "{name}：正由 {names} 使用。"
+
+msgid "Internal"
+msgstr "内部"
+
+msgid "Bridge"
+msgstr "桥接"
+
+msgid "Routed"
+msgstr "路由"
+
+msgid "Other"
+msgstr "其他"
+
+msgid "They reach the internet through this computer. They cannot be reached from outside."
+msgstr "它们通过本机访问互联网。外部无法访问它们。"
+
+msgid "They talk to each other and to this computer, without internet."
+msgstr "它们可以彼此通信并与本机通信，但不能访问互联网。"
+
+msgid "They only talk to each other, not even to this computer."
+msgstr "它们只能彼此通信，甚至无法与本机通信。"
+
+msgid "They connect to your local network like any other computer. It needs a bridge already created on the system."
+msgstr "它们像其他计算机一样连接到您的局域网。需要系统上已创建好网桥。"
+
+msgid "The name only allows unaccented letters, numbers, dots and hyphens."
+msgstr "名称只能使用不带重音的字母、数字、点和连字符。"
+
+msgid "Choose the bridge to connect to."
+msgstr "请选择要连接的网桥。"
+
+msgid "Write the subnet like 192.168.150.0/24, ending in the network address."
+msgstr "请按 192.168.150.0/24 的格式填写子网，以网络地址结尾。"
+
+msgid "Use a private IPv4 subnet: 10.x.x.x, 172.16.x.x to 172.31.x.x, or 192.168.x.x."
+msgstr "请使用私有 IPv4 子网：10.x.x.x、172.16.x.x 至 172.31.x.x，或 192.168.x.x。"
+
+msgid "The subnet is too small: use /29 or a lower number."
+msgstr "子网太小：请使用 /29 或更小的数字。"
+
+#, python-brace-format
+msgid "That subnet clashes with {other}, used by {owner}."
+msgstr "该子网与 {owner} 使用的 {other} 冲突。"
+
+#, python-brace-format
+msgid "the connection {name}"
+msgstr "连接 {name}"
+
+msgid "the connection "
+msgstr "连接 "
+
+#, python-brace-format
+msgid "the network “{name}”"
+msgstr "网络“{name}”"
+
+msgid "Right Ctrl"
+msgstr "右 Ctrl"
+
+#, python-brace-format
+msgid "Could not open the display: {exc}"
+msgstr "无法打开显示画面：{exc}"
+
+msgid "The picture was lost. Most likely the machine was opened in another window: it can only be viewed in one at a time."
+msgstr "画面已丢失。很可能该虚拟机在另一个窗口中打开了：同一时间只能在一个窗口中查看。"
+
+msgid "View it here"
+msgstr "在此查看"
+
+msgid "File"
+msgstr "文件"
+
+msgid "Close…"
+msgstr "关闭…"
+
+msgid "Machine"
+msgstr "虚拟机"
+
+msgid "Take snapshot…"
+msgstr "生成快照…"
+
+msgid "Pause"
+msgstr "暂停"
+
+msgid "Restart"
+msgstr "重启"
+
+msgid "Save state"
+msgstr "保存状态"
+
+msgid "Saving state"
+msgstr "正在保存状态"
+
+msgid "Shut down"
+msgstr "关机"
+
+msgid "Force off"
+msgstr "强制关闭电源"
+
+msgid "View"
+msgstr "查看"
+
+msgid "Full screen"
+msgstr "全屏"
+
+msgid "Scaled mode"
+msgstr "缩放模式"
+
+msgid "Fit the machine's resolution to the window"
+msgstr "使虚拟机分辨率适应窗口"
+
+msgid "Integrated title bar"
+msgstr "集成标题栏"
+
+msgid "New window"
+msgstr "新建窗口"
+
+msgid "Monitor of the machine"
+msgstr "虚拟机的显示器"
+
+msgid "Fit the window to the machine's size"
+msgstr "使窗口适应虚拟机大小"
+
+msgid "Take screenshot…"
+msgstr "截取屏幕…"
+
+msgid "Reconnect the display"
+msgstr "重新连接显示画面"
+
+msgid "Input"
+msgstr "输入"
+
+msgid "Send Ctrl+Alt+Del"
+msgstr "发送 Ctrl+Alt+Del"
+
+msgid "Del"
+msgstr "Del"
+
+msgid "Send Ctrl+Alt+Backspace"
+msgstr "发送 Ctrl+Alt+Backspace"
+
+msgid "Backspace"
+msgstr "Backspace"
+
+#, python-brace-format
+msgid "Send {host_name}"
+msgstr "发送 {host_name}"
+
+#, python-brace-format
+msgid "Send Ctrl+Alt+F{n}"
+msgstr "发送 Ctrl+Alt+F{n}"
+
+msgid "Devices"
+msgstr "设备"
+
+msgid "Optical drives"
+msgstr "光驱"
+
+msgid "USB…"
+msgstr "USB…"
+
+msgid "Shared folders…"
+msgstr "共享文件夹…"
+
+msgid "Shared clipboard"
+msgstr "共享剪贴板"
+
+msgid "Send files…"
+msgstr "发送文件…"
+
+msgid "Send folder…"
+msgstr "发送文件夹…"
+
+msgid "Let the machine use the microphone"
+msgstr "允许虚拟机使用麦克风"
+
+msgid "Insert guest tools…"
+msgstr "插入客户机工具…"
+
+msgid "Help"
+msgstr "帮助"
+
+msgid "Host key…"
+msgstr "主机键…"
+
+msgid "About BoxEmu"
+msgstr "关于 BoxEmu"
+
+msgid "Choose disk image…"
+msgstr "选择磁盘镜像…"
+
+msgid "Eject"
+msgstr "弹出"
+
+msgid "Ejecting disc"
+msgstr "正在弹出光盘"
+
+msgid "No optical drives"
+msgstr "无光驱"
+
+#, python-brace-format
+msgid "Connect network adapter {i}"
+msgstr "连接网卡 {i}"
+
+msgid "Changing network"
+msgstr "正在更改网络"
+
+msgid "No network adapters"
+msgstr "无网卡"
+
+msgid "Disabled"
+msgstr "已禁用"
+
+msgid "From this computer to the machine"
+msgstr "从本机到虚拟机"
+
+msgid "From the machine to this computer"
+msgstr "从虚拟机到本机"
+
+msgid "Both directions"
+msgstr "双向"
+
+#, python-brace-format
+msgid "Monitor {n}"
+msgstr "显示器 {n}"
+
+msgid "To add more, turn it off and go to Settings → Display"
+msgstr "要添加更多，请关闭虚拟机，然后前往“设置 → 显示”"
+
+msgid "Folders"
+msgstr "文件夹"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Press it to release the keyboard, or with another key to use a shortcut"
+msgstr "按下它可释放键盘，与其他键组合可使用快捷键"
+
+msgid "Menu"
+msgstr "菜单"
+
+msgid "Minimize"
+msgstr "最小化"
+
+msgid "Exit full screen"
+msgstr "退出全屏"
+
+#, python-brace-format
+msgid "{name}, monitor {n}"
+msgstr "{name}，显示器 {n}"
+
+msgid "Empty drive"
+msgstr "空光驱"
+
+msgid "connected"
+msgstr "已连接"
+
+msgid "disconnected"
+msgstr "已断开"
+
+#, python-brace-format
+msgid "Adapter {i}: {value}"
+msgstr "网卡 {i}：{value}"
+
+msgid "Pass USB devices to the machine"
+msgstr "将 USB 设备传给虚拟机"
+
+msgid "No folders"
+msgstr "无文件夹"
+
+msgid "None"
+msgstr "无"
+
+#, python-brace-format
+msgid "No connection to libvirt: {exc}"
+msgstr "无法连接到 libvirt：{exc}"
+
+#, python-brace-format
+msgid "The machine has the mouse. Press {host_name} to get it back."
+msgstr "鼠标已被虚拟机捕获。按 {host_name} 可收回。"
+
+msgid "Click the display to use the mouse in the machine."
+msgstr "点击显示画面即可在虚拟机中使用鼠标。"
+
+msgid "Keyboard released; click the display to capture it."
+msgstr "键盘已释放；点击显示画面可重新捕获。"
+
+msgid "Pausing"
+msgstr "正在暂停"
+
+msgid "Resuming"
+msgstr "正在继续"
+
+msgid "Unsaved data will be lost. Restart?"
+msgstr "未保存的数据将丢失。要重启吗？"
+
+msgctxt "machine"
+msgid "Restarting"
+msgstr "正在重启"
+
+#, python-brace-format
+msgid "Shut down the machine “{name}”?"
+msgstr "要关闭虚拟机“{name}”吗？"
+
+msgid "Sending shutdown"
+msgstr "正在发送关机信号"
+
+msgid "Unsaved data will be lost. Turn it off?"
+msgstr "未保存的数据将丢失。要关闭电源吗？"
+
+msgid "Turning off"
+msgstr "正在关闭电源"
+
+msgid "To use more than one monitor, log in to the machine and install its guest tools."
+msgstr "要使用多个显示器，请登录虚拟机并安装客户机工具。"
+
+msgid "Save screenshot"
+msgstr "保存屏幕截图"
+
+msgid "PNG image (*.png)"
+msgstr "PNG 图片 (*.png)"
+
+#, python-brace-format
+msgid "Could not write “{path}”."
+msgstr "无法写入“{path}”。"
+
+msgid "Take snapshot"
+msgstr "生成快照"
+
+msgid "Name:"
+msgstr "名称："
+
+#, python-brace-format
+msgid "Snapshot {value}"
+msgstr "快照 {value}"
+
+msgid "Taking snapshot"
+msgstr "正在生成快照"
+
+msgid "Choose disk image"
+msgstr "选择磁盘镜像"
+
+msgid "Optical disc images (*.iso)"
+msgstr "光盘镜像 (*.iso)"
+
+msgid "Inserting disc"
+msgstr "正在插入光盘"
+
+msgid "Send files"
+msgstr "发送文件"
+
+msgid "Send folder"
+msgstr "发送文件夹"
+
+msgid "To send files, log in to the machine and install its guest tools."
+msgstr "要发送文件，请登录虚拟机并安装客户机工具。"
+
+msgid "They will be sent after the current ones."
+msgstr "它们将在当前文件之后发送。"
+
+#, python-brace-format
+msgid "Preparing “{name}”"
+msgstr "正在准备“{name}”"
+
+#, python-brace-format
+msgid "Sending “{name}”"
+msgstr "正在发送“{name}”"
+
+msgid "Sending cancelled."
+msgstr "已取消发送。"
+
+#, python-brace-format
+msgid "Could not send: {error}"
+msgstr "无法发送：{error}"
+
+msgid "Files sent. They are in the machine's downloads folder or desktop."
+msgstr "文件已发送。它们位于虚拟机的下载文件夹或桌面上。"
+
+msgid "The machine wants to use the microphone. To allow it: Devices → Let the machine use the microphone."
+msgstr "虚拟机想要使用麦克风。如要允许，请选择“设备 → 允许虚拟机使用麦克风”。"
+
+msgid "Copy"
+msgstr "复制"
+
+msgid "USB devices"
+msgstr "USB 设备"
+
+msgid "This machine has no USB redirection slots."
+msgstr "此虚拟机没有 USB 重定向插槽。"
+
+msgid "Check a device to pass it to the machine. In the meantime this computer stops seeing it."
+msgstr "勾选设备即可将其传给虚拟机。在此期间本机将无法看到该设备。"
+
+msgid "No USB devices connected."
+msgstr "未连接 USB 设备。"
+
+msgid "Shared folders"
+msgstr "共享文件夹"
+
+msgid "Updating shared folders"
+msgstr "正在更新共享文件夹"
+
+msgid "Remove"
+msgstr "移除"
+
+msgid "Install WinFsp and the virtio-win tools. Then run the command once, in PowerShell as administrator. Windows shows a single folder, as drive Z:."
+msgstr "请安装 WinFsp 和 virtio-win 工具。然后在以管理员身份运行的 PowerShell 中执行一次该命令。Windows 只显示一个文件夹，即 Z: 驱动器。"
+
+msgid "Run the command in the machine to see the folder in /mnt."
+msgstr "在虚拟机中运行该命令，即可在 /mnt 中看到文件夹。"
+
+msgid "There are no shared folders yet."
+msgstr "还没有共享文件夹。"
+
+msgid " While there are any, the state cannot be saved."
+msgstr " 只要存在共享文件夹，就无法保存状态。"
+
+msgid "Add folder…"
+msgstr "添加文件夹…"
+
+msgid "Choose folder"
+msgstr "选择文件夹"
+
+msgid "Guest tools"
+msgstr "客户机工具"
+
+msgid "Clipboard and automatic resolution"
+msgstr "剪贴板和自动分辨率"
+
+msgid "Clean shutdown and system information"
+msgstr "正常关机和系统信息"
+
+msgid "active"
+msgstr "运行中"
+
+msgid "not installed or stopped"
+msgstr "未安装或已停止"
+
+msgid "IP address: "
+msgstr "IP 地址： "
+
+msgid "Run the command for its distribution in the machine:"
+msgstr "在虚拟机中运行适用于其发行版的命令："
+
+msgid "On Windows they are installed from the virtio-win disc, with “virtio-win-guest-tools.exe”."
+msgstr "在 Windows 上，请从 virtio-win 光盘运行“virtio-win-guest-tools.exe”进行安装。"
+
+msgid "The machine has no optical drive."
+msgstr "该虚拟机没有光驱。"
+
+msgid "Inserting tools"
+msgstr "正在插入工具光盘"
+
+msgid "Insert disc"
+msgstr "插入光盘"
+
+msgid "Choose virtio-win.iso…"
+msgstr "选择 virtio-win.iso…"
+
+msgid "Download virtio-win.iso"
+msgstr "下载 virtio-win.iso"
+
+#, python-brace-format
+msgid "Host key: {host_name}"
+msgstr "主机键：{host_name}"
+
+msgid ""
+"Press it alone to release the keyboard and the mouse.\n"
+"\n"
+"With another key: F full screen, N new window, C scaled mode, G fit resolution, A fit window, E screenshot, P pause, T snapshot, S save state, H shut down, R restart, Del Ctrl+Alt+Del, Q close."
+msgstr ""
+"单独按下可释放键盘和鼠标。\n"
+"\n"
+"与其他键组合：F 全屏，N 新建窗口，C 缩放模式，G 适应分辨率，A 适应窗口，E 截屏，P 暂停，T 快照，S 保存状态，H 关机，R 重启，Del Ctrl+Alt+Del，Q 关闭。"
+
+#, python-brace-format
+msgid "Close “{name}”"
+msgstr "关闭“{name}”"
+
+msgid "What do you want to do?"
+msgstr "您想要做什么？"
+
+msgid "Saving the state is not available with shared folders."
+msgstr "有共享文件夹时无法保存状态。"
+
+msgid "Save the machine state"
+msgstr "保存虚拟机状态"
+
+msgid "Send the shutdown signal"
+msgstr "发送关机信号"
+
+msgid "Power off the machine"
+msgstr "关闭虚拟机电源"
+
+msgid "Keep running in the background"
+msgstr "继续在后台运行"
+
+msgid "Closing"
+msgstr "正在关闭"
+
+#, python-brace-format
+msgid "Could not open the machine: {exc}"
+msgstr "无法打开虚拟机：{exc}"
+
+msgid "Always, unless you stop it"
+msgstr "总是（除非手动停止）"
+
+msgid "Never"
+msgstr "从不"
+
+msgid "Only if it fails"
+msgstr "仅在失败时"
+
+msgid "Always"
+msgstr "总是"
+
+msgid "The name only allows unaccented letters, numbers, dots and hyphens (at least two)."
+msgstr "名称只能使用不带重音的字母、数字、点和连字符（至少两个字符）。"
+
+msgid "Write a valid image, for example “postgres:17”."
+msgstr "请填写有效的镜像，例如“postgres:17”。"
+
+msgid "There are two identical ports on this computer."
+msgstr "本机端口有两个重复项。"
+
+msgid "There are two volumes on the same container path."
+msgstr "同一容器路径上有两个卷。"
+
+msgid "(empty)"
+msgstr "（空）"
+
+#, python-brace-format
+msgid "The path inside the container must start with “/”: {value}"
+msgstr "容器内的路径必须以“/”开头：{value}"
+
+msgctxt "name"
+msgid "(empty)"
+msgstr "（空）"
+
+#, python-brace-format
+msgid "Neither a volume name nor a full folder path: {value}"
+msgstr "既不是卷名称，也不是完整的文件夹路径：{value}"
+
+#, python-brace-format
+msgid "Invalid variable name: {value}"
+msgstr "无效的变量名：{value}"
+
+msgid "The command has an unclosed quote."
+msgstr "命令中有未闭合的引号。"
+
+msgid "Redis does not ask for a password: do not open it to the network."
+msgstr "Redis 默认不要求密码：请勿向网络开放。"
+
+msgid "To serve your pages, add their folder at /usr/share/nginx/html."
+msgstr "要提供您的网页，请将网页文件夹添加到 /usr/share/nginx/html。"
+
+msgid "To serve your pages, add their folder at /usr/local/apache2/htdocs."
+msgstr "要提供您的网页，请将网页文件夹添加到 /usr/local/apache2/htdocs。"
+
+msgid "It also needs a MariaDB or MySQL database."
+msgstr "它还需要一个 MariaDB 或 MySQL 数据库。"
+
+msgid "container"
+msgstr "容器"
+
+msgid "Ports: only reachable from this computer."
+msgstr "端口：只能从本机访问。"
+
+#, python-brace-format
+msgid "{host} is used because {inner} is taken."
+msgstr "由于 {inner} 已被占用，改用 {host}。"
+
+#, python-brace-format
+msgid "{host} is used because {inner} is usually reserved."
+msgstr "由于 {inner} 通常为保留端口，改用 {host}。"
+
+#, python-brace-format
+msgid "{name}-data"
+msgstr "{name}-data"
+
+msgid "Volume: keeps the data even if you delete or update the container."
+msgstr "卷：即使删除或更新容器，数据也会保留。"
+
+#, python-brace-format
+msgid "{secret}: required by the image; a random one was generated. Copy it from Variables, below."
+msgstr "{secret}：镜像要求设置；已随机生成一个。请从下方的“变量”中复制。"
+
+msgid "Command: with nothing to do it would stop instantly; this keeps it open so you can use the terminal."
+msgstr "命令：没有任务时容器会立即停止；此命令让它保持运行，以便您使用终端。"
+
+#, python-brace-format
+msgid "Memory: with a limit of {memory} MB it cannot use up the computer's."
+msgstr "内存：限制为 {memory} MB，不会耗尽本机内存。"
+
+msgid "Restart: it comes back on its own after a failure or when the computer starts."
+msgstr "重启：发生故障后或计算机启动时会自动恢复运行。"
+
+#, python-brace-format
+msgid "Port {host} on this computer is already taken."
+msgstr "本机的端口 {host} 已被占用。"
+
+#, python-brace-format
+msgid "Port {host} would be open to the whole network. For a database, limit it to this computer."
+msgstr "端口 {host} 将向整个网络开放。对于数据库，请限制为仅本机访问。"
+
+#, python-brace-format
+msgid "Without a volume at {names}, the data is lost when the container is deleted."
+msgstr "如果 {names} 处没有卷，删除容器时数据会丢失。"
+
+#, python-brace-format
+msgid "The volume “{source}” already exists: its current data will be used."
+msgstr "卷“{source}”已存在：将使用其中的现有数据。"
+
+#, python-brace-format
+msgid "{secret} is missing: the container would not start."
+msgstr "缺少 {secret}：容器将无法启动。"
+
+msgid "Without a fixed version, the image may change when you update it."
+msgstr "未指定固定版本时，更新后镜像可能发生变化。"
+
+msgid "It has no volume: its data is lost when you delete it."
+msgstr "它没有卷：删除时数据会丢失。"
+
+#, python-brace-format
+msgid "Port {port} accepts connections from the whole network. If you only use it here, limit it to this computer."
+msgstr "端口 {port} 接受来自整个网络的连接。如果只在本机使用，请限制为仅本机访问。"
+
+msgid "this computer only"
+msgstr "仅本机"
+
+msgid "Available"
+msgstr "可用"
+
+msgid "Missing"
+msgstr "缺失"
+
+msgid "Review"
+msgstr "需检查"
+
+msgid "Not applicable"
+msgstr "不适用"
+
+msgid "Log out and back in for the group to take effect."
+msgstr "请注销并重新登录，使用户组生效。"
+
+msgid "BoxEmu has not been tested on macOS yet. QEMU would use HVF acceleration; the built-in window, shared folders and libvirt networks are not available."
+msgstr "BoxEmu 尚未在 macOS 上测试。QEMU 会使用 HVF 加速；内置窗口、共享文件夹和 libvirt 网络不可用。"
+
+msgid "BoxEmu does not work on Windows yet: libvirt does not manage QEMU on this system. It is planned; meanwhile, use a computer with Linux."
+msgstr "BoxEmu 尚不能在 Windows 上运行：libvirt 在该系统上无法管理 QEMU。已在计划中；目前请使用 Linux 计算机。"
+
+msgid "BoxEmu has not been tested on FreeBSD yet. With bhyve it could only manage machines that already exist."
+msgstr "BoxEmu 尚未在 FreeBSD 上测试。使用 bhyve 时只能管理已有的虚拟机。"
+
+msgid "BoxEmu has mostly been tested on Ubuntu. On this system package names may vary with the version."
+msgstr "BoxEmu 主要在 Ubuntu 上测试过。在本系统上，软件包名称可能因版本而异。"
+
+msgid "Install it with your system's package manager."
+msgstr "请使用系统的软件包管理器安装。"
+
+msgid "Processor virtualization"
+msgstr "处理器虚拟化"
+
+msgid "Lets machines use the processor directly, at near-native speed."
+msgstr "让虚拟机直接使用处理器，速度接近原生。"
+
+msgid "Machines run by emulation, much slower."
+msgstr "虚拟机以模拟方式运行，速度慢很多。"
+
+msgid "Enable it in the computer's BIOS/UEFI: it is usually called Intel VT-x, AMD-V or SVM. Inside another virtual machine, enable nested virtualization."
+msgstr "请在计算机的 BIOS/UEFI 中启用：通常称为 Intel VT-x、AMD-V 或 SVM。如果是在另一台虚拟机内部，请启用嵌套虚拟化。"
+
+msgid "Gives access to KVM, the Linux accelerator."
+msgstr "用于访问 Linux 加速器 KVM。"
+
+msgid "Access to /dev/kvm"
+msgstr "访问 /dev/kvm"
+
+msgid "The device does not exist"
+msgstr "设备不存在"
+
+msgid "Enable the processor's virtualization first."
+msgstr "请先启用处理器虚拟化。"
+
+msgid "No permission"
+msgstr "没有权限"
+
+msgid "It is the program that runs the virtual machines."
+msgstr "它是运行虚拟机的程序。"
+
+msgid "Machines cannot be created or started on this computer; others can be managed over SSH."
+msgstr "无法在本机创建或启动虚拟机；可通过 SSH 管理其他计算机上的虚拟机。"
+
+msgid "Connects BoxEmu with libvirt."
+msgstr "将 BoxEmu 连接到 libvirt。"
+
+msgid "BoxEmu cannot open."
+msgstr "BoxEmu 无法打开。"
+
+msgid "libvirt (user connection)"
+msgstr "libvirt（用户连接）"
+
+msgid "Manages your machines without needing administrator permissions."
+msgstr "无需管理员权限即可管理您的虚拟机。"
+
+msgid "The “QEMU/KVM — user” section appears disconnected."
+msgstr "“QEMU/KVM — 用户”部分显示为已断开。"
+
+msgid "Could not be checked"
+msgstr "无法检查"
+
+msgid "SPICE in QEMU"
+msgstr "QEMU 中的 SPICE"
+
+msgid "Shows the display and carries sound, the clipboard and USB devices."
+msgstr "显示画面，并传输声音、剪贴板和 USB 设备。"
+
+msgid "Machines created with BoxEmu do not start."
+msgstr "用 BoxEmu 创建的虚拟机无法启动。"
+
+msgid "Lets you use the computer's shared machines and their virtual networks."
+msgstr "让您使用本机的共享虚拟机及其虚拟网络。"
+
+msgid "The “QEMU/KVM — system” section appears disconnected; the user one keeps working."
+msgstr "“QEMU/KVM — 系统”部分显示为已断开；用户部分仍可正常使用。"
+
+msgid "libvirt (system connection)"
+msgstr "libvirt（系统连接）"
+
+msgid "The service is not active"
+msgstr "服务未运行"
+
+msgid "Draws the machine's own window, with its menus and the host key."
+msgstr "绘制虚拟机的专属窗口，包含菜单和主机键。"
+
+msgid "virt-viewer is used, with fewer features."
+msgstr "将使用 virt-viewer，功能较少。"
+
+msgid "Shows VNC machines and machines on remote servers."
+msgstr "显示 VNC 虚拟机和远程服务器上的虚拟机。"
+
+msgid "Those machines cannot be viewed on screen."
+msgstr "这些虚拟机无法在屏幕上查看。"
+
+msgid "spice-gtk is missing too: no machine could be viewed."
+msgstr "同时缺少 spice-gtk：任何虚拟机都无法查看。"
+
+msgid "UEFI firmware (OVMF)"
+msgstr "UEFI 固件（OVMF）"
+
+msgid "Boots modern systems and Secure Boot."
+msgstr "用于启动现代系统和安全启动。"
+
+msgid "UEFI and Windows 11 machines cannot be created."
+msgstr "无法创建 UEFI 和 Windows 11 虚拟机。"
+
+msgid "Virtual TPM (swtpm)"
+msgstr "虚拟 TPM（swtpm）"
+
+msgid "Emulates the TPM 2.0 chip that Windows 11 requires."
+msgstr "模拟 Windows 11 所需的 TPM 2.0 芯片。"
+
+msgid "Windows 11 cannot be installed."
+msgstr "无法安装 Windows 11。"
+
+msgid "Shared folders (virtiofsd)"
+msgstr "共享文件夹（virtiofsd）"
+
+msgid "Shares the computer's folders with the machines."
+msgstr "将本机的文件夹共享给虚拟机。"
+
+msgid "Shared folders cannot be connected."
+msgstr "无法连接共享文件夹。"
+
+#, python-brace-format
+msgid "libvirt {version} is older than 10.0"
+msgstr "libvirt {version} 早于 10.0"
+
+msgid "Update to libvirt 10.0 or later to use them without being an administrator."
+msgstr "请更新到 libvirt 10.0 或更高版本，即可无需管理员身份使用共享文件夹。"
+
+msgid "Import machines (qemu-img)"
+msgstr "导入虚拟机（qemu-img）"
+
+msgid "Converts VirtualBox and VMware disks."
+msgstr "转换 VirtualBox 和 VMware 磁盘。"
+
+msgid "Machines cannot be imported."
+msgstr "无法导入虚拟机。"
+
+msgid "Recognize systems (osinfo-db)"
+msgstr "识别操作系统（osinfo-db）"
+
+msgid "Identifies ISO images and suggests memory, processors and disk."
+msgstr "识别 ISO 镜像，并建议内存、处理器和磁盘配置。"
+
+msgid "The system is only guessed from the file name."
+msgstr "只能根据文件名猜测系统。"
+
+msgid "Unattended installation (xorriso)"
+msgstr "无人值守安装（xorriso）"
+
+msgid "Installs Windows 11 without you answering its screens."
+msgstr "安装 Windows 11，无需您回答安装界面的问题。"
+
+msgid "The installer has to be answered by hand."
+msgstr "必须手动完成安装程序的各项设置。"
+
+msgid "Other architectures"
+msgstr "其他架构"
+
+msgid "Emulates ARM and RISC-V computers."
+msgstr "模拟 ARM 和 RISC-V 计算机。"
+
+msgid "Emulates ARM computers."
+msgstr "模拟 ARM 计算机。"
+
+msgid "Only machines with this computer's architecture are offered."
+msgstr "仅提供与本机架构相同的虚拟机。"
+
+msgid "View and control {} containers."
+msgstr "查看和控制 {} 容器。"
+
+msgid "{} containers do not appear."
+msgstr "{} 容器不会显示。"
+
+msgid "Add your user to the “docker” group with “sudo usermod -aG docker $USER”. That group gives full control of the computer."
+msgstr "使用“sudo usermod -aG docker $USER”将您的用户添加到“docker”组。该组拥有对计算机的完全控制权。"
+
+msgid "Free space"
+msgstr "可用空间"
+
+msgid "Stores the machines' disks in your home folder."
+msgstr "在您的主文件夹中存储虚拟机磁盘。"
+
+msgid "A machine may stop or be damaged if the disk fills up."
+msgstr "如果磁盘写满，虚拟机可能停止运行或损坏。"
+
+msgid "Free up space or use another pool when creating the machine."
+msgstr "请释放空间，或在创建虚拟机时使用其他存储池。"
+
+msgid "Memory"
+msgstr "内存"
+
+msgid "It is shared between the computer and the running machines."
+msgstr "由本机和正在运行的虚拟机共同使用。"
+
+msgid "The computer becomes slow with machines running."
+msgstr "虚拟机运行时计算机会变慢。"
+
+msgid "Assign less memory to each machine."
+msgstr "请给每台虚拟机分配更少的内存。"
+
+msgid "There is no tested version for this system."
+msgstr "本系统没有经过测试的版本。"
+
+msgid "Manages the machines."
+msgstr "管理虚拟机。"
+
+msgid "Machines cannot be used."
+msgstr "无法使用虚拟机。"
+
+msgid "It does not manage QEMU on Windows."
+msgstr "它在 Windows 上不管理 QEMU。"
+
+msgid "Runs the virtual machines."
+msgstr "运行虚拟机。"
+
+msgid "Machines cannot be started on this computer."
+msgstr "无法在本机启动虚拟机。"
+
+msgid "BoxEmu cannot use QEMU on Windows yet."
+msgstr "BoxEmu 尚不能在 Windows 上使用 QEMU。"
+
+msgid "Draws the machine's own window."
+msgstr "绘制虚拟机的专属窗口。"
+
+msgid "The machines' display cannot be viewed."
+msgstr "无法查看虚拟机的显示画面。"
+
+msgid "Pending: BoxEmu will have its own viewer for this system."
+msgstr "待实现：BoxEmu 将为本系统提供自己的查看器。"
+
+msgid "Shares the computer's folders."
+msgstr "共享本机的文件夹。"
+
+msgid "virtiofsd only exists for Linux."
+msgstr "virtiofsd 仅适用于 Linux。"
+
+#, python-brace-format
+msgid "Computer check: {name}"
+msgstr "计算机检查：{name}"
+
+msgid "required"
+msgstr "必需"
+
+msgid "optional"
+msgstr "可选"
+
+#, python-brace-format
+msgid "  What it is for: {purpose}"
+msgstr "  用途：{purpose}"
+
+#, python-brace-format
+msgid "  Without it: {impact}"
+msgstr "  缺少时：{impact}"
+
+#, python-brace-format
+msgid "  How to fix it: {fix}"
+msgstr "  解决方法：{fix}"
+
+#, python-brace-format
+msgid "<h2>BoxEmu</h2><p>Version {version}</p><p>Virtual machines and containers in a single window.</p><p>Author: <b>{author}</b><br>Sponsored by <b>{sponsor}</b></p><p><a href=\"{url}\">Source code</a> · GPL-3.0 license</p><p><small>Not affiliated with Oracle, VMware or Docker.</small></p>"
+msgstr "<h2>BoxEmu</h2><p>版本 {version}</p><p>在一个窗口中管理虚拟机和容器。</p><p>作者：<b>{author}</b><br>赞助方：<b>{sponsor}</b></p><p><a href=\"{url}\">源代码</a> · GPL-3.0 许可证</p><p><small>与 Oracle、VMware 或 Docker 无任何关联。</small></p>"
+
+msgid "Tool or permission"
+msgstr "工具或权限"
+
+msgid "Status"
+msgstr "状态"
+
+msgid "What it is for"
+msgstr "用途"
+
+msgid "Without it"
+msgstr "缺少时的影响"
+
+msgid "How to fix it"
+msgstr "解决方法"
+
+msgid "Copied"
+msgstr "已复制"
+
+msgid "Check computer — BoxEmu"
+msgstr "检查计算机 — BoxEmu"
+
+msgid "Copy command"
+msgstr "复制命令"
+
+msgid "Check again"
+msgstr "重新检查"
+
+msgid "Close"
+msgstr "关闭"
+
+msgid "BoxEmu does not run these commands: copy them into a terminal."
+msgstr "BoxEmu 不会运行这些命令：请将它们复制到终端中执行。"
+
+msgid "Checking…"
+msgstr "正在检查…"
+
+#, python-brace-format
+msgid "The check could not be completed: {exc}"
+msgstr "无法完成检查：{exc}"
+
+#, python-brace-format
+msgid "✘ {name}: something essential for BoxEmu is missing."
+msgstr "✘ {name}：缺少 BoxEmu 必需的组件。"
+
+#, python-brace-format
+msgid "✔ {name}: BoxEmu can work. Optional items to review: {optional}."
+msgstr "✔ {name}：BoxEmu 可以运行。建议查看的可选项：{optional}。"
+
+#, python-brace-format
+msgid "{name}: limited compatibility."
+msgstr "{name}：兼容性有限。"
+
+#, python-brace-format
+msgid "✔ {name}: everything is ready."
+msgstr "✔ {name}：一切就绪。"
+
+msgid "Required"
+msgstr "必需"
+
+msgid "Optional"
+msgstr "可选"
+
+msgid "Nothing to do"
+msgstr "无需操作"
+
+#, python-brace-format
+msgid ""
+"Install everything that is missing:\n"
+"{install_command}"
+msgstr ""
+"安装所有缺失项：\n"
+"{install_command}"
+
+msgid "Search for an action"
+msgstr "搜索操作"
+
+msgid "Type what you want to do"
+msgstr "输入您想执行的操作"
+
+msgid "No action matches."
+msgstr "没有匹配的操作。"
+
+msgid "Add"
+msgstr "添加"
+
+msgid "This computer only"
+msgstr "仅本机"
+
+msgid "name or /folder"
+msgstr "名称或 /文件夹"
+
+msgid "Read-only"
+msgstr "只读"
+
+msgid "New container"
+msgstr "新建容器"
+
+msgid "Choose one or type its name, for example postgres:17"
+msgstr "选择一个或输入名称，例如 postgres:17"
+
+msgid "The one included in the image"
+msgstr "镜像自带的命令"
+
+msgid "No limit"
+msgstr "无限制"
+
+msgid "Start when finished"
+msgstr "完成后启动"
+
+msgid "On this computer"
+msgstr "本机上"
+
+msgid "In the container"
+msgstr "容器内"
+
+msgid "Protocol"
+msgstr "协议"
+
+msgid "Access"
+msgstr "访问范围"
+
+msgid "Connects a port on the computer to the container."
+msgstr "将本机的端口连接到容器。"
+
+msgid "Volume or folder"
+msgstr "卷或文件夹"
+
+msgid "Path in the container"
+msgstr "容器内路径"
+
+msgid "What is saved here is kept."
+msgstr "保存在此处的内容会保留。"
+
+msgid "Variable"
+msgstr "变量"
+
+msgid "Value"
+msgstr "值"
+
+msgid "Anyone with access to Docker can read these values."
+msgstr "任何有 Docker 访问权限的人都能读取这些值。"
+
+msgid "Connection:"
+msgstr "连接："
+
+msgid "Image:"
+msgstr "镜像："
+
+msgid "Command:"
+msgstr "命令："
+
+msgid "Automatic restart:"
+msgstr "自动重启："
+
+msgid "Memory limit:"
+msgstr "内存限制："
+
+msgid "Ports"
+msgstr "端口"
+
+msgid "Volumes"
+msgstr "卷"
+
+msgid "Variables"
+msgstr "变量"
+
+msgid "Create and start"
+msgstr "创建并启动"
+
+msgid "Create"
+msgstr "创建"
+
+msgid "Change ports, volumes, variables and more"
+msgstr "更改端口、卷、变量等"
+
+msgid "Downloaded"
+msgstr "已下载"
+
+msgid "It will be downloaded from the internet when the container is created"
+msgstr "创建容器时将从互联网下载"
+
+#, python-brace-format
+msgid "Recommended for {value}"
+msgstr "为 {value} 推荐"
+
+msgid "Creating the container…"
+msgstr "正在创建容器…"
+
+msgid "Downloading the image… It may take several minutes."
+msgstr "正在下载镜像…可能需要几分钟。"
+
+msgid "Cancelling…"
+msgstr "正在取消…"
+
+msgid "Automatic"
+msgstr "自动"
+
+msgid "Hidden because it looks like a password. It shows while you type."
+msgstr "看起来是密码，因此已隐藏。输入时会显示。"
+
+#, python-brace-format
+msgid "{name} settings"
+msgstr "{name} 设置"
+
+msgid "Processor limit:"
+msgstr "处理器限制："
+
+#, python-brace-format
+msgid "This computer has {value} MB and {processors} processors."
+msgstr "本机有 {value} MB 内存和 {processors} 个处理器。"
+
+msgid "Not counting those already in the image."
+msgstr "不包括镜像中已有的项。"
+
+msgid "Open folder"
+msgstr "打开文件夹"
+
+#, python-brace-format
+msgid "It will no longer see the data in {names}. The volume or folder is not deleted."
+msgstr "它将无法再看到 {names} 中的数据。卷或文件夹不会被删除。"
+
+#, python-brace-format
+msgid "It is using {value} MB now: with less memory, the system may close its program."
+msgstr "它当前使用 {value} MB：内存减少后，系统可能会关闭其中的程序。"
+
+msgid "The Compose file does not know about this: it may undo the change the next time you use it."
+msgstr "Compose 文件并不知道此更改：下次使用该文件时可能会撤销它。"
+
+msgid "Docker does not allow changing this in an existing one: it will be recreated"
+msgstr "Docker 不允许在现有容器上更改此项：将重新创建容器"
+
+msgid ", and it will stop for a few seconds."
+msgstr "，并会停止几秒钟。"
+
+msgid "Applied immediately, without stopping it."
+msgstr "立即生效，无需停止容器。"
+
+msgid "Save and recreate"
+msgstr "保存并重新创建"
+
+msgid "Save"
+msgstr "保存"
+
+msgid "Settings"
+msgstr "设置"
+
+#, python-brace-format
+msgid ""
+"“{name}” will be recreated with the changes. It keeps its volumes, networks and other options.\n"
+"\n"
+"Files saved outside the volumes are not carried over: they stay in the previous one, which goes to the trash in case you need them.\n"
+"\n"
+"If the new one does not start, everything goes back to how it was."
+msgstr ""
+"将应用更改并重新创建“{name}”。它的卷、网络和其他选项会保留。\n"
+"\n"
+"保存在卷之外的文件不会带过去：它们留在原容器中，原容器会移入回收站，以备需要。\n"
+"\n"
+"如果新容器无法启动，一切将恢复原状。"
+
+msgid "Recreate"
+msgstr "重新创建"
+
+msgid ""
+"\n"
+"\n"
+"Continue?"
+msgstr ""
+"\n"
+"\n"
+"要继续吗？"
+
+msgid "Virtual network"
+msgstr "虚拟网络"
+
+#, python-brace-format
+msgid " “{source}”"
+msgstr " “{source}”"
+
+msgid "default"
+msgstr "默认"
+
+#, python-brace-format
+msgid ", {forwards} forwarded port(s)"
+msgstr "，{forwards} 个转发端口"
+
+msgid ", disconnected"
+msgstr "，已断开"
+
+#, python-brace-format
+msgid "{kind} container"
+msgstr "{kind} 容器"
+
+msgid "Project"
+msgstr "项目"
+
+msgid "Service"
+msgstr "服务"
+
+msgid "Image"
+msgstr "镜像"
+
+msgid "Identifier"
+msgstr "标识符"
+
+msgid "Suggestions"
+msgstr "建议"
+
+msgid "Port"
+msgstr "端口"
+
+msgid "no address"
+msgstr "无地址"
+
+msgid "No network"
+msgstr "无网络"
+
+msgid "No volumes: anything saved inside is lost when the container is deleted."
+msgstr "没有卷：删除容器时，保存在内部的所有内容都会丢失。"
+
+msgid "Connection"
+msgstr "连接"
+
+msgid "Board"
+msgstr "主板"
+
+msgid "None (text console)"
+msgstr "无（文本控制台）"
+
+msgid "[Optical drive] "
+msgstr "[光驱] "
+
+msgid "[Floppy] "
+msgstr "[软驱] "
+
+msgid "Empty"
+msgstr "空"
+
+msgid "Audio"
+msgstr "声音"
+
+msgid "Controller"
+msgstr "控制器"
+
+#, python-brace-format
+msgid "Adapter {i}"
+msgstr "网卡 {i}"
+
+msgid "Description"
+msgstr "描述"
+
+msgid "Open in Settings"
+msgstr "在“设置”中打开"
+
+msgid "Loading…"
+msgstr "正在加载…"
+
+#, python-brace-format
+msgid "No picture: {state}"
+msgstr "无画面：{state}"
+
+msgid "It has not written anything to its log yet."
+msgstr "它尚未向日志写入任何内容。"
+
+msgid "Last lines"
+msgstr "最后几行"
+
+msgid "Preview"
+msgstr "预览"
+
+msgid "Maximize"
+msgstr "最大化"
+
+msgid "Menu (F10)"
+msgstr "菜单（F10）"
+
+msgid "Restore"
+msgstr "还原"
+
+#, python-brace-format
+msgid "{used} of {total}"
+msgstr "{used} / {total}"
+
+msgid "View details"
+msgstr "查看详情"
+
+msgid "Processor"
+msgstr "处理器"
+
+msgid "Need attention"
+msgstr "需要注意"
+
+msgid "Using the most memory"
+msgstr "内存占用最多"
+
+#, python-brace-format
+msgid "{on} of {count} running"
+msgstr "{count} 个中有 {on} 个正在运行"
+
+msgid "There are no machines or containers yet"
+msgstr "还没有虚拟机或容器"
+
+msgid "Measuring…"
+msgstr "正在测量…"
+
+msgid "Search Docker Hub"
+msgstr "搜索 Docker Hub"
+
+msgid "What you are looking for: postgres, nginx, wordpress…"
+msgstr "您要找什么：postgres、nginx、wordpress…"
+
+msgid "Search"
+msgstr "搜索"
+
+msgid "Source"
+msgstr "来源"
+
+msgid "Stars"
+msgstr "星标"
+
+msgid "Use this image"
+msgstr "使用此镜像"
+
+msgid "Create container…"
+msgstr "创建容器…"
+
+msgid "Download only"
+msgstr "仅下载"
+
+msgid "Version:"
+msgstr "版本："
+
+msgid "Searching…"
+msgstr "正在搜索…"
+
+msgid "No images were found."
+msgstr "未找到镜像。"
+
+msgid "Official"
+msgstr "官方"
+
+msgid "Community"
+msgstr "社区"
+
+msgid "It is published by a third party, not necessarily by Docker or the original project. Check who it is before using it."
+msgstr "它由第三方发布，不一定来自 Docker 或原项目。使用前请确认发布者身份。"
+
+msgid "There are no versions for this computer's architecture."
+msgstr "没有适用于本机架构的版本。"
+
+#, python-brace-format
+msgid "Downloading {image}…"
+msgstr "正在下载 {image}…"
+
+msgid "Download cancelled."
+msgstr "下载已取消。"
+
+msgctxt "kind"
+msgid "Other"
+msgstr "其他"
+
+msgid "Import virtual machine"
+msgstr "导入虚拟机"
+
+msgid "Choose a VirtualBox (.ova, .ovf, .vbox) or VMware (.vmx, .ova, .ovf) machine. Shut it down first. A copy is made; the original is not modified."
+msgstr "请选择 VirtualBox（.ova、.ovf、.vbox）或 VMware（.vmx、.ova、.ovf）虚拟机。请先将其关机。导入时会制作副本；原文件不会被修改。"
+
+msgid "Choose machine"
+msgstr "选择虚拟机"
+
+msgid "Use UEFI"
+msgstr "使用 UEFI"
+
+msgid "Keep the MAC addresses"
+msgstr "保留 MAC 地址"
+
+msgid "System type:"
+msgstr "系统类型："
+
+msgid "Base memory:"
+msgstr "基本内存："
+
+msgid "Processors:"
+msgstr "处理器："
+
+msgid "Disks:"
+msgstr "磁盘："
+
+msgid "Keep in mind:"
+msgstr "注意事项："
+
+msgid "Import"
+msgstr "导入"
+
+msgid "File:"
+msgstr "文件："
+
+msgid "Nothing in particular."
+msgstr "没有特别事项。"
+
+msgid "Converting disks… It may take several minutes."
+msgstr "正在转换磁盘…可能需要几分钟。"
+
+msgid "QEMU/KVM — user"
+msgstr "QEMU/KVM — 用户"
+
+msgid "QEMU/KVM — system"
+msgstr "QEMU/KVM — 系统"
+
+msgid "Podman — user"
+msgstr "Podman — 用户"
+
+msgid "QEMU outside BoxEmu"
+msgstr "BoxEmu 之外的 QEMU"
+
+msgid "VirtualBox and KVM are running at the same time: the processors were shared out so that they do not clash."
+msgstr "VirtualBox 和 KVM 正在同时运行：已将处理器分配给两者，以免冲突。"
+
+msgid "BoxEmu — Virtual machine manager"
+msgstr "BoxEmu — 虚拟机管理器"
+
+msgid "New"
+msgstr "新建"
+
+msgid "New container…"
+msgstr "新建容器…"
+
+msgid "Disks and images…"
+msgstr "磁盘和镜像…"
+
+msgid "Search for an action…"
+msgstr "搜索操作…"
+
+msgid "Networks…"
+msgstr "网络…"
+
+msgid "Search Docker Hub…"
+msgstr "搜索 Docker Hub…"
+
+msgid "Import machine…"
+msgstr "导入虚拟机…"
+
+msgid "Clone…"
+msgstr "克隆…"
+
+msgid "Move to trash"
+msgstr "移至回收站"
+
+msgid "Trash…"
+msgstr "回收站…"
+
+msgid "Start"
+msgstr "启动"
+
+msgid "Start without display"
+msgstr "无界面启动"
+
+msgid "View display"
+msgstr "查看显示画面"
+
+msgid "Open in browser"
+msgstr "在浏览器中打开"
+
+msgid "Force shutdown"
+msgstr "强制关机"
+
+msgid "Discard saved state"
+msgstr "丢弃已保存的状态"
+
+msgid "Change optical disc…"
+msgstr "更换光盘…"
+
+msgid "Move to a group…"
+msgstr "移至分组…"
+
+msgid "Remove from group"
+msgstr "从分组中移除"
+
+msgid "Add connection…"
+msgstr "添加连接…"
+
+msgid "Remove connection"
+msgstr "移除连接"
+
+msgid "Quit"
+msgstr "退出"
+
+msgid "Check computer…"
+msgstr "检查计算机…"
+
+msgid "&File"
+msgstr "文件(&F)"
+
+msgid "&Machine"
+msgstr "虚拟机(&M)"
+
+msgid "&Help"
+msgstr "帮助(&H)"
+
+msgid "&View"
+msgstr "查看(&V)"
+
+msgid "List and details"
+msgstr "列表和详情"
+
+msgid "Table"
+msgstr "表格"
+
+msgid "System theme"
+msgstr "跟随系统主题"
+
+msgid "Light theme"
+msgstr "浅色主题"
+
+msgid "Dark theme"
+msgstr "深色主题"
+
+msgid "Use the new viewer (testing)"
+msgstr "使用新查看器（测试中）"
+
+msgid "It applies to the windows you open from now on"
+msgstr "对此后打开的窗口生效"
+
+msgid "Language"
+msgstr "语言"
+
+msgid "System language"
+msgstr "系统语言"
+
+#, python-brace-format
+msgid "{language}: install a font for it, such as {package}"
+msgstr "{language}：请安装相应字体，例如 {package}"
+
+msgid "The language could not be changed"
+msgstr "无法更改语言"
+
+msgid "The language will change when you restart BoxEmu."
+msgstr "语言将在重启 BoxEmu 后更改。"
+
+msgid "Restart BoxEmu"
+msgstr "重启 BoxEmu"
+
+msgid "Remove from the applications menu"
+msgstr "从应用程序菜单中移除"
+
+msgid "Add to the applications menu"
+msgstr "添加到应用程序菜单"
+
+msgid "BoxEmu is now in the applications menu."
+msgstr "BoxEmu 现已添加到应用程序菜单。"
+
+msgid "The applications menu could not be changed"
+msgstr "无法更改应用程序菜单"
+
+msgid "Copies are in progress. Cancel them and quit?"
+msgstr "正在进行复制。要取消复制并退出吗？"
+
+msgid "Virtual machine…"
+msgstr "虚拟机…"
+
+msgid "Networks"
+msgstr "网络"
+
+msgid "Disks and images"
+msgstr "磁盘和镜像"
+
+msgid "List"
+msgstr "列表"
+
+msgid "Search actions  Ctrl+K"
+msgstr "搜索操作  Ctrl+K"
+
+msgid "Home"
+msgstr "主页"
+
+msgid "Delete"
+msgstr "删除"
+
+msgid "Details"
+msgstr "详情"
+
+msgid "Snapshots"
+msgstr "快照"
+
+msgid "Log"
+msgstr "日志"
+
+msgid "Create a virtual machine"
+msgstr "创建虚拟机"
+
+msgid "Choose an ISO and the rest is suggested."
+msgstr "选择一个 ISO，其余设置会自动建议。"
+
+msgid "Create a container"
+msgstr "创建容器"
+
+msgid "From a Docker or Podman image."
+msgstr "基于 Docker 或 Podman 镜像。"
+
+msgid "Import from VirtualBox or VMware"
+msgstr "从 VirtualBox 或 VMware 导入"
+
+msgid "Copies a machine you already have."
+msgstr "复制您已有的虚拟机。"
+
+msgid "Add a connection"
+msgstr "添加连接"
+
+msgid "Another computer, Podman, LXC, Xen or bhyve."
+msgstr "另一台计算机、Podman、LXC、Xen 或 bhyve。"
+
+msgid "Nothing matches the search."
+msgstr "没有匹配的搜索结果。"
+
+msgid "New virtual machine"
+msgstr "新建虚拟机"
+
+msgid "View as list"
+msgstr "以列表查看"
+
+msgid "View as table"
+msgstr "以表格查看"
+
+msgid "Use light theme"
+msgstr "使用浅色主题"
+
+msgid "Use dark theme"
+msgstr "使用深色主题"
+
+msgid "Resume"
+msgstr "继续"
+
+msgid "Open terminal of"
+msgstr "打开终端："
+
+msgid "View display of"
+msgstr "查看显示画面："
+
+msgid "Configure"
+msgstr "配置"
+
+#, python-brace-format
+msgid "Go to {name}"
+msgstr "转到 {name}"
+
+#, python-brace-format
+msgid "Remove the connection “{name}”?"
+msgstr "要移除连接“{name}”吗？"
+
+msgid "Its machines are not touched: they only stop appearing in BoxEmu."
+msgstr "其中的虚拟机不受影响：只是不再显示在 BoxEmu 中。"
+
+#, python-brace-format
+msgid "{uri} (disconnected)"
+msgstr "{uri}（已断开）"
+
+#, python-brace-format
+msgid "Trash ({count})"
+msgstr "回收站（{count}）"
+
+#, python-brace-format
+msgid "“{name}” is now installed; its answer disk was deleted."
+msgstr "“{name}”现已安装完成；其应答磁盘已删除。"
+
+msgid "Open terminal"
+msgstr "打开终端"
+
+msgctxt "connection"
+msgid "Check again"
+msgstr "重新检查"
+
+#, python-brace-format
+msgid "Group “{group}”"
+msgstr "分组“{group}”"
+
+#, python-brace-format
+msgid "Total: {count}  ·  "
+msgstr "总计：{count}  ·  "
+
+msgid "It was cancelled and the unfinished work was deleted."
+msgstr "操作已取消，未完成的内容已删除。"
+
+#, python-brace-format
+msgid "{title}: could not be done"
+msgstr "{title}：无法完成"
+
+#, python-brace-format
+msgid "Start the network “{network}” and retry"
+msgstr "启动网络“{network}”并重试"
+
+msgid "Start network"
+msgstr "启动网络"
+
+msgid "Change ports…"
+msgstr "更改端口…"
+
+msgid "View log"
+msgstr "查看日志"
+
+#, python-brace-format
+msgid " with “{name}”"
+msgstr " （“{name}”）"
+
+msgid "Whatever uses them will stop responding in the meantime."
+msgstr "在此期间，使用它们的一切都将停止响应。"
+
+msgid "Save your work in them first."
+msgstr "请先保存在其中的工作。"
+
+#, python-brace-format
+msgid "Shut down the container “{name}”?"
+msgstr "要关闭容器“{name}”吗？"
+
+#, python-brace-format
+msgid "Restart “{name}”?"
+msgstr "要重启“{name}”吗？"
+
+msgid "Whatever uses it will stop responding in the meantime."
+msgstr "在此期间，使用它的一切都将停止响应。"
+
+msgid "Save your work in it first."
+msgstr "请先保存在其中的工作。"
+
+#, python-brace-format
+msgid "Restart {count} item?"
+msgid_plural "Restart {count} items?"
+msgstr[0] "要重启 {count} 个项目吗？"
+
+#, python-brace-format
+msgid "Shut down {count} item?"
+msgid_plural "Shut down {count} items?"
+msgstr[0] "要关闭 {count} 个项目吗？"
+
+#, python-brace-format
+msgid ""
+"\n"
+"… and {value} more"
+msgstr ""
+"\n"
+"…以及另外 {value} 项"
+
+#, python-brace-format
+msgid "{image} was downloaded"
+msgstr "{image} 已下载"
+
+msgid "First add Docker or Podman in File → Add connection."
+msgstr "请先在“文件 → 添加连接”中添加 Docker 或 Podman。"
+
+msgid "Querying the containers"
+msgstr "正在查询容器"
+
+#, python-brace-format
+msgid "Not available: {names}"
+msgstr "不可用：{names}"
+
+msgid "New machine"
+msgstr "新建虚拟机"
+
+msgid "There is no QEMU connection available."
+msgstr "没有可用的 QEMU 连接。"
+
+msgid "Create machine"
+msgstr "创建虚拟机"
+
+msgid "Querying connections"
+msgstr "正在查询连接"
+
+msgid "Import machine"
+msgstr "导入虚拟机"
+
+msgid "To import, add this computer's “QEMU/KVM — user” connection."
+msgstr "要导入，请添加本机的“QEMU/KVM — 用户”连接。"
+
+msgid "Querying the computer"
+msgstr "正在查询计算机"
+
+msgid "Save settings"
+msgstr "保存设置"
+
+msgid "Open settings"
+msgstr "打开设置"
+
+#, python-brace-format
+msgid "The settings of “{name}” were saved."
+msgstr "“{name}”的设置已保存。"
+
+#, python-brace-format
+msgid "“{name}” was recreated. The previous one is in the trash."
+msgstr "“{name}”已重新创建。原容器在回收站中。"
+
+msgid "Clone machine"
+msgstr "克隆虚拟机"
+
+msgid "Name of the full clone:"
+msgstr "完整克隆的名称："
+
+#, python-brace-format
+msgid "{name} clone"
+msgstr "{name} 克隆"
+
+#, python-brace-format
+msgid "“{name}” is ready."
+msgstr "“{name}”已就绪。"
+
+#, python-brace-format
+msgid "Cloning “{name}”"
+msgstr "正在克隆“{name}”"
+
+#, python-brace-format
+msgid "Move {count} item to the trash?"
+msgid_plural "Move {count} items to the trash?"
+msgstr[0] "要将 {count} 个项目移至回收站吗？"
+
+#, python-brace-format
+msgid "Move the container “{name}” to the trash?"
+msgstr "要将容器“{name}”移至回收站吗？"
+
+#, python-brace-format
+msgid "Move the machine “{name}” to the trash?"
+msgstr "要将虚拟机“{name}”移至回收站吗？"
+
+msgid "Nothing is erased: it can be recovered from the trash."
+msgstr "不会清除任何内容：可以从回收站恢复。"
+
+#, python-brace-format
+msgid "“{name}” is in the trash"
+msgstr "“{name}”已在回收站中"
+
+#, python-brace-format
+msgid "{count} item is in the trash"
+msgid_plural "{count} items are in the trash"
+msgstr[0] "回收站中有 {count} 个项目"
+
+msgid "Undo"
+msgstr "撤销"
+
+msgid "Sharing out processors"
+msgstr "分配处理器"
+
+msgid "VirtualBox and KVM at the same time"
+msgstr "同时运行 VirtualBox 和 KVM"
+
+msgid "VirtualBox and KVM may clash, and BoxEmu could not prevent it."
+msgstr "VirtualBox 和 KVM 可能冲突，BoxEmu 未能阻止。"
+
+msgid ""
+"Both use the same processor feature. If they meet on a core, a machine may freeze and lose whatever was not saved.\n"
+"\n"
+"BoxEmu assigns them different cores, but this time it was not possible:\n"
+"• "
+msgstr ""
+"两者使用同一处理器功能。如果它们在同一个核心上相遇，虚拟机可能会卡死并丢失所有未保存的内容。\n"
+"\n"
+"BoxEmu 会为它们分配不同的核心，但这次未能做到：\n"
+"• "
+
+msgid ""
+"\n"
+"\n"
+"What you can do:\n"
+"• First shut down the machines of one of the two programs. Running now:\n"
+"    – "
+msgstr ""
+"\n"
+"\n"
+"您可以：\n"
+"• 先关闭这两个程序之一的虚拟机。当前正在运行：\n"
+"    – "
+
+msgid ""
+"\n"
+"• Use only one: File → Import machine copies the VirtualBox ones to KVM."
+msgstr ""
+"\n"
+"• 只使用其中一个：“文件 → 导入虚拟机”可将 VirtualBox 虚拟机复制到 KVM。"
+
+msgid "Got it"
+msgstr "知道了"
+
+msgid "Start anyway"
+msgstr "仍然启动"
+
+msgid "Move to a group"
+msgstr "移至分组"
+
+msgid "Choose a group or type a new one:"
+msgstr "选择一个分组或输入新分组名称："
+
+msgid "Rename group"
+msgstr "重命名分组"
+
+msgid "Update group"
+msgstr "更新分组"
+
+#, python-brace-format
+msgid "{title}: there were problems"
+msgstr "{title}：出现问题"
+
+msgid "Start group"
+msgstr "启动分组"
+
+msgid "Terminal"
+msgstr "终端"
+
+msgid "virt-viewer is used. For BoxEmu's own window install gir1.2-spiceclientgtk-3.0."
+msgstr "将使用 virt-viewer。要使用 BoxEmu 自带的窗口，请安装 gir1.2-spiceclientgtk-3.0。"
+
+#, python-brace-format
+msgid "Could not open “{program}”. Is it installed?"
+msgstr "无法打开“{program}”。是否已安装？"
+
+#, python-brace-format
+msgid "Restart the container “{name}”?"
+msgstr "要重启容器“{name}”吗？"
+
+#, python-brace-format
+msgid "Force a restart of “{name}”?"
+msgstr "要强制重启“{name}”吗？"
+
+msgid "Unsaved data will be lost."
+msgstr "未保存的数据将丢失。"
+
+#, python-brace-format
+msgid "Force the container “{name}” to stop?"
+msgstr "要强制停止容器“{name}”吗？"
+
+#, python-brace-format
+msgid "Cut the power of “{name}”?"
+msgstr "要切断“{name}”的电源吗？"
+
+msgid "Discard"
+msgstr "丢弃"
+
+#, python-brace-format
+msgid "Discard the saved state of “{name}”?"
+msgstr "要丢弃“{name}”已保存的状态吗？"
+
+msgid "It is like cutting the power: unsaved data will be lost."
+msgstr "这相当于直接断电：未保存的数据将丢失。"
+
+msgid "This machine has no optical drive. Add one in Settings → Storage."
+msgstr "此虚拟机没有光驱。请在“设置 → 存储”中添加。"
+
+#, python-brace-format
+msgid "Inserted: {source}"
+msgstr "已插入：{source}"
+
+msgid "Choose another…"
+msgstr "选择其他…"
+
+msgid "Eject disc"
+msgstr "弹出光盘"
+
+msgid "Choose ISO image"
+msgstr "选择 ISO 镜像"
+
+msgctxt "containers"
+msgid "Start all"
+msgstr "全部启动"
+
+msgctxt "containers"
+msgid "Shut down all"
+msgstr "全部关闭"
+
+msgid "Shut down group"
+msgstr "关闭分组"
+
+msgid "Restart all"
+msgstr "全部重启"
+
+msgid "Restart group"
+msgstr "重启分组"
+
+msgid "Start all"
+msgstr "全部启动"
+
+msgid "Save state of all"
+msgstr "保存全部状态"
+
+msgid "Save group"
+msgstr "保存分组状态"
+
+msgid "Shut down all"
+msgstr "全部关机"
+
+msgid "Rename group…"
+msgstr "重命名分组…"
+
+msgid "Ungroup"
+msgstr "取消分组"
+
+msgid "Disks"
+msgstr "磁盘"
+
+msgid "Optical discs (ISO)"
+msgstr "光盘（ISO）"
+
+msgid "Container images"
+msgstr "容器镜像"
+
+msgid "All its contents are lost. This cannot be undone."
+msgstr "其全部内容将丢失。此操作无法撤销。"
+
+msgid "You will have to download it again if you need it."
+msgstr "如果需要，您必须重新下载。"
+
+msgid "It can be downloaded again, unless you built it on this computer."
+msgstr "可以重新下载，除非它是您在本机上构建的。"
+
+msgid "The data stored in them is lost. This cannot be undone."
+msgstr "其中存储的数据将丢失。此操作无法撤销。"
+
+msgid "Filter by name or by the machine using it"
+msgstr "按名称或使用它的虚拟机筛选"
+
+msgid "Takes up"
+msgstr "占用空间"
+
+msgid "Maximum size"
+msgstr "最大容量"
+
+msgid "Used by"
+msgstr "使用者"
+
+msgid "Place"
+msgstr "位置"
+
+msgid "New disk…"
+msgstr "新建磁盘…"
+
+msgid "Enlarge…"
+msgstr "扩容…"
+
+msgid "Create machine…"
+msgstr "创建虚拟机…"
+
+msgid "Delete…"
+msgstr "删除…"
+
+msgid "Querying…"
+msgstr "正在查询…"
+
+msgid "Nobody"
+msgstr "无人使用"
+
+msgid "Could not be queried:\n"
+msgstr "无法查询：\n"
+
+msgid "A machine or container is using it."
+msgstr "有虚拟机或容器正在使用它。"
+
+#, python-brace-format
+msgid "Selected: {chosen}, {total}"
+msgstr "已选择：{chosen}，{total}"
+
+#, python-brace-format
+msgid "Delete “{name}”?"
+msgstr "要删除“{name}”吗？"
+
+#, python-brace-format
+msgid "Delete this {count} item?"
+msgid_plural "Delete these {count} items?"
+msgstr[0] "要删除这 {count} 个项目吗？"
+
+msgid "Deleting…"
+msgstr "正在删除…"
+
+msgid "New disk"
+msgstr "新建磁盘"
+
+msgid "Maximum size in GB (it grows as it is used):"
+msgstr "最大容量（GB，随使用逐渐增长）："
+
+msgid "Creating…"
+msgstr "正在创建…"
+
+msgid "Enlarge disk"
+msgstr "扩容磁盘"
+
+#, python-brace-format
+msgid ""
+"New maximum size of “{name}” in GB.\n"
+"Afterwards, enlarge the partition inside the guest system."
+msgstr ""
+"“{name}”的新最大容量（GB）。\n"
+"之后请在客户机系统内扩展分区。"
+
+msgid "Enlarging…"
+msgstr "正在扩容…"
+
+#, python-brace-format
+msgid "Edit network “{name}”"
+msgstr "编辑网络“{name}”"
+
+msgid "New network"
+msgstr "新建网络"
+
+msgid "Assign addresses automatically (DHCP)"
+msgstr "自动分配地址（DHCP）"
+
+msgid "Start with the computer"
+msgstr "随计算机启动"
+
+msgid "Type:"
+msgstr "类型："
+
+msgid "Subnet:"
+msgstr "子网："
+
+msgid "Bridge:"
+msgstr "网桥："
+
+msgid "They only talk to each other, without internet."
+msgstr "它们只能彼此通信，不能访问互联网。"
+
+msgid "Docker chooses it"
+msgstr "由 Docker 选择"
+
+msgid "Write the subnet."
+msgstr "请填写子网。"
+
+msgid "This computer has no bridge. It must be created first in the system's network settings."
+msgstr "本机没有网桥。必须先在系统的网络设置中创建。"
+
+msgid "Filter by name, subnet or who uses it"
+msgstr "按名称、子网或使用者筛选"
+
+msgid "Subnet"
+msgstr "子网"
+
+msgctxt "network"
+msgid "Used by"
+msgstr "使用者"
+
+msgid "New…"
+msgstr "新建…"
+
+msgid "Edit…"
+msgstr "编辑…"
+
+msgid "Connect container…"
+msgstr "连接容器…"
+
+msgid "Disconnect…"
+msgstr "断开连接…"
+
+msgid "Active"
+msgstr "已启动"
+
+msgctxt "network"
+msgid "Stopped"
+msgstr "已停止"
+
+msgid "Stop"
+msgstr "停止"
+
+msgid "Docker does not allow changing a network: create another one and connect the containers."
+msgstr "Docker 不允许更改网络：请另建一个网络并将容器连接过去。"
+
+msgid "Docker creates it and needs it."
+msgstr "此网络由 Docker 创建，且为 Docker 所需。"
+
+msgctxt "network"
+msgid "A machine or container is using it."
+msgstr "有虚拟机或容器正在使用它。"
+
+#, python-brace-format
+msgid "This computer: {gateway}"
+msgstr "本机：{gateway}"
+
+#, python-brace-format
+msgid "Interface: {device}"
+msgstr "接口：{device}"
+
+#, python-brace-format
+msgid "Project: {group}"
+msgstr "项目：{group}"
+
+msgid "it starts"
+msgstr "启动"
+
+msgid "it does not start"
+msgstr "不启动"
+
+#, python-brace-format
+msgid "When the computer starts: {value}"
+msgstr "计算机启动时：{value}"
+
+msgid ""
+"\n"
+"Used by: "
+msgstr ""
+"\n"
+"使用者： "
+
+msgid "Edit network"
+msgstr "编辑网络"
+
+msgid "Saving…"
+msgstr "正在保存…"
+
+msgid "Starting…"
+msgstr "正在启动…"
+
+msgid "Stop network"
+msgstr "停止网络"
+
+#, python-brace-format
+msgid "Stop “{name}”?"
+msgstr "要停止“{name}”吗？"
+
+#, python-brace-format
+msgid "These lose their network: {names}. To get it back you will have to start the network and restart those machines."
+msgstr "以下项目将失去网络：{names}。要恢复网络，您需要启动该网络并重启这些虚拟机。"
+
+msgid "Stopping…"
+msgstr "正在停止…"
+
+msgid "Delete network"
+msgstr "删除网络"
+
+#, python-brace-format
+msgid "Delete the network “{name}”?"
+msgstr "要删除网络“{name}”吗？"
+
+msgid "Nobody is using it now."
+msgstr "当前没有任何项目在使用它。"
+
+#, python-brace-format
+msgid " It belongs to the project “{group}”: Compose will create it again if it needs it."
+msgstr " 它属于项目“{group}”：如果需要，Compose 会重新创建它。"
+
+msgid "All the containers are already on this network."
+msgstr "所有容器都已在此网络中。"
+
+msgid "Connect container"
+msgstr "连接容器"
+
+#, python-brace-format
+msgid "Container that will join “{name}”:"
+msgstr "要加入“{name}”的容器："
+
+msgid "Connecting…"
+msgstr "正在连接…"
+
+msgid "Querying containers…"
+msgstr "正在查询容器…"
+
+msgid "Disconnect container"
+msgstr "断开容器"
+
+#, python-brace-format
+msgid ""
+"Container that will leave “{name}”.\n"
+"It will lose contact with the others on this network:"
+msgstr ""
+"要离开“{name}”的容器。\n"
+"它将与此网络中的其他容器失去联系："
+
+msgid "Disconnecting…"
+msgstr "正在断开…"
+
+msgid "Optical"
+msgstr "光盘"
+
+msgid "Hard disk"
+msgstr "硬盘"
+
+msgid "Floppy"
+msgstr "软盘"
+
+msgid "Host IP"
+msgstr "主机 IP"
+
+msgid "Host port"
+msgstr "主机端口"
+
+msgid "Guest IP"
+msgstr "客户机 IP"
+
+msgid "Guest port"
+msgstr "客户机端口"
+
+msgid "Port forwarding rules"
+msgstr "端口转发规则"
+
+msgid "Add rule"
+msgstr "添加规则"
+
+msgid "Remove rule"
+msgstr "移除规则"
+
+#, python-brace-format
+msgid "Rule {value}"
+msgstr "规则 {value}"
+
+msgid "With 127.0.0.1 only this computer can connect. Leave the host IP empty to accept connections from the whole network."
+msgstr "使用 127.0.0.1 时只有本机可以连接。将主机 IP 留空则接受来自整个网络的连接。"
+
+msgctxt "ip"
+msgid "Automatic"
+msgstr "自动"
+
+msgid "There are two rules with the same host port."
+msgstr "有两条规则使用了相同的主机端口。"
+
+msgid "Port forwarding"
+msgstr "端口转发"
+
+msgid "Enable network adapter"
+msgstr "启用网卡"
+
+msgid "Paravirtualized network (virtio)"
+msgstr "半虚拟化网络（virtio）"
+
+msgid "Generated automatically"
+msgstr "自动生成"
+
+msgid "Port forwarding…"
+msgstr "端口转发…"
+
+msgid "Cable connected"
+msgstr "接入网线"
+
+msgid "Attached to:"
+msgstr "连接方式："
+
+msgid "Network or bridge:"
+msgstr "网络或网桥："
+
+msgid "Adapter type:"
+msgstr "网卡类型："
+
+msgid "MAC address:"
+msgstr "MAC 地址："
+
+#, python-brace-format
+msgid "Port forwarding ({forwards})…"
+msgstr "端口转发（{forwards}）…"
+
+#, python-brace-format
+msgid "{name} — Settings"
+msgstr "{name} — 设置"
+
+msgid "⚠ The machine is running: changes will apply after you shut it down and start it again, except port forwarding and shared folders, which are immediate."
+msgstr "⚠ 虚拟机正在运行：更改将在关机并重新启动后生效，但端口转发和共享文件夹会立即生效。"
+
+msgid "Description:"
+msgstr "描述："
+
+msgid "Drag to change the order"
+msgstr "拖动可更改顺序"
+
+msgid "This machine sets the boot order on each device"
+msgstr "此虚拟机在各个设备上分别设置启动顺序"
+
+msgid "Enable UEFI"
+msgstr "启用 UEFI"
+
+msgid "Enable TPM 2.0"
+msgstr "启用 TPM 2.0"
+
+msgid "Boot order:"
+msgstr "启动顺序："
+
+msgid "Firmware:"
+msgstr "固件："
+
+msgid "Changing the firmware may prevent an already installed system from booting."
+msgstr "更改固件可能导致已安装的系统无法启动。"
+
+msgid "Standard VGA"
+msgstr "标准 VGA"
+
+msgid "Graphics controller:"
+msgstr "显卡控制器："
+
+msgid "Monitors:"
+msgstr "显示器数量："
+
+msgid "Each one can be opened in its own window: View → New window. It needs the new viewer, and the guest tools installed in the machine."
+msgstr "每个显示器都可在单独的窗口中打开：“查看 → 新建窗口”。需要使用新查看器，并在虚拟机中安装客户机工具。"
+
+msgid "Protocol:"
+msgstr "协议："
+
+msgid "Controller:"
+msgstr "控制器："
+
+msgid "Device"
+msgstr "设备"
+
+msgid "Medium"
+msgstr "介质"
+
+msgctxt "attach"
+msgid "New disk…"
+msgstr "新建磁盘…"
+
+msgid "Existing disk…"
+msgstr "现有磁盘…"
+
+msgid "Optical drive"
+msgstr "光驱"
+
+msgid "Choose ISO…"
+msgstr "选择 ISO…"
+
+msgid "Removing a disk only disconnects it: the file is not deleted."
+msgstr "移除磁盘只是断开连接：文件不会被删除。"
+
+#, python-brace-format
+msgid "{bus} (new)"
+msgstr "{bus}（新）"
+
+#, python-brace-format
+msgid "{gib} GB, will be created on accepting"
+msgstr "{gib} GB，确认后创建"
+
+msgctxt "attach"
+msgid "New disk"
+msgstr "新磁盘"
+
+msgid "Maximum size (GB):"
+msgstr "最大容量（GB）："
+
+msgid "Choose disk"
+msgstr "选择磁盘"
+
+msgid "Disks (*.qcow2 *.img *.raw *.vdi *.vmdk *.vhdx)"
+msgstr "磁盘 (*.qcow2 *.img *.raw *.vdi *.vmdk *.vhdx)"
+
+#, python-brace-format
+msgid "Adapter {value}"
+msgstr "网卡 {value}"
+
+msgid "Path"
+msgstr "路径"
+
+msgid "Add…"
+msgstr "添加…"
+
+msgid "While folders are connected, the machine's state cannot be saved."
+msgstr "连接着文件夹时，无法保存虚拟机状态。"
+
+#, python-brace-format
+msgid ""
+"Install WinFsp and the virtio-win tools. Then, just once, in PowerShell as administrator:\n"
+"{windows_share_command}\n"
+"Windows shows a single folder, as drive Z:."
+msgstr ""
+"请安装 WinFsp 和 virtio-win 工具。然后在以管理员身份运行的 PowerShell 中执行一次（仅需一次）：\n"
+"{windows_share_command}\n"
+"Windows 只显示一个文件夹，即 Z: 驱动器。"
+
+#, python-brace-format
+msgid ""
+"To see it in the guest:\n"
+"{mount_command}"
+msgstr ""
+"要在客户机中查看：\n"
+"{mount_command}"
+
+msgid "Shared folder"
+msgstr "共享文件夹"
+
+msgid "Name in the guest:"
+msgstr "客户机中的名称："
+
+#, python-brace-format
+msgid "There is already a folder named “{name}”."
+msgstr "名为“{name}”的文件夹已存在。"
+
+msgid "running"
+msgstr "正在运行"
+
+msgid "paused"
+msgstr "已暂停"
+
+msgid "powered off"
+msgstr "已关机"
+
+msgid "UEFI machine: the disks are saved, but not the firmware's boot configuration (NVRAM)."
+msgstr "UEFI 虚拟机：会保存磁盘，但不保存固件的启动配置（NVRAM）。"
+
+msgid "Take"
+msgstr "生成"
+
+msgid "Taken"
+msgstr "生成时间"
+
+msgid "%Y-%m-%d %H:%M"
+msgstr "%Y-%m-%d %H:%M"
+
+msgid "Current state"
+msgstr "当前状态"
+
+msgid " The UEFI boot configuration (NVRAM) stays as it is now."
+msgstr " UEFI 启动配置（NVRAM）保持现状。"
+
+#, python-brace-format
+msgid "Restore “{name}”? The current state of “{name2}” will be lost unless you took another snapshot.{note}"
+msgstr "要恢复“{name}”吗？除非您另外生成了快照，否则“{name2}”的当前状态将丢失。{note}"
+
+#, python-brace-format
+msgid "Delete the snapshot “{name}”? You will not be able to go back to that point."
+msgstr "要删除快照“{name}”吗？您将无法再回到该时间点。"
+
+msgid "Group"
+msgstr "分组"
+
+msgid "Share of all the computer's processors"
+msgstr "占本机全部处理器的份额"
+
+msgid "Clear selection"
+msgstr "清除选择"
+
+#, python-brace-format
+msgid "{count} selected"
+msgid_plural "{count} selected"
+msgstr[0] "已选择 {count} 项"
+
+msgid "Only what is powered off"
+msgstr "仅适用于已关机的项目"
+
+msgid "Only for QEMU/KVM machines on the same connection"
+msgstr "仅适用于同一连接上的 QEMU/KVM 虚拟机"
+
+msgid "Choose a row to see its actions"
+msgstr "选择一行以查看可用操作"
+
+msgid "Trash"
+msgstr "回收站"
+
+msgid "What is here remains intact and takes up the same space. It is only erased if you delete it forever."
+msgstr "此处的内容保持完好，占用的空间不变。只有永久删除后才会清除。"
+
+msgid "Deleted"
+msgstr "删除时间"
+
+msgid "Recover"
+msgstr "恢复"
+
+msgid "Delete forever…"
+msgstr "永久删除…"
+
+msgid "Empty trash…"
+msgstr "清空回收站…"
+
+msgid "Querying the disks…"
+msgstr "正在查询磁盘…"
+
+#, python-brace-format
+msgid " and {value} more"
+msgstr " 以及另外 {value} 项"
+
+msgid "Delete forever"
+msgstr "永久删除"
+
+#, python-brace-format
+msgid "Delete {names} forever?"
+msgstr "要永久删除 {names} 吗？"
+
+msgid "This cannot be undone."
+msgstr "此操作无法撤销。"
+
+msgid "Disks:\n"
+msgstr "磁盘：\n"
+
+msgid "Also delete their disks"
+msgstr "同时删除其磁盘"
+
+msgid "For containers, whatever was saved outside their volumes is lost. Images and named volumes are not deleted."
+msgstr "对于容器，保存在卷之外的内容将丢失。镜像和命名卷不会被删除。"
+
+msgid "Also delete the unnamed volumes"
+msgstr "同时删除未命名的卷"
+
+msgid "Also delete their disks and the unnamed volumes"
+msgstr "同时删除其磁盘和未命名的卷"
+
+msgid "its connection is not in BoxEmu."
+msgstr "BoxEmu 中没有它的连接。"
+
+#, python-brace-format
+msgid "{name}: could not delete {path}"
+msgstr "{name}：无法删除 {path}"
+
+msgid "Cancelling and deleting the unfinished work…"
+msgstr "正在取消并删除未完成的内容…"
+
+msgid "Search machines and containers"
+msgstr "搜索虚拟机和容器"
+
+msgid "All"
+msgstr "全部"
+
+msgctxt "filter"
+msgid "Running"
+msgstr "运行中"
+
+msgid "Machines"
+msgstr "虚拟机"
+
+msgid "Containers"
+msgstr "容器"
+
+msgid "More"
+msgstr "更多"
+
+msgctxt "fem"
+msgid "None"
+msgstr "无"
+
+msgid "Browse…"
+msgstr "浏览…"
+
+msgid "Choose an installation image, or leave it empty"
+msgstr "选择安装镜像，或留空"
+
+msgid "Virtual machine"
+msgstr "虚拟机"
+
+msgid "Container"
+msgstr "容器"
+
+msgid "Optical disc images (*.iso);;All files (*)"
+msgstr "光盘镜像 (*.iso);;所有文件 (*)"
+
+msgid "Back to the recommended settings"
+msgstr "恢复推荐设置"
+
+#, python-brace-format
+msgid "Recommended for {name}"
+msgstr "为 {name} 推荐"
+
+msgid "Suggested when you choose the image"
+msgstr "选择镜像后给出建议"
+
+msgid "ISO image:"
+msgstr "ISO 镜像："
+
+msgid "System:"
+msgstr "系统："
+
+msgid "Create a virtual hard disk"
+msgstr "创建虚拟硬盘"
+
+msgid "With UEFI, snapshots can only be taken while the machine is powered off."
+msgstr "使用 UEFI 时，只能在虚拟机关机状态下生成快照。"
+
+msgid "Memory:"
+msgstr "内存："
+
+msgid "Disk size:"
+msgstr "磁盘大小："
+
+msgid "Store in pool:"
+msgstr "存储到池："
+
+msgid "Virtualization:"
+msgstr "虚拟化："
+
+msgid "Change memory, disk, connection and more"
+msgstr "更改内存、磁盘、连接等"
+
+msgid "Create only"
+msgstr "仅创建"
+
+msgid "Install Windows without questions"
+msgstr "安装 Windows 且无需回答问题"
+
+msgid "Install the add-ons (display, clipboard, network)"
+msgstr "安装附加组件（显示、剪贴板、网络）"
+
+msgid "I accept the Windows license terms"
+msgstr "我接受 Windows 许可条款"
+
+msgid "The password is stored in a file only you can read and is deleted when finished. Windows is installed unactivated; you need your own license."
+msgstr "密码保存在仅您可读的文件中，安装完成后删除。Windows 安装后处于未激活状态；您需要自备许可证。"
+
+msgid " For the add-ons, first download virtio-win.iso to your downloads folder."
+msgstr " 要安装附加组件，请先将 virtio-win.iso 下载到下载文件夹。"
+
+msgid "User:"
+msgstr "用户名："
+
+msgid "Password:"
+msgstr "密码："
+
+msgid "Edition:"
+msgstr "版本："
+
+msgid "Keyboard and region:"
+msgstr "键盘和区域："
+
+msgid "Type a name for the machine."
+msgstr "请输入虚拟机名称。"
+
+#, python-brace-format
+msgid "“{name}” already exists and is in the trash. Recover it, delete it forever or use another name."
+msgstr "“{name}”已存在且位于回收站中。请将其恢复、永久删除，或使用其他名称。"
+
+#, python-brace-format
+msgid "“{name}” already exists. Use another name."
+msgstr "“{name}”已存在。请使用其他名称。"
+
+msgid "Recognizing the image…"
+msgstr "正在识别镜像…"
+
+#, python-brace-format
+msgid "Recognized: {name}"
+msgstr "已识别：{name}"
+
+msgid "The system in this image was not recognized. Choose it below."
+msgstr "无法识别此镜像中的系统。请在下方选择。"
+
+msgid "That file does not exist."
+msgstr "该文件不存在。"
+
+msgid "KVM, hardware accelerated"
+msgstr "KVM，硬件加速"
+
+msgid "QEMU, software emulation"
+msgstr "QEMU，软件模拟"
+
+msgid "QEMU/KVM — remote over SSH"
+msgstr "QEMU/KVM — 通过 SSH 远程连接"
+
+msgid "qemu+ssh://user@server/system?no_tty=1"
+msgstr "qemu+ssh://user@server/system?no_tty=1"
+
+msgid "Docker (containers)"
+msgstr "Docker（容器）"
+
+msgid "Podman (user containers)"
+msgstr "Podman（用户容器）"
+
+msgid "LXC (containers)"
+msgstr "LXC（容器）"
+
+msgid "bhyve+ssh://user@server/system?no_tty=1"
+msgstr "bhyve+ssh://user@server/system?no_tty=1"
+
+msgid "Another libvirt URI"
+msgstr "其他 libvirt URI"
+
+msgid "Add connection"
+msgstr "添加连接"
+
+msgid "SSH connections need key access, without a password."
+msgstr "SSH 连接需要使用密钥访问，不使用密码。"
+
+msgid "Hypervisor:"
+msgstr "虚拟机管理程序："
+
+msgid "Connect"
+msgstr "连接"
+
+#, python-brace-format
+msgid "Could not connect: {exc}"
+msgstr "无法连接：{exc}"
+
+#, python-format
+msgid "The user name allows up to 20 characters, without signs such as / \\ : ; @ % or quotes."
+msgstr "用户名最多 20 个字符，不能包含 / \\ : ; @ % 或引号等符号。"
+
+msgid "Windows reserves that user name. Choose another one."
+msgstr "该用户名为 Windows 保留名称。请换一个。"
+
+msgid "Type a password for the Windows account."
+msgstr "请输入 Windows 账户的密码。"
+
+msgid "Write the keyboard and region like “es-MX” or “en-US”."
+msgstr "请按“es-MX”或“en-US”的格式填写键盘和区域。"
+
+msgid "To install without questions you have to accept the Windows license terms."
+msgstr "要无人值守安装，必须接受 Windows 许可条款。"
+
+msgid "A program to create ISO images, such as xorriso, is missing."
+msgstr "缺少用于创建 ISO 镜像的程序，例如 xorriso。"
+
+#, python-brace-format
+msgid "{path} already exists."
+msgstr "{path} 已存在。"
+
+#, python-brace-format
+msgid "Could not create the answer disk: {error}"
+msgstr "无法创建应答磁盘：{error}"
+
+msgid "Automatically fit the guest resolution"
+msgstr "自动调整客户机分辨率"
+
+msgid "Press it to release the keyboard and mouse, or with another key to use a shortcut"
+msgstr "按下它可释放键盘和鼠标，与其他键组合可使用快捷键"
+
+msgid "Keep visible"
+msgstr "保持显示"
+
+#, python-brace-format
+msgid "Exit full screen ({host_name}+F)"
+msgstr "退出全屏（{host_name}+F）"
+
+msgid "No shared folders"
+msgstr "无共享文件夹"
+
+msgid "Keyboard and mouse released; click the display to capture them."
+msgstr "键盘和鼠标已释放；点击显示画面可重新捕获。"
+
+msgid "OK"
+msgstr "确定"
+
+msgid "Open"
+msgstr "打开"
+
+msgid "Optical disc images"
+msgstr "光盘镜像"
+
+msgid "Run the command in the guest to see the folder in /mnt."
+msgstr "在客户机中运行该命令，即可在 /mnt 中看到文件夹。"
+
+msgid "Share"
+msgstr "共享"
+
+msgid "Run the command for its distribution in the guest:"
+msgstr "在客户机中运行适用于其发行版的命令："
+
+msgid ""
+"Press it alone to release the keyboard and mouse.\n"
+"\n"
+"With another key: F full screen, C scaled mode, G automatic fit, A fit window, E screenshot, P pause, T snapshot, S save state, H shut down, R restart, Del Ctrl+Alt+Del, Q close."
+msgstr ""
+"单独按下可释放键盘和鼠标。\n"
+"\n"
+"与其他键组合：F 全屏，C 缩放模式，G 自动适应，A 适应窗口，E 截屏，P 暂停，T 快照，S 保存状态，H 关机，R 重启，Del Ctrl+Alt+Del，Q 关闭。"

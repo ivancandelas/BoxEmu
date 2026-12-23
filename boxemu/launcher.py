@@ -56,6 +56,24 @@ def _quoted(text: str) -> str:
     return '"' + text.replace("\\", "\\\\").replace("%", "%%") + '"'
 
 
+NAMES = {
+    "de": ("Virtuelle Maschinen und Container", "Virtuelle Maschinen und Container verwalten"),
+    "es": ("Máquinas virtuales y contenedores", "Administra máquinas virtuales y contenedores"),
+    "fr": ("Machines virtuelles et conteneurs", "Gérer des machines virtuelles et des conteneurs"),
+    "it": ("Macchine virtuali e container", "Gestisce macchine virtuali e container"),
+    "ja": ("仮想マシンとコンテナー", "仮想マシンとコンテナーを管理します"),
+    "ko": ("가상 머신 및 컨테이너", "가상 머신과 컨테이너를 관리합니다"),
+    "pl": ("Maszyny wirtualne i kontenery", "Zarządzanie maszynami wirtualnymi i kontenerami"),
+    "pt_BR": ("Máquinas virtuais e contêineres", "Gerencie máquinas virtuais e contêineres"),
+    "ru": ("Виртуальные машины и контейнеры", "Управление виртуальными машинами и контейнерами"),
+    "zh_CN": ("虚拟机和容器", "管理虚拟机和容器"),
+}
+
+
+def _translated(key, which) -> str:
+    return "".join(f"{key}[{code}]={texts[which]}\n" for code, texts in NAMES.items())
+
+
 def content(program="", python=sys.executable, folder=ROOT) -> str:
     """program: la orden, si BoxEmu está empaquetado; si no, se ejecuta desde su carpeta."""
     place = "" if program else "Path=" + str(folder).replace("\\", "\\\\") + "\n"
@@ -64,10 +82,8 @@ def content(program="", python=sys.executable, folder=ROOT) -> str:
 Type=Application
 Name=BoxEmu
 GenericName=Virtual machines and containers
-GenericName[es]=Máquinas virtuales y contenedores
-Comment=Manage virtual machines and containers
-Comment[es]=Administra máquinas virtuales y contenedores
-Exec={program}
+{_translated("GenericName", 0)}Comment=Manage virtual machines and containers
+{_translated("Comment", 1)}Exec={program}
 {place}Icon={APP_ID}
 Terminal=false
 Categories=System;Emulator;

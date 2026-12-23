@@ -28,6 +28,7 @@ from .backend import (CRASHED, OFF, PAUSED, RUNNING, SAVED, STATE_TEXT, STOPPING
                       TOOLS_COMMANDS, VIRTIO_WIN_URL, Host, explain)
 from .i18n import tr, trc  # noqa: E402
 from .launcher import APP_ID, ICON  # noqa: E402
+from .microphone import Microphone  # noqa: E402
 from .domxml import (PRESETS, WINDOWS_SHARE_COMMAND, SharedFolder,  # noqa: E402
                      drive_text, suggest_share_name)
 
@@ -63,6 +64,7 @@ class VMWindow(Gtk.ApplicationWindow):
         self.vm = host.get(uuid)
         self._closing = self._busy = self._polling = False
         self._lost = False  # se perdió la conexión SPICE
+        self._note, self._note_end = "", 0.0
         self._host_down = self._host_used = self._fullscreen = False
         self._syncing = False  # evita que reflejar el estado dispare acciones
         self.set_default_size(1024, 768)
@@ -74,6 +76,7 @@ class VMWindow(Gtk.ApplicationWindow):
         on_signal(self.session, "channel-new", self._on_channel)
         self.gtk_session = SpiceClientGtk.GtkSession.get(self.session)
         self.gtk_session.set_property("auto-clipboard", True)
+        self.microphone = Microphone(self.session, self._microphone_asked)
         self.audio = SpiceClientGLib.Audio.get(self.session, None)
         self.display = SpiceClientGtk.Display.new(self.session, 0)
         self.display.set_property("scaling", True)
@@ -169,6 +172,12 @@ class VMWindow(Gtk.ApplicationWindow):
         menu.append(item)
         return item
 
+    def _microphone_asked(self):
+        self._note = tr("The machine wants to use the microphone. To allow it: Devices → Let the machine use the "
+                        "microphone.")
+        self._note_end = time.monotonic() + 12
+        self.status.set_text(self._note)
+
     def _build_menus(self):
         bar = Gtk.MenuBar()
 
@@ -226,6 +235,7 @@ class VMWindow(Gtk.ApplicationWindow):
         line(devices)
         self._check(devices, tr("Shared clipboard"), True,
                     lambda on: self.gtk_session.set_property("auto-clipboard", on))
+        self._check(devices, tr("Let the machine use the microphone"), False, self.microphone.allow)
         line(devices)
         self._item(devices, tr("Insert guest tools…"), self.tools_dialog)
 
@@ -391,7 +401,7 @@ class VMWindow(Gtk.ApplicationWindow):
         self.minititle.set_text(vm.name)
         self.set_title(f"{vm.name} [{STATE_TEXT[vm.state]}] — BoxEmu")
         if not self._busy:
-            self._message(STATE_TEXT[vm.state])
+            self._message(self._note if time.monotonic() < self._note_end else STATE_TEXT[vm.state])
         self.notice.set_visible(self._lost and vm.active)
         self._syncing = True
         self.pause_item.set_active(vm.state == PAUSED)

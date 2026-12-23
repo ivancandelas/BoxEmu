@@ -1,0 +1,3585 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: BoxEmu\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-23 12:51-0600\n"
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "use only this libvirt connection (repeatable)"
+msgstr "この libvirt 接続のみを使用する (複数指定可)"
+
+msgid "print the computer check in the terminal and exit"
+msgstr "コンピューターのチェック結果を端末に表示して終了する"
+
+msgid "add BoxEmu to your applications menu, or remove it, and exit"
+msgstr "BoxEmu をアプリケーションメニューに追加または削除して終了する"
+
+msgid "BoxEmu is in the applications menu:"
+msgstr "BoxEmu はアプリケーションメニューにあります:"
+
+msgid "BoxEmu is no longer in the applications menu."
+msgstr "BoxEmu はアプリケーションメニューから削除されました。"
+
+msgid ""
+"PySide6, the interface library, is missing. Install it with:\n"
+"  pip install --user PySide6\n"
+"\n"
+"To check the rest of the computer: python3 -m boxemu --check"
+msgstr ""
+"インターフェイスライブラリの PySide6 がありません。次のコマンドでインストールしてください:\n"
+"  pip install --user PySide6\n"
+"\n"
+"コンピューターの他の項目を確認するには: python3 -m boxemu --check"
+
+#, python-brace-format
+msgid "Comfortable for {name}"
+msgstr "{name} を快適に使える量"
+
+#, python-brace-format
+msgid "; the minimum is {minimum}."
+msgstr "。最小は {minimum} です。"
+
+#, python-brace-format
+msgid "Half of this computer's memory; {name} would prefer more."
+msgstr "このコンピューターのメモリの半分です。{name} にはもっと多いほうが適しています。"
+
+#, python-brace-format
+msgid "Half of this computer's {cpus}, so that it stays responsive."
+msgstr "このコンピューターの {cpus} の半分です。コンピューターの応答性が保たれます。"
+
+#, python-brace-format
+msgid "Enough for {name}; the computer has {cpus}."
+msgstr "{name} には十分です。このコンピューターには {cpus} あります。"
+
+msgid "System, updates and a few programs"
+msgstr "システム、更新プログラム、いくつかのアプリが入る容量"
+
+#, python-brace-format
+msgid "; the minimum is {min_disk} GB."
+msgstr "。最小は {min_disk} GB です。"
+
+msgid " It only takes up what is used."
+msgstr " 実際に使用した分だけ容量を消費します。"
+
+#, python-brace-format
+msgid "The image is for {arch}, but the machine would be {arch2}: it will not boot."
+msgstr "このイメージは {arch} 用ですが、マシンは {arch2} になるため、起動できません。"
+
+#, python-brace-format
+msgid "{name} no longer receives security updates (since {eol})."
+msgstr "{name} はセキュリティ更新の提供が終了しています ({eol} 以降)。"
+
+#, python-brace-format
+msgid "{name} needs at least {min_memory} of memory."
+msgstr "{name} には少なくとも {min_memory} のメモリが必要です。"
+
+#, python-brace-format
+msgid "{name} needs at least {min_cpus} processors."
+msgstr "{name} には少なくとも {min_cpus} 個のプロセッサーが必要です。"
+
+#, python-brace-format
+msgid "{name} needs a disk of at least {min_disk} GB."
+msgstr "{name} には少なくとも {min_disk} GB のディスクが必要です。"
+
+msgid "Without KVM the machine is emulated in software: it will be much slower."
+msgstr "KVM がないとマシンはソフトウェアでエミュレートされるため、非常に遅くなります。"
+
+msgid "That is more than three quarters of the computer's memory: it may become slow."
+msgstr "コンピューターのメモリの 4 分の 3 を超えています。動作が遅くなる可能性があります。"
+
+#, python-brace-format
+msgid "Only {free_memory} are free right now. Close programs or other machines before starting it."
+msgstr "現在の空きは {free_memory} だけです。起動する前に、プログラムや他のマシンを終了してください。"
+
+msgid "It uses all of the computer's processors: leave at least one free."
+msgstr "コンピューターのすべてのプロセッサーを使用します。少なくとも 1 つは残してください。"
+
+#, python-brace-format
+msgid "Only {free_disk} GB are free: the disk will not be able to fill up."
+msgstr "空きが {free_disk} GB しかないため、ディスクを最大まで使うことはできません。"
+
+msgid "Windows 11 requires UEFI and TPM 2.0; one of them is missing."
+msgstr "Windows 11 には UEFI と TPM 2.0 が必要ですが、どちらかがありません。"
+
+#, python-brace-format
+msgid "It has {cpus} processors and the computer has {cpus2}: it will run slower."
+msgstr "プロセッサーが {cpus} 個に設定されていますが、コンピューターには {cpus2} 個しかないため、動作が遅くなります。"
+
+msgid "It uses more than three quarters of the computer's memory."
+msgstr "コンピューターのメモリの 4 分の 3 を超えて使用します。"
+
+#, python-brace-format
+msgid "Disk {names}: VirtIO would be faster. Linux already includes the driver, but make a copy before changing it."
+msgstr "ディスク {names}: VirtIO にすると高速になります。Linux にはドライバーが含まれていますが、変更する前にコピーを作成してください。"
+
+msgid "Network adapter: VirtIO would be faster."
+msgstr "ネットワークアダプター: VirtIO にすると高速になります。"
+
+msgid "It is emulated in software. KVM would be much faster."
+msgstr "ソフトウェアでエミュレートされています。KVM を使うとはるかに高速になります。"
+
+msgid "Running"
+msgstr "実行中"
+
+msgid "Paused"
+msgstr "一時停止"
+
+msgid "Powered off"
+msgstr "電源オフ"
+
+msgid "Saved"
+msgstr "保存済み"
+
+msgid "Shutting down"
+msgstr "シャットダウン中"
+
+msgid "Crashed"
+msgstr "クラッシュ"
+
+msgid ""
+"\n"
+"\n"
+"Hint: on the system connection QEMU runs as another user and cannot read your home folder. Move the file to /var/lib/libvirt/images or create the machine on the user connection."
+msgstr ""
+"\n"
+"\n"
+"ヒント: システム接続では QEMU は別のユーザーとして実行されるため、ホームフォルダーを読み取れません。ファイルを /var/lib/libvirt/images に移動するか、ユーザー接続でマシンを作成してください。"
+
+msgid "The network no longer exists."
+msgstr "このネットワークはもう存在しません。"
+
+#, python-brace-format
+msgid "A network named “{name}” already exists."
+msgstr "「{name}」という名前のネットワークはすでに存在します。"
+
+#, python-brace-format
+msgid "The changes were saved. They will apply after you stop and start the network; it is now used by {names}."
+msgstr "変更を保存しました。ネットワークを停止して起動し直すと適用されます。現在このネットワークは {names} が使用しています。"
+
+#, python-brace-format
+msgid "It is used by {names}. Change their network adapter first."
+msgstr "{names} が使用しています。先にそれらのネットワークアダプターを変更してください。"
+
+msgid "The log is not available for this connection."
+msgstr "この接続ではログを利用できません。"
+
+#, python-brace-format
+msgid "Could not read {path}: {error}"
+msgstr "{path} を読み取れませんでした: {error}"
+
+#, python-brace-format
+msgid "Cannot {action} while shared folders are connected. Remove them in Devices → Shared folders, or shut down the machine."
+msgstr "共有フォルダーの接続中は{action}できません。「デバイス → 共有フォルダー」で削除するか、マシンをシャットダウンしてください。"
+
+msgid "save the state"
+msgstr "状態を保存"
+
+#, python-brace-format
+msgid "Could not forward port {host_port}/{proto} (in use or below 1024?): {error}"
+msgstr "ポート {host_port}/{proto} を転送できませんでした (使用中、または 1024 未満ではありませんか?): {error}"
+
+msgid "There is no active storage pool on this connection."
+msgstr "この接続にはアクティブなストレージプールがありません。"
+
+#, python-brace-format
+msgid "{name} (derived disk)"
+msgstr "{name} (派生ディスク)"
+
+msgid "A disk can only be enlarged."
+msgstr "ディスクは拡張のみ可能です。"
+
+msgid "Other disks derive from this one; changing it would damage them."
+msgstr "このディスクから派生した他のディスクがあるため、変更すると壊れます。"
+
+#, python-brace-format
+msgid "“{name}” has a saved state. Start it or discard the state first."
+msgstr "「{name}」には保存された状態があります。起動するか、先に状態を破棄してください。"
+
+msgid "The name cannot be empty or contain “/”."
+msgstr "名前は空にできません。また「/」は使用できません。"
+
+#, python-brace-format
+msgid "A machine named “{name}” already exists."
+msgstr "「{name}」という名前のマシンはすでに存在します。"
+
+#, python-brace-format
+msgid "The ISO image does not exist: {iso}"
+msgstr "ISO イメージが存在しません: {iso}"
+
+msgid "Unattended installation needs Windows 11, its ISO, a new disk and the user connection."
+msgstr "無人インストールには、Windows 11 とその ISO、新しいディスク、ユーザー接続が必要です。"
+
+msgid "You can only import into this computer's user connection."
+msgstr "インポート先にできるのは、このコンピューターのユーザー接続だけです。"
+
+msgid "There are two shared folders with the same name."
+msgstr "同じ名前の共有フォルダーが 2 つあります。"
+
+#, python-brace-format
+msgid "The folder {path} does not exist"
+msgstr "フォルダー {path} は存在しません"
+
+#, python-brace-format
+msgid "“{name}” will be removed on shutdown: {exc}"
+msgstr "「{name}」はシャットダウン時に削除されます: {exc}"
+
+#, python-brace-format
+msgid "“{name}” will be connected after you shut down and start again."
+msgstr "「{name}」はシャットダウンして再度起動すると接続されます。"
+
+#, python-brace-format
+msgid "“{name}” will be connected on the next start: {exc}"
+msgstr "「{name}」は次回の起動時に接続されます: {exc}"
+
+msgid "Shut down the machine before deleting it."
+msgstr "削除する前にマシンをシャットダウンしてください。"
+
+msgid "Shut down the machine before cloning it."
+msgstr "クローンを作成する前にマシンをシャットダウンしてください。"
+
+msgid "Snapshot %Y-%m-%d %H.%M.%S"
+msgstr "スナップショット %Y-%m-%d %H.%M.%S"
+
+msgid "take a snapshot while the machine is running"
+msgstr "実行中のマシンのスナップショットを作成"
+
+msgid "UEFI machines only allow snapshots while powered off."
+msgstr "UEFI マシンのスナップショットは、電源オフの状態でのみ作成できます。"
+
+msgid "This computer has a single processor, so it cannot be shared out."
+msgstr "このコンピューターはプロセッサーが 1 つだけなので、振り分けできません。"
+
+msgid "There are two variables with the same name."
+msgstr "同じ名前の変数が 2 つあります。"
+
+msgid "The minimum memory limit is 6 MB."
+msgstr "メモリ上限の最小値は 6 MB です。"
+
+msgid "It is managed by Docker Compose. Its ports, volumes and variables are changed in its file; here they are only shown."
+msgstr "Docker Compose で管理されています。ポート、ボリューム、変数は Compose ファイルで変更してください。ここでは表示のみです。"
+
+msgid "It is managed by Docker Swarm: its ports, volumes and variables are changed in the service."
+msgstr "Docker Swarm で管理されています。ポート、ボリューム、変数はサービスで変更してください。"
+
+msgid "It is temporary: Docker deletes it when it stops, so it cannot be recreated with changes."
+msgstr "一時コンテナーです。停止すると Docker が削除するため、変更を加えて再作成することはできません。"
+
+msgid "Its image is no longer on this computer: download it again to be able to change this."
+msgstr "イメージがこのコンピューターにありません。変更するには、もう一度ダウンロードしてください。"
+
+#, python-brace-format
+msgid "It shares its network with {names}, which would stop working if this one is recreated."
+msgstr "{names} とネットワークを共有しています。このコンテナーを再作成すると、それらは動作しなくなります。"
+
+#, python-brace-format
+msgid "Unknown container connection: {uri}"
+msgstr "不明なコンテナー接続です: {uri}"
+
+msgid "Running, with problems"
+msgstr "実行中 (問題あり)"
+
+msgid "Running, starting up"
+msgstr "実行中 (起動処理中)"
+
+msgctxt "container"
+msgid "Running"
+msgstr "実行中"
+
+#, python-brace-format
+msgid "Stopped (code {code})"
+msgstr "停止 (コード {code})"
+
+msgid "Stopped"
+msgstr "停止"
+
+msgid "Restarting"
+msgstr "再起動中"
+
+msgid "Not started"
+msgstr "未起動"
+
+msgid "Being removed"
+msgstr "削除中"
+
+msgid "Broken"
+msgstr "破損"
+
+msgid " (this computer only)"
+msgstr " (このコンピューターのみ)"
+
+#, python-brace-format
+msgid "{inner} (not published)"
+msgstr "{inner} (非公開)"
+
+#, python-brace-format
+msgid "No permission to use {engine}. See Help → Check computer."
+msgstr "{engine} を使用する権限がありません。「ヘルプ → コンピューターをチェック」を参照してください。"
+
+#, python-brace-format
+msgid "{engine} is not running."
+msgstr "{engine} が実行されていません。"
+
+#, python-brace-format
+msgid "{engine} is taking too long to respond."
+msgstr "{engine} の応答に時間がかかりすぎています。"
+
+#, python-brace-format
+msgid "Error {status}"
+msgstr "エラー {status}"
+
+msgid "The container no longer exists."
+msgstr "このコンテナーはもう存在しません。"
+
+#, python-brace-format
+msgid "Untagged ({i})"
+msgstr "タグなし ({i})"
+
+#, python-brace-format
+msgid "It is used by {names}. Disconnect them first."
+msgstr "{names} が使用しています。先にそれらを切断してください。"
+
+#, python-brace-format
+msgid "The image “{image}” does not exist, or it is private."
+msgstr "イメージ「{image}」は存在しないか、非公開です。"
+
+#, python-brace-format
+msgid "A container named “{name}” already exists."
+msgstr "「{name}」という名前のコンテナーはすでに存在します。"
+
+#, python-brace-format
+msgid ""
+"{exc}\n"
+"\n"
+"Also, it could not be put back as it was: {worse}\n"
+"The original container still exists, with its data ({uuid})."
+msgstr ""
+"{exc}\n"
+"\n"
+"さらに、元の状態に戻すこともできませんでした: {worse}\n"
+"元のコンテナーはデータとともに残っています ({uuid})。"
+
+#, python-brace-format
+msgid ""
+"{exc}\n"
+"\n"
+"Nothing was changed: the container is as it was."
+msgstr ""
+"{exc}\n"
+"\n"
+"何も変更されていません。コンテナーは元のままです。"
+
+msgid "With those changes the container stops as soon as it starts."
+msgstr "この変更を加えると、コンテナーは起動直後に停止します。"
+
+#, python-brace-format
+msgid "The program “{scheme}” is missing."
+msgstr "プログラム「{scheme}」がありません。"
+
+msgid "Linux (64-bit)"
+msgstr "Linux (64 ビット)"
+
+msgid "BSD (64-bit)"
+msgstr "BSD (64 ビット)"
+
+msgid "Other / unknown"
+msgstr "その他 / 不明"
+
+#, python-brace-format
+msgid "Invalid protocol: {proto}"
+msgstr "無効なプロトコルです: {proto}"
+
+#, python-brace-format
+msgid "Port out of range: {port}"
+msgstr "ポート番号が範囲外です: {port}"
+
+#, python-brace-format
+msgid "Invalid IPv4 address: {ip}"
+msgstr "無効な IPv4 アドレスです: {ip}"
+
+msgid "The folder name allows up to 36 characters: unaccented letters, numbers, dots, hyphens and underscores."
+msgstr "フォルダー名は 36 文字以内で、半角の英字、数字、ピリオド、ハイフン、アンダースコアが使用できます。"
+
+msgid "The folder path must be absolute."
+msgstr "フォルダーは絶対パスで指定してください。"
+
+msgid "empty"
+msgstr "空"
+
+msgid "shared"
+msgstr "共有"
+
+msgid "Windows profiles are only available for x86_64."
+msgstr "Windows のプロファイルは x86_64 でのみ利用できます。"
+
+msgid "The machine no longer exists."
+msgstr "このマシンはもう存在しません。"
+
+msgid "This machine does not keep a log that BoxEmu can read."
+msgstr "このマシンには BoxEmu が読み取れるログがありません。"
+
+#, python-brace-format
+msgid "Could not read {log}: {error}"
+msgstr "{log} を読み取れませんでした: {error}"
+
+msgid "Bridged adapter"
+msgstr "ブリッジアダプター"
+
+msgid "Host-only"
+msgstr "ホストオンリー"
+
+msgid "Internal network"
+msgstr "内部ネットワーク"
+
+msgid "NAT network"
+msgstr "NAT ネットワーク"
+
+msgid "Not attached"
+msgstr "割り当てなし"
+
+#, python-brace-format
+msgid "Adapter {n}"
+msgstr "アダプター {n}"
+
+#, python-brace-format
+msgid "Port {port}"
+msgstr "ポート {port}"
+
+msgid "Name"
+msgstr "名前"
+
+msgid "Type"
+msgstr "タイプ"
+
+msgid "VirtualBox machine"
+msgstr "VirtualBox の仮想マシン"
+
+msgid "Operating system"
+msgstr "オペレーティングシステム"
+
+msgid "Base memory"
+msgstr "メインメモリ"
+
+msgid "Processors"
+msgstr "プロセッサー"
+
+msgid "Firmware"
+msgstr "ファームウェア"
+
+msgid "Graphics controller"
+msgstr "グラフィックスコントローラー"
+
+msgid "Video memory"
+msgstr "ビデオメモリ"
+
+msgid "General"
+msgstr "一般"
+
+msgid "System"
+msgstr "システム"
+
+msgid "Display"
+msgstr "ディスプレイ"
+
+msgid "Storage"
+msgstr "ストレージ"
+
+msgid "No disks"
+msgstr "ディスクなし"
+
+msgid "Network"
+msgstr "ネットワーク"
+
+msgid "No adapters"
+msgstr "アダプターなし"
+
+msgid "VirtualBox is not installed."
+msgstr "VirtualBox がインストールされていません。"
+
+msgid "VirtualBox is taking too long to respond."
+msgstr "VirtualBox の応答に時間がかかりすぎています。"
+
+msgid "VirtualBox cannot use virtualization because KVM is holding it. Shut down your QEMU/KVM machines first. If none is running, your system reserves it at boot; in that case “sudo modprobe -r kvm_intel” (or kvm_amd) helps."
+msgstr "KVM が仮想化機能を占有しているため、VirtualBox は仮想化を使用できません。先に QEMU/KVM のマシンをシャットダウンしてください。実行中のマシンがない場合は、システムが起動時に仮想化機能を確保しています。その場合は「sudo modprobe -r kvm_intel」(または kvm_amd) が有効です。"
+
+msgid "The VirtualBox module is not loaded. Try “sudo /sbin/vboxconfig”."
+msgstr "VirtualBox のモジュールが読み込まれていません。「sudo /sbin/vboxconfig」を試してください。"
+
+msgid "VirtualBox returned an error."
+msgstr "VirtualBox がエラーを返しました。"
+
+msgid "it was already running with all the processors and VirtualBox does not allow changing them. Shut it down and start it again from BoxEmu."
+msgstr "すでにすべてのプロセッサーを使って実行されており、VirtualBox では変更できません。シャットダウンしてから、BoxEmu で起動し直してください。"
+
+msgid "its process was not found."
+msgstr "プロセスが見つかりませんでした。"
+
+msgid "This machine already has its VirtualBox window open."
+msgstr "このマシンの VirtualBox ウィンドウはすでに開いています。"
+
+msgid "Disk"
+msgstr "ディスク"
+
+msgid "Optical disc"
+msgstr "光ディスク"
+
+#, python-brace-format
+msgid "QEMU in {name}"
+msgstr "{name} 内の QEMU"
+
+msgid "QEMU started outside BoxEmu"
+msgstr "BoxEmu の外で起動した QEMU"
+
+msgid "Process"
+msgstr "プロセス"
+
+msgid "Folder"
+msgstr "フォルダー"
+
+msgid "Control"
+msgstr "制御"
+
+msgid "It can only be terminated. To pause or shut it down from here, start it with -qmp unix:control.sock,server,nowait"
+msgstr "強制終了のみ可能です。ここから一時停止やシャットダウンを行うには、-qmp unix:control.sock,server,nowait を付けて起動してください"
+
+msgid "Acceleration"
+msgstr "アクセラレーション"
+
+msgid "Software emulation (TCG)"
+msgstr "ソフトウェアエミュレーション (TCG)"
+
+msgid "Architecture"
+msgstr "アーキテクチャ"
+
+msgid "none"
+msgstr "なし"
+
+msgid "window"
+msgstr "ウィンドウ"
+
+msgid "Output"
+msgstr "出力"
+
+msgid "QEMU does not respond on its control channel; another program may be using it."
+msgstr "QEMU が制御チャネルで応答しません。別のプログラムが使用している可能性があります。"
+
+msgid "QEMU rejected the command."
+msgstr "QEMU がコマンドを拒否しました。"
+
+msgid "The machine has already ended."
+msgstr "このマシンはすでに終了しています。"
+
+msgid "it was started by another user."
+msgstr "別のユーザーが起動したものです。"
+
+msgid "It was started by another user: you do not have permission to terminate it."
+msgstr "別のユーザーが起動したため、強制終了する権限がありません。"
+
+msgid "the machine is locked. Unlock it and try again."
+msgstr "マシンがロックされています。ロックを解除してからやり直してください。"
+
+#, python-brace-format
+msgid "{n} items"
+msgstr "{n} 項目"
+
+msgid "the machine does not answer. Log in to it and try again."
+msgstr "マシンが応答しません。マシンにログインしてから、もう一度お試しください。"
+
+#, python-brace-format
+msgid "Could not look up the versions: {exc}"
+msgstr "バージョンを取得できませんでした: {exc}"
+
+msgid "."
+msgstr "."
+
+msgid "Virtual machines (*.ova *.ovf *.vbox *.vmx)"
+msgstr "仮想マシン (*.ova *.ovf *.vbox *.vmx)"
+
+msgid "Choose an .ova, .ovf, .vbox or .vmx file."
+msgstr ".ova、.ovf、.vbox、.vmx のいずれかのファイルを選択してください。"
+
+#, python-brace-format
+msgid "The file does not exist: {path}"
+msgstr "ファイルが存在しません: {path}"
+
+#, python-brace-format
+msgid "The file is damaged or cannot be understood: {exc}"
+msgstr "ファイルが破損しているか、解釈できません: {exc}"
+
+msgid "The machine has no hard disks."
+msgstr "このマシンにはハードディスクがありません。"
+
+msgid "It uses UEFI: a new firmware is created. If it does not boot, choose the disk in the boot menu (Esc when powering on)."
+msgstr "UEFI を使用しているため、新しいファームウェアが作成されます。起動しない場合は、ブートメニュー (電源投入時に Esc) でディスクを選択してください。"
+
+msgid "A new TPM is created: if the disk uses BitLocker, Windows will ask for the recovery key."
+msgstr "新しい TPM が作成されます。ディスクで BitLocker を使用している場合、Windows で回復キーの入力を求められます。"
+
+msgid "The configuration file is too large."
+msgstr "構成ファイルが大きすぎます。"
+
+#, python-brace-format
+msgid "Unsupported disk format: {name}"
+msgstr "サポートされていないディスク形式です: {name}"
+
+#, python-brace-format
+msgid "The disk is missing: {path}"
+msgstr "ディスクが見つかりません: {path}"
+
+msgid "The disk moves from another controller to SATA. If Windows does not boot, use safe mode once so that it enables that controller."
+msgstr "ディスクは別のコントローラーから SATA に移されます。Windows が起動しない場合は、一度セーフモードで起動してそのコントローラーを有効にしてください。"
+
+msgid "Bridged, internal and host-only networks become NAT."
+msgstr "ブリッジ、内部、ホストオンリーの各ネットワークは NAT になります。"
+
+msgid "The .ova file does not contain the machine description."
+msgstr ".ova ファイルにマシンの記述がありません。"
+
+#, python-brace-format
+msgid "A disk is missing inside the file: {file}"
+msgstr "ファイル内のディスクが不足しています: {file}"
+
+#, python-brace-format
+msgid "Unsupported disk format: {file}"
+msgstr "サポートされていないディスク形式です: {file}"
+
+#, python-brace-format
+msgid "The disk points outside the machine's folder: {file}"
+msgstr "ディスクがマシンのフォルダーの外を指しています: {file}"
+
+msgid "The file does not describe any machine."
+msgstr "このファイルにはマシンの記述がありません。"
+
+msgid "The file does not describe the machine's hardware."
+msgstr "このファイルにはマシンのハードウェアの記述がありません。"
+
+#, python-brace-format
+msgid "The file contains {count} machine; only the first one is imported."
+msgid_plural "The file contains {count} machines; only the first one is imported."
+msgstr[0] "このファイルには {count} 台のマシンが含まれています。最初の 1 台だけがインポートされます。"
+
+msgid "One of the machine's disks has no associated file."
+msgstr "マシンのディスクの 1 つに、対応するファイルがありません。"
+
+msgid "Compressed or split disks are not supported; export the machine again without that option."
+msgstr "圧縮または分割されたディスクはサポートされていません。そのオプションを使わずに、マシンをもう一度エクスポートしてください。"
+
+#, python-brace-format
+msgid "Port forwarding “{rule}” was not imported."
+msgstr "ポートフォワーディング「{rule}」はインポートされませんでした。"
+
+msgid "Shared folders are not imported; add them in Settings."
+msgstr "共有フォルダーはインポートされません。「設定」で追加してください。"
+
+msgid "The machine is encrypted or the file is not from VirtualBox. Remove the encryption in VirtualBox and try again."
+msgstr "マシンが暗号化されているか、VirtualBox のファイルではありません。VirtualBox で暗号化を解除してから、もう一度お試しください。"
+
+msgid "It has a saved state, which is not imported: it is better to shut it down first in VirtualBox."
+msgstr "保存された状態がありますが、インポートされません。先に VirtualBox でシャットダウンすることをおすすめします。"
+
+msgid "A disk is not in the machine's configuration. Export it as .ova from VirtualBox and import that file."
+msgstr "マシンの構成にないディスクがあります。VirtualBox から .ova 形式でエクスポートし、そのファイルをインポートしてください。"
+
+msgid "The machine has snapshots and its disk is spread over several files. In VirtualBox use File → Export Appliance and import the .ova here; exporting merges them."
+msgstr "このマシンにはスナップショットがあり、ディスクが複数のファイルに分かれています。VirtualBox の「ファイル → 仮想アプライアンスのエクスポート」を使用し、その .ova をここでインポートしてください。エクスポートすると 1 つにまとめられます。"
+
+msgid "The disk is encrypted. Remove the encryption in VirtualBox and try again."
+msgstr "ディスクが暗号化されています。VirtualBox で暗号化を解除してから、もう一度お試しください。"
+
+msgid "The machine is encrypted. Remove the encryption in VMware and try again."
+msgstr "マシンが暗号化されています。VMware で暗号化を解除してから、もう一度お試しください。"
+
+msgid "The machine seems to be open in VMware. Shut it down and close it first."
+msgstr "このマシンは VMware で開かれているようです。先にシャットダウンして閉じてください。"
+
+msgid "It is suspended; that state is not imported. It is better to shut it down first in VMware."
+msgstr "サスペンド状態ですが、その状態はインポートされません。先に VMware でシャットダウンすることをおすすめします。"
+
+msgid "qemu-img is missing. See Help → Check computer."
+msgstr "qemu-img がありません。「ヘルプ → コンピューターをチェック」を参照してください。"
+
+msgid "The disk is taking too long to respond."
+msgstr "ディスクの応答に時間がかかりすぎています。"
+
+#, python-brace-format
+msgid "The disk cannot be read: {error}"
+msgstr "ディスクを読み取れません: {error}"
+
+#, python-brace-format
+msgid "The disk {name} refers to external files."
+msgstr "ディスク {name} は外部ファイルを参照しています。"
+
+#, python-brace-format
+msgid "The disk {name} points outside its folder: {name2}"
+msgstr "ディスク {name} はフォルダーの外を指しています: {name2}"
+
+#, python-brace-format
+msgid "Could not copy {label}: {message}"
+msgstr "{label} をコピーできませんでした: {message}"
+
+#, python-brace-format
+msgid "Not enough space: up to {value:.1f} GB are needed and {value2:.1f} GB are free."
+msgstr "空き容量が不足しています。最大 {value:.1f} GB 必要ですが、空きは {value2:.1f} GB です。"
+
+msgid ""
+"Usage cannot be checked on all connections, so nothing was deleted.\n"
+"\n"
+msgstr ""
+"一部の接続で使用状況を確認できないため、何も削除されませんでした。\n"
+"\n"
+
+#, python-brace-format
+msgid "{name}: used by {names}."
+msgstr "{name}: {names} が使用中です。"
+
+msgid "Internal"
+msgstr "内部"
+
+msgid "Bridge"
+msgstr "ブリッジ"
+
+msgid "Routed"
+msgstr "ルーティング"
+
+msgid "Other"
+msgstr "その他"
+
+msgid "They reach the internet through this computer. They cannot be reached from outside."
+msgstr "このコンピューター経由でインターネットに接続します。外部からはアクセスできません。"
+
+msgid "They talk to each other and to this computer, without internet."
+msgstr "マシン同士とこのコンピューターの間で通信できます。インターネットには接続しません。"
+
+msgid "They only talk to each other, not even to this computer."
+msgstr "マシン同士でのみ通信でき、このコンピューターとも通信できません。"
+
+msgid "They connect to your local network like any other computer. It needs a bridge already created on the system."
+msgstr "他のコンピューターと同じように、ローカルネットワークに直接接続します。システムに作成済みのブリッジが必要です。"
+
+msgid "The name only allows unaccented letters, numbers, dots and hyphens."
+msgstr "名前に使用できるのは、半角の英字、数字、ピリオド、ハイフンのみです。"
+
+msgid "Choose the bridge to connect to."
+msgstr "接続先のブリッジを選択してください。"
+
+msgid "Write the subnet like 192.168.150.0/24, ending in the network address."
+msgstr "サブネットは 192.168.150.0/24 のように、ネットワークアドレスで入力してください。"
+
+msgid "Use a private IPv4 subnet: 10.x.x.x, 172.16.x.x to 172.31.x.x, or 192.168.x.x."
+msgstr "プライベート IPv4 サブネットを使用してください: 10.x.x.x、172.16.x.x ～ 172.31.x.x、または 192.168.x.x。"
+
+msgid "The subnet is too small: use /29 or a lower number."
+msgstr "サブネットが小さすぎます。/29 以下の数値を指定してください。"
+
+#, python-brace-format
+msgid "That subnet clashes with {other}, used by {owner}."
+msgstr "このサブネットは、{owner} が使用している {other} と重複しています。"
+
+#, python-brace-format
+msgid "the connection {name}"
+msgstr "接続 {name}"
+
+msgid "the connection "
+msgstr "接続 "
+
+#, python-brace-format
+msgid "the network “{name}”"
+msgstr "ネットワーク「{name}」"
+
+msgid "Right Ctrl"
+msgstr "右 Ctrl"
+
+#, python-brace-format
+msgid "Could not open the display: {exc}"
+msgstr "画面を開けませんでした: {exc}"
+
+msgid "The picture was lost. Most likely the machine was opened in another window: it can only be viewed in one at a time."
+msgstr "画面の表示が途切れました。別のウィンドウでマシンが開かれた可能性があります。表示できるのは一度に 1 つのウィンドウだけです。"
+
+msgid "View it here"
+msgstr "ここで表示"
+
+msgid "File"
+msgstr "ファイル"
+
+msgid "Close…"
+msgstr "閉じる…"
+
+msgid "Machine"
+msgstr "マシン"
+
+msgid "Take snapshot…"
+msgstr "スナップショットを作成…"
+
+msgid "Pause"
+msgstr "一時停止"
+
+msgid "Restart"
+msgstr "再起動"
+
+msgid "Save state"
+msgstr "状態を保存"
+
+msgid "Saving state"
+msgstr "状態を保存中"
+
+msgid "Shut down"
+msgstr "シャットダウン"
+
+msgid "Force off"
+msgstr "強制電源オフ"
+
+msgid "View"
+msgstr "表示"
+
+msgid "Full screen"
+msgstr "全画面表示"
+
+msgid "Scaled mode"
+msgstr "スケーリングモード"
+
+msgid "Fit the machine's resolution to the window"
+msgstr "マシンの解像度をウィンドウに合わせる"
+
+msgid "Integrated title bar"
+msgstr "統合タイトルバー"
+
+msgid "New window"
+msgstr "新しいウィンドウ"
+
+msgid "Monitor of the machine"
+msgstr "マシンのモニター"
+
+msgid "Fit the window to the machine's size"
+msgstr "ウィンドウをマシンのサイズに合わせる"
+
+msgid "Take screenshot…"
+msgstr "スクリーンショットを撮る…"
+
+msgid "Reconnect the display"
+msgstr "画面を再接続"
+
+msgid "Input"
+msgstr "入力"
+
+msgid "Send Ctrl+Alt+Del"
+msgstr "Ctrl+Alt+Del を送信"
+
+msgid "Del"
+msgstr "Del"
+
+msgid "Send Ctrl+Alt+Backspace"
+msgstr "Ctrl+Alt+Backspace を送信"
+
+msgid "Backspace"
+msgstr "Backspace"
+
+#, python-brace-format
+msgid "Send {host_name}"
+msgstr "{host_name} を送信"
+
+#, python-brace-format
+msgid "Send Ctrl+Alt+F{n}"
+msgstr "Ctrl+Alt+F{n} を送信"
+
+msgid "Devices"
+msgstr "デバイス"
+
+msgid "Optical drives"
+msgstr "光学ドライブ"
+
+msgid "USB…"
+msgstr "USB…"
+
+msgid "Shared folders…"
+msgstr "共有フォルダー…"
+
+msgid "Shared clipboard"
+msgstr "クリップボードの共有"
+
+msgid "Send files…"
+msgstr "ファイルを送信…"
+
+msgid "Send folder…"
+msgstr "フォルダーを送信…"
+
+msgid "Let the machine use the microphone"
+msgstr "マシンにマイクの使用を許可"
+
+msgid "Insert guest tools…"
+msgstr "ゲストツールを挿入…"
+
+msgid "Help"
+msgstr "ヘルプ"
+
+msgid "Host key…"
+msgstr "ホストキー…"
+
+msgid "About BoxEmu"
+msgstr "BoxEmu について"
+
+msgid "Choose disk image…"
+msgstr "ディスクイメージを選択…"
+
+msgid "Eject"
+msgstr "取り出す"
+
+msgid "Ejecting disc"
+msgstr "ディスクを取り出し中"
+
+msgid "No optical drives"
+msgstr "光学ドライブなし"
+
+#, python-brace-format
+msgid "Connect network adapter {i}"
+msgstr "ネットワークアダプター {i} を接続"
+
+msgid "Changing network"
+msgstr "ネットワークを変更中"
+
+msgid "No network adapters"
+msgstr "ネットワークアダプターなし"
+
+msgid "Disabled"
+msgstr "無効"
+
+msgid "From this computer to the machine"
+msgstr "このコンピューターからマシンへ"
+
+msgid "From the machine to this computer"
+msgstr "マシンからこのコンピューターへ"
+
+msgid "Both directions"
+msgstr "双方向"
+
+#, python-brace-format
+msgid "Monitor {n}"
+msgstr "モニター {n}"
+
+msgid "To add more, turn it off and go to Settings → Display"
+msgstr "追加するには、電源を切ってから「設定 → ディスプレイ」を開いてください"
+
+msgid "Folders"
+msgstr "フォルダー"
+
+msgid "Cancel"
+msgstr "キャンセル"
+
+msgid "Press it to release the keyboard, or with another key to use a shortcut"
+msgstr "単独で押すとキーボードを解放します。他のキーと組み合わせるとショートカットになります"
+
+msgid "Menu"
+msgstr "メニュー"
+
+msgid "Minimize"
+msgstr "最小化"
+
+msgid "Exit full screen"
+msgstr "全画面表示を終了"
+
+#, python-brace-format
+msgid "{name}, monitor {n}"
+msgstr "{name}、モニター {n}"
+
+msgid "Empty drive"
+msgstr "空のドライブ"
+
+msgid "connected"
+msgstr "接続済み"
+
+msgid "disconnected"
+msgstr "未接続"
+
+#, python-brace-format
+msgid "Adapter {i}: {value}"
+msgstr "アダプター {i}: {value}"
+
+msgid "Pass USB devices to the machine"
+msgstr "USB デバイスをマシンに接続"
+
+msgid "No folders"
+msgstr "フォルダーなし"
+
+msgid "None"
+msgstr "なし"
+
+#, python-brace-format
+msgid "No connection to libvirt: {exc}"
+msgstr "libvirt に接続できません: {exc}"
+
+#, python-brace-format
+msgid "The machine has the mouse. Press {host_name} to get it back."
+msgstr "マウスはマシンが使用しています。{host_name} を押すと戻ります。"
+
+msgid "Click the display to use the mouse in the machine."
+msgstr "画面をクリックすると、マシンでマウスを使えます。"
+
+msgid "Keyboard released; click the display to capture it."
+msgstr "キーボードを解放しました。画面をクリックするとキャプチャーします。"
+
+msgid "Pausing"
+msgstr "一時停止しています"
+
+msgid "Resuming"
+msgstr "再開しています"
+
+msgid "Unsaved data will be lost. Restart?"
+msgstr "保存していないデータは失われます。再起動しますか?"
+
+msgctxt "machine"
+msgid "Restarting"
+msgstr "再起動しています"
+
+#, python-brace-format
+msgid "Shut down the machine “{name}”?"
+msgstr "マシン「{name}」をシャットダウンしますか?"
+
+msgid "Sending shutdown"
+msgstr "シャットダウン信号を送信中"
+
+msgid "Unsaved data will be lost. Turn it off?"
+msgstr "保存していないデータは失われます。電源を切りますか?"
+
+msgid "Turning off"
+msgstr "電源を切っています"
+
+msgid "To use more than one monitor, log in to the machine and install its guest tools."
+msgstr "複数のモニターを使用するには、マシンにログインしてゲストツールをインストールしてください。"
+
+msgid "Save screenshot"
+msgstr "スクリーンショットを保存"
+
+msgid "PNG image (*.png)"
+msgstr "PNG 画像 (*.png)"
+
+#, python-brace-format
+msgid "Could not write “{path}”."
+msgstr "「{path}」に書き込めませんでした。"
+
+msgid "Take snapshot"
+msgstr "スナップショットを作成"
+
+msgid "Name:"
+msgstr "名前:"
+
+#, python-brace-format
+msgid "Snapshot {value}"
+msgstr "スナップショット {value}"
+
+msgid "Taking snapshot"
+msgstr "スナップショットを作成中"
+
+msgid "Choose disk image"
+msgstr "ディスクイメージを選択"
+
+msgid "Optical disc images (*.iso)"
+msgstr "光ディスクイメージ (*.iso)"
+
+msgid "Inserting disc"
+msgstr "ディスクを挿入中"
+
+msgid "Send files"
+msgstr "ファイルを送信"
+
+msgid "Send folder"
+msgstr "フォルダーを送信"
+
+msgid "To send files, log in to the machine and install its guest tools."
+msgstr "ファイルを送信するには、マシンにログインしてゲストツールをインストールしてください。"
+
+msgid "They will be sent after the current ones."
+msgstr "現在の送信が終わった後に送信されます。"
+
+#, python-brace-format
+msgid "Preparing “{name}”"
+msgstr "「{name}」を準備中"
+
+#, python-brace-format
+msgid "Sending “{name}”"
+msgstr "「{name}」を送信中"
+
+msgid "Sending cancelled."
+msgstr "送信をキャンセルしました。"
+
+#, python-brace-format
+msgid "Could not send: {error}"
+msgstr "送信できませんでした: {error}"
+
+msgid "Files sent. They are in the machine's downloads folder or desktop."
+msgstr "ファイルを送信しました。マシンのダウンロードフォルダーまたはデスクトップにあります。"
+
+msgid "The machine wants to use the microphone. To allow it: Devices → Let the machine use the microphone."
+msgstr "マシンがマイクを使用しようとしています。許可するには「デバイス → マシンにマイクの使用を許可」を選択してください。"
+
+msgid "Copy"
+msgstr "コピー"
+
+msgid "USB devices"
+msgstr "USB デバイス"
+
+msgid "This machine has no USB redirection slots."
+msgstr "このマシンには USB リダイレクトのスロットがありません。"
+
+msgid "Check a device to pass it to the machine. In the meantime this computer stops seeing it."
+msgstr "マシンに接続するデバイスにチェックを入れてください。接続中は、このコンピューターからは使用できなくなります。"
+
+msgid "No USB devices connected."
+msgstr "USB デバイスは接続されていません。"
+
+msgid "Shared folders"
+msgstr "共有フォルダー"
+
+msgid "Updating shared folders"
+msgstr "共有フォルダーを更新中"
+
+msgid "Remove"
+msgstr "削除"
+
+msgid "Install WinFsp and the virtio-win tools. Then run the command once, in PowerShell as administrator. Windows shows a single folder, as drive Z:."
+msgstr "WinFsp と virtio-win ツールをインストールしてください。次に、管理者の PowerShell でこのコマンドを 1 回実行します。Windows では、1 つのフォルダーが Z: ドライブとして表示されます。"
+
+msgid "Run the command in the machine to see the folder in /mnt."
+msgstr "マシンでこのコマンドを実行すると、フォルダーが /mnt に表示されます。"
+
+msgid "There are no shared folders yet."
+msgstr "共有フォルダーはまだありません。"
+
+msgid " While there are any, the state cannot be saved."
+msgstr " 共有フォルダーがある間は、状態を保存できません。"
+
+msgid "Add folder…"
+msgstr "フォルダーを追加…"
+
+msgid "Choose folder"
+msgstr "フォルダーを選択"
+
+msgid "Guest tools"
+msgstr "ゲストツール"
+
+msgid "Clipboard and automatic resolution"
+msgstr "クリップボードと解像度の自動調整"
+
+msgid "Clean shutdown and system information"
+msgstr "正常なシャットダウンとシステム情報"
+
+msgid "active"
+msgstr "動作中"
+
+msgid "not installed or stopped"
+msgstr "未インストールまたは停止中"
+
+msgid "IP address: "
+msgstr "IP アドレス: "
+
+msgid "Run the command for its distribution in the machine:"
+msgstr "マシンで、お使いのディストリビューション用のコマンドを実行してください:"
+
+msgid "On Windows they are installed from the virtio-win disc, with “virtio-win-guest-tools.exe”."
+msgstr "Windows では、virtio-win ディスクの「virtio-win-guest-tools.exe」でインストールします。"
+
+msgid "The machine has no optical drive."
+msgstr "このマシンには光学ドライブがありません。"
+
+msgid "Inserting tools"
+msgstr "ツールを挿入中"
+
+msgid "Insert disc"
+msgstr "ディスクを挿入"
+
+msgid "Choose virtio-win.iso…"
+msgstr "virtio-win.iso を選択…"
+
+msgid "Download virtio-win.iso"
+msgstr "virtio-win.iso をダウンロード"
+
+#, python-brace-format
+msgid "Host key: {host_name}"
+msgstr "ホストキー: {host_name}"
+
+msgid ""
+"Press it alone to release the keyboard and the mouse.\n"
+"\n"
+"With another key: F full screen, N new window, C scaled mode, G fit resolution, A fit window, E screenshot, P pause, T snapshot, S save state, H shut down, R restart, Del Ctrl+Alt+Del, Q close."
+msgstr ""
+"単独で押すと、キーボードとマウスを解放します。\n"
+"\n"
+"他のキーとの組み合わせ: F 全画面表示、N 新しいウィンドウ、C スケーリングモード、G 解像度を合わせる、A ウィンドウを合わせる、E スクリーンショット、P 一時停止、T スナップショット、S 状態を保存、H シャットダウン、R 再起動、Del Ctrl+Alt+Del、Q 閉じる。"
+
+#, python-brace-format
+msgid "Close “{name}”"
+msgstr "「{name}」を閉じる"
+
+msgid "What do you want to do?"
+msgstr "どうしますか?"
+
+msgid "Saving the state is not available with shared folders."
+msgstr "共有フォルダーがあるため、状態は保存できません。"
+
+msgid "Save the machine state"
+msgstr "マシンの状態を保存"
+
+msgid "Send the shutdown signal"
+msgstr "シャットダウン信号を送る"
+
+msgid "Power off the machine"
+msgstr "マシンの電源を切る"
+
+msgid "Keep running in the background"
+msgstr "バックグラウンドで実行を続ける"
+
+msgid "Closing"
+msgstr "終了処理中"
+
+#, python-brace-format
+msgid "Could not open the machine: {exc}"
+msgstr "マシンを開けませんでした: {exc}"
+
+msgid "Always, unless you stop it"
+msgstr "常に (手動で停止した場合を除く)"
+
+msgid "Never"
+msgstr "しない"
+
+msgid "Only if it fails"
+msgstr "失敗した場合のみ"
+
+msgid "Always"
+msgstr "常に"
+
+msgid "The name only allows unaccented letters, numbers, dots and hyphens (at least two)."
+msgstr "名前に使用できるのは、半角の英字、数字、ピリオド、ハイフンのみです (2 文字以上)。"
+
+msgid "Write a valid image, for example “postgres:17”."
+msgstr "有効なイメージを入力してください (例:「postgres:17」)。"
+
+msgid "There are two identical ports on this computer."
+msgstr "このコンピューター側に同じポートが 2 つあります。"
+
+msgid "There are two volumes on the same container path."
+msgstr "コンテナー内の同じパスにボリュームが 2 つあります。"
+
+msgid "(empty)"
+msgstr "(空)"
+
+#, python-brace-format
+msgid "The path inside the container must start with “/”: {value}"
+msgstr "コンテナー内のパスは「/」で始める必要があります: {value}"
+
+msgctxt "name"
+msgid "(empty)"
+msgstr "(空)"
+
+#, python-brace-format
+msgid "Neither a volume name nor a full folder path: {value}"
+msgstr "ボリューム名でもフォルダーの絶対パスでもありません: {value}"
+
+#, python-brace-format
+msgid "Invalid variable name: {value}"
+msgstr "無効な変数名です: {value}"
+
+msgid "The command has an unclosed quote."
+msgstr "コマンドに閉じられていない引用符があります。"
+
+msgid "Redis does not ask for a password: do not open it to the network."
+msgstr "Redis はパスワードを要求しません。ネットワークに公開しないでください。"
+
+msgid "To serve your pages, add their folder at /usr/share/nginx/html."
+msgstr "自分のページを公開するには、そのフォルダーを /usr/share/nginx/html にマウントしてください。"
+
+msgid "To serve your pages, add their folder at /usr/local/apache2/htdocs."
+msgstr "自分のページを公開するには、そのフォルダーを /usr/local/apache2/htdocs にマウントしてください。"
+
+msgid "It also needs a MariaDB or MySQL database."
+msgstr "MariaDB または MySQL のデータベースも必要です。"
+
+msgid "container"
+msgstr "コンテナー"
+
+msgid "Ports: only reachable from this computer."
+msgstr "ポート: このコンピューターからのみアクセスできます。"
+
+#, python-brace-format
+msgid "{host} is used because {inner} is taken."
+msgstr "{inner} は使用中のため、{host} を使用します。"
+
+#, python-brace-format
+msgid "{host} is used because {inner} is usually reserved."
+msgstr "{inner} は通常予約されているため、{host} を使用します。"
+
+#, python-brace-format
+msgid "{name}-data"
+msgstr "{name}-data"
+
+msgid "Volume: keeps the data even if you delete or update the container."
+msgstr "ボリューム: コンテナーを削除や更新してもデータは保持されます。"
+
+#, python-brace-format
+msgid "{secret}: required by the image; a random one was generated. Copy it from Variables, below."
+msgstr "{secret}: イメージに必要なため、ランダムな値を生成しました。下の「変数」からコピーしてください。"
+
+msgid "Command: with nothing to do it would stop instantly; this keeps it open so you can use the terminal."
+msgstr "コマンド: 何も実行しないとすぐに停止するため、このコマンドで起動したままにして端末を使えるようにします。"
+
+#, python-brace-format
+msgid "Memory: with a limit of {memory} MB it cannot use up the computer's."
+msgstr "メモリ: 上限は {memory} MB です。コンピューターのメモリを使い果たすことはありません。"
+
+msgid "Restart: it comes back on its own after a failure or when the computer starts."
+msgstr "再起動: 失敗した後やコンピューターの起動時に、自動的に起動し直します。"
+
+#, python-brace-format
+msgid "Port {host} on this computer is already taken."
+msgstr "このコンピューターのポート {host} はすでに使用されています。"
+
+#, python-brace-format
+msgid "Port {host} would be open to the whole network. For a database, limit it to this computer."
+msgstr "ポート {host} がネットワーク全体に公開されます。データベースの場合は、このコンピューターのみに制限してください。"
+
+#, python-brace-format
+msgid "Without a volume at {names}, the data is lost when the container is deleted."
+msgstr "{names} にボリュームがないと、コンテナーを削除したときにデータが失われます。"
+
+#, python-brace-format
+msgid "The volume “{source}” already exists: its current data will be used."
+msgstr "ボリューム「{source}」はすでに存在します。現在のデータが使用されます。"
+
+#, python-brace-format
+msgid "{secret} is missing: the container would not start."
+msgstr "{secret} がありません。このままではコンテナーは起動しません。"
+
+msgid "Without a fixed version, the image may change when you update it."
+msgstr "バージョンを固定しないと、更新時にイメージの内容が変わることがあります。"
+
+msgid "It has no volume: its data is lost when you delete it."
+msgstr "ボリュームがないため、削除するとデータは失われます。"
+
+#, python-brace-format
+msgid "Port {port} accepts connections from the whole network. If you only use it here, limit it to this computer."
+msgstr "ポート {port} はネットワーク全体からの接続を受け付けます。このコンピューターでのみ使う場合は、制限してください。"
+
+msgid "this computer only"
+msgstr "このコンピューターのみ"
+
+msgid "Available"
+msgstr "利用可能"
+
+msgid "Missing"
+msgstr "不足"
+
+msgid "Review"
+msgstr "要確認"
+
+msgid "Not applicable"
+msgstr "対象外"
+
+msgid "Log out and back in for the group to take effect."
+msgstr "グループの設定を反映するには、一度ログアウトしてログインし直してください。"
+
+msgid "BoxEmu has not been tested on macOS yet. QEMU would use HVF acceleration; the built-in window, shared folders and libvirt networks are not available."
+msgstr "BoxEmu は macOS ではまだテストされていません。QEMU は HVF アクセラレーションを使用しますが、内蔵ウィンドウ、共有フォルダー、libvirt ネットワークは利用できません。"
+
+msgid "BoxEmu does not work on Windows yet: libvirt does not manage QEMU on this system. It is planned; meanwhile, use a computer with Linux."
+msgstr "BoxEmu はまだ Windows では動作しません。このシステムでは libvirt が QEMU を管理できないためです。対応は予定されています。それまでは Linux のコンピューターを使用してください。"
+
+msgid "BoxEmu has not been tested on FreeBSD yet. With bhyve it could only manage machines that already exist."
+msgstr "BoxEmu は FreeBSD ではまだテストされていません。bhyve では、既存のマシンの管理のみ可能と考えられます。"
+
+msgid "BoxEmu has mostly been tested on Ubuntu. On this system package names may vary with the version."
+msgstr "BoxEmu は主に Ubuntu でテストされています。このシステムでは、バージョンによってパッケージ名が異なる場合があります。"
+
+msgid "Install it with your system's package manager."
+msgstr "システムのパッケージマネージャーでインストールしてください。"
+
+msgid "Processor virtualization"
+msgstr "プロセッサーの仮想化支援機能"
+
+msgid "Lets machines use the processor directly, at near-native speed."
+msgstr "マシンがプロセッサーを直接使用し、ネイティブに近い速度で動作します。"
+
+msgid "Machines run by emulation, much slower."
+msgstr "マシンはエミュレーションで動作し、非常に遅くなります。"
+
+msgid "Enable it in the computer's BIOS/UEFI: it is usually called Intel VT-x, AMD-V or SVM. Inside another virtual machine, enable nested virtualization."
+msgstr "コンピューターの BIOS/UEFI で有効にしてください。通常は Intel VT-x、AMD-V、SVM という名前です。仮想マシン内で使う場合は、ネストされた仮想化を有効にしてください。"
+
+msgid "Gives access to KVM, the Linux accelerator."
+msgstr "Linux のアクセラレーターである KVM を使用できるようにします。"
+
+msgid "Access to /dev/kvm"
+msgstr "/dev/kvm へのアクセス"
+
+msgid "The device does not exist"
+msgstr "デバイスが存在しません"
+
+msgid "Enable the processor's virtualization first."
+msgstr "先にプロセッサーの仮想化支援機能を有効にしてください。"
+
+msgid "No permission"
+msgstr "権限がありません"
+
+msgid "It is the program that runs the virtual machines."
+msgstr "仮想マシンを実行するプログラムです。"
+
+msgid "Machines cannot be created or started on this computer; others can be managed over SSH."
+msgstr "このコンピューターではマシンの作成や起動ができません。他のコンピューターのマシンは SSH で管理できます。"
+
+msgid "Connects BoxEmu with libvirt."
+msgstr "BoxEmu を libvirt に接続します。"
+
+msgid "BoxEmu cannot open."
+msgstr "BoxEmu を起動できません。"
+
+msgid "libvirt (user connection)"
+msgstr "libvirt (ユーザー接続)"
+
+msgid "Manages your machines without needing administrator permissions."
+msgstr "管理者権限なしで自分のマシンを管理します。"
+
+msgid "The “QEMU/KVM — user” section appears disconnected."
+msgstr "「QEMU/KVM — ユーザー」が未接続と表示されます。"
+
+msgid "Could not be checked"
+msgstr "確認できませんでした"
+
+msgid "SPICE in QEMU"
+msgstr "QEMU の SPICE"
+
+msgid "Shows the display and carries sound, the clipboard and USB devices."
+msgstr "画面を表示し、音声、クリップボード、USB デバイスを中継します。"
+
+msgid "Machines created with BoxEmu do not start."
+msgstr "BoxEmu で作成したマシンが起動しません。"
+
+msgid "Lets you use the computer's shared machines and their virtual networks."
+msgstr "コンピューターで共有されるマシンとその仮想ネットワークを使用できます。"
+
+msgid "The “QEMU/KVM — system” section appears disconnected; the user one keeps working."
+msgstr "「QEMU/KVM — システム」が未接続と表示されます。ユーザー接続は引き続き使用できます。"
+
+msgid "libvirt (system connection)"
+msgstr "libvirt (システム接続)"
+
+msgid "The service is not active"
+msgstr "サービスが動作していません"
+
+msgid "Draws the machine's own window, with its menus and the host key."
+msgstr "メニューとホストキーを備えた、マシン専用のウィンドウを表示します。"
+
+msgid "virt-viewer is used, with fewer features."
+msgstr "代わりに virt-viewer を使用しますが、機能は限られます。"
+
+msgid "Shows VNC machines and machines on remote servers."
+msgstr "VNC のマシンとリモートサーバー上のマシンを表示します。"
+
+msgid "Those machines cannot be viewed on screen."
+msgstr "これらのマシンの画面は表示できません。"
+
+msgid "spice-gtk is missing too: no machine could be viewed."
+msgstr "spice-gtk もないため、どのマシンの画面も表示できません。"
+
+msgid "UEFI firmware (OVMF)"
+msgstr "UEFI ファームウェア (OVMF)"
+
+msgid "Boots modern systems and Secure Boot."
+msgstr "最新のシステムの起動とセキュアブートに対応します。"
+
+msgid "UEFI and Windows 11 machines cannot be created."
+msgstr "UEFI マシンと Windows 11 マシンを作成できません。"
+
+msgid "Virtual TPM (swtpm)"
+msgstr "仮想 TPM (swtpm)"
+
+msgid "Emulates the TPM 2.0 chip that Windows 11 requires."
+msgstr "Windows 11 に必要な TPM 2.0 チップをエミュレートします。"
+
+msgid "Windows 11 cannot be installed."
+msgstr "Windows 11 をインストールできません。"
+
+msgid "Shared folders (virtiofsd)"
+msgstr "共有フォルダー (virtiofsd)"
+
+msgid "Shares the computer's folders with the machines."
+msgstr "コンピューターのフォルダーをマシンと共有します。"
+
+msgid "Shared folders cannot be connected."
+msgstr "共有フォルダーを接続できません。"
+
+#, python-brace-format
+msgid "libvirt {version} is older than 10.0"
+msgstr "libvirt {version} は 10.0 より古いバージョンです"
+
+msgid "Update to libvirt 10.0 or later to use them without being an administrator."
+msgstr "管理者権限なしで使用するには、libvirt 10.0 以降に更新してください。"
+
+msgid "Import machines (qemu-img)"
+msgstr "マシンのインポート (qemu-img)"
+
+msgid "Converts VirtualBox and VMware disks."
+msgstr "VirtualBox と VMware のディスクを変換します。"
+
+msgid "Machines cannot be imported."
+msgstr "マシンをインポートできません。"
+
+msgid "Recognize systems (osinfo-db)"
+msgstr "システムの認識 (osinfo-db)"
+
+msgid "Identifies ISO images and suggests memory, processors and disk."
+msgstr "ISO イメージを識別し、メモリ、プロセッサー、ディスクの推奨値を提示します。"
+
+msgid "The system is only guessed from the file name."
+msgstr "システムはファイル名から推測するだけになります。"
+
+msgid "Unattended installation (xorriso)"
+msgstr "無人インストール (xorriso)"
+
+msgid "Installs Windows 11 without you answering its screens."
+msgstr "セットアップ画面に答えることなく Windows 11 をインストールします。"
+
+msgid "The installer has to be answered by hand."
+msgstr "インストーラーには手動で答える必要があります。"
+
+msgid "Other architectures"
+msgstr "他のアーキテクチャ"
+
+msgid "Emulates ARM and RISC-V computers."
+msgstr "ARM と RISC-V のコンピューターをエミュレートします。"
+
+msgid "Emulates ARM computers."
+msgstr "ARM のコンピューターをエミュレートします。"
+
+msgid "Only machines with this computer's architecture are offered."
+msgstr "このコンピューターと同じアーキテクチャのマシンのみ選択できます。"
+
+msgid "View and control {} containers."
+msgstr "{} コンテナーを表示、操作します。"
+
+msgid "{} containers do not appear."
+msgstr "{} コンテナーが表示されません。"
+
+msgid "Add your user to the “docker” group with “sudo usermod -aG docker $USER”. That group gives full control of the computer."
+msgstr "「sudo usermod -aG docker $USER」でユーザーを「docker」グループに追加してください。このグループにはコンピューターの完全な制御権が与えられます。"
+
+msgid "Free space"
+msgstr "空き容量"
+
+msgid "Stores the machines' disks in your home folder."
+msgstr "マシンのディスクはホームフォルダーに保存されます。"
+
+msgid "A machine may stop or be damaged if the disk fills up."
+msgstr "ディスクがいっぱいになると、マシンが停止したり破損したりするおそれがあります。"
+
+msgid "Free up space or use another pool when creating the machine."
+msgstr "空き容量を増やすか、マシンの作成時に別のプールを使用してください。"
+
+msgid "Memory"
+msgstr "メモリ"
+
+msgid "It is shared between the computer and the running machines."
+msgstr "コンピューターと実行中のマシンで共有されます。"
+
+msgid "The computer becomes slow with machines running."
+msgstr "マシンの実行中はコンピューターが遅くなります。"
+
+msgid "Assign less memory to each machine."
+msgstr "各マシンへのメモリ割り当てを減らしてください。"
+
+msgid "There is no tested version for this system."
+msgstr "このシステム向けのテスト済みバージョンはありません。"
+
+msgid "Manages the machines."
+msgstr "マシンを管理します。"
+
+msgid "Machines cannot be used."
+msgstr "マシンを使用できません。"
+
+msgid "It does not manage QEMU on Windows."
+msgstr "Windows では QEMU を管理できません。"
+
+msgid "Runs the virtual machines."
+msgstr "仮想マシンを実行します。"
+
+msgid "Machines cannot be started on this computer."
+msgstr "このコンピューターではマシンを起動できません。"
+
+msgid "BoxEmu cannot use QEMU on Windows yet."
+msgstr "BoxEmu は、まだ Windows では QEMU を使用できません。"
+
+msgid "Draws the machine's own window."
+msgstr "マシン専用のウィンドウを表示します。"
+
+msgid "The machines' display cannot be viewed."
+msgstr "マシンの画面を表示できません。"
+
+msgid "Pending: BoxEmu will have its own viewer for this system."
+msgstr "未対応: このシステム向けには、BoxEmu 独自のビューアーを用意する予定です。"
+
+msgid "Shares the computer's folders."
+msgstr "コンピューターのフォルダーを共有します。"
+
+msgid "virtiofsd only exists for Linux."
+msgstr "virtiofsd は Linux 専用です。"
+
+#, python-brace-format
+msgid "Computer check: {name}"
+msgstr "コンピューターのチェック: {name}"
+
+msgid "required"
+msgstr "必須"
+
+msgid "optional"
+msgstr "任意"
+
+#, python-brace-format
+msgid "  What it is for: {purpose}"
+msgstr "  用途: {purpose}"
+
+#, python-brace-format
+msgid "  Without it: {impact}"
+msgstr "  ない場合: {impact}"
+
+#, python-brace-format
+msgid "  How to fix it: {fix}"
+msgstr "  対処方法: {fix}"
+
+#, python-brace-format
+msgid "<h2>BoxEmu</h2><p>Version {version}</p><p>Virtual machines and containers in a single window.</p><p>Author: <b>{author}</b><br>Sponsored by <b>{sponsor}</b></p><p><a href=\"{url}\">Source code</a> · GPL-3.0 license</p><p><small>Not affiliated with Oracle, VMware or Docker.</small></p>"
+msgstr "<h2>BoxEmu</h2><p>バージョン {version}</p><p>仮想マシンとコンテナーを 1 つのウィンドウで。</p><p>作者: <b>{author}</b><br>スポンサー: <b>{sponsor}</b></p><p><a href=\"{url}\">ソースコード</a> · GPL-3.0 ライセンス</p><p><small>Oracle、VMware、Docker とは提携していません。</small></p>"
+
+msgid "Tool or permission"
+msgstr "ツールまたは権限"
+
+msgid "Status"
+msgstr "状態"
+
+msgid "What it is for"
+msgstr "用途"
+
+msgid "Without it"
+msgstr "ない場合"
+
+msgid "How to fix it"
+msgstr "対処方法"
+
+msgid "Copied"
+msgstr "コピーしました"
+
+msgid "Check computer — BoxEmu"
+msgstr "コンピューターのチェック — BoxEmu"
+
+msgid "Copy command"
+msgstr "コマンドをコピー"
+
+msgid "Check again"
+msgstr "再チェック"
+
+msgid "Close"
+msgstr "閉じる"
+
+msgid "BoxEmu does not run these commands: copy them into a terminal."
+msgstr "BoxEmu はこれらのコマンドを実行しません。端末にコピーして実行してください。"
+
+msgid "Checking…"
+msgstr "チェック中…"
+
+#, python-brace-format
+msgid "The check could not be completed: {exc}"
+msgstr "チェックを完了できませんでした: {exc}"
+
+#, python-brace-format
+msgid "✘ {name}: something essential for BoxEmu is missing."
+msgstr "✘ {name}: BoxEmu に不可欠なものが不足しています。"
+
+#, python-brace-format
+msgid "✔ {name}: BoxEmu can work. Optional items to review: {optional}."
+msgstr "✔ {name}: BoxEmu は動作します。確認が必要な任意項目: {optional}。"
+
+#, python-brace-format
+msgid "{name}: limited compatibility."
+msgstr "{name}: 互換性に制限があります。"
+
+#, python-brace-format
+msgid "✔ {name}: everything is ready."
+msgstr "✔ {name}: すべて準備できています。"
+
+msgid "Required"
+msgstr "必須"
+
+msgid "Optional"
+msgstr "任意"
+
+msgid "Nothing to do"
+msgstr "対処は不要です"
+
+#, python-brace-format
+msgid ""
+"Install everything that is missing:\n"
+"{install_command}"
+msgstr ""
+"不足しているものをすべてインストール:\n"
+"{install_command}"
+
+msgid "Search for an action"
+msgstr "操作を検索"
+
+msgid "Type what you want to do"
+msgstr "実行したい操作を入力"
+
+msgid "No action matches."
+msgstr "一致する操作はありません。"
+
+msgid "Add"
+msgstr "追加"
+
+msgid "This computer only"
+msgstr "このコンピューターのみ"
+
+msgid "name or /folder"
+msgstr "名前または /フォルダー"
+
+msgid "Read-only"
+msgstr "読み取り専用"
+
+msgid "New container"
+msgstr "新しいコンテナー"
+
+msgid "Choose one or type its name, for example postgres:17"
+msgstr "選択するか名前を入力 (例: postgres:17)"
+
+msgid "The one included in the image"
+msgstr "イメージの既定値"
+
+msgid "No limit"
+msgstr "制限なし"
+
+msgid "Start when finished"
+msgstr "完了したら起動する"
+
+msgid "On this computer"
+msgstr "このコンピューター側"
+
+msgid "In the container"
+msgstr "コンテナー側"
+
+msgid "Protocol"
+msgstr "プロトコル"
+
+msgid "Access"
+msgstr "アクセス"
+
+msgid "Connects a port on the computer to the container."
+msgstr "コンピューターのポートをコンテナーに接続します。"
+
+msgid "Volume or folder"
+msgstr "ボリュームまたはフォルダー"
+
+msgid "Path in the container"
+msgstr "コンテナー内のパス"
+
+msgid "What is saved here is kept."
+msgstr "ここに保存したデータは保持されます。"
+
+msgid "Variable"
+msgstr "変数"
+
+msgid "Value"
+msgstr "値"
+
+msgid "Anyone with access to Docker can read these values."
+msgstr "Docker にアクセスできるユーザーは、誰でもこれらの値を読み取れます。"
+
+msgid "Connection:"
+msgstr "接続:"
+
+msgid "Image:"
+msgstr "イメージ:"
+
+msgid "Command:"
+msgstr "コマンド:"
+
+msgid "Automatic restart:"
+msgstr "自動再起動:"
+
+msgid "Memory limit:"
+msgstr "メモリ上限:"
+
+msgid "Ports"
+msgstr "ポート"
+
+msgid "Volumes"
+msgstr "ボリューム"
+
+msgid "Variables"
+msgstr "変数"
+
+msgid "Create and start"
+msgstr "作成して起動"
+
+msgid "Create"
+msgstr "作成"
+
+msgid "Change ports, volumes, variables and more"
+msgstr "ポート、ボリューム、変数などを変更"
+
+msgid "Downloaded"
+msgstr "ダウンロード済み"
+
+msgid "It will be downloaded from the internet when the container is created"
+msgstr "コンテナーの作成時にインターネットからダウンロードされます"
+
+#, python-brace-format
+msgid "Recommended for {value}"
+msgstr "{value} の推奨値"
+
+msgid "Creating the container…"
+msgstr "コンテナーを作成中…"
+
+msgid "Downloading the image… It may take several minutes."
+msgstr "イメージをダウンロード中… 数分かかることがあります。"
+
+msgid "Cancelling…"
+msgstr "キャンセル中…"
+
+msgid "Automatic"
+msgstr "自動"
+
+msgid "Hidden because it looks like a password. It shows while you type."
+msgstr "パスワードと思われるため非表示にしています。入力中は表示されます。"
+
+#, python-brace-format
+msgid "{name} settings"
+msgstr "{name} の設定"
+
+msgid "Processor limit:"
+msgstr "プロセッサー上限:"
+
+#, python-brace-format
+msgid "This computer has {value} MB and {processors} processors."
+msgstr "このコンピューターのメモリは {value} MB、プロセッサーは {processors} 個です。"
+
+msgid "Not counting those already in the image."
+msgstr "イメージに含まれる変数は除きます。"
+
+msgid "Open folder"
+msgstr "フォルダーを開く"
+
+#, python-brace-format
+msgid "It will no longer see the data in {names}. The volume or folder is not deleted."
+msgstr "{names} のデータはコンテナーから参照できなくなります。ボリュームやフォルダーは削除されません。"
+
+#, python-brace-format
+msgid "It is using {value} MB now: with less memory, the system may close its program."
+msgstr "現在 {value} MB を使用しています。メモリを減らすと、システムがプログラムを終了させることがあります。"
+
+msgid "The Compose file does not know about this: it may undo the change the next time you use it."
+msgstr "Compose ファイルには反映されないため、次に Compose を使うと変更が元に戻る可能性があります。"
+
+msgid "Docker does not allow changing this in an existing one: it will be recreated"
+msgstr "Docker では既存のコンテナーのこの項目を変更できないため、再作成されます"
+
+msgid ", and it will stop for a few seconds."
+msgstr "。その際、数秒間停止します。"
+
+msgid "Applied immediately, without stopping it."
+msgstr "停止せずにすぐ適用されます。"
+
+msgid "Save and recreate"
+msgstr "保存して再作成"
+
+msgid "Save"
+msgstr "保存"
+
+msgid "Settings"
+msgstr "設定"
+
+#, python-brace-format
+msgid ""
+"“{name}” will be recreated with the changes. It keeps its volumes, networks and other options.\n"
+"\n"
+"Files saved outside the volumes are not carried over: they stay in the previous one, which goes to the trash in case you need them.\n"
+"\n"
+"If the new one does not start, everything goes back to how it was."
+msgstr ""
+"「{name}」を変更を加えて再作成します。ボリューム、ネットワーク、その他のオプションは引き継がれます。\n"
+"\n"
+"ボリューム外に保存したファイルは引き継がれません。元のコンテナーに残り、必要な場合に備えてゴミ箱に移されます。\n"
+"\n"
+"新しいコンテナーが起動しない場合は、すべて元の状態に戻ります。"
+
+msgid "Recreate"
+msgstr "再作成"
+
+msgid ""
+"\n"
+"\n"
+"Continue?"
+msgstr ""
+"\n"
+"\n"
+"続行しますか?"
+
+msgid "Virtual network"
+msgstr "仮想ネットワーク"
+
+#, python-brace-format
+msgid " “{source}”"
+msgstr " 「{source}」"
+
+msgid "default"
+msgstr "デフォルト"
+
+#, python-brace-format
+msgid ", {forwards} forwarded port(s)"
+msgstr "、転送ポート {forwards} 個"
+
+msgid ", disconnected"
+msgstr "、未接続"
+
+#, python-brace-format
+msgid "{kind} container"
+msgstr "{kind} コンテナー"
+
+msgid "Project"
+msgstr "プロジェクト"
+
+msgid "Service"
+msgstr "サービス"
+
+msgid "Image"
+msgstr "イメージ"
+
+msgid "Identifier"
+msgstr "識別子"
+
+msgid "Suggestions"
+msgstr "提案"
+
+msgid "Port"
+msgstr "ポート"
+
+msgid "no address"
+msgstr "アドレスなし"
+
+msgid "No network"
+msgstr "ネットワークなし"
+
+msgid "No volumes: anything saved inside is lost when the container is deleted."
+msgstr "ボリュームなし: コンテナーを削除すると、内部に保存したデータはすべて失われます。"
+
+msgid "Connection"
+msgstr "接続"
+
+msgid "Board"
+msgstr "マザーボード"
+
+msgid "None (text console)"
+msgstr "なし (テキストコンソール)"
+
+msgid "[Optical drive] "
+msgstr "[光学ドライブ] "
+
+msgid "[Floppy] "
+msgstr "[フロッピー] "
+
+msgid "Empty"
+msgstr "空"
+
+msgid "Audio"
+msgstr "オーディオ"
+
+msgid "Controller"
+msgstr "コントローラー"
+
+#, python-brace-format
+msgid "Adapter {i}"
+msgstr "アダプター {i}"
+
+msgid "Description"
+msgstr "説明"
+
+msgid "Open in Settings"
+msgstr "設定で開く"
+
+msgid "Loading…"
+msgstr "読み込み中…"
+
+#, python-brace-format
+msgid "No picture: {state}"
+msgstr "画面なし: {state}"
+
+msgid "It has not written anything to its log yet."
+msgstr "ログにはまだ何も書き込まれていません。"
+
+msgid "Last lines"
+msgstr "最新の行"
+
+msgid "Preview"
+msgstr "プレビュー"
+
+msgid "Maximize"
+msgstr "最大化"
+
+msgid "Menu (F10)"
+msgstr "メニュー (F10)"
+
+msgid "Restore"
+msgstr "元に戻す"
+
+#, python-brace-format
+msgid "{used} of {total}"
+msgstr "{used} / {total}"
+
+msgid "View details"
+msgstr "詳細を表示"
+
+msgid "Processor"
+msgstr "プロセッサー"
+
+msgid "Need attention"
+msgstr "要対応"
+
+msgid "Using the most memory"
+msgstr "メモリ使用量の上位"
+
+#, python-brace-format
+msgid "{on} of {count} running"
+msgstr "{count} 件中 {on} 件が実行中"
+
+msgid "There are no machines or containers yet"
+msgstr "マシンやコンテナーはまだありません"
+
+msgid "Measuring…"
+msgstr "測定中…"
+
+msgid "Search Docker Hub"
+msgstr "Docker Hub を検索"
+
+msgid "What you are looking for: postgres, nginx, wordpress…"
+msgstr "探しているもの: postgres、nginx、wordpress…"
+
+msgid "Search"
+msgstr "検索"
+
+msgid "Source"
+msgstr "提供元"
+
+msgid "Stars"
+msgstr "スター"
+
+msgid "Use this image"
+msgstr "このイメージを使用"
+
+msgid "Create container…"
+msgstr "コンテナーを作成…"
+
+msgid "Download only"
+msgstr "ダウンロードのみ"
+
+msgid "Version:"
+msgstr "バージョン:"
+
+msgid "Searching…"
+msgstr "検索中…"
+
+msgid "No images were found."
+msgstr "イメージが見つかりませんでした。"
+
+msgid "Official"
+msgstr "公式"
+
+msgid "Community"
+msgstr "コミュニティ"
+
+msgid "It is published by a third party, not necessarily by Docker or the original project. Check who it is before using it."
+msgstr "第三者が公開したイメージです。Docker や元のプロジェクトが公開したものとは限りません。使用する前に公開者を確認してください。"
+
+msgid "There are no versions for this computer's architecture."
+msgstr "このコンピューターのアーキテクチャに対応するバージョンがありません。"
+
+#, python-brace-format
+msgid "Downloading {image}…"
+msgstr "{image} をダウンロード中…"
+
+msgid "Download cancelled."
+msgstr "ダウンロードをキャンセルしました。"
+
+msgctxt "kind"
+msgid "Other"
+msgstr "その他"
+
+msgid "Import virtual machine"
+msgstr "仮想マシンのインポート"
+
+msgid "Choose a VirtualBox (.ova, .ovf, .vbox) or VMware (.vmx, .ova, .ovf) machine. Shut it down first. A copy is made; the original is not modified."
+msgstr "VirtualBox (.ova、.ovf、.vbox) または VMware (.vmx、.ova、.ovf) のマシンを選択してください。先にシャットダウンしてください。コピーが作成され、元のマシンは変更されません。"
+
+msgid "Choose machine"
+msgstr "マシンを選択"
+
+msgid "Use UEFI"
+msgstr "UEFI を使用"
+
+msgid "Keep the MAC addresses"
+msgstr "MAC アドレスを維持"
+
+msgid "System type:"
+msgstr "システムの種類:"
+
+msgid "Base memory:"
+msgstr "メインメモリ:"
+
+msgid "Processors:"
+msgstr "プロセッサー:"
+
+msgid "Disks:"
+msgstr "ディスク:"
+
+msgid "Keep in mind:"
+msgstr "注意事項:"
+
+msgid "Import"
+msgstr "インポート"
+
+msgid "File:"
+msgstr "ファイル:"
+
+msgid "Nothing in particular."
+msgstr "特にありません。"
+
+msgid "Converting disks… It may take several minutes."
+msgstr "ディスクを変換中… 数分かかることがあります。"
+
+msgid "QEMU/KVM — user"
+msgstr "QEMU/KVM — ユーザー"
+
+msgid "QEMU/KVM — system"
+msgstr "QEMU/KVM — システム"
+
+msgid "Podman — user"
+msgstr "Podman — ユーザー"
+
+msgid "QEMU outside BoxEmu"
+msgstr "BoxEmu 外の QEMU"
+
+msgid "VirtualBox and KVM are running at the same time: the processors were shared out so that they do not clash."
+msgstr "VirtualBox と KVM が同時に実行されているため、衝突しないようにプロセッサーを振り分けました。"
+
+msgid "BoxEmu — Virtual machine manager"
+msgstr "BoxEmu — 仮想マシンマネージャー"
+
+msgid "New"
+msgstr "新規"
+
+msgid "New container…"
+msgstr "新しいコンテナー…"
+
+msgid "Disks and images…"
+msgstr "ディスクとイメージ…"
+
+msgid "Search for an action…"
+msgstr "操作を検索…"
+
+msgid "Networks…"
+msgstr "ネットワーク…"
+
+msgid "Search Docker Hub…"
+msgstr "Docker Hub を検索…"
+
+msgid "Import machine…"
+msgstr "マシンをインポート…"
+
+msgid "Clone…"
+msgstr "クローン…"
+
+msgid "Move to trash"
+msgstr "ゴミ箱に移動"
+
+msgid "Trash…"
+msgstr "ゴミ箱…"
+
+msgid "Start"
+msgstr "起動"
+
+msgid "Start without display"
+msgstr "画面なしで起動"
+
+msgid "View display"
+msgstr "画面を表示"
+
+msgid "Open in browser"
+msgstr "ブラウザーで開く"
+
+msgid "Force shutdown"
+msgstr "強制シャットダウン"
+
+msgid "Discard saved state"
+msgstr "保存された状態を破棄"
+
+msgid "Change optical disc…"
+msgstr "光ディスクを交換…"
+
+msgid "Move to a group…"
+msgstr "グループに移動…"
+
+msgid "Remove from group"
+msgstr "グループから外す"
+
+msgid "Add connection…"
+msgstr "接続を追加…"
+
+msgid "Remove connection"
+msgstr "接続を削除"
+
+msgid "Quit"
+msgstr "終了"
+
+msgid "Check computer…"
+msgstr "コンピューターをチェック…"
+
+msgid "&File"
+msgstr "ファイル(&F)"
+
+msgid "&Machine"
+msgstr "マシン(&M)"
+
+msgid "&Help"
+msgstr "ヘルプ(&H)"
+
+msgid "&View"
+msgstr "表示(&V)"
+
+msgid "List and details"
+msgstr "一覧と詳細"
+
+msgid "Table"
+msgstr "表"
+
+msgid "System theme"
+msgstr "システムのテーマ"
+
+msgid "Light theme"
+msgstr "ライトテーマ"
+
+msgid "Dark theme"
+msgstr "ダークテーマ"
+
+msgid "Use the new viewer (testing)"
+msgstr "新しいビューアーを使用 (テスト中)"
+
+msgid "It applies to the windows you open from now on"
+msgstr "これ以降に開くウィンドウに適用されます"
+
+msgid "Language"
+msgstr "言語"
+
+msgid "System language"
+msgstr "システムの言語"
+
+#, python-brace-format
+msgid "{language}: install a font for it, such as {package}"
+msgstr "{language}: {package} などの対応フォントをインストールしてください"
+
+msgid "The language could not be changed"
+msgstr "言語を変更できませんでした"
+
+msgid "The language will change when you restart BoxEmu."
+msgstr "言語は BoxEmu の再起動後に変更されます。"
+
+msgid "Restart BoxEmu"
+msgstr "BoxEmu を再起動"
+
+msgid "Remove from the applications menu"
+msgstr "アプリケーションメニューから削除"
+
+msgid "Add to the applications menu"
+msgstr "アプリケーションメニューに追加"
+
+msgid "BoxEmu is now in the applications menu."
+msgstr "BoxEmu をアプリケーションメニューに追加しました。"
+
+msgid "The applications menu could not be changed"
+msgstr "アプリケーションメニューを変更できませんでした"
+
+msgid "Copies are in progress. Cancel them and quit?"
+msgstr "コピーを実行中です。キャンセルして終了しますか?"
+
+msgid "Virtual machine…"
+msgstr "仮想マシン…"
+
+msgid "Networks"
+msgstr "ネットワーク"
+
+msgid "Disks and images"
+msgstr "ディスクとイメージ"
+
+msgid "List"
+msgstr "一覧"
+
+msgid "Search actions  Ctrl+K"
+msgstr "操作を検索  Ctrl+K"
+
+msgid "Home"
+msgstr "ホーム"
+
+msgid "Delete"
+msgstr "削除"
+
+msgid "Details"
+msgstr "詳細"
+
+msgid "Snapshots"
+msgstr "スナップショット"
+
+msgid "Log"
+msgstr "ログ"
+
+msgid "Create a virtual machine"
+msgstr "仮想マシンを作成"
+
+msgid "Choose an ISO and the rest is suggested."
+msgstr "ISO を選ぶと、残りの設定が提案されます。"
+
+msgid "Create a container"
+msgstr "コンテナーを作成"
+
+msgid "From a Docker or Podman image."
+msgstr "Docker や Podman のイメージから作成します。"
+
+msgid "Import from VirtualBox or VMware"
+msgstr "VirtualBox や VMware からインポート"
+
+msgid "Copies a machine you already have."
+msgstr "お持ちのマシンをコピーします。"
+
+msgid "Add a connection"
+msgstr "接続を追加"
+
+msgid "Another computer, Podman, LXC, Xen or bhyve."
+msgstr "別のコンピューター、Podman、LXC、Xen、bhyve。"
+
+msgid "Nothing matches the search."
+msgstr "検索条件に一致するものはありません。"
+
+msgid "New virtual machine"
+msgstr "新しい仮想マシン"
+
+msgid "View as list"
+msgstr "一覧で表示"
+
+msgid "View as table"
+msgstr "表で表示"
+
+msgid "Use light theme"
+msgstr "ライトテーマを使用"
+
+msgid "Use dark theme"
+msgstr "ダークテーマを使用"
+
+msgid "Resume"
+msgstr "再開"
+
+msgid "Open terminal of"
+msgstr "端末を開く:"
+
+msgid "View display of"
+msgstr "画面を表示:"
+
+msgid "Configure"
+msgstr "設定する"
+
+#, python-brace-format
+msgid "Go to {name}"
+msgstr "{name} へ移動"
+
+#, python-brace-format
+msgid "Remove the connection “{name}”?"
+msgstr "接続「{name}」を削除しますか?"
+
+msgid "Its machines are not touched: they only stop appearing in BoxEmu."
+msgstr "接続先のマシンには影響しません。BoxEmu に表示されなくなるだけです。"
+
+#, python-brace-format
+msgid "{uri} (disconnected)"
+msgstr "{uri} (未接続)"
+
+#, python-brace-format
+msgid "Trash ({count})"
+msgstr "ゴミ箱 ({count})"
+
+#, python-brace-format
+msgid "“{name}” is now installed; its answer disk was deleted."
+msgstr "「{name}」のインストールが完了し、応答ディスクは削除されました。"
+
+msgid "Open terminal"
+msgstr "端末を開く"
+
+msgctxt "connection"
+msgid "Check again"
+msgstr "再確認"
+
+#, python-brace-format
+msgid "Group “{group}”"
+msgstr "グループ「{group}」"
+
+#, python-brace-format
+msgid "Total: {count}  ·  "
+msgstr "合計: {count}  ·  "
+
+msgid "It was cancelled and the unfinished work was deleted."
+msgstr "キャンセルし、未完了の作業を削除しました。"
+
+#, python-brace-format
+msgid "{title}: could not be done"
+msgstr "{title}: 実行できませんでした"
+
+#, python-brace-format
+msgid "Start the network “{network}” and retry"
+msgstr "ネットワーク「{network}」を起動して再試行"
+
+msgid "Start network"
+msgstr "ネットワークを起動"
+
+msgid "Change ports…"
+msgstr "ポートを変更…"
+
+msgid "View log"
+msgstr "ログを表示"
+
+#, python-brace-format
+msgid " with “{name}”"
+msgstr " (「{name}」)"
+
+msgid "Whatever uses them will stop responding in the meantime."
+msgstr "これらを使用しているものは、その間応答しなくなります。"
+
+msgid "Save your work in them first."
+msgstr "先に、それぞれで作業内容を保存してください。"
+
+#, python-brace-format
+msgid "Shut down the container “{name}”?"
+msgstr "コンテナー「{name}」をシャットダウンしますか?"
+
+#, python-brace-format
+msgid "Restart “{name}”?"
+msgstr "「{name}」を再起動しますか?"
+
+msgid "Whatever uses it will stop responding in the meantime."
+msgstr "これを使用しているものは、その間応答しなくなります。"
+
+msgid "Save your work in it first."
+msgstr "先に作業内容を保存してください。"
+
+#, python-brace-format
+msgid "Restart {count} item?"
+msgid_plural "Restart {count} items?"
+msgstr[0] "{count} 項目を再起動しますか?"
+
+#, python-brace-format
+msgid "Shut down {count} item?"
+msgid_plural "Shut down {count} items?"
+msgstr[0] "{count} 項目をシャットダウンしますか?"
+
+#, python-brace-format
+msgid ""
+"\n"
+"… and {value} more"
+msgstr ""
+"\n"
+"… 他 {value} 件"
+
+#, python-brace-format
+msgid "{image} was downloaded"
+msgstr "{image} をダウンロードしました"
+
+msgid "First add Docker or Podman in File → Add connection."
+msgstr "先に「ファイル → 接続を追加」で Docker または Podman を追加してください。"
+
+msgid "Querying the containers"
+msgstr "コンテナーの情報を取得中"
+
+#, python-brace-format
+msgid "Not available: {names}"
+msgstr "利用できません: {names}"
+
+msgid "New machine"
+msgstr "新しいマシン"
+
+msgid "There is no QEMU connection available."
+msgstr "利用できる QEMU 接続がありません。"
+
+msgid "Create machine"
+msgstr "マシンを作成"
+
+msgid "Querying connections"
+msgstr "接続の情報を取得中"
+
+msgid "Import machine"
+msgstr "マシンをインポート"
+
+msgid "To import, add this computer's “QEMU/KVM — user” connection."
+msgstr "インポートするには、このコンピューターの「QEMU/KVM — ユーザー」接続を追加してください。"
+
+msgid "Querying the computer"
+msgstr "コンピューターの情報を取得中"
+
+msgid "Save settings"
+msgstr "設定を保存"
+
+msgid "Open settings"
+msgstr "設定を開く"
+
+#, python-brace-format
+msgid "The settings of “{name}” were saved."
+msgstr "「{name}」の設定を保存しました。"
+
+#, python-brace-format
+msgid "“{name}” was recreated. The previous one is in the trash."
+msgstr "「{name}」を再作成しました。元のコンテナーはゴミ箱にあります。"
+
+msgid "Clone machine"
+msgstr "マシンのクローン作成"
+
+msgid "Name of the full clone:"
+msgstr "完全クローンの名前:"
+
+#, python-brace-format
+msgid "{name} clone"
+msgstr "{name} のクローン"
+
+#, python-brace-format
+msgid "“{name}” is ready."
+msgstr "「{name}」の準備ができました。"
+
+#, python-brace-format
+msgid "Cloning “{name}”"
+msgstr "「{name}」のクローンを作成中"
+
+#, python-brace-format
+msgid "Move {count} item to the trash?"
+msgid_plural "Move {count} items to the trash?"
+msgstr[0] "{count} 項目をゴミ箱に移動しますか?"
+
+#, python-brace-format
+msgid "Move the container “{name}” to the trash?"
+msgstr "コンテナー「{name}」をゴミ箱に移動しますか?"
+
+#, python-brace-format
+msgid "Move the machine “{name}” to the trash?"
+msgstr "マシン「{name}」をゴミ箱に移動しますか?"
+
+msgid "Nothing is erased: it can be recovered from the trash."
+msgstr "何も消去されません。ゴミ箱から復元できます。"
+
+#, python-brace-format
+msgid "“{name}” is in the trash"
+msgstr "「{name}」はゴミ箱にあります"
+
+#, python-brace-format
+msgid "{count} item is in the trash"
+msgid_plural "{count} items are in the trash"
+msgstr[0] "{count} 項目がゴミ箱にあります"
+
+msgid "Undo"
+msgstr "元に戻す"
+
+msgid "Sharing out processors"
+msgstr "プロセッサーを振り分け中"
+
+msgid "VirtualBox and KVM at the same time"
+msgstr "VirtualBox と KVM の同時実行"
+
+msgid "VirtualBox and KVM may clash, and BoxEmu could not prevent it."
+msgstr "VirtualBox と KVM が衝突する可能性があり、BoxEmu では防止できませんでした。"
+
+msgid ""
+"Both use the same processor feature. If they meet on a core, a machine may freeze and lose whatever was not saved.\n"
+"\n"
+"BoxEmu assigns them different cores, but this time it was not possible:\n"
+"• "
+msgstr ""
+"両者はプロセッサーの同じ機能を使用します。同じコア上でぶつかると、マシンがフリーズし、保存していないデータが失われることがあります。\n"
+"\n"
+"BoxEmu はそれぞれに別のコアを割り当てますが、今回は割り当てできませんでした:\n"
+"• "
+
+msgid ""
+"\n"
+"\n"
+"What you can do:\n"
+"• First shut down the machines of one of the two programs. Running now:\n"
+"    – "
+msgstr ""
+"\n"
+"\n"
+"対処方法:\n"
+"• 先に、どちらか一方のプログラムのマシンをシャットダウンする。現在実行中:\n"
+"    – "
+
+msgid ""
+"\n"
+"• Use only one: File → Import machine copies the VirtualBox ones to KVM."
+msgstr ""
+"\n"
+"• 一方だけを使う:「ファイル → マシンをインポート」で VirtualBox のマシンを KVM にコピーできます。"
+
+msgid "Got it"
+msgstr "了解"
+
+msgid "Start anyway"
+msgstr "このまま起動"
+
+msgid "Move to a group"
+msgstr "グループに移動"
+
+msgid "Choose a group or type a new one:"
+msgstr "グループを選択するか、新しい名前を入力してください:"
+
+msgid "Rename group"
+msgstr "グループ名を変更"
+
+msgid "Update group"
+msgstr "グループを更新"
+
+#, python-brace-format
+msgid "{title}: there were problems"
+msgstr "{title}: 問題が発生しました"
+
+msgid "Start group"
+msgstr "グループを起動"
+
+msgid "Terminal"
+msgstr "端末"
+
+msgid "virt-viewer is used. For BoxEmu's own window install gir1.2-spiceclientgtk-3.0."
+msgstr "virt-viewer を使用します。BoxEmu 独自のウィンドウを使うには、gir1.2-spiceclientgtk-3.0 をインストールしてください。"
+
+#, python-brace-format
+msgid "Could not open “{program}”. Is it installed?"
+msgstr "「{program}」を開けませんでした。インストールされていますか?"
+
+#, python-brace-format
+msgid "Restart the container “{name}”?"
+msgstr "コンテナー「{name}」を再起動しますか?"
+
+#, python-brace-format
+msgid "Force a restart of “{name}”?"
+msgstr "「{name}」を強制的に再起動しますか?"
+
+msgid "Unsaved data will be lost."
+msgstr "保存していないデータは失われます。"
+
+#, python-brace-format
+msgid "Force the container “{name}” to stop?"
+msgstr "コンテナー「{name}」を強制停止しますか?"
+
+#, python-brace-format
+msgid "Cut the power of “{name}”?"
+msgstr "「{name}」の電源を強制的に切りますか?"
+
+msgid "Discard"
+msgstr "破棄"
+
+#, python-brace-format
+msgid "Discard the saved state of “{name}”?"
+msgstr "「{name}」の保存された状態を破棄しますか?"
+
+msgid "It is like cutting the power: unsaved data will be lost."
+msgstr "電源を引き抜くのと同じです。保存していないデータは失われます。"
+
+msgid "This machine has no optical drive. Add one in Settings → Storage."
+msgstr "このマシンには光学ドライブがありません。「設定 → ストレージ」で追加してください。"
+
+#, python-brace-format
+msgid "Inserted: {source}"
+msgstr "挿入済み: {source}"
+
+msgid "Choose another…"
+msgstr "別のイメージを選択…"
+
+msgid "Eject disc"
+msgstr "ディスクを取り出す"
+
+msgid "Choose ISO image"
+msgstr "ISO イメージを選択"
+
+msgctxt "containers"
+msgid "Start all"
+msgstr "すべて起動"
+
+msgctxt "containers"
+msgid "Shut down all"
+msgstr "すべてシャットダウン"
+
+msgid "Shut down group"
+msgstr "グループをシャットダウン"
+
+msgid "Restart all"
+msgstr "すべて再起動"
+
+msgid "Restart group"
+msgstr "グループを再起動"
+
+msgid "Start all"
+msgstr "すべて起動"
+
+msgid "Save state of all"
+msgstr "すべての状態を保存"
+
+msgid "Save group"
+msgstr "グループを保存"
+
+msgid "Shut down all"
+msgstr "すべてシャットダウン"
+
+msgid "Rename group…"
+msgstr "グループ名を変更…"
+
+msgid "Ungroup"
+msgstr "グループ解除"
+
+msgid "Disks"
+msgstr "ディスク"
+
+msgid "Optical discs (ISO)"
+msgstr "光ディスク (ISO)"
+
+msgid "Container images"
+msgstr "コンテナーイメージ"
+
+msgid "All its contents are lost. This cannot be undone."
+msgstr "内容はすべて失われます。この操作は元に戻せません。"
+
+msgid "You will have to download it again if you need it."
+msgstr "必要になった場合は、もう一度ダウンロードする必要があります。"
+
+msgid "It can be downloaded again, unless you built it on this computer."
+msgstr "このコンピューターでビルドしたものでなければ、もう一度ダウンロードできます。"
+
+msgid "The data stored in them is lost. This cannot be undone."
+msgstr "保存されているデータは失われます。この操作は元に戻せません。"
+
+msgid "Filter by name or by the machine using it"
+msgstr "名前または使用中のマシンで絞り込み"
+
+msgid "Takes up"
+msgstr "使用サイズ"
+
+msgid "Maximum size"
+msgstr "最大サイズ"
+
+msgid "Used by"
+msgstr "使用元"
+
+msgid "Place"
+msgstr "場所"
+
+msgid "New disk…"
+msgstr "新しいディスク…"
+
+msgid "Enlarge…"
+msgstr "拡張…"
+
+msgid "Create machine…"
+msgstr "マシンを作成…"
+
+msgid "Delete…"
+msgstr "削除…"
+
+msgid "Querying…"
+msgstr "情報を取得中…"
+
+msgid "Nobody"
+msgstr "なし"
+
+msgid "Could not be queried:\n"
+msgstr "情報を取得できませんでした:\n"
+
+msgid "A machine or container is using it."
+msgstr "マシンまたはコンテナーが使用しています。"
+
+#, python-brace-format
+msgid "Selected: {chosen}, {total}"
+msgstr "選択中: {chosen}、{total}"
+
+#, python-brace-format
+msgid "Delete “{name}”?"
+msgstr "「{name}」を削除しますか?"
+
+#, python-brace-format
+msgid "Delete this {count} item?"
+msgid_plural "Delete these {count} items?"
+msgstr[0] "この {count} 項目を削除しますか?"
+
+msgid "Deleting…"
+msgstr "削除中…"
+
+msgid "New disk"
+msgstr "新しいディスク"
+
+msgid "Maximum size in GB (it grows as it is used):"
+msgstr "最大サイズ (GB、使用に応じて増加します):"
+
+msgid "Creating…"
+msgstr "作成中…"
+
+msgid "Enlarge disk"
+msgstr "ディスクの拡張"
+
+#, python-brace-format
+msgid ""
+"New maximum size of “{name}” in GB.\n"
+"Afterwards, enlarge the partition inside the guest system."
+msgstr ""
+"「{name}」の新しい最大サイズ (GB)。\n"
+"拡張後は、ゲストシステム内でパーティションを拡張してください。"
+
+msgid "Enlarging…"
+msgstr "拡張中…"
+
+#, python-brace-format
+msgid "Edit network “{name}”"
+msgstr "ネットワーク「{name}」の編集"
+
+msgid "New network"
+msgstr "新しいネットワーク"
+
+msgid "Assign addresses automatically (DHCP)"
+msgstr "アドレスを自動的に割り当てる (DHCP)"
+
+msgid "Start with the computer"
+msgstr "コンピューターの起動時に開始"
+
+msgid "Type:"
+msgstr "タイプ:"
+
+msgid "Subnet:"
+msgstr "サブネット:"
+
+msgid "Bridge:"
+msgstr "ブリッジ:"
+
+msgid "They only talk to each other, without internet."
+msgstr "互いにのみ通信し、インターネットには接続しません。"
+
+msgid "Docker chooses it"
+msgstr "Docker が自動選択"
+
+msgid "Write the subnet."
+msgstr "サブネットを入力してください。"
+
+msgid "This computer has no bridge. It must be created first in the system's network settings."
+msgstr "このコンピューターにはブリッジがありません。先にシステムのネットワーク設定で作成してください。"
+
+msgid "Filter by name, subnet or who uses it"
+msgstr "名前、サブネット、使用元で絞り込み"
+
+msgid "Subnet"
+msgstr "サブネット"
+
+msgctxt "network"
+msgid "Used by"
+msgstr "使用元"
+
+msgid "New…"
+msgstr "新規…"
+
+msgid "Edit…"
+msgstr "編集…"
+
+msgid "Connect container…"
+msgstr "コンテナーを接続…"
+
+msgid "Disconnect…"
+msgstr "切断…"
+
+msgid "Active"
+msgstr "アクティブ"
+
+msgctxt "network"
+msgid "Stopped"
+msgstr "停止"
+
+msgid "Stop"
+msgstr "停止"
+
+msgid "Docker does not allow changing a network: create another one and connect the containers."
+msgstr "Docker ではネットワークを変更できません。別のネットワークを作成して、コンテナーを接続してください。"
+
+msgid "Docker creates it and needs it."
+msgstr "Docker が作成し、使用するネットワークです。"
+
+msgctxt "network"
+msgid "A machine or container is using it."
+msgstr "マシンまたはコンテナーが使用しています。"
+
+#, python-brace-format
+msgid "This computer: {gateway}"
+msgstr "このコンピューター: {gateway}"
+
+#, python-brace-format
+msgid "Interface: {device}"
+msgstr "インターフェイス: {device}"
+
+#, python-brace-format
+msgid "Project: {group}"
+msgstr "プロジェクト: {group}"
+
+msgid "it starts"
+msgstr "開始する"
+
+msgid "it does not start"
+msgstr "開始しない"
+
+#, python-brace-format
+msgid "When the computer starts: {value}"
+msgstr "コンピューターの起動時: {value}"
+
+msgid ""
+"\n"
+"Used by: "
+msgstr ""
+"\n"
+"使用元: "
+
+msgid "Edit network"
+msgstr "ネットワークの編集"
+
+msgid "Saving…"
+msgstr "保存中…"
+
+msgid "Starting…"
+msgstr "起動中…"
+
+msgid "Stop network"
+msgstr "ネットワークを停止"
+
+#, python-brace-format
+msgid "Stop “{name}”?"
+msgstr "「{name}」を停止しますか?"
+
+#, python-brace-format
+msgid "These lose their network: {names}. To get it back you will have to start the network and restart those machines."
+msgstr "次のものはネットワークに接続できなくなります: {names}。元に戻すには、ネットワークを起動してから、それらのマシンを再起動する必要があります。"
+
+msgid "Stopping…"
+msgstr "停止中…"
+
+msgid "Delete network"
+msgstr "ネットワークを削除"
+
+#, python-brace-format
+msgid "Delete the network “{name}”?"
+msgstr "ネットワーク「{name}」を削除しますか?"
+
+msgid "Nobody is using it now."
+msgstr "現在は何も使用していません。"
+
+#, python-brace-format
+msgid " It belongs to the project “{group}”: Compose will create it again if it needs it."
+msgstr " プロジェクト「{group}」に属しているため、必要になると Compose が再び作成します。"
+
+msgid "All the containers are already on this network."
+msgstr "すべてのコンテナーがすでにこのネットワークに接続されています。"
+
+msgid "Connect container"
+msgstr "コンテナーを接続"
+
+#, python-brace-format
+msgid "Container that will join “{name}”:"
+msgstr "「{name}」に接続するコンテナー:"
+
+msgid "Connecting…"
+msgstr "接続中…"
+
+msgid "Querying containers…"
+msgstr "コンテナーの情報を取得中…"
+
+msgid "Disconnect container"
+msgstr "コンテナーを切断"
+
+#, python-brace-format
+msgid ""
+"Container that will leave “{name}”.\n"
+"It will lose contact with the others on this network:"
+msgstr ""
+"「{name}」から切断するコンテナー。\n"
+"このネットワーク上の他のコンテナーと通信できなくなります:"
+
+msgid "Disconnecting…"
+msgstr "切断中…"
+
+msgid "Optical"
+msgstr "光学"
+
+msgid "Hard disk"
+msgstr "ハードディスク"
+
+msgid "Floppy"
+msgstr "フロッピー"
+
+msgid "Host IP"
+msgstr "ホスト IP"
+
+msgid "Host port"
+msgstr "ホストポート"
+
+msgid "Guest IP"
+msgstr "ゲスト IP"
+
+msgid "Guest port"
+msgstr "ゲストポート"
+
+msgid "Port forwarding rules"
+msgstr "ポートフォワーディングルール"
+
+msgid "Add rule"
+msgstr "ルールを追加"
+
+msgid "Remove rule"
+msgstr "ルールを削除"
+
+#, python-brace-format
+msgid "Rule {value}"
+msgstr "ルール {value}"
+
+msgid "With 127.0.0.1 only this computer can connect. Leave the host IP empty to accept connections from the whole network."
+msgstr "127.0.0.1 の場合は、このコンピューターからのみ接続できます。ホスト IP を空にすると、ネットワーク全体からの接続を受け付けます。"
+
+msgctxt "ip"
+msgid "Automatic"
+msgstr "自動"
+
+msgid "There are two rules with the same host port."
+msgstr "同じホストポートを持つルールが 2 つあります。"
+
+msgid "Port forwarding"
+msgstr "ポートフォワーディング"
+
+msgid "Enable network adapter"
+msgstr "ネットワークアダプターを有効化"
+
+msgid "Paravirtualized network (virtio)"
+msgstr "準仮想化ネットワーク (virtio)"
+
+msgid "Generated automatically"
+msgstr "自動生成"
+
+msgid "Port forwarding…"
+msgstr "ポートフォワーディング…"
+
+msgid "Cable connected"
+msgstr "ケーブル接続"
+
+msgid "Attached to:"
+msgstr "割り当て:"
+
+msgid "Network or bridge:"
+msgstr "ネットワークまたはブリッジ:"
+
+msgid "Adapter type:"
+msgstr "アダプタータイプ:"
+
+msgid "MAC address:"
+msgstr "MAC アドレス:"
+
+#, python-brace-format
+msgid "Port forwarding ({forwards})…"
+msgstr "ポートフォワーディング ({forwards})…"
+
+#, python-brace-format
+msgid "{name} — Settings"
+msgstr "{name} — 設定"
+
+msgid "⚠ The machine is running: changes will apply after you shut it down and start it again, except port forwarding and shared folders, which are immediate."
+msgstr "⚠ マシンは実行中です。変更はシャットダウンして起動し直した後に適用されます。ただし、ポートフォワーディングと共有フォルダーはすぐに反映されます。"
+
+msgid "Description:"
+msgstr "説明:"
+
+msgid "Drag to change the order"
+msgstr "ドラッグして順序を変更"
+
+msgid "This machine sets the boot order on each device"
+msgstr "このマシンは起動順序をデバイスごとに設定しています"
+
+msgid "Enable UEFI"
+msgstr "UEFI を有効化"
+
+msgid "Enable TPM 2.0"
+msgstr "TPM 2.0 を有効化"
+
+msgid "Boot order:"
+msgstr "起動順序:"
+
+msgid "Firmware:"
+msgstr "ファームウェア:"
+
+msgid "Changing the firmware may prevent an already installed system from booting."
+msgstr "ファームウェアを変更すると、インストール済みのシステムが起動しなくなることがあります。"
+
+msgid "Standard VGA"
+msgstr "標準 VGA"
+
+msgid "Graphics controller:"
+msgstr "グラフィックスコントローラー:"
+
+msgid "Monitors:"
+msgstr "モニター:"
+
+msgid "Each one can be opened in its own window: View → New window. It needs the new viewer, and the guest tools installed in the machine."
+msgstr "各モニターは別々のウィンドウで開けます:「表示 → 新しいウィンドウ」。新しいビューアーと、マシンにインストールしたゲストツールが必要です。"
+
+msgid "Protocol:"
+msgstr "プロトコル:"
+
+msgid "Controller:"
+msgstr "コントローラー:"
+
+msgid "Device"
+msgstr "デバイス"
+
+msgid "Medium"
+msgstr "メディア"
+
+msgctxt "attach"
+msgid "New disk…"
+msgstr "新しいディスク…"
+
+msgid "Existing disk…"
+msgstr "既存のディスク…"
+
+msgid "Optical drive"
+msgstr "光学ドライブ"
+
+msgid "Choose ISO…"
+msgstr "ISO を選択…"
+
+msgid "Removing a disk only disconnects it: the file is not deleted."
+msgstr "ディスクを削除しても接続が解除されるだけで、ファイルは削除されません。"
+
+#, python-brace-format
+msgid "{bus} (new)"
+msgstr "{bus} (新規)"
+
+#, python-brace-format
+msgid "{gib} GB, will be created on accepting"
+msgstr "{gib} GB、確定時に作成"
+
+msgctxt "attach"
+msgid "New disk"
+msgstr "新しいディスク"
+
+msgid "Maximum size (GB):"
+msgstr "最大サイズ (GB):"
+
+msgid "Choose disk"
+msgstr "ディスクを選択"
+
+msgid "Disks (*.qcow2 *.img *.raw *.vdi *.vmdk *.vhdx)"
+msgstr "ディスク (*.qcow2 *.img *.raw *.vdi *.vmdk *.vhdx)"
+
+#, python-brace-format
+msgid "Adapter {value}"
+msgstr "アダプター {value}"
+
+msgid "Path"
+msgstr "パス"
+
+msgid "Add…"
+msgstr "追加…"
+
+msgid "While folders are connected, the machine's state cannot be saved."
+msgstr "フォルダーの接続中は、マシンの状態を保存できません。"
+
+#, python-brace-format
+msgid ""
+"Install WinFsp and the virtio-win tools. Then, just once, in PowerShell as administrator:\n"
+"{windows_share_command}\n"
+"Windows shows a single folder, as drive Z:."
+msgstr ""
+"WinFsp と virtio-win ツールをインストールしてください。次に、管理者の PowerShell で一度だけ実行します:\n"
+"{windows_share_command}\n"
+"Windows では、1 つのフォルダーが Z: ドライブとして表示されます。"
+
+#, python-brace-format
+msgid ""
+"To see it in the guest:\n"
+"{mount_command}"
+msgstr ""
+"ゲストで表示するには:\n"
+"{mount_command}"
+
+msgid "Shared folder"
+msgstr "共有フォルダー"
+
+msgid "Name in the guest:"
+msgstr "ゲストでの名前:"
+
+#, python-brace-format
+msgid "There is already a folder named “{name}”."
+msgstr "「{name}」という名前のフォルダーはすでに存在します。"
+
+msgid "running"
+msgstr "実行中"
+
+msgid "paused"
+msgstr "一時停止"
+
+msgid "powered off"
+msgstr "電源オフ"
+
+msgid "UEFI machine: the disks are saved, but not the firmware's boot configuration (NVRAM)."
+msgstr "UEFI マシン: ディスクは保存されますが、ファームウェアの起動設定 (NVRAM) は保存されません。"
+
+msgid "Take"
+msgstr "作成"
+
+msgid "Taken"
+msgstr "作成日時"
+
+msgid "%Y-%m-%d %H:%M"
+msgstr "%Y-%m-%d %H:%M"
+
+msgid "Current state"
+msgstr "現在の状態"
+
+msgid " The UEFI boot configuration (NVRAM) stays as it is now."
+msgstr " UEFI の起動設定 (NVRAM) は現在のままになります。"
+
+#, python-brace-format
+msgid "Restore “{name}”? The current state of “{name2}” will be lost unless you took another snapshot.{note}"
+msgstr "「{name}」を復元しますか? 別のスナップショットを作成していない限り、「{name2}」の現在の状態は失われます。{note}"
+
+#, python-brace-format
+msgid "Delete the snapshot “{name}”? You will not be able to go back to that point."
+msgstr "スナップショット「{name}」を削除しますか? この時点には戻れなくなります。"
+
+msgid "Group"
+msgstr "グループ"
+
+msgid "Share of all the computer's processors"
+msgstr "コンピューターの全プロセッサーに占める割合"
+
+msgid "Clear selection"
+msgstr "選択を解除"
+
+#, python-brace-format
+msgid "{count} selected"
+msgid_plural "{count} selected"
+msgstr[0] "{count} 件を選択中"
+
+msgid "Only what is powered off"
+msgstr "電源オフのもののみ"
+
+msgid "Only for QEMU/KVM machines on the same connection"
+msgstr "同じ接続上の QEMU/KVM マシンのみ"
+
+msgid "Choose a row to see its actions"
+msgstr "行を選択すると操作が表示されます"
+
+msgid "Trash"
+msgstr "ゴミ箱"
+
+msgid "What is here remains intact and takes up the same space. It is only erased if you delete it forever."
+msgstr "ここにあるものはそのまま残り、同じ容量を使用します。完全に削除するまで消去されません。"
+
+msgid "Deleted"
+msgstr "削除日時"
+
+msgid "Recover"
+msgstr "復元"
+
+msgid "Delete forever…"
+msgstr "完全に削除…"
+
+msgid "Empty trash…"
+msgstr "ゴミ箱を空にする…"
+
+msgid "Querying the disks…"
+msgstr "ディスクの情報を取得中…"
+
+#, python-brace-format
+msgid " and {value} more"
+msgstr " 他 {value} 件"
+
+msgid "Delete forever"
+msgstr "完全に削除"
+
+#, python-brace-format
+msgid "Delete {names} forever?"
+msgstr "{names} を完全に削除しますか?"
+
+msgid "This cannot be undone."
+msgstr "この操作は元に戻せません。"
+
+msgid "Disks:\n"
+msgstr "ディスク:\n"
+
+msgid "Also delete their disks"
+msgstr "ディスクも削除する"
+
+msgid "For containers, whatever was saved outside their volumes is lost. Images and named volumes are not deleted."
+msgstr "コンテナーの場合、ボリューム外に保存したデータは失われます。イメージと名前付きボリュームは削除されません。"
+
+msgid "Also delete the unnamed volumes"
+msgstr "名前のないボリュームも削除する"
+
+msgid "Also delete their disks and the unnamed volumes"
+msgstr "ディスクと名前のないボリュームも削除する"
+
+msgid "its connection is not in BoxEmu."
+msgstr "接続が BoxEmu にありません。"
+
+#, python-brace-format
+msgid "{name}: could not delete {path}"
+msgstr "{name}: {path} を削除できませんでした"
+
+msgid "Cancelling and deleting the unfinished work…"
+msgstr "キャンセルして、未完了の作業を削除中…"
+
+msgid "Search machines and containers"
+msgstr "マシンとコンテナーを検索"
+
+msgid "All"
+msgstr "すべて"
+
+msgctxt "filter"
+msgid "Running"
+msgstr "実行中"
+
+msgid "Machines"
+msgstr "マシン"
+
+msgid "Containers"
+msgstr "コンテナー"
+
+msgid "More"
+msgstr "その他"
+
+msgctxt "fem"
+msgid "None"
+msgstr "なし"
+
+msgid "Browse…"
+msgstr "参照…"
+
+msgid "Choose an installation image, or leave it empty"
+msgstr "インストールイメージを選択するか、空のままにしてください"
+
+msgid "Virtual machine"
+msgstr "仮想マシン"
+
+msgid "Container"
+msgstr "コンテナー"
+
+msgid "Optical disc images (*.iso);;All files (*)"
+msgstr "光ディスクイメージ (*.iso);;すべてのファイル (*)"
+
+msgid "Back to the recommended settings"
+msgstr "推奨設定に戻す"
+
+#, python-brace-format
+msgid "Recommended for {name}"
+msgstr "{name} の推奨値"
+
+msgid "Suggested when you choose the image"
+msgstr "イメージを選ぶと提案されます"
+
+msgid "ISO image:"
+msgstr "ISO イメージ:"
+
+msgid "System:"
+msgstr "システム:"
+
+msgid "Create a virtual hard disk"
+msgstr "仮想ハードディスクを作成する"
+
+msgid "With UEFI, snapshots can only be taken while the machine is powered off."
+msgstr "UEFI の場合、スナップショットはマシンの電源がオフのときにのみ作成できます。"
+
+msgid "Memory:"
+msgstr "メモリ:"
+
+msgid "Disk size:"
+msgstr "ディスクサイズ:"
+
+msgid "Store in pool:"
+msgstr "保存先プール:"
+
+msgid "Virtualization:"
+msgstr "仮想化:"
+
+msgid "Change memory, disk, connection and more"
+msgstr "メモリ、ディスク、接続などを変更"
+
+msgid "Create only"
+msgstr "作成のみ"
+
+msgid "Install Windows without questions"
+msgstr "質問なしで Windows をインストール"
+
+msgid "Install the add-ons (display, clipboard, network)"
+msgstr "アドオンをインストール (画面、クリップボード、ネットワーク)"
+
+msgid "I accept the Windows license terms"
+msgstr "Windows のライセンス条項に同意します"
+
+msgid "The password is stored in a file only you can read and is deleted when finished. Windows is installed unactivated; you need your own license."
+msgstr "パスワードは本人だけが読めるファイルに保存され、完了時に削除されます。Windows はライセンス認証されていない状態でインストールされます。ライセンスはご自身でご用意ください。"
+
+msgid " For the add-ons, first download virtio-win.iso to your downloads folder."
+msgstr " アドオンを使うには、先に virtio-win.iso をダウンロードフォルダーにダウンロードしてください。"
+
+msgid "User:"
+msgstr "ユーザー:"
+
+msgid "Password:"
+msgstr "パスワード:"
+
+msgid "Edition:"
+msgstr "エディション:"
+
+msgid "Keyboard and region:"
+msgstr "キーボードと地域:"
+
+msgid "Type a name for the machine."
+msgstr "マシンの名前を入力してください。"
+
+#, python-brace-format
+msgid "“{name}” already exists and is in the trash. Recover it, delete it forever or use another name."
+msgstr "「{name}」はすでに存在し、ゴミ箱にあります。復元するか、完全に削除するか、別の名前を使用してください。"
+
+#, python-brace-format
+msgid "“{name}” already exists. Use another name."
+msgstr "「{name}」はすでに存在します。別の名前を使用してください。"
+
+msgid "Recognizing the image…"
+msgstr "イメージを認識中…"
+
+#, python-brace-format
+msgid "Recognized: {name}"
+msgstr "認識結果: {name}"
+
+msgid "The system in this image was not recognized. Choose it below."
+msgstr "このイメージのシステムを認識できませんでした。下で選択してください。"
+
+msgid "That file does not exist."
+msgstr "そのファイルは存在しません。"
+
+msgid "KVM, hardware accelerated"
+msgstr "KVM (ハードウェアアクセラレーション)"
+
+msgid "QEMU, software emulation"
+msgstr "QEMU (ソフトウェアエミュレーション)"
+
+msgid "QEMU/KVM — remote over SSH"
+msgstr "QEMU/KVM — SSH 経由のリモート"
+
+msgid "qemu+ssh://user@server/system?no_tty=1"
+msgstr "qemu+ssh://user@server/system?no_tty=1"
+
+msgid "Docker (containers)"
+msgstr "Docker (コンテナー)"
+
+msgid "Podman (user containers)"
+msgstr "Podman (ユーザーコンテナー)"
+
+msgid "LXC (containers)"
+msgstr "LXC (コンテナー)"
+
+msgid "bhyve+ssh://user@server/system?no_tty=1"
+msgstr "bhyve+ssh://user@server/system?no_tty=1"
+
+msgid "Another libvirt URI"
+msgstr "その他の libvirt URI"
+
+msgid "Add connection"
+msgstr "接続を追加"
+
+msgid "SSH connections need key access, without a password."
+msgstr "SSH 接続には、パスワードなしの鍵認証が必要です。"
+
+msgid "Hypervisor:"
+msgstr "ハイパーバイザー:"
+
+msgid "Connect"
+msgstr "接続"
+
+#, python-brace-format
+msgid "Could not connect: {exc}"
+msgstr "接続できませんでした: {exc}"
+
+#, python-format
+msgid "The user name allows up to 20 characters, without signs such as / \\ : ; @ % or quotes."
+msgstr "ユーザー名は 20 文字以内で、/ \\ : ; @ % や引用符などの記号は使用できません。"
+
+msgid "Windows reserves that user name. Choose another one."
+msgstr "そのユーザー名は Windows で予約されています。別の名前を指定してください。"
+
+msgid "Type a password for the Windows account."
+msgstr "Windows アカウントのパスワードを入力してください。"
+
+msgid "Write the keyboard and region like “es-MX” or “en-US”."
+msgstr "キーボードと地域は「es-MX」や「en-US」の形式で入力してください。"
+
+msgid "To install without questions you have to accept the Windows license terms."
+msgstr "質問なしでインストールするには、Windows のライセンス条項に同意する必要があります。"
+
+msgid "A program to create ISO images, such as xorriso, is missing."
+msgstr "xorriso などの ISO イメージ作成プログラムがありません。"
+
+#, python-brace-format
+msgid "{path} already exists."
+msgstr "{path} はすでに存在します。"
+
+#, python-brace-format
+msgid "Could not create the answer disk: {error}"
+msgstr "応答ディスクを作成できませんでした: {error}"
+
+msgid "Automatically fit the guest resolution"
+msgstr "ゲストの解像度を自動的に合わせる"
+
+msgid "Press it to release the keyboard and mouse, or with another key to use a shortcut"
+msgstr "単独で押すとキーボードとマウスを解放します。他のキーと組み合わせるとショートカットになります"
+
+msgid "Keep visible"
+msgstr "常に表示"
+
+#, python-brace-format
+msgid "Exit full screen ({host_name}+F)"
+msgstr "全画面表示を終了 ({host_name}+F)"
+
+msgid "No shared folders"
+msgstr "共有フォルダーなし"
+
+msgid "Keyboard and mouse released; click the display to capture them."
+msgstr "キーボードとマウスを解放しました。画面をクリックするとキャプチャーします。"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Open"
+msgstr "開く"
+
+msgid "Optical disc images"
+msgstr "光ディスクイメージ"
+
+msgid "Run the command in the guest to see the folder in /mnt."
+msgstr "ゲストでこのコマンドを実行すると、フォルダーが /mnt に表示されます。"
+
+msgid "Share"
+msgstr "共有"
+
+msgid "Run the command for its distribution in the guest:"
+msgstr "ゲストで、お使いのディストリビューション用のコマンドを実行してください:"
+
+msgid ""
+"Press it alone to release the keyboard and mouse.\n"
+"\n"
+"With another key: F full screen, C scaled mode, G automatic fit, A fit window, E screenshot, P pause, T snapshot, S save state, H shut down, R restart, Del Ctrl+Alt+Del, Q close."
+msgstr ""
+"単独で押すと、キーボードとマウスを解放します。\n"
+"\n"
+"他のキーとの組み合わせ: F 全画面表示、C スケーリングモード、G 自動調整、A ウィンドウを合わせる、E スクリーンショット、P 一時停止、T スナップショット、S 状態を保存、H シャットダウン、R 再起動、Del Ctrl+Alt+Del、Q 閉じる。"

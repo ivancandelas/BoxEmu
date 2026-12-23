@@ -76,9 +76,11 @@ VMware (`.vmx`, `.ova`, `.ovf`). La original no se modifica.
 
 ## Idiomas
 
-BoxEmu está en inglés y español, y usa el de tu sistema. Se cambia en Ver → Idioma. Para añadir otro:
-`python3 tools/translations.py fr`, traduce `boxemu/locale/fr/LC_MESSAGES/boxemu.po`, vuelve a ejecutar el
-programa y añade el idioma a `NAMES` en `boxemu/i18n.py`.
+BoxEmu usa el idioma de tu sistema; se cambia en Ver → Idioma. Está en inglés, español, alemán, francés,
+italiano, portugués de Brasil, polaco, ruso, japonés, coreano y chino simplificado. Salvo el español,
+aún no los ha revisado ninguna persona nativa: se agradecen correcciones, en
+`boxemu/locale/<idioma>/LC_MESSAGES/boxemu.po`. Para añadir otro: `python3 tools/translations.py nl`, traduce
+su archivo, vuelve a ejecutar el programa y añade el idioma a `NAMES` en `boxemu/i18n.py`.
 
 ## Estructura
 
@@ -100,6 +102,7 @@ programa y añade el idioma a `NAMES` en `boxemu/i18n.py`.
 - `boxemu/qtviewer.py`: visor nuevo en Qt, sin GTK, en pruebas (Ver → Usar el visor nuevo). La pantalla está en
   `ui/spice_screen.py`, el teclado en `keycodes.py` y `ui/wayland.py`,
   el portapapeles en `clipboard.py` y el envío de archivos en `file_transfer.py`.
+- `boxemu/microphone.py`: permiso para usar el micrófono, en los dos visores.
 - `boxemu/i18n.py` y `locale/`: idioma y traducciones; `launcher.py`: menú de aplicaciones.
 - `boxemu/ui/`: ventana principal, creación, configuración e instantáneas (PySide6).
 

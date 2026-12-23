@@ -1,0 +1,3599 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: BoxEmu\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-23 12:51-0600\n"
+"Language: ru\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+msgid "use only this libvirt connection (repeatable)"
+msgstr "использовать только это подключение libvirt (можно повторять)"
+
+msgid "print the computer check in the terminal and exit"
+msgstr "вывести проверку компьютера в терминал и выйти"
+
+msgid "add BoxEmu to your applications menu, or remove it, and exit"
+msgstr "добавить BoxEmu в меню приложений или удалить из него и выйти"
+
+msgid "BoxEmu is in the applications menu:"
+msgstr "BoxEmu находится в меню приложений:"
+
+msgid "BoxEmu is no longer in the applications menu."
+msgstr "BoxEmu больше нет в меню приложений."
+
+msgid ""
+"PySide6, the interface library, is missing. Install it with:\n"
+"  pip install --user PySide6\n"
+"\n"
+"To check the rest of the computer: python3 -m boxemu --check"
+msgstr ""
+"Отсутствует PySide6 — библиотека интерфейса. Установите её командой:\n"
+"  pip install --user PySide6\n"
+"\n"
+"Чтобы проверить остальное на компьютере: python3 -m boxemu --check"
+
+#, python-brace-format
+msgid "Comfortable for {name}"
+msgstr "Комфортно для {name}"
+
+#, python-brace-format
+msgid "; the minimum is {minimum}."
+msgstr "; минимум — {minimum}."
+
+#, python-brace-format
+msgid "Half of this computer's memory; {name} would prefer more."
+msgstr "Половина памяти этого компьютера; для {name} желательно больше."
+
+#, python-brace-format
+msgid "Half of this computer's {cpus}, so that it stays responsive."
+msgstr "Половина процессоров этого компьютера ({cpus}), чтобы он оставался отзывчивым."
+
+#, python-brace-format
+msgid "Enough for {name}; the computer has {cpus}."
+msgstr "Достаточно для {name}; процессоров в компьютере: {cpus}."
+
+msgid "System, updates and a few programs"
+msgstr "Система, обновления и несколько программ"
+
+#, python-brace-format
+msgid "; the minimum is {min_disk} GB."
+msgstr "; минимум — {min_disk} ГБ."
+
+msgid " It only takes up what is used."
+msgstr " Занимает только используемое место."
+
+#, python-brace-format
+msgid "The image is for {arch}, but the machine would be {arch2}: it will not boot."
+msgstr "Образ предназначен для {arch}, а машина будет {arch2}: она не загрузится."
+
+#, python-brace-format
+msgid "{name} no longer receives security updates (since {eol})."
+msgstr "{name} больше не получает обновления безопасности (с {eol})."
+
+#, python-brace-format
+msgid "{name} needs at least {min_memory} of memory."
+msgstr "Для {name} нужно не менее {min_memory} памяти."
+
+#, python-brace-format
+msgid "{name} needs at least {min_cpus} processors."
+msgstr "Минимальное число процессоров для {name}: {min_cpus}."
+
+#, python-brace-format
+msgid "{name} needs a disk of at least {min_disk} GB."
+msgstr "Для {name} нужен диск объёмом не менее {min_disk} ГБ."
+
+msgid "Without KVM the machine is emulated in software: it will be much slower."
+msgstr "Без KVM машина эмулируется программно: она будет работать намного медленнее."
+
+msgid "That is more than three quarters of the computer's memory: it may become slow."
+msgstr "Это больше трёх четвертей памяти компьютера: он может начать тормозить."
+
+#, python-brace-format
+msgid "Only {free_memory} are free right now. Close programs or other machines before starting it."
+msgstr "Сейчас свободно только {free_memory}. Перед запуском закройте программы или другие машины."
+
+msgid "It uses all of the computer's processors: leave at least one free."
+msgstr "Заняты все процессоры компьютера: оставьте свободным хотя бы один."
+
+#, python-brace-format
+msgid "Only {free_disk} GB are free: the disk will not be able to fill up."
+msgstr "Свободно только {free_disk} ГБ: диск не сможет заполниться целиком."
+
+msgid "Windows 11 requires UEFI and TPM 2.0; one of them is missing."
+msgstr "Для Windows 11 нужны UEFI и TPM 2.0; чего-то из этого не хватает."
+
+#, python-brace-format
+msgid "It has {cpus} processors and the computer has {cpus2}: it will run slower."
+msgstr "Процессоров у машины: {cpus}, а у компьютера: {cpus2}. Она будет работать медленнее."
+
+msgid "It uses more than three quarters of the computer's memory."
+msgstr "Занято больше трёх четвертей памяти компьютера."
+
+#, python-brace-format
+msgid "Disk {names}: VirtIO would be faster. Linux already includes the driver, but make a copy before changing it."
+msgstr "Диск {names}: VirtIO был бы быстрее. В Linux драйвер уже есть, но перед изменением сделайте копию."
+
+msgid "Network adapter: VirtIO would be faster."
+msgstr "Сетевой адаптер: VirtIO был бы быстрее."
+
+msgid "It is emulated in software. KVM would be much faster."
+msgstr "Эмулируется программно. С KVM было бы намного быстрее."
+
+msgid "Running"
+msgstr "Работает"
+
+msgid "Paused"
+msgstr "Приостановлена"
+
+msgid "Powered off"
+msgstr "Выключена"
+
+msgid "Saved"
+msgstr "Сохранена"
+
+msgid "Shutting down"
+msgstr "Завершает работу"
+
+msgid "Crashed"
+msgstr "Сбой"
+
+msgid ""
+"\n"
+"\n"
+"Hint: on the system connection QEMU runs as another user and cannot read your home folder. Move the file to /var/lib/libvirt/images or create the machine on the user connection."
+msgstr ""
+"\n"
+"\n"
+"Подсказка: при системном подключении QEMU работает от имени другого пользователя и не может читать вашу домашнюю папку. Переместите файл в /var/lib/libvirt/images или создайте машину в пользовательском подключении."
+
+msgid "The network no longer exists."
+msgstr "Эта сеть больше не существует."
+
+#, python-brace-format
+msgid "A network named “{name}” already exists."
+msgstr "Сеть с именем «{name}» уже существует."
+
+#, python-brace-format
+msgid "The changes were saved. They will apply after you stop and start the network; it is now used by {names}."
+msgstr "Изменения сохранены. Они вступят в силу после остановки и запуска сети; сейчас её используют: {names}."
+
+#, python-brace-format
+msgid "It is used by {names}. Change their network adapter first."
+msgstr "Сеть используется: {names}. Сначала смените у них сетевой адаптер."
+
+msgid "The log is not available for this connection."
+msgstr "Для этого подключения журнал недоступен."
+
+#, python-brace-format
+msgid "Could not read {path}: {error}"
+msgstr "Не удалось прочитать {path}: {error}"
+
+#, python-brace-format
+msgid "Cannot {action} while shared folders are connected. Remove them in Devices → Shared folders, or shut down the machine."
+msgstr "Нельзя {action}, пока подключены общие папки. Удалите их в меню «Устройства → Общие папки» или завершите работу машины."
+
+msgid "save the state"
+msgstr "сохранить состояние"
+
+#, python-brace-format
+msgid "Could not forward port {host_port}/{proto} (in use or below 1024?): {error}"
+msgstr "Не удалось пробросить порт {host_port}/{proto} (он занят или ниже 1024?): {error}"
+
+msgid "There is no active storage pool on this connection."
+msgstr "В этом подключении нет активного пула носителей."
+
+#, python-brace-format
+msgid "{name} (derived disk)"
+msgstr "{name} (производный диск)"
+
+msgid "A disk can only be enlarged."
+msgstr "Диск можно только увеличить."
+
+msgid "Other disks derive from this one; changing it would damage them."
+msgstr "От этого диска зависят другие диски; изменение повредит их."
+
+#, python-brace-format
+msgid "“{name}” has a saved state. Start it or discard the state first."
+msgstr "У машины «{name}» есть сохранённое состояние. Сначала запустите её или удалите это состояние."
+
+msgid "The name cannot be empty or contain “/”."
+msgstr "Имя не может быть пустым или содержать «/»."
+
+#, python-brace-format
+msgid "A machine named “{name}” already exists."
+msgstr "Машина с именем «{name}» уже существует."
+
+#, python-brace-format
+msgid "The ISO image does not exist: {iso}"
+msgstr "ISO-образ не существует: {iso}"
+
+msgid "Unattended installation needs Windows 11, its ISO, a new disk and the user connection."
+msgstr "Для автоматической установки нужны Windows 11, её ISO-образ, новый диск и пользовательское подключение."
+
+msgid "You can only import into this computer's user connection."
+msgstr "Импорт возможен только в пользовательское подключение этого компьютера."
+
+msgid "There are two shared folders with the same name."
+msgstr "Есть две общие папки с одинаковым именем."
+
+#, python-brace-format
+msgid "The folder {path} does not exist"
+msgstr "Папка {path} не существует"
+
+#, python-brace-format
+msgid "“{name}” will be removed on shutdown: {exc}"
+msgstr "«{name}»: удаление произойдёт после выключения: {exc}"
+
+#, python-brace-format
+msgid "“{name}” will be connected after you shut down and start again."
+msgstr "«{name}»: подключение произойдёт после выключения и повторного запуска."
+
+#, python-brace-format
+msgid "“{name}” will be connected on the next start: {exc}"
+msgstr "«{name}»: подключение произойдёт при следующем запуске: {exc}"
+
+msgid "Shut down the machine before deleting it."
+msgstr "Перед удалением машины завершите её работу."
+
+msgid "Shut down the machine before cloning it."
+msgstr "Перед клонированием машины завершите её работу."
+
+msgid "Snapshot %Y-%m-%d %H.%M.%S"
+msgstr "Снимок %Y-%m-%d %H.%M.%S"
+
+msgid "take a snapshot while the machine is running"
+msgstr "сделать снимок работающей машины"
+
+msgid "UEFI machines only allow snapshots while powered off."
+msgstr "Для машин с UEFI снимки возможны только в выключенном состоянии."
+
+msgid "This computer has a single processor, so it cannot be shared out."
+msgstr "В этом компьютере один процессор, поэтому распределить его нельзя."
+
+msgid "There are two variables with the same name."
+msgstr "Есть две переменные с одинаковым именем."
+
+msgid "The minimum memory limit is 6 MB."
+msgstr "Минимальное ограничение памяти — 6 МБ."
+
+msgid "It is managed by Docker Compose. Its ports, volumes and variables are changed in its file; here they are only shown."
+msgstr "Контейнером управляет Docker Compose. Его порты, тома и переменные меняются в файле Compose; здесь они только показаны."
+
+msgid "It is managed by Docker Swarm: its ports, volumes and variables are changed in the service."
+msgstr "Контейнером управляет Docker Swarm: его порты, тома и переменные меняются в сервисе."
+
+msgid "It is temporary: Docker deletes it when it stops, so it cannot be recreated with changes."
+msgstr "Это временный контейнер: Docker удаляет его при остановке, поэтому пересоздать его с изменениями нельзя."
+
+msgid "Its image is no longer on this computer: download it again to be able to change this."
+msgstr "Его образа больше нет на этом компьютере: скачайте его снова, чтобы это изменить."
+
+#, python-brace-format
+msgid "It shares its network with {names}, which would stop working if this one is recreated."
+msgstr "Его сеть совместно используют {names}: они перестанут работать, если пересоздать этот контейнер."
+
+#, python-brace-format
+msgid "Unknown container connection: {uri}"
+msgstr "Неизвестное подключение для контейнеров: {uri}"
+
+msgid "Running, with problems"
+msgstr "Работает, есть проблемы"
+
+msgid "Running, starting up"
+msgstr "Работает, запускается"
+
+msgctxt "container"
+msgid "Running"
+msgstr "Работает"
+
+#, python-brace-format
+msgid "Stopped (code {code})"
+msgstr "Остановлен (код {code})"
+
+msgid "Stopped"
+msgstr "Остановлен"
+
+msgid "Restarting"
+msgstr "Перезапускается"
+
+msgid "Not started"
+msgstr "Не запускался"
+
+msgid "Being removed"
+msgstr "Удаляется"
+
+msgid "Broken"
+msgstr "Повреждён"
+
+msgid " (this computer only)"
+msgstr " (только этот компьютер)"
+
+#, python-brace-format
+msgid "{inner} (not published)"
+msgstr "{inner} (не опубликован)"
+
+#, python-brace-format
+msgid "No permission to use {engine}. See Help → Check computer."
+msgstr "Нет прав на использование {engine}. См. «Справка → Проверка компьютера»."
+
+#, python-brace-format
+msgid "{engine} is not running."
+msgstr "{engine} не запущен."
+
+#, python-brace-format
+msgid "{engine} is taking too long to respond."
+msgstr "{engine} слишком долго не отвечает."
+
+#, python-brace-format
+msgid "Error {status}"
+msgstr "Ошибка {status}"
+
+msgid "The container no longer exists."
+msgstr "Этот контейнер больше не существует."
+
+#, python-brace-format
+msgid "Untagged ({i})"
+msgstr "Без тега ({i})"
+
+#, python-brace-format
+msgid "It is used by {names}. Disconnect them first."
+msgstr "Используется: {names}. Сначала отключите их."
+
+#, python-brace-format
+msgid "The image “{image}” does not exist, or it is private."
+msgstr "Образ «{image}» не существует или является закрытым."
+
+#, python-brace-format
+msgid "A container named “{name}” already exists."
+msgstr "Контейнер с именем «{name}» уже существует."
+
+#, python-brace-format
+msgid ""
+"{exc}\n"
+"\n"
+"Also, it could not be put back as it was: {worse}\n"
+"The original container still exists, with its data ({uuid})."
+msgstr ""
+"{exc}\n"
+"\n"
+"Кроме того, не удалось вернуть всё как было: {worse}\n"
+"Исходный контейнер с его данными по-прежнему существует ({uuid})."
+
+#, python-brace-format
+msgid ""
+"{exc}\n"
+"\n"
+"Nothing was changed: the container is as it was."
+msgstr ""
+"{exc}\n"
+"\n"
+"Ничего не изменено: контейнер остался прежним."
+
+msgid "With those changes the container stops as soon as it starts."
+msgstr "С такими изменениями контейнер останавливается сразу после запуска."
+
+#, python-brace-format
+msgid "The program “{scheme}” is missing."
+msgstr "Отсутствует программа «{scheme}»."
+
+msgid "Linux (64-bit)"
+msgstr "Linux (64-разрядная)"
+
+msgid "BSD (64-bit)"
+msgstr "BSD (64-разрядная)"
+
+msgid "Other / unknown"
+msgstr "Другая / неизвестная"
+
+#, python-brace-format
+msgid "Invalid protocol: {proto}"
+msgstr "Недопустимый протокол: {proto}"
+
+#, python-brace-format
+msgid "Port out of range: {port}"
+msgstr "Порт вне диапазона: {port}"
+
+#, python-brace-format
+msgid "Invalid IPv4 address: {ip}"
+msgstr "Недопустимый IPv4-адрес: {ip}"
+
+msgid "The folder name allows up to 36 characters: unaccented letters, numbers, dots, hyphens and underscores."
+msgstr "Имя папки — не более 36 символов: латинские буквы без диакритики, цифры, точки, дефисы и подчёркивания."
+
+msgid "The folder path must be absolute."
+msgstr "Путь к папке должен быть абсолютным."
+
+msgid "empty"
+msgstr "пусто"
+
+msgid "shared"
+msgstr "общий"
+
+msgid "Windows profiles are only available for x86_64."
+msgstr "Профили Windows доступны только для x86_64."
+
+msgid "The machine no longer exists."
+msgstr "Эта машина больше не существует."
+
+msgid "This machine does not keep a log that BoxEmu can read."
+msgstr "Эта машина не ведёт журнал, который BoxEmu мог бы прочитать."
+
+#, python-brace-format
+msgid "Could not read {log}: {error}"
+msgstr "Не удалось прочитать {log}: {error}"
+
+msgid "Bridged adapter"
+msgstr "Сетевой мост"
+
+msgid "Host-only"
+msgstr "Виртуальный адаптер хоста"
+
+msgid "Internal network"
+msgstr "Внутренняя сеть"
+
+msgid "NAT network"
+msgstr "Сеть NAT"
+
+msgid "Not attached"
+msgstr "Не подключён"
+
+#, python-brace-format
+msgid "Adapter {n}"
+msgstr "Адаптер {n}"
+
+#, python-brace-format
+msgid "Port {port}"
+msgstr "Порт {port}"
+
+msgid "Name"
+msgstr "Имя"
+
+msgid "Type"
+msgstr "Тип"
+
+msgid "VirtualBox machine"
+msgstr "Машина VirtualBox"
+
+msgid "Operating system"
+msgstr "Операционная система"
+
+msgid "Base memory"
+msgstr "Основная память"
+
+msgid "Processors"
+msgstr "Процессоры"
+
+msgid "Firmware"
+msgstr "Прошивка"
+
+msgid "Graphics controller"
+msgstr "Графический контроллер"
+
+msgid "Video memory"
+msgstr "Видеопамять"
+
+msgid "General"
+msgstr "Общие"
+
+msgid "System"
+msgstr "Система"
+
+msgid "Display"
+msgstr "Дисплей"
+
+msgid "Storage"
+msgstr "Носители"
+
+msgid "No disks"
+msgstr "Нет дисков"
+
+msgid "Network"
+msgstr "Сеть"
+
+msgid "No adapters"
+msgstr "Нет адаптеров"
+
+msgid "VirtualBox is not installed."
+msgstr "VirtualBox не установлен."
+
+msgid "VirtualBox is taking too long to respond."
+msgstr "VirtualBox слишком долго не отвечает."
+
+msgid "VirtualBox cannot use virtualization because KVM is holding it. Shut down your QEMU/KVM machines first. If none is running, your system reserves it at boot; in that case “sudo modprobe -r kvm_intel” (or kvm_amd) helps."
+msgstr "VirtualBox не может использовать виртуализацию, потому что она занята KVM. Сначала завершите работу машин QEMU/KVM. Если ни одна не запущена, значит система резервирует виртуализацию при загрузке; тогда поможет «sudo modprobe -r kvm_intel» (или kvm_amd)."
+
+msgid "The VirtualBox module is not loaded. Try “sudo /sbin/vboxconfig”."
+msgstr "Модуль VirtualBox не загружен. Попробуйте «sudo /sbin/vboxconfig»."
+
+msgid "VirtualBox returned an error."
+msgstr "VirtualBox вернул ошибку."
+
+msgid "it was already running with all the processors and VirtualBox does not allow changing them. Shut it down and start it again from BoxEmu."
+msgstr "она уже работала со всеми процессорами, а VirtualBox не позволяет менять их число. Завершите её работу и снова запустите из BoxEmu."
+
+msgid "its process was not found."
+msgstr "её процесс не найден."
+
+msgid "This machine already has its VirtualBox window open."
+msgstr "Окно VirtualBox этой машины уже открыто."
+
+msgid "Disk"
+msgstr "Диск"
+
+msgid "Optical disc"
+msgstr "Оптический диск"
+
+#, python-brace-format
+msgid "QEMU in {name}"
+msgstr "QEMU в {name}"
+
+msgid "QEMU started outside BoxEmu"
+msgstr "QEMU, запущенный вне BoxEmu"
+
+msgid "Process"
+msgstr "Процесс"
+
+msgid "Folder"
+msgstr "Папка"
+
+msgid "Control"
+msgstr "Управление"
+
+msgid "It can only be terminated. To pause or shut it down from here, start it with -qmp unix:control.sock,server,nowait"
+msgstr "Его можно только принудительно завершить. Чтобы приостанавливать или выключать его отсюда, запускайте с параметром -qmp unix:control.sock,server,nowait"
+
+msgid "Acceleration"
+msgstr "Ускорение"
+
+msgid "Software emulation (TCG)"
+msgstr "Программная эмуляция (TCG)"
+
+msgid "Architecture"
+msgstr "Архитектура"
+
+msgid "none"
+msgstr "нет"
+
+msgid "window"
+msgstr "окно"
+
+msgid "Output"
+msgstr "Вывод"
+
+msgid "QEMU does not respond on its control channel; another program may be using it."
+msgstr "QEMU не отвечает по управляющему каналу; возможно, его использует другая программа."
+
+msgid "QEMU rejected the command."
+msgstr "QEMU отклонил команду."
+
+msgid "The machine has already ended."
+msgstr "Машина уже завершила работу."
+
+msgid "it was started by another user."
+msgstr "её запустил другой пользователь."
+
+msgid "It was started by another user: you do not have permission to terminate it."
+msgstr "Запущено другим пользователем: у вас нет прав, чтобы это завершить."
+
+msgid "the machine is locked. Unlock it and try again."
+msgstr "машина заблокирована. Разблокируйте её и повторите попытку."
+
+#, python-brace-format
+msgid "{n} items"
+msgstr "Объектов: {n}"
+
+msgid "the machine does not answer. Log in to it and try again."
+msgstr "машина не отвечает. Войдите в неё и повторите попытку."
+
+#, python-brace-format
+msgid "Could not look up the versions: {exc}"
+msgstr "Не удалось получить список версий: {exc}"
+
+msgid "."
+msgstr ","
+
+msgid "Virtual machines (*.ova *.ovf *.vbox *.vmx)"
+msgstr "Виртуальные машины (*.ova *.ovf *.vbox *.vmx)"
+
+msgid "Choose an .ova, .ovf, .vbox or .vmx file."
+msgstr "Выберите файл .ova, .ovf, .vbox или .vmx."
+
+#, python-brace-format
+msgid "The file does not exist: {path}"
+msgstr "Файл не существует: {path}"
+
+#, python-brace-format
+msgid "The file is damaged or cannot be understood: {exc}"
+msgstr "Файл повреждён или не распознаётся: {exc}"
+
+msgid "The machine has no hard disks."
+msgstr "У машины нет жёстких дисков."
+
+msgid "It uses UEFI: a new firmware is created. If it does not boot, choose the disk in the boot menu (Esc when powering on)."
+msgstr "Машина использует UEFI: будет создана новая прошивка. Если она не загрузится, выберите диск в меню загрузки (Esc при включении)."
+
+msgid "A new TPM is created: if the disk uses BitLocker, Windows will ask for the recovery key."
+msgstr "Будет создан новый TPM: если на диске включён BitLocker, Windows запросит ключ восстановления."
+
+msgid "The configuration file is too large."
+msgstr "Файл конфигурации слишком велик."
+
+#, python-brace-format
+msgid "Unsupported disk format: {name}"
+msgstr "Неподдерживаемый формат диска: {name}"
+
+#, python-brace-format
+msgid "The disk is missing: {path}"
+msgstr "Диск отсутствует: {path}"
+
+msgid "The disk moves from another controller to SATA. If Windows does not boot, use safe mode once so that it enables that controller."
+msgstr "Диск переносится с другого контроллера на SATA. Если Windows не загрузится, один раз войдите в безопасный режим, чтобы она включила этот контроллер."
+
+msgid "Bridged, internal and host-only networks become NAT."
+msgstr "Сетевые мосты, внутренние сети и виртуальные адаптеры хоста заменяются на NAT."
+
+msgid "The .ova file does not contain the machine description."
+msgstr "В файле .ova нет описания машины."
+
+#, python-brace-format
+msgid "A disk is missing inside the file: {file}"
+msgstr "Внутри файла не хватает диска: {file}"
+
+#, python-brace-format
+msgid "Unsupported disk format: {file}"
+msgstr "Неподдерживаемый формат диска: {file}"
+
+#, python-brace-format
+msgid "The disk points outside the machine's folder: {file}"
+msgstr "Диск ссылается за пределы папки машины: {file}"
+
+msgid "The file does not describe any machine."
+msgstr "Файл не описывает ни одной машины."
+
+msgid "The file does not describe the machine's hardware."
+msgstr "Файл не описывает оборудование машины."
+
+#, python-brace-format
+msgid "The file contains {count} machine; only the first one is imported."
+msgid_plural "The file contains {count} machines; only the first one is imported."
+msgstr[0] "Файл содержит {count} машину; будет импортирована только первая."
+msgstr[1] "Файл содержит {count} машины; будет импортирована только первая."
+msgstr[2] "Файл содержит {count} машин; будет импортирована только первая."
+
+msgid "One of the machine's disks has no associated file."
+msgstr "Для одного из дисков машины не указан файл."
+
+msgid "Compressed or split disks are not supported; export the machine again without that option."
+msgstr "Сжатые и разделённые на части диски не поддерживаются; экспортируйте машину заново без этой опции."
+
+#, python-brace-format
+msgid "Port forwarding “{rule}” was not imported."
+msgstr "Правило проброса портов «{rule}» не импортировано."
+
+msgid "Shared folders are not imported; add them in Settings."
+msgstr "Общие папки не импортируются; добавьте их в настройках."
+
+msgid "The machine is encrypted or the file is not from VirtualBox. Remove the encryption in VirtualBox and try again."
+msgstr "Машина зашифрована, или файл создан не в VirtualBox. Отключите шифрование в VirtualBox и повторите попытку."
+
+msgid "It has a saved state, which is not imported: it is better to shut it down first in VirtualBox."
+msgstr "У машины есть сохранённое состояние, оно не импортируется: лучше сначала завершить её работу в VirtualBox."
+
+msgid "A disk is not in the machine's configuration. Export it as .ova from VirtualBox and import that file."
+msgstr "Одного из дисков нет в конфигурации машины. Экспортируйте её из VirtualBox в .ova и импортируйте этот файл."
+
+msgid "The machine has snapshots and its disk is spread over several files. In VirtualBox use File → Export Appliance and import the .ova here; exporting merges them."
+msgstr "У машины есть снимки, и её диск разбит на несколько файлов. В VirtualBox выберите «Файл → Экспорт конфигураций» и импортируйте здесь полученный .ova: при экспорте они объединяются."
+
+msgid "The disk is encrypted. Remove the encryption in VirtualBox and try again."
+msgstr "Диск зашифрован. Отключите шифрование в VirtualBox и повторите попытку."
+
+msgid "The machine is encrypted. Remove the encryption in VMware and try again."
+msgstr "Машина зашифрована. Отключите шифрование в VMware и повторите попытку."
+
+msgid "The machine seems to be open in VMware. Shut it down and close it first."
+msgstr "Похоже, машина открыта в VMware. Сначала завершите её работу и закройте её."
+
+msgid "It is suspended; that state is not imported. It is better to shut it down first in VMware."
+msgstr "Машина находится в спящем режиме; это состояние не импортируется. Лучше сначала завершить её работу в VMware."
+
+msgid "qemu-img is missing. See Help → Check computer."
+msgstr "Отсутствует qemu-img. См. «Справка → Проверка компьютера»."
+
+msgid "The disk is taking too long to respond."
+msgstr "Диск слишком долго не отвечает."
+
+#, python-brace-format
+msgid "The disk cannot be read: {error}"
+msgstr "Не удаётся прочитать диск: {error}"
+
+#, python-brace-format
+msgid "The disk {name} refers to external files."
+msgstr "Диск {name} ссылается на внешние файлы."
+
+#, python-brace-format
+msgid "The disk {name} points outside its folder: {name2}"
+msgstr "Диск {name} ссылается за пределы своей папки: {name2}"
+
+#, python-brace-format
+msgid "Could not copy {label}: {message}"
+msgstr "Не удалось скопировать {label}: {message}"
+
+#, python-brace-format
+msgid "Not enough space: up to {value:.1f} GB are needed and {value2:.1f} GB are free."
+msgstr "Недостаточно места: требуется до {value:.1f} ГБ, а свободно {value2:.1f} ГБ."
+
+msgid ""
+"Usage cannot be checked on all connections, so nothing was deleted.\n"
+"\n"
+msgstr ""
+"Не во всех подключениях можно проверить использование, поэтому ничего не удалено.\n"
+"\n"
+
+#, python-brace-format
+msgid "{name}: used by {names}."
+msgstr "{name}: используется ({names})."
+
+msgid "Internal"
+msgstr "Внутренняя"
+
+msgid "Bridge"
+msgstr "Мост"
+
+msgid "Routed"
+msgstr "С маршрутизацией"
+
+msgid "Other"
+msgstr "Другое"
+
+msgid "They reach the internet through this computer. They cannot be reached from outside."
+msgstr "Выходят в интернет через этот компьютер. Снаружи они недоступны."
+
+msgid "They talk to each other and to this computer, without internet."
+msgstr "Общаются друг с другом и с этим компьютером, без интернета."
+
+msgid "They only talk to each other, not even to this computer."
+msgstr "Общаются только друг с другом, даже не с этим компьютером."
+
+msgid "They connect to your local network like any other computer. It needs a bridge already created on the system."
+msgstr "Подключаются к вашей локальной сети как обычные компьютеры. Нужен уже созданный в системе мост."
+
+msgid "The name only allows unaccented letters, numbers, dots and hyphens."
+msgstr "В имени допускаются только латинские буквы без диакритики, цифры, точки и дефисы."
+
+msgid "Choose the bridge to connect to."
+msgstr "Выберите мост для подключения."
+
+msgid "Write the subnet like 192.168.150.0/24, ending in the network address."
+msgstr "Укажите подсеть в виде 192.168.150.0/24, с адресом сети на конце."
+
+msgid "Use a private IPv4 subnet: 10.x.x.x, 172.16.x.x to 172.31.x.x, or 192.168.x.x."
+msgstr "Используйте частную подсеть IPv4: 10.x.x.x, от 172.16.x.x до 172.31.x.x или 192.168.x.x."
+
+msgid "The subnet is too small: use /29 or a lower number."
+msgstr "Подсеть слишком мала: используйте /29 или меньшее число."
+
+#, python-brace-format
+msgid "That subnet clashes with {other}, used by {owner}."
+msgstr "Эта подсеть пересекается с {other}, которую использует {owner}."
+
+#, python-brace-format
+msgid "the connection {name}"
+msgstr "подключение {name}"
+
+msgid "the connection "
+msgstr "подключение "
+
+#, python-brace-format
+msgid "the network “{name}”"
+msgstr "сеть «{name}»"
+
+msgid "Right Ctrl"
+msgstr "Правый Ctrl"
+
+#, python-brace-format
+msgid "Could not open the display: {exc}"
+msgstr "Не удалось открыть дисплей: {exc}"
+
+msgid "The picture was lost. Most likely the machine was opened in another window: it can only be viewed in one at a time."
+msgstr "Изображение потеряно. Скорее всего, машину открыли в другом окне: просматривать её можно только в одном."
+
+msgid "View it here"
+msgstr "Показать здесь"
+
+msgid "File"
+msgstr "Файл"
+
+msgid "Close…"
+msgstr "Закрыть…"
+
+msgid "Machine"
+msgstr "Машина"
+
+msgid "Take snapshot…"
+msgstr "Сделать снимок…"
+
+msgid "Pause"
+msgstr "Приостановить"
+
+msgid "Restart"
+msgstr "Перезапустить"
+
+msgid "Save state"
+msgstr "Сохранить состояние"
+
+msgid "Saving state"
+msgstr "Сохранение состояния"
+
+msgid "Shut down"
+msgstr "Завершить работу"
+
+msgid "Force off"
+msgstr "Выключить принудительно"
+
+msgid "View"
+msgstr "Вид"
+
+msgid "Full screen"
+msgstr "Полный экран"
+
+msgid "Scaled mode"
+msgstr "Режим масштабирования"
+
+msgid "Fit the machine's resolution to the window"
+msgstr "Подогнать разрешение машины под окно"
+
+msgid "Integrated title bar"
+msgstr "Встроенная строка заголовка"
+
+msgid "New window"
+msgstr "Новое окно"
+
+msgid "Monitor of the machine"
+msgstr "Монитор машины"
+
+msgid "Fit the window to the machine's size"
+msgstr "Подогнать окно под размер машины"
+
+msgid "Take screenshot…"
+msgstr "Сделать снимок экрана…"
+
+msgid "Reconnect the display"
+msgstr "Переподключить дисплей"
+
+msgid "Input"
+msgstr "Ввод"
+
+msgid "Send Ctrl+Alt+Del"
+msgstr "Послать Ctrl+Alt+Del"
+
+msgid "Del"
+msgstr "Del"
+
+msgid "Send Ctrl+Alt+Backspace"
+msgstr "Послать Ctrl+Alt+Backspace"
+
+msgid "Backspace"
+msgstr "Backspace"
+
+#, python-brace-format
+msgid "Send {host_name}"
+msgstr "Послать {host_name}"
+
+#, python-brace-format
+msgid "Send Ctrl+Alt+F{n}"
+msgstr "Послать Ctrl+Alt+F{n}"
+
+msgid "Devices"
+msgstr "Устройства"
+
+msgid "Optical drives"
+msgstr "Оптические приводы"
+
+msgid "USB…"
+msgstr "USB…"
+
+msgid "Shared folders…"
+msgstr "Общие папки…"
+
+msgid "Shared clipboard"
+msgstr "Общий буфер обмена"
+
+msgid "Send files…"
+msgstr "Отправить файлы…"
+
+msgid "Send folder…"
+msgstr "Отправить папку…"
+
+msgid "Let the machine use the microphone"
+msgstr "Разрешить машине использовать микрофон"
+
+msgid "Insert guest tools…"
+msgstr "Вставить диск гостевых дополнений…"
+
+msgid "Help"
+msgstr "Справка"
+
+msgid "Host key…"
+msgstr "Хост-клавиша…"
+
+msgid "About BoxEmu"
+msgstr "О программе BoxEmu"
+
+msgid "Choose disk image…"
+msgstr "Выбрать образ диска…"
+
+msgid "Eject"
+msgstr "Извлечь"
+
+msgid "Ejecting disc"
+msgstr "Извлечение диска"
+
+msgid "No optical drives"
+msgstr "Нет оптических приводов"
+
+#, python-brace-format
+msgid "Connect network adapter {i}"
+msgstr "Подключить сетевой адаптер {i}"
+
+msgid "Changing network"
+msgstr "Изменение сети"
+
+msgid "No network adapters"
+msgstr "Нет сетевых адаптеров"
+
+msgid "Disabled"
+msgstr "Отключено"
+
+msgid "From this computer to the machine"
+msgstr "Из этого компьютера в машину"
+
+msgid "From the machine to this computer"
+msgstr "Из машины в этот компьютер"
+
+msgid "Both directions"
+msgstr "В обоих направлениях"
+
+#, python-brace-format
+msgid "Monitor {n}"
+msgstr "Монитор {n}"
+
+msgid "To add more, turn it off and go to Settings → Display"
+msgstr "Чтобы добавить ещё, выключите машину и откройте «Настройки → Дисплей»"
+
+msgid "Folders"
+msgstr "Папки"
+
+msgid "Cancel"
+msgstr "Отмена"
+
+msgid "Press it to release the keyboard, or with another key to use a shortcut"
+msgstr "Нажмите её, чтобы освободить клавиатуру, или вместе с другой клавишей для быстрого действия"
+
+msgid "Menu"
+msgstr "Меню"
+
+msgid "Minimize"
+msgstr "Свернуть"
+
+msgid "Exit full screen"
+msgstr "Выйти из полноэкранного режима"
+
+#, python-brace-format
+msgid "{name}, monitor {n}"
+msgstr "{name}, монитор {n}"
+
+msgid "Empty drive"
+msgstr "Пустой привод"
+
+msgid "connected"
+msgstr "подключено"
+
+msgid "disconnected"
+msgstr "отключено"
+
+#, python-brace-format
+msgid "Adapter {i}: {value}"
+msgstr "Адаптер {i}: {value}"
+
+msgid "Pass USB devices to the machine"
+msgstr "Передавать USB-устройства в машину"
+
+msgid "No folders"
+msgstr "Нет папок"
+
+msgid "None"
+msgstr "Нет"
+
+#, python-brace-format
+msgid "No connection to libvirt: {exc}"
+msgstr "Нет подключения к libvirt: {exc}"
+
+#, python-brace-format
+msgid "The machine has the mouse. Press {host_name} to get it back."
+msgstr "Мышь захвачена машиной. Нажмите {host_name}, чтобы вернуть её."
+
+msgid "Click the display to use the mouse in the machine."
+msgstr "Щёлкните по дисплею, чтобы использовать мышь в машине."
+
+msgid "Keyboard released; click the display to capture it."
+msgstr "Клавиатура освобождена; щёлкните по дисплею, чтобы захватить её."
+
+msgid "Pausing"
+msgstr "Приостановка"
+
+msgid "Resuming"
+msgstr "Возобновление"
+
+msgid "Unsaved data will be lost. Restart?"
+msgstr "Несохранённые данные будут потеряны. Перезапустить?"
+
+msgctxt "machine"
+msgid "Restarting"
+msgstr "Перезапуск"
+
+#, python-brace-format
+msgid "Shut down the machine “{name}”?"
+msgstr "Завершить работу машины «{name}»?"
+
+msgid "Sending shutdown"
+msgstr "Отправка сигнала завершения работы"
+
+msgid "Unsaved data will be lost. Turn it off?"
+msgstr "Несохранённые данные будут потеряны. Выключить?"
+
+msgid "Turning off"
+msgstr "Выключение"
+
+msgid "To use more than one monitor, log in to the machine and install its guest tools."
+msgstr "Чтобы использовать несколько мониторов, войдите в машину и установите в ней гостевые дополнения."
+
+msgid "Save screenshot"
+msgstr "Сохранить снимок экрана"
+
+msgid "PNG image (*.png)"
+msgstr "Изображение PNG (*.png)"
+
+#, python-brace-format
+msgid "Could not write “{path}”."
+msgstr "Не удалось записать «{path}»."
+
+msgid "Take snapshot"
+msgstr "Сделать снимок"
+
+msgid "Name:"
+msgstr "Имя:"
+
+#, python-brace-format
+msgid "Snapshot {value}"
+msgstr "Снимок {value}"
+
+msgid "Taking snapshot"
+msgstr "Создание снимка"
+
+msgid "Choose disk image"
+msgstr "Выбор образа диска"
+
+msgid "Optical disc images (*.iso)"
+msgstr "Образы оптических дисков (*.iso)"
+
+msgid "Inserting disc"
+msgstr "Установка диска в привод"
+
+msgid "Send files"
+msgstr "Отправить файлы"
+
+msgid "Send folder"
+msgstr "Отправить папку"
+
+msgid "To send files, log in to the machine and install its guest tools."
+msgstr "Чтобы отправлять файлы, войдите в машину и установите в ней гостевые дополнения."
+
+msgid "They will be sent after the current ones."
+msgstr "Они будут отправлены после текущих."
+
+#, python-brace-format
+msgid "Preparing “{name}”"
+msgstr "Подготовка «{name}»"
+
+#, python-brace-format
+msgid "Sending “{name}”"
+msgstr "Отправка «{name}»"
+
+msgid "Sending cancelled."
+msgstr "Отправка отменена."
+
+#, python-brace-format
+msgid "Could not send: {error}"
+msgstr "Не удалось отправить: {error}"
+
+msgid "Files sent. They are in the machine's downloads folder or desktop."
+msgstr "Файлы отправлены. Они находятся в папке загрузок или на рабочем столе машины."
+
+msgid "The machine wants to use the microphone. To allow it: Devices → Let the machine use the microphone."
+msgstr "Машина хочет использовать микрофон. Чтобы разрешить: «Устройства → Разрешить машине использовать микрофон»."
+
+msgid "Copy"
+msgstr "Копировать"
+
+msgid "USB devices"
+msgstr "USB-устройства"
+
+msgid "This machine has no USB redirection slots."
+msgstr "У этой машины нет слотов перенаправления USB."
+
+msgid "Check a device to pass it to the machine. In the meantime this computer stops seeing it."
+msgstr "Отметьте устройство, чтобы передать его машине. На это время оно станет недоступно этому компьютеру."
+
+msgid "No USB devices connected."
+msgstr "Нет подключённых USB-устройств."
+
+msgid "Shared folders"
+msgstr "Общие папки"
+
+msgid "Updating shared folders"
+msgstr "Обновление общих папок"
+
+msgid "Remove"
+msgstr "Удалить"
+
+msgid "Install WinFsp and the virtio-win tools. Then run the command once, in PowerShell as administrator. Windows shows a single folder, as drive Z:."
+msgstr "Установите WinFsp и инструменты virtio-win. Затем один раз выполните команду в PowerShell от имени администратора. Windows показывает только одну папку, как диск Z:."
+
+msgid "Run the command in the machine to see the folder in /mnt."
+msgstr "Выполните команду в машине, чтобы увидеть папку в /mnt."
+
+msgid "There are no shared folders yet."
+msgstr "Общих папок пока нет."
+
+msgid " While there are any, the state cannot be saved."
+msgstr " Пока они есть, сохранить состояние нельзя."
+
+msgid "Add folder…"
+msgstr "Добавить папку…"
+
+msgid "Choose folder"
+msgstr "Выбор папки"
+
+msgid "Guest tools"
+msgstr "Гостевые дополнения"
+
+msgid "Clipboard and automatic resolution"
+msgstr "Буфер обмена и автоматическое разрешение"
+
+msgid "Clean shutdown and system information"
+msgstr "Корректное выключение и сведения о системе"
+
+msgid "active"
+msgstr "активно"
+
+msgid "not installed or stopped"
+msgstr "не установлено или остановлено"
+
+msgid "IP address: "
+msgstr "IP-адрес: "
+
+msgid "Run the command for its distribution in the machine:"
+msgstr "Выполните в машине команду для её дистрибутива:"
+
+msgid "On Windows they are installed from the virtio-win disc, with “virtio-win-guest-tools.exe”."
+msgstr "В Windows они устанавливаются с диска virtio-win с помощью «virtio-win-guest-tools.exe»."
+
+msgid "The machine has no optical drive."
+msgstr "У машины нет оптического привода."
+
+msgid "Inserting tools"
+msgstr "Подключение диска дополнений"
+
+msgid "Insert disc"
+msgstr "Вставить диск"
+
+msgid "Choose virtio-win.iso…"
+msgstr "Выбрать virtio-win.iso…"
+
+msgid "Download virtio-win.iso"
+msgstr "Скачать virtio-win.iso"
+
+#, python-brace-format
+msgid "Host key: {host_name}"
+msgstr "Хост-клавиша: {host_name}"
+
+msgid ""
+"Press it alone to release the keyboard and the mouse.\n"
+"\n"
+"With another key: F full screen, N new window, C scaled mode, G fit resolution, A fit window, E screenshot, P pause, T snapshot, S save state, H shut down, R restart, Del Ctrl+Alt+Del, Q close."
+msgstr ""
+"Нажмите только её, чтобы освободить клавиатуру и мышь.\n"
+"\n"
+"С другой клавишей: F — полный экран, N — новое окно, C — масштабирование, G — подогнать разрешение, A — подогнать окно, E — снимок экрана, P — пауза, T — снимок, S — сохранить состояние, H — завершить работу, R — перезапустить, Del — Ctrl+Alt+Del, Q — закрыть."
+
+#, python-brace-format
+msgid "Close “{name}”"
+msgstr "Закрытие «{name}»"
+
+msgid "What do you want to do?"
+msgstr "Что вы хотите сделать?"
+
+msgid "Saving the state is not available with shared folders."
+msgstr "При общих папках сохранение состояния недоступно."
+
+msgid "Save the machine state"
+msgstr "Сохранить состояние машины"
+
+msgid "Send the shutdown signal"
+msgstr "Послать сигнал завершения работы"
+
+msgid "Power off the machine"
+msgstr "Выключить машину"
+
+msgid "Keep running in the background"
+msgstr "Оставить работать в фоне"
+
+msgid "Closing"
+msgstr "Закрытие"
+
+#, python-brace-format
+msgid "Could not open the machine: {exc}"
+msgstr "Не удалось открыть машину: {exc}"
+
+msgid "Always, unless you stop it"
+msgstr "Всегда, если не остановить вручную"
+
+msgid "Never"
+msgstr "Никогда"
+
+msgid "Only if it fails"
+msgstr "Только при сбое"
+
+msgid "Always"
+msgstr "Всегда"
+
+msgid "The name only allows unaccented letters, numbers, dots and hyphens (at least two)."
+msgstr "В имени допускаются только латинские буквы без диакритики, цифры, точки и дефисы (не менее двух)."
+
+msgid "Write a valid image, for example “postgres:17”."
+msgstr "Укажите корректный образ, например «postgres:17»."
+
+msgid "There are two identical ports on this computer."
+msgstr "Указаны два одинаковых порта на этом компьютере."
+
+msgid "There are two volumes on the same container path."
+msgstr "Указаны два тома с одним и тем же путём в контейнере."
+
+msgid "(empty)"
+msgstr "(пусто)"
+
+#, python-brace-format
+msgid "The path inside the container must start with “/”: {value}"
+msgstr "Путь внутри контейнера должен начинаться с «/»: {value}"
+
+msgctxt "name"
+msgid "(empty)"
+msgstr "(пусто)"
+
+#, python-brace-format
+msgid "Neither a volume name nor a full folder path: {value}"
+msgstr "Это не имя тома и не полный путь к папке: {value}"
+
+#, python-brace-format
+msgid "Invalid variable name: {value}"
+msgstr "Недопустимое имя переменной: {value}"
+
+msgid "The command has an unclosed quote."
+msgstr "В команде есть незакрытая кавычка."
+
+msgid "Redis does not ask for a password: do not open it to the network."
+msgstr "Redis не запрашивает пароль: не открывайте его для сети."
+
+msgid "To serve your pages, add their folder at /usr/share/nginx/html."
+msgstr "Чтобы раздавать свои страницы, подключите их папку в /usr/share/nginx/html."
+
+msgid "To serve your pages, add their folder at /usr/local/apache2/htdocs."
+msgstr "Чтобы раздавать свои страницы, подключите их папку в /usr/local/apache2/htdocs."
+
+msgid "It also needs a MariaDB or MySQL database."
+msgstr "Ему также нужна база данных MariaDB или MySQL."
+
+msgid "container"
+msgstr "контейнер"
+
+msgid "Ports: only reachable from this computer."
+msgstr "Порты: доступны только с этого компьютера."
+
+#, python-brace-format
+msgid "{host} is used because {inner} is taken."
+msgstr "Используется {host}, потому что {inner} занят."
+
+#, python-brace-format
+msgid "{host} is used because {inner} is usually reserved."
+msgstr "Используется {host}, потому что {inner} обычно зарезервирован."
+
+#, python-brace-format
+msgid "{name}-data"
+msgstr "{name}-data"
+
+msgid "Volume: keeps the data even if you delete or update the container."
+msgstr "Том: данные сохраняются, даже если удалить или обновить контейнер."
+
+#, python-brace-format
+msgid "{secret}: required by the image; a random one was generated. Copy it from Variables, below."
+msgstr "{secret}: требуется образом; сгенерировано случайное значение. Скопируйте его из переменных ниже."
+
+msgid "Command: with nothing to do it would stop instantly; this keeps it open so you can use the terminal."
+msgstr "Команда: без неё контейнер сразу остановился бы, делать ему нечего; она не даёт ему завершиться, чтобы можно было пользоваться терминалом."
+
+#, python-brace-format
+msgid "Memory: with a limit of {memory} MB it cannot use up the computer's."
+msgstr "Память: с ограничением {memory} МБ он не сможет занять всю память компьютера."
+
+msgid "Restart: it comes back on its own after a failure or when the computer starts."
+msgstr "Перезапуск: он снова запустится сам после сбоя или при включении компьютера."
+
+#, python-brace-format
+msgid "Port {host} on this computer is already taken."
+msgstr "Порт {host} на этом компьютере уже занят."
+
+#, python-brace-format
+msgid "Port {host} would be open to the whole network. For a database, limit it to this computer."
+msgstr "Порт {host} будет открыт для всей сети. Для базы данных ограничьте его этим компьютером."
+
+#, python-brace-format
+msgid "Without a volume at {names}, the data is lost when the container is deleted."
+msgstr "Без тома в {names} данные будут потеряны при удалении контейнера."
+
+#, python-brace-format
+msgid "The volume “{source}” already exists: its current data will be used."
+msgstr "Том «{source}» уже существует: будут использованы имеющиеся в нём данные."
+
+#, python-brace-format
+msgid "{secret} is missing: the container would not start."
+msgstr "Не задано {secret}: контейнер не запустится."
+
+msgid "Without a fixed version, the image may change when you update it."
+msgstr "Без фиксированной версии образ может измениться при обновлении."
+
+msgid "It has no volume: its data is lost when you delete it."
+msgstr "У контейнера нет тома: при его удалении данные будут потеряны."
+
+#, python-brace-format
+msgid "Port {port} accepts connections from the whole network. If you only use it here, limit it to this computer."
+msgstr "Порт {port} принимает соединения из всей сети. Если он нужен только здесь, ограничьте его этим компьютером."
+
+msgid "this computer only"
+msgstr "только этот компьютер"
+
+msgid "Available"
+msgstr "Доступно"
+
+msgid "Missing"
+msgstr "Отсутствует"
+
+msgid "Review"
+msgstr "Проверить"
+
+msgid "Not applicable"
+msgstr "Неприменимо"
+
+msgid "Log out and back in for the group to take effect."
+msgstr "Выйдите из системы и войдите снова, чтобы членство в группе вступило в силу."
+
+msgid "BoxEmu has not been tested on macOS yet. QEMU would use HVF acceleration; the built-in window, shared folders and libvirt networks are not available."
+msgstr "BoxEmu пока не тестировался в macOS. QEMU использовал бы ускорение HVF; встроенное окно, общие папки и сети libvirt недоступны."
+
+msgid "BoxEmu does not work on Windows yet: libvirt does not manage QEMU on this system. It is planned; meanwhile, use a computer with Linux."
+msgstr "BoxEmu пока не работает в Windows: libvirt не управляет QEMU в этой системе. Поддержка запланирована, а пока используйте компьютер с Linux."
+
+msgid "BoxEmu has not been tested on FreeBSD yet. With bhyve it could only manage machines that already exist."
+msgstr "BoxEmu пока не тестировался во FreeBSD. С bhyve он мог бы только управлять уже существующими машинами."
+
+msgid "BoxEmu has mostly been tested on Ubuntu. On this system package names may vary with the version."
+msgstr "BoxEmu тестировался в основном в Ubuntu. В этой системе имена пакетов могут различаться в зависимости от версии."
+
+msgid "Install it with your system's package manager."
+msgstr "Установите его через менеджер пакетов вашей системы."
+
+msgid "Processor virtualization"
+msgstr "Виртуализация процессора"
+
+msgid "Lets machines use the processor directly, at near-native speed."
+msgstr "Позволяет машинам напрямую использовать процессор, почти без потери скорости."
+
+msgid "Machines run by emulation, much slower."
+msgstr "Машины работают через эмуляцию, гораздо медленнее."
+
+msgid "Enable it in the computer's BIOS/UEFI: it is usually called Intel VT-x, AMD-V or SVM. Inside another virtual machine, enable nested virtualization."
+msgstr "Включите её в BIOS/UEFI компьютера: обычно она называется Intel VT-x, AMD-V или SVM. Внутри другой виртуальной машины включите вложенную виртуализацию."
+
+msgid "Gives access to KVM, the Linux accelerator."
+msgstr "Даёт доступ к KVM — ускорителю Linux."
+
+msgid "Access to /dev/kvm"
+msgstr "Доступ к /dev/kvm"
+
+msgid "The device does not exist"
+msgstr "Устройство не существует"
+
+msgid "Enable the processor's virtualization first."
+msgstr "Сначала включите виртуализацию процессора."
+
+msgid "No permission"
+msgstr "Нет прав доступа"
+
+msgid "It is the program that runs the virtual machines."
+msgstr "Программа, выполняющая виртуальные машины."
+
+msgid "Machines cannot be created or started on this computer; others can be managed over SSH."
+msgstr "На этом компьютере нельзя создавать и запускать машины; другими можно управлять по SSH."
+
+msgid "Connects BoxEmu with libvirt."
+msgstr "Связывает BoxEmu с libvirt."
+
+msgid "BoxEmu cannot open."
+msgstr "BoxEmu не сможет открыться."
+
+msgid "libvirt (user connection)"
+msgstr "libvirt (пользовательское подключение)"
+
+msgid "Manages your machines without needing administrator permissions."
+msgstr "Управляет вашими машинами без прав администратора."
+
+msgid "The “QEMU/KVM — user” section appears disconnected."
+msgstr "Раздел «QEMU/KVM — пользователь» отображается отключённым."
+
+msgid "Could not be checked"
+msgstr "Проверить не удалось"
+
+msgid "SPICE in QEMU"
+msgstr "SPICE в QEMU"
+
+msgid "Shows the display and carries sound, the clipboard and USB devices."
+msgstr "Выводит изображение и передаёт звук, буфер обмена и USB-устройства."
+
+msgid "Machines created with BoxEmu do not start."
+msgstr "Машины, созданные в BoxEmu, не запускаются."
+
+msgid "Lets you use the computer's shared machines and their virtual networks."
+msgstr "Позволяет использовать общие машины компьютера и их виртуальные сети."
+
+msgid "The “QEMU/KVM — system” section appears disconnected; the user one keeps working."
+msgstr "Раздел «QEMU/KVM — система» отображается отключённым; пользовательский продолжает работать."
+
+msgid "libvirt (system connection)"
+msgstr "libvirt (системное подключение)"
+
+msgid "The service is not active"
+msgstr "Служба не активна"
+
+msgid "Draws the machine's own window, with its menus and the host key."
+msgstr "Выводит собственное окно машины с меню и хост-клавишей."
+
+msgid "virt-viewer is used, with fewer features."
+msgstr "Используется virt-viewer, возможностей меньше."
+
+msgid "Shows VNC machines and machines on remote servers."
+msgstr "Показывает машины с VNC и машины на удалённых серверах."
+
+msgid "Those machines cannot be viewed on screen."
+msgstr "Эти машины нельзя увидеть на экране."
+
+msgid "spice-gtk is missing too: no machine could be viewed."
+msgstr "spice-gtk тоже отсутствует: ни одну машину увидеть не удастся."
+
+msgid "UEFI firmware (OVMF)"
+msgstr "Прошивка UEFI (OVMF)"
+
+msgid "Boots modern systems and Secure Boot."
+msgstr "Загружает современные системы и поддерживает Secure Boot."
+
+msgid "UEFI and Windows 11 machines cannot be created."
+msgstr "Нельзя создавать машины с UEFI и Windows 11."
+
+msgid "Virtual TPM (swtpm)"
+msgstr "Виртуальный TPM (swtpm)"
+
+msgid "Emulates the TPM 2.0 chip that Windows 11 requires."
+msgstr "Эмулирует микросхему TPM 2.0, которая нужна Windows 11."
+
+msgid "Windows 11 cannot be installed."
+msgstr "Нельзя установить Windows 11."
+
+msgid "Shared folders (virtiofsd)"
+msgstr "Общие папки (virtiofsd)"
+
+msgid "Shares the computer's folders with the machines."
+msgstr "Открывает машинам доступ к папкам компьютера."
+
+msgid "Shared folders cannot be connected."
+msgstr "Нельзя подключать общие папки."
+
+#, python-brace-format
+msgid "libvirt {version} is older than 10.0"
+msgstr "Версия libvirt {version} старее 10.0"
+
+msgid "Update to libvirt 10.0 or later to use them without being an administrator."
+msgstr "Обновите libvirt до версии 10.0 или новее, чтобы использовать их без прав администратора."
+
+msgid "Import machines (qemu-img)"
+msgstr "Импорт машин (qemu-img)"
+
+msgid "Converts VirtualBox and VMware disks."
+msgstr "Преобразует диски VirtualBox и VMware."
+
+msgid "Machines cannot be imported."
+msgstr "Нельзя импортировать машины."
+
+msgid "Recognize systems (osinfo-db)"
+msgstr "Распознавание систем (osinfo-db)"
+
+msgid "Identifies ISO images and suggests memory, processors and disk."
+msgstr "Определяет ISO-образы и предлагает объём памяти, число процессоров и размер диска."
+
+msgid "The system is only guessed from the file name."
+msgstr "Система только угадывается по имени файла."
+
+msgid "Unattended installation (xorriso)"
+msgstr "Автоматическая установка (xorriso)"
+
+msgid "Installs Windows 11 without you answering its screens."
+msgstr "Устанавливает Windows 11 без ваших ответов на экранах установщика."
+
+msgid "The installer has to be answered by hand."
+msgstr "На вопросы установщика придётся отвечать вручную."
+
+msgid "Other architectures"
+msgstr "Другие архитектуры"
+
+msgid "Emulates ARM and RISC-V computers."
+msgstr "Эмулирует компьютеры ARM и RISC-V."
+
+msgid "Emulates ARM computers."
+msgstr "Эмулирует компьютеры ARM."
+
+msgid "Only machines with this computer's architecture are offered."
+msgstr "Предлагаются только машины с архитектурой этого компьютера."
+
+msgid "View and control {} containers."
+msgstr "Просмотр контейнеров {} и управление ими."
+
+msgid "{} containers do not appear."
+msgstr "Контейнеры {} не отображаются."
+
+msgid "Add your user to the “docker” group with “sudo usermod -aG docker $USER”. That group gives full control of the computer."
+msgstr "Добавьте своего пользователя в группу «docker» командой «sudo usermod -aG docker $USER». Эта группа даёт полный контроль над компьютером."
+
+msgid "Free space"
+msgstr "Свободное место"
+
+msgid "Stores the machines' disks in your home folder."
+msgstr "Здесь хранятся диски машин в вашей домашней папке."
+
+msgid "A machine may stop or be damaged if the disk fills up."
+msgstr "Если диск заполнится, машина может остановиться или повредиться."
+
+msgid "Free up space or use another pool when creating the machine."
+msgstr "Освободите место или выберите другой пул при создании машины."
+
+msgid "Memory"
+msgstr "Память"
+
+msgid "It is shared between the computer and the running machines."
+msgstr "Делится между компьютером и запущенными машинами."
+
+msgid "The computer becomes slow with machines running."
+msgstr "При работающих машинах компьютер тормозит."
+
+msgid "Assign less memory to each machine."
+msgstr "Выделите каждой машине меньше памяти."
+
+msgid "There is no tested version for this system."
+msgstr "Для этой системы нет проверенной версии."
+
+msgid "Manages the machines."
+msgstr "Управляет машинами."
+
+msgid "Machines cannot be used."
+msgstr "Машинами пользоваться нельзя."
+
+msgid "It does not manage QEMU on Windows."
+msgstr "Не управляет QEMU в Windows."
+
+msgid "Runs the virtual machines."
+msgstr "Выполняет виртуальные машины."
+
+msgid "Machines cannot be started on this computer."
+msgstr "На этом компьютере нельзя запускать машины."
+
+msgid "BoxEmu cannot use QEMU on Windows yet."
+msgstr "BoxEmu пока не может использовать QEMU в Windows."
+
+msgid "Draws the machine's own window."
+msgstr "Выводит собственное окно машины."
+
+msgid "The machines' display cannot be viewed."
+msgstr "Дисплей машин увидеть нельзя."
+
+msgid "Pending: BoxEmu will have its own viewer for this system."
+msgstr "В планах: у BoxEmu будет собственный просмотрщик для этой системы."
+
+msgid "Shares the computer's folders."
+msgstr "Открывает доступ к папкам компьютера."
+
+msgid "virtiofsd only exists for Linux."
+msgstr "virtiofsd существует только для Linux."
+
+#, python-brace-format
+msgid "Computer check: {name}"
+msgstr "Проверка компьютера: {name}"
+
+msgid "required"
+msgstr "обязательно"
+
+msgid "optional"
+msgstr "необязательно"
+
+#, python-brace-format
+msgid "  What it is for: {purpose}"
+msgstr "  Для чего нужно: {purpose}"
+
+#, python-brace-format
+msgid "  Without it: {impact}"
+msgstr "  Без этого: {impact}"
+
+#, python-brace-format
+msgid "  How to fix it: {fix}"
+msgstr "  Как исправить: {fix}"
+
+#, python-brace-format
+msgid "<h2>BoxEmu</h2><p>Version {version}</p><p>Virtual machines and containers in a single window.</p><p>Author: <b>{author}</b><br>Sponsored by <b>{sponsor}</b></p><p><a href=\"{url}\">Source code</a> · GPL-3.0 license</p><p><small>Not affiliated with Oracle, VMware or Docker.</small></p>"
+msgstr "<h2>BoxEmu</h2><p>Версия {version}</p><p>Виртуальные машины и контейнеры в одном окне.</p><p>Автор: <b>{author}</b><br>При поддержке <b>{sponsor}</b></p><p><a href=\"{url}\">Исходный код</a> · лицензия GPL-3.0</p><p><small>Не связано с Oracle, VMware или Docker.</small></p>"
+
+msgid "Tool or permission"
+msgstr "Инструмент или право"
+
+msgid "Status"
+msgstr "Состояние"
+
+msgid "What it is for"
+msgstr "Для чего нужно"
+
+msgid "Without it"
+msgstr "Без этого"
+
+msgid "How to fix it"
+msgstr "Как исправить"
+
+msgid "Copied"
+msgstr "Скопировано"
+
+msgid "Check computer — BoxEmu"
+msgstr "Проверка компьютера — BoxEmu"
+
+msgid "Copy command"
+msgstr "Копировать команду"
+
+msgid "Check again"
+msgstr "Проверить снова"
+
+msgid "Close"
+msgstr "Закрыть"
+
+msgid "BoxEmu does not run these commands: copy them into a terminal."
+msgstr "BoxEmu не выполняет эти команды: скопируйте их в терминал."
+
+msgid "Checking…"
+msgstr "Проверка…"
+
+#, python-brace-format
+msgid "The check could not be completed: {exc}"
+msgstr "Не удалось завершить проверку: {exc}"
+
+#, python-brace-format
+msgid "✘ {name}: something essential for BoxEmu is missing."
+msgstr "✘ {name}: не хватает чего-то необходимого для BoxEmu."
+
+#, python-brace-format
+msgid "✔ {name}: BoxEmu can work. Optional items to review: {optional}."
+msgstr "✔ {name}: BoxEmu может работать. Обратите внимание на необязательное: {optional}."
+
+#, python-brace-format
+msgid "{name}: limited compatibility."
+msgstr "{name}: ограниченная совместимость."
+
+#, python-brace-format
+msgid "✔ {name}: everything is ready."
+msgstr "✔ {name}: всё готово."
+
+msgid "Required"
+msgstr "Обязательное"
+
+msgid "Optional"
+msgstr "Необязательное"
+
+msgid "Nothing to do"
+msgstr "Ничего делать не нужно"
+
+#, python-brace-format
+msgid ""
+"Install everything that is missing:\n"
+"{install_command}"
+msgstr ""
+"Установить всё недостающее:\n"
+"{install_command}"
+
+msgid "Search for an action"
+msgstr "Поиск действия"
+
+msgid "Type what you want to do"
+msgstr "Введите, что хотите сделать"
+
+msgid "No action matches."
+msgstr "Подходящих действий нет."
+
+msgid "Add"
+msgstr "Добавить"
+
+msgid "This computer only"
+msgstr "Только этот компьютер"
+
+msgid "name or /folder"
+msgstr "имя или /папка"
+
+msgid "Read-only"
+msgstr "Только чтение"
+
+msgid "New container"
+msgstr "Новый контейнер"
+
+msgid "Choose one or type its name, for example postgres:17"
+msgstr "Выберите или введите имя, например postgres:17"
+
+msgid "The one included in the image"
+msgstr "Заданная в образе"
+
+msgid "No limit"
+msgstr "Без ограничения"
+
+msgid "Start when finished"
+msgstr "Запустить после создания"
+
+msgid "On this computer"
+msgstr "На этом компьютере"
+
+msgid "In the container"
+msgstr "В контейнере"
+
+msgid "Protocol"
+msgstr "Протокол"
+
+msgid "Access"
+msgstr "Доступ"
+
+msgid "Connects a port on the computer to the container."
+msgstr "Связывает порт компьютера с контейнером."
+
+msgid "Volume or folder"
+msgstr "Том или папка"
+
+msgid "Path in the container"
+msgstr "Путь в контейнере"
+
+msgid "What is saved here is kept."
+msgstr "Сохранённое здесь не пропадает."
+
+msgid "Variable"
+msgstr "Переменная"
+
+msgid "Value"
+msgstr "Значение"
+
+msgid "Anyone with access to Docker can read these values."
+msgstr "Эти значения может прочитать любой, у кого есть доступ к Docker."
+
+msgid "Connection:"
+msgstr "Подключение:"
+
+msgid "Image:"
+msgstr "Образ:"
+
+msgid "Command:"
+msgstr "Команда:"
+
+msgid "Automatic restart:"
+msgstr "Автоперезапуск:"
+
+msgid "Memory limit:"
+msgstr "Ограничение памяти:"
+
+msgid "Ports"
+msgstr "Порты"
+
+msgid "Volumes"
+msgstr "Тома"
+
+msgid "Variables"
+msgstr "Переменные"
+
+msgid "Create and start"
+msgstr "Создать и запустить"
+
+msgid "Create"
+msgstr "Создать"
+
+msgid "Change ports, volumes, variables and more"
+msgstr "Изменить порты, тома, переменные и другое"
+
+msgid "Downloaded"
+msgstr "Скачан"
+
+msgid "It will be downloaded from the internet when the container is created"
+msgstr "Будет скачан из интернета при создании контейнера"
+
+#, python-brace-format
+msgid "Recommended for {value}"
+msgstr "Рекомендуется для {value}"
+
+msgid "Creating the container…"
+msgstr "Создание контейнера…"
+
+msgid "Downloading the image… It may take several minutes."
+msgstr "Скачивание образа… Это может занять несколько минут."
+
+msgid "Cancelling…"
+msgstr "Отмена…"
+
+msgid "Automatic"
+msgstr "Автоматически"
+
+msgid "Hidden because it looks like a password. It shows while you type."
+msgstr "Скрыто, так как похоже на пароль. Видно во время ввода."
+
+#, python-brace-format
+msgid "{name} settings"
+msgstr "Настройки {name}"
+
+msgid "Processor limit:"
+msgstr "Ограничение процессоров:"
+
+#, python-brace-format
+msgid "This computer has {value} MB and {processors} processors."
+msgstr "Ресурсы компьютера: память — {value} МБ, процессоры — {processors}."
+
+msgid "Not counting those already in the image."
+msgstr "Не считая тех, что уже есть в образе."
+
+msgid "Open folder"
+msgstr "Открыть папку"
+
+#, python-brace-format
+msgid "It will no longer see the data in {names}. The volume or folder is not deleted."
+msgstr "Контейнер перестанет видеть данные в {names}. Сам том или папка не удаляются."
+
+#, python-brace-format
+msgid "It is using {value} MB now: with less memory, the system may close its program."
+msgstr "Сейчас он использует {value} МБ: если памяти будет меньше, система может закрыть его программу."
+
+msgid "The Compose file does not know about this: it may undo the change the next time you use it."
+msgstr "Файл Compose об этом не знает: при следующем использовании он может отменить изменение."
+
+msgid "Docker does not allow changing this in an existing one: it will be recreated"
+msgstr "Docker не позволяет менять это в существующем контейнере: он будет пересоздан"
+
+msgid ", and it will stop for a few seconds."
+msgstr ", а его работа прервётся на несколько секунд."
+
+msgid "Applied immediately, without stopping it."
+msgstr "Применяется сразу, без остановки."
+
+msgid "Save and recreate"
+msgstr "Сохранить и пересоздать"
+
+msgid "Save"
+msgstr "Сохранить"
+
+msgid "Settings"
+msgstr "Настройки"
+
+#, python-brace-format
+msgid ""
+"“{name}” will be recreated with the changes. It keeps its volumes, networks and other options.\n"
+"\n"
+"Files saved outside the volumes are not carried over: they stay in the previous one, which goes to the trash in case you need them.\n"
+"\n"
+"If the new one does not start, everything goes back to how it was."
+msgstr ""
+"«{name}» будет пересоздан с изменениями. Тома, сети и прочие параметры сохранятся.\n"
+"\n"
+"Файлы, сохранённые вне томов, не переносятся: они останутся в прежнем контейнере, который на всякий случай попадёт в корзину.\n"
+"\n"
+"Если новый не запустится, всё вернётся как было."
+
+msgid "Recreate"
+msgstr "Пересоздать"
+
+msgid ""
+"\n"
+"\n"
+"Continue?"
+msgstr ""
+"\n"
+"\n"
+"Продолжить?"
+
+msgid "Virtual network"
+msgstr "Виртуальная сеть"
+
+#, python-brace-format
+msgid " “{source}”"
+msgstr " «{source}»"
+
+msgid "default"
+msgstr "по умолчанию"
+
+#, python-brace-format
+msgid ", {forwards} forwarded port(s)"
+msgstr ", проброшено портов: {forwards}"
+
+msgid ", disconnected"
+msgstr ", отключён"
+
+#, python-brace-format
+msgid "{kind} container"
+msgstr "Контейнер {kind}"
+
+msgid "Project"
+msgstr "Проект"
+
+msgid "Service"
+msgstr "Сервис"
+
+msgid "Image"
+msgstr "Образ"
+
+msgid "Identifier"
+msgstr "Идентификатор"
+
+msgid "Suggestions"
+msgstr "Подсказки"
+
+msgid "Port"
+msgstr "Порт"
+
+msgid "no address"
+msgstr "нет адреса"
+
+msgid "No network"
+msgstr "Нет сети"
+
+msgid "No volumes: anything saved inside is lost when the container is deleted."
+msgstr "Нет томов: всё сохранённое внутри будет потеряно при удалении контейнера."
+
+msgid "Connection"
+msgstr "Подключение"
+
+msgid "Board"
+msgstr "Плата"
+
+msgid "None (text console)"
+msgstr "Нет (текстовая консоль)"
+
+msgid "[Optical drive] "
+msgstr "[Оптический привод] "
+
+msgid "[Floppy] "
+msgstr "[Дискета] "
+
+msgid "Empty"
+msgstr "Пусто"
+
+msgid "Audio"
+msgstr "Аудио"
+
+msgid "Controller"
+msgstr "Контроллер"
+
+#, python-brace-format
+msgid "Adapter {i}"
+msgstr "Адаптер {i}"
+
+msgid "Description"
+msgstr "Описание"
+
+msgid "Open in Settings"
+msgstr "Открыть в настройках"
+
+msgid "Loading…"
+msgstr "Загрузка…"
+
+#, python-brace-format
+msgid "No picture: {state}"
+msgstr "Нет изображения: {state}"
+
+msgid "It has not written anything to its log yet."
+msgstr "В журнал пока ничего не записано."
+
+msgid "Last lines"
+msgstr "Последние строки"
+
+msgid "Preview"
+msgstr "Предпросмотр"
+
+msgid "Maximize"
+msgstr "Развернуть"
+
+msgid "Menu (F10)"
+msgstr "Меню (F10)"
+
+msgid "Restore"
+msgstr "Восстановить"
+
+#, python-brace-format
+msgid "{used} of {total}"
+msgstr "{used} из {total}"
+
+msgid "View details"
+msgstr "Подробнее"
+
+msgid "Processor"
+msgstr "Процессор"
+
+msgid "Need attention"
+msgstr "Требуют внимания"
+
+msgid "Using the most memory"
+msgstr "Больше всего занимают память"
+
+#, python-brace-format
+msgid "{on} of {count} running"
+msgstr "Работает {on} из {count}"
+
+msgid "There are no machines or containers yet"
+msgstr "Пока нет ни машин, ни контейнеров"
+
+msgid "Measuring…"
+msgstr "Измерение…"
+
+msgid "Search Docker Hub"
+msgstr "Поиск в Docker Hub"
+
+msgid "What you are looking for: postgres, nginx, wordpress…"
+msgstr "Что вы ищете: postgres, nginx, wordpress…"
+
+msgid "Search"
+msgstr "Найти"
+
+msgid "Source"
+msgstr "Источник"
+
+msgid "Stars"
+msgstr "Звёзды"
+
+msgid "Use this image"
+msgstr "Использовать этот образ"
+
+msgid "Create container…"
+msgstr "Создать контейнер…"
+
+msgid "Download only"
+msgstr "Только скачать"
+
+msgid "Version:"
+msgstr "Версия:"
+
+msgid "Searching…"
+msgstr "Поиск…"
+
+msgid "No images were found."
+msgstr "Образы не найдены."
+
+msgid "Official"
+msgstr "Официальный"
+
+msgid "Community"
+msgstr "Сообщество"
+
+msgid "It is published by a third party, not necessarily by Docker or the original project. Check who it is before using it."
+msgstr "Образ опубликован сторонним автором, не обязательно Docker или исходным проектом. Перед использованием проверьте, кто это."
+
+msgid "There are no versions for this computer's architecture."
+msgstr "Нет версий для архитектуры этого компьютера."
+
+#, python-brace-format
+msgid "Downloading {image}…"
+msgstr "Скачивание {image}…"
+
+msgid "Download cancelled."
+msgstr "Скачивание отменено."
+
+msgctxt "kind"
+msgid "Other"
+msgstr "Другое"
+
+msgid "Import virtual machine"
+msgstr "Импорт виртуальной машины"
+
+msgid "Choose a VirtualBox (.ova, .ovf, .vbox) or VMware (.vmx, .ova, .ovf) machine. Shut it down first. A copy is made; the original is not modified."
+msgstr "Выберите машину VirtualBox (.ova, .ovf, .vbox) или VMware (.vmx, .ova, .ovf). Сначала завершите её работу. Будет создана копия; оригинал не изменяется."
+
+msgid "Choose machine"
+msgstr "Выбрать машину"
+
+msgid "Use UEFI"
+msgstr "Использовать UEFI"
+
+msgid "Keep the MAC addresses"
+msgstr "Сохранить MAC-адреса"
+
+msgid "System type:"
+msgstr "Тип системы:"
+
+msgid "Base memory:"
+msgstr "Основная память:"
+
+msgid "Processors:"
+msgstr "Процессоры:"
+
+msgid "Disks:"
+msgstr "Диски:"
+
+msgid "Keep in mind:"
+msgstr "Имейте в виду:"
+
+msgid "Import"
+msgstr "Импортировать"
+
+msgid "File:"
+msgstr "Файл:"
+
+msgid "Nothing in particular."
+msgstr "Ничего особенного."
+
+msgid "Converting disks… It may take several minutes."
+msgstr "Преобразование дисков… Это может занять несколько минут."
+
+msgid "QEMU/KVM — user"
+msgstr "QEMU/KVM — пользователь"
+
+msgid "QEMU/KVM — system"
+msgstr "QEMU/KVM — система"
+
+msgid "Podman — user"
+msgstr "Podman — пользователь"
+
+msgid "QEMU outside BoxEmu"
+msgstr "QEMU вне BoxEmu"
+
+msgid "VirtualBox and KVM are running at the same time: the processors were shared out so that they do not clash."
+msgstr "VirtualBox и KVM работают одновременно: процессоры распределены между ними, чтобы они не конфликтовали."
+
+msgid "BoxEmu — Virtual machine manager"
+msgstr "BoxEmu — менеджер виртуальных машин"
+
+msgid "New"
+msgstr "Создать"
+
+msgid "New container…"
+msgstr "Новый контейнер…"
+
+msgid "Disks and images…"
+msgstr "Диски и образы…"
+
+msgid "Search for an action…"
+msgstr "Поиск действия…"
+
+msgid "Networks…"
+msgstr "Сети…"
+
+msgid "Search Docker Hub…"
+msgstr "Поиск в Docker Hub…"
+
+msgid "Import machine…"
+msgstr "Импорт машины…"
+
+msgid "Clone…"
+msgstr "Клонировать…"
+
+msgid "Move to trash"
+msgstr "Переместить в корзину"
+
+msgid "Trash…"
+msgstr "Корзина…"
+
+msgid "Start"
+msgstr "Запустить"
+
+msgid "Start without display"
+msgstr "Запустить без дисплея"
+
+msgid "View display"
+msgstr "Показать дисплей"
+
+msgid "Open in browser"
+msgstr "Открыть в браузере"
+
+msgid "Force shutdown"
+msgstr "Выключить принудительно"
+
+msgid "Discard saved state"
+msgstr "Удалить сохранённое состояние"
+
+msgid "Change optical disc…"
+msgstr "Сменить оптический диск…"
+
+msgid "Move to a group…"
+msgstr "Переместить в группу…"
+
+msgid "Remove from group"
+msgstr "Убрать из группы"
+
+msgid "Add connection…"
+msgstr "Добавить подключение…"
+
+msgid "Remove connection"
+msgstr "Удалить подключение"
+
+msgid "Quit"
+msgstr "Выход"
+
+msgid "Check computer…"
+msgstr "Проверка компьютера…"
+
+msgid "&File"
+msgstr "&Файл"
+
+msgid "&Machine"
+msgstr "&Машина"
+
+msgid "&Help"
+msgstr "&Справка"
+
+msgid "&View"
+msgstr "&Вид"
+
+msgid "List and details"
+msgstr "Список и сведения"
+
+msgid "Table"
+msgstr "Таблица"
+
+msgid "System theme"
+msgstr "Системная тема"
+
+msgid "Light theme"
+msgstr "Светлая тема"
+
+msgid "Dark theme"
+msgstr "Тёмная тема"
+
+msgid "Use the new viewer (testing)"
+msgstr "Новый просмотрщик (тестовый)"
+
+msgid "It applies to the windows you open from now on"
+msgstr "Действует для окон, открытых после этого"
+
+msgid "Language"
+msgstr "Язык"
+
+msgid "System language"
+msgstr "Язык системы"
+
+#, python-brace-format
+msgid "{language}: install a font for it, such as {package}"
+msgstr "{language}: установите подходящий шрифт, например {package}"
+
+msgid "The language could not be changed"
+msgstr "Не удалось сменить язык"
+
+msgid "The language will change when you restart BoxEmu."
+msgstr "Язык изменится после перезапуска BoxEmu."
+
+msgid "Restart BoxEmu"
+msgstr "Перезапустить BoxEmu"
+
+msgid "Remove from the applications menu"
+msgstr "Удалить из меню приложений"
+
+msgid "Add to the applications menu"
+msgstr "Добавить в меню приложений"
+
+msgid "BoxEmu is now in the applications menu."
+msgstr "BoxEmu добавлен в меню приложений."
+
+msgid "The applications menu could not be changed"
+msgstr "Не удалось изменить меню приложений"
+
+msgid "Copies are in progress. Cancel them and quit?"
+msgstr "Идёт копирование. Отменить и выйти?"
+
+msgid "Virtual machine…"
+msgstr "Виртуальная машина…"
+
+msgid "Networks"
+msgstr "Сети"
+
+msgid "Disks and images"
+msgstr "Диски и образы"
+
+msgid "List"
+msgstr "Список"
+
+msgid "Search actions  Ctrl+K"
+msgstr "Поиск действий  Ctrl+K"
+
+msgid "Home"
+msgstr "Главная"
+
+msgid "Delete"
+msgstr "Удалить"
+
+msgid "Details"
+msgstr "Сведения"
+
+msgid "Snapshots"
+msgstr "Снимки"
+
+msgid "Log"
+msgstr "Журнал"
+
+msgid "Create a virtual machine"
+msgstr "Создать виртуальную машину"
+
+msgid "Choose an ISO and the rest is suggested."
+msgstr "Выберите ISO-образ — остальное будет предложено."
+
+msgid "Create a container"
+msgstr "Создать контейнер"
+
+msgid "From a Docker or Podman image."
+msgstr "Из образа Docker или Podman."
+
+msgid "Import from VirtualBox or VMware"
+msgstr "Импорт из VirtualBox или VMware"
+
+msgid "Copies a machine you already have."
+msgstr "Копирует уже имеющуюся у вас машину."
+
+msgid "Add a connection"
+msgstr "Добавить подключение"
+
+msgid "Another computer, Podman, LXC, Xen or bhyve."
+msgstr "Другой компьютер, Podman, LXC, Xen или bhyve."
+
+msgid "Nothing matches the search."
+msgstr "По запросу ничего не найдено."
+
+msgid "New virtual machine"
+msgstr "Новая виртуальная машина"
+
+msgid "View as list"
+msgstr "Показать списком"
+
+msgid "View as table"
+msgstr "Показать таблицей"
+
+msgid "Use light theme"
+msgstr "Светлая тема"
+
+msgid "Use dark theme"
+msgstr "Тёмная тема"
+
+msgid "Resume"
+msgstr "Продолжить"
+
+msgid "Open terminal of"
+msgstr "Открыть терминал"
+
+msgid "View display of"
+msgstr "Показать дисплей"
+
+msgid "Configure"
+msgstr "Настроить"
+
+#, python-brace-format
+msgid "Go to {name}"
+msgstr "Перейти к {name}"
+
+#, python-brace-format
+msgid "Remove the connection “{name}”?"
+msgstr "Удалить подключение «{name}»?"
+
+msgid "Its machines are not touched: they only stop appearing in BoxEmu."
+msgstr "Его машины не затрагиваются: они лишь перестанут отображаться в BoxEmu."
+
+#, python-brace-format
+msgid "{uri} (disconnected)"
+msgstr "{uri} (отключено)"
+
+#, python-brace-format
+msgid "Trash ({count})"
+msgstr "Корзина ({count})"
+
+#, python-brace-format
+msgid "“{name}” is now installed; its answer disk was deleted."
+msgstr "«{name}» теперь установлена; диск с ответами установщика удалён."
+
+msgid "Open terminal"
+msgstr "Открыть терминал"
+
+msgctxt "connection"
+msgid "Check again"
+msgstr "Проверить снова"
+
+#, python-brace-format
+msgid "Group “{group}”"
+msgstr "Группа «{group}»"
+
+#, python-brace-format
+msgid "Total: {count}  ·  "
+msgstr "Всего: {count}  ·  "
+
+msgid "It was cancelled and the unfinished work was deleted."
+msgstr "Операция отменена, незавершённое удалено."
+
+#, python-brace-format
+msgid "{title}: could not be done"
+msgstr "{title}: не удалось выполнить"
+
+#, python-brace-format
+msgid "Start the network “{network}” and retry"
+msgstr "Запустить сеть «{network}» и повторить"
+
+msgid "Start network"
+msgstr "Запустить сеть"
+
+msgid "Change ports…"
+msgstr "Изменить порты…"
+
+msgid "View log"
+msgstr "Открыть журнал"
+
+#, python-brace-format
+msgid " with “{name}”"
+msgstr " для «{name}»"
+
+msgid "Whatever uses them will stop responding in the meantime."
+msgstr "Всё, что их использует, на это время перестанет отвечать."
+
+msgid "Save your work in them first."
+msgstr "Сначала сохраните в них свою работу."
+
+#, python-brace-format
+msgid "Shut down the container “{name}”?"
+msgstr "Завершить работу контейнера «{name}»?"
+
+#, python-brace-format
+msgid "Restart “{name}”?"
+msgstr "Перезапустить «{name}»?"
+
+msgid "Whatever uses it will stop responding in the meantime."
+msgstr "Всё, что это использует, на это время перестанет отвечать."
+
+msgid "Save your work in it first."
+msgstr "Сначала сохраните там свою работу."
+
+#, python-brace-format
+msgid "Restart {count} item?"
+msgid_plural "Restart {count} items?"
+msgstr[0] "Перезапустить {count} объект?"
+msgstr[1] "Перезапустить {count} объекта?"
+msgstr[2] "Перезапустить {count} объектов?"
+
+#, python-brace-format
+msgid "Shut down {count} item?"
+msgid_plural "Shut down {count} items?"
+msgstr[0] "Завершить работу {count} объекта?"
+msgstr[1] "Завершить работу {count} объектов?"
+msgstr[2] "Завершить работу {count} объектов?"
+
+#, python-brace-format
+msgid ""
+"\n"
+"… and {value} more"
+msgstr ""
+"\n"
+"… и ещё {value}"
+
+#, python-brace-format
+msgid "{image} was downloaded"
+msgstr "Образ {image} скачан"
+
+msgid "First add Docker or Podman in File → Add connection."
+msgstr "Сначала добавьте Docker или Podman: «Файл → Добавить подключение»."
+
+msgid "Querying the containers"
+msgstr "Опрос контейнеров"
+
+#, python-brace-format
+msgid "Not available: {names}"
+msgstr "Недоступно: {names}"
+
+msgid "New machine"
+msgstr "Новая машина"
+
+msgid "There is no QEMU connection available."
+msgstr "Нет доступных подключений QEMU."
+
+msgid "Create machine"
+msgstr "Создать машину"
+
+msgid "Querying connections"
+msgstr "Опрос подключений"
+
+msgid "Import machine"
+msgstr "Импорт машины"
+
+msgid "To import, add this computer's “QEMU/KVM — user” connection."
+msgstr "Для импорта добавьте подключение «QEMU/KVM — пользователь» этого компьютера."
+
+msgid "Querying the computer"
+msgstr "Опрос компьютера"
+
+msgid "Save settings"
+msgstr "Сохранить настройки"
+
+msgid "Open settings"
+msgstr "Открыть настройки"
+
+#, python-brace-format
+msgid "The settings of “{name}” were saved."
+msgstr "Настройки «{name}» сохранены."
+
+#, python-brace-format
+msgid "“{name}” was recreated. The previous one is in the trash."
+msgstr "«{name}» пересоздан. Прежний находится в корзине."
+
+msgid "Clone machine"
+msgstr "Клонирование машины"
+
+msgid "Name of the full clone:"
+msgstr "Имя полного клона:"
+
+#, python-brace-format
+msgid "{name} clone"
+msgstr "Клон {name}"
+
+#, python-brace-format
+msgid "“{name}” is ready."
+msgstr "«{name}»: готово."
+
+#, python-brace-format
+msgid "Cloning “{name}”"
+msgstr "Клонирование «{name}»"
+
+#, python-brace-format
+msgid "Move {count} item to the trash?"
+msgid_plural "Move {count} items to the trash?"
+msgstr[0] "Переместить {count} объект в корзину?"
+msgstr[1] "Переместить {count} объекта в корзину?"
+msgstr[2] "Переместить {count} объектов в корзину?"
+
+#, python-brace-format
+msgid "Move the container “{name}” to the trash?"
+msgstr "Переместить контейнер «{name}» в корзину?"
+
+#, python-brace-format
+msgid "Move the machine “{name}” to the trash?"
+msgstr "Переместить машину «{name}» в корзину?"
+
+msgid "Nothing is erased: it can be recovered from the trash."
+msgstr "Ничего не стирается: всё можно восстановить из корзины."
+
+#, python-brace-format
+msgid "“{name}” is in the trash"
+msgstr "«{name}» теперь в корзине"
+
+#, python-brace-format
+msgid "{count} item is in the trash"
+msgid_plural "{count} items are in the trash"
+msgstr[0] "{count} объект в корзине"
+msgstr[1] "{count} объекта в корзине"
+msgstr[2] "{count} объектов в корзине"
+
+msgid "Undo"
+msgstr "Отменить"
+
+msgid "Sharing out processors"
+msgstr "Распределение процессоров"
+
+msgid "VirtualBox and KVM at the same time"
+msgstr "VirtualBox и KVM одновременно"
+
+msgid "VirtualBox and KVM may clash, and BoxEmu could not prevent it."
+msgstr "VirtualBox и KVM могут конфликтовать, и BoxEmu не смог это предотвратить."
+
+msgid ""
+"Both use the same processor feature. If they meet on a core, a machine may freeze and lose whatever was not saved.\n"
+"\n"
+"BoxEmu assigns them different cores, but this time it was not possible:\n"
+"• "
+msgstr ""
+"Оба используют одну и ту же функцию процессора. Если они окажутся на одном ядре, машина может зависнуть и потерять всё несохранённое.\n"
+"\n"
+"BoxEmu назначает им разные ядра, но на этот раз это не удалось:\n"
+"• "
+
+msgid ""
+"\n"
+"\n"
+"What you can do:\n"
+"• First shut down the machines of one of the two programs. Running now:\n"
+"    – "
+msgstr ""
+"\n"
+"\n"
+"Что можно сделать:\n"
+"• Сначала завершите работу машин одной из двух программ. Сейчас работают:\n"
+"    – "
+
+msgid ""
+"\n"
+"• Use only one: File → Import machine copies the VirtualBox ones to KVM."
+msgstr ""
+"\n"
+"• Используйте только что-то одно: «Файл → Импорт машины» копирует машины VirtualBox в KVM."
+
+msgid "Got it"
+msgstr "Понятно"
+
+msgid "Start anyway"
+msgstr "Всё равно запустить"
+
+msgid "Move to a group"
+msgstr "Перемещение в группу"
+
+msgid "Choose a group or type a new one:"
+msgstr "Выберите группу или введите новую:"
+
+msgid "Rename group"
+msgstr "Переименовать группу"
+
+msgid "Update group"
+msgstr "Обновить группу"
+
+#, python-brace-format
+msgid "{title}: there were problems"
+msgstr "{title}: возникли проблемы"
+
+msgid "Start group"
+msgstr "Запустить группу"
+
+msgid "Terminal"
+msgstr "Терминал"
+
+msgid "virt-viewer is used. For BoxEmu's own window install gir1.2-spiceclientgtk-3.0."
+msgstr "Используется virt-viewer. Чтобы открывалось собственное окно BoxEmu, установите gir1.2-spiceclientgtk-3.0."
+
+#, python-brace-format
+msgid "Could not open “{program}”. Is it installed?"
+msgstr "Не удалось открыть «{program}». Эта программа установлена?"
+
+#, python-brace-format
+msgid "Restart the container “{name}”?"
+msgstr "Перезапустить контейнер «{name}»?"
+
+#, python-brace-format
+msgid "Force a restart of “{name}”?"
+msgstr "Принудительно перезапустить «{name}»?"
+
+msgid "Unsaved data will be lost."
+msgstr "Несохранённые данные будут потеряны."
+
+#, python-brace-format
+msgid "Force the container “{name}” to stop?"
+msgstr "Принудительно остановить контейнер «{name}»?"
+
+#, python-brace-format
+msgid "Cut the power of “{name}”?"
+msgstr "Отключить питание «{name}»?"
+
+msgid "Discard"
+msgstr "Удалить"
+
+#, python-brace-format
+msgid "Discard the saved state of “{name}”?"
+msgstr "Удалить сохранённое состояние «{name}»?"
+
+msgid "It is like cutting the power: unsaved data will be lost."
+msgstr "Это всё равно что отключить питание: несохранённые данные будут потеряны."
+
+msgid "This machine has no optical drive. Add one in Settings → Storage."
+msgstr "У этой машины нет оптического привода. Добавьте его в «Настройки → Носители»."
+
+#, python-brace-format
+msgid "Inserted: {source}"
+msgstr "Вставлен: {source}"
+
+msgid "Choose another…"
+msgstr "Выбрать другой…"
+
+msgid "Eject disc"
+msgstr "Извлечь диск"
+
+msgid "Choose ISO image"
+msgstr "Выбор ISO-образа"
+
+msgctxt "containers"
+msgid "Start all"
+msgstr "Запустить все"
+
+msgctxt "containers"
+msgid "Shut down all"
+msgstr "Завершить работу всех"
+
+msgid "Shut down group"
+msgstr "Завершить работу группы"
+
+msgid "Restart all"
+msgstr "Перезапустить все"
+
+msgid "Restart group"
+msgstr "Перезапустить группу"
+
+msgid "Start all"
+msgstr "Запустить все"
+
+msgid "Save state of all"
+msgstr "Сохранить состояние всех"
+
+msgid "Save group"
+msgstr "Сохранить группу"
+
+msgid "Shut down all"
+msgstr "Завершить работу всех"
+
+msgid "Rename group…"
+msgstr "Переименовать группу…"
+
+msgid "Ungroup"
+msgstr "Разгруппировать"
+
+msgid "Disks"
+msgstr "Диски"
+
+msgid "Optical discs (ISO)"
+msgstr "Оптические диски (ISO)"
+
+msgid "Container images"
+msgstr "Образы контейнеров"
+
+msgid "All its contents are lost. This cannot be undone."
+msgstr "Всё содержимое будет потеряно. Это действие нельзя отменить."
+
+msgid "You will have to download it again if you need it."
+msgstr "Если он понадобится, придётся скачать его снова."
+
+msgid "It can be downloaded again, unless you built it on this computer."
+msgstr "Его можно скачать снова, если только он не собран на этом компьютере."
+
+msgid "The data stored in them is lost. This cannot be undone."
+msgstr "Хранящиеся в них данные будут потеряны. Это действие нельзя отменить."
+
+msgid "Filter by name or by the machine using it"
+msgstr "Фильтр по имени или использующей машине"
+
+msgid "Takes up"
+msgstr "Занимает"
+
+msgid "Maximum size"
+msgstr "Макс. размер"
+
+msgid "Used by"
+msgstr "Кем используется"
+
+msgid "Place"
+msgstr "Расположение"
+
+msgid "New disk…"
+msgstr "Новый диск…"
+
+msgid "Enlarge…"
+msgstr "Увеличить…"
+
+msgid "Create machine…"
+msgstr "Создать машину…"
+
+msgid "Delete…"
+msgstr "Удалить…"
+
+msgid "Querying…"
+msgstr "Опрос…"
+
+msgid "Nobody"
+msgstr "Никем"
+
+msgid "Could not be queried:\n"
+msgstr "Не удалось опросить:\n"
+
+msgid "A machine or container is using it."
+msgstr "Используется машиной или контейнером."
+
+#, python-brace-format
+msgid "Selected: {chosen}, {total}"
+msgstr "Выбрано: {chosen}, {total}"
+
+#, python-brace-format
+msgid "Delete “{name}”?"
+msgstr "Удалить «{name}»?"
+
+#, python-brace-format
+msgid "Delete this {count} item?"
+msgid_plural "Delete these {count} items?"
+msgstr[0] "Удалить этот {count} объект?"
+msgstr[1] "Удалить эти {count} объекта?"
+msgstr[2] "Удалить эти {count} объектов?"
+
+msgid "Deleting…"
+msgstr "Удаление…"
+
+msgid "New disk"
+msgstr "Новый диск"
+
+msgid "Maximum size in GB (it grows as it is used):"
+msgstr "Максимальный размер в ГБ (растёт по мере заполнения):"
+
+msgid "Creating…"
+msgstr "Создание…"
+
+msgid "Enlarge disk"
+msgstr "Увеличение диска"
+
+#, python-brace-format
+msgid ""
+"New maximum size of “{name}” in GB.\n"
+"Afterwards, enlarge the partition inside the guest system."
+msgstr ""
+"Новый максимальный размер «{name}» в ГБ.\n"
+"После этого увеличьте раздел внутри гостевой системы."
+
+msgid "Enlarging…"
+msgstr "Увеличение…"
+
+#, python-brace-format
+msgid "Edit network “{name}”"
+msgstr "Изменение сети «{name}»"
+
+msgid "New network"
+msgstr "Новая сеть"
+
+msgid "Assign addresses automatically (DHCP)"
+msgstr "Назначать адреса автоматически (DHCP)"
+
+msgid "Start with the computer"
+msgstr "Запускать вместе с компьютером"
+
+msgid "Type:"
+msgstr "Тип:"
+
+msgid "Subnet:"
+msgstr "Подсеть:"
+
+msgid "Bridge:"
+msgstr "Мост:"
+
+msgid "They only talk to each other, without internet."
+msgstr "Общаются только друг с другом, без интернета."
+
+msgid "Docker chooses it"
+msgstr "Выбирает Docker"
+
+msgid "Write the subnet."
+msgstr "Укажите подсеть."
+
+msgid "This computer has no bridge. It must be created first in the system's network settings."
+msgstr "На этом компьютере нет моста. Сначала создайте его в сетевых настройках системы."
+
+msgid "Filter by name, subnet or who uses it"
+msgstr "Фильтр по имени, подсети или пользователям сети"
+
+msgid "Subnet"
+msgstr "Подсеть"
+
+msgctxt "network"
+msgid "Used by"
+msgstr "Кем используется"
+
+msgid "New…"
+msgstr "Создать…"
+
+msgid "Edit…"
+msgstr "Изменить…"
+
+msgid "Connect container…"
+msgstr "Подключить контейнер…"
+
+msgid "Disconnect…"
+msgstr "Отключить…"
+
+msgid "Active"
+msgstr "Активна"
+
+msgctxt "network"
+msgid "Stopped"
+msgstr "Остановлена"
+
+msgid "Stop"
+msgstr "Остановить"
+
+msgid "Docker does not allow changing a network: create another one and connect the containers."
+msgstr "Docker не позволяет изменять сеть: создайте другую и подключите к ней контейнеры."
+
+msgid "Docker creates it and needs it."
+msgstr "Создана самим Docker и нужна ему."
+
+msgctxt "network"
+msgid "A machine or container is using it."
+msgstr "Её использует машина или контейнер."
+
+#, python-brace-format
+msgid "This computer: {gateway}"
+msgstr "Этот компьютер: {gateway}"
+
+#, python-brace-format
+msgid "Interface: {device}"
+msgstr "Интерфейс: {device}"
+
+#, python-brace-format
+msgid "Project: {group}"
+msgstr "Проект: {group}"
+
+msgid "it starts"
+msgstr "запускается"
+
+msgid "it does not start"
+msgstr "не запускается"
+
+#, python-brace-format
+msgid "When the computer starts: {value}"
+msgstr "При запуске компьютера: {value}"
+
+msgid ""
+"\n"
+"Used by: "
+msgstr ""
+"\n"
+"Используют: "
+
+msgid "Edit network"
+msgstr "Изменение сети"
+
+msgid "Saving…"
+msgstr "Сохранение…"
+
+msgid "Starting…"
+msgstr "Запуск…"
+
+msgid "Stop network"
+msgstr "Остановить сеть"
+
+#, python-brace-format
+msgid "Stop “{name}”?"
+msgstr "Остановить «{name}»?"
+
+#, python-brace-format
+msgid "These lose their network: {names}. To get it back you will have to start the network and restart those machines."
+msgstr "Сети лишатся: {names}. Чтобы вернуть её, придётся запустить сеть и перезапустить эти машины."
+
+msgid "Stopping…"
+msgstr "Остановка…"
+
+msgid "Delete network"
+msgstr "Удалить сеть"
+
+#, python-brace-format
+msgid "Delete the network “{name}”?"
+msgstr "Удалить сеть «{name}»?"
+
+msgid "Nobody is using it now."
+msgstr "Сейчас её никто не использует."
+
+#, python-brace-format
+msgid " It belongs to the project “{group}”: Compose will create it again if it needs it."
+msgstr " Она принадлежит проекту «{group}»: Compose создаст её заново, если она ему понадобится."
+
+msgid "All the containers are already on this network."
+msgstr "Все контейнеры уже подключены к этой сети."
+
+msgid "Connect container"
+msgstr "Подключение контейнера"
+
+#, python-brace-format
+msgid "Container that will join “{name}”:"
+msgstr "Контейнер, который подключится к «{name}»:"
+
+msgid "Connecting…"
+msgstr "Подключение…"
+
+msgid "Querying containers…"
+msgstr "Опрос контейнеров…"
+
+msgid "Disconnect container"
+msgstr "Отключение контейнера"
+
+#, python-brace-format
+msgid ""
+"Container that will leave “{name}”.\n"
+"It will lose contact with the others on this network:"
+msgstr ""
+"Контейнер, который отключится от «{name}».\n"
+"Он потеряет связь с остальными в этой сети:"
+
+msgid "Disconnecting…"
+msgstr "Отключение…"
+
+msgid "Optical"
+msgstr "Оптический"
+
+msgid "Hard disk"
+msgstr "Жёсткий диск"
+
+msgid "Floppy"
+msgstr "Дискета"
+
+msgid "Host IP"
+msgstr "IP хоста"
+
+msgid "Host port"
+msgstr "Порт хоста"
+
+msgid "Guest IP"
+msgstr "IP гостя"
+
+msgid "Guest port"
+msgstr "Порт гостя"
+
+msgid "Port forwarding rules"
+msgstr "Правила проброса портов"
+
+msgid "Add rule"
+msgstr "Добавить правило"
+
+msgid "Remove rule"
+msgstr "Удалить правило"
+
+#, python-brace-format
+msgid "Rule {value}"
+msgstr "Правило {value}"
+
+msgid "With 127.0.0.1 only this computer can connect. Leave the host IP empty to accept connections from the whole network."
+msgstr "С адресом 127.0.0.1 подключиться может только этот компьютер. Оставьте IP хоста пустым, чтобы принимать подключения из всей сети."
+
+msgctxt "ip"
+msgid "Automatic"
+msgstr "Автоматически"
+
+msgid "There are two rules with the same host port."
+msgstr "Есть два правила с одним и тем же портом хоста."
+
+msgid "Port forwarding"
+msgstr "Проброс портов"
+
+msgid "Enable network adapter"
+msgstr "Включить сетевой адаптер"
+
+msgid "Paravirtualized network (virtio)"
+msgstr "Паравиртуальная сеть (virtio)"
+
+msgid "Generated automatically"
+msgstr "Генерируется автоматически"
+
+msgid "Port forwarding…"
+msgstr "Проброс портов…"
+
+msgid "Cable connected"
+msgstr "Кабель подключён"
+
+msgid "Attached to:"
+msgstr "Тип подключения:"
+
+msgid "Network or bridge:"
+msgstr "Сеть или мост:"
+
+msgid "Adapter type:"
+msgstr "Тип адаптера:"
+
+msgid "MAC address:"
+msgstr "MAC-адрес:"
+
+#, python-brace-format
+msgid "Port forwarding ({forwards})…"
+msgstr "Проброс портов ({forwards})…"
+
+#, python-brace-format
+msgid "{name} — Settings"
+msgstr "{name} — Настройки"
+
+msgid "⚠ The machine is running: changes will apply after you shut it down and start it again, except port forwarding and shared folders, which are immediate."
+msgstr "⚠ Машина работает: изменения вступят в силу после завершения её работы и повторного запуска, кроме проброса портов и общих папок — они применяются сразу."
+
+msgid "Description:"
+msgstr "Описание:"
+
+msgid "Drag to change the order"
+msgstr "Перетащите, чтобы изменить порядок"
+
+msgid "This machine sets the boot order on each device"
+msgstr "В этой машине порядок загрузки задаётся для каждого устройства"
+
+msgid "Enable UEFI"
+msgstr "Включить UEFI"
+
+msgid "Enable TPM 2.0"
+msgstr "Включить TPM 2.0"
+
+msgid "Boot order:"
+msgstr "Порядок загрузки:"
+
+msgid "Firmware:"
+msgstr "Прошивка:"
+
+msgid "Changing the firmware may prevent an already installed system from booting."
+msgstr "Смена прошивки может помешать загрузке уже установленной системы."
+
+msgid "Standard VGA"
+msgstr "Стандартный VGA"
+
+msgid "Graphics controller:"
+msgstr "Графический контроллер:"
+
+msgid "Monitors:"
+msgstr "Мониторы:"
+
+msgid "Each one can be opened in its own window: View → New window. It needs the new viewer, and the guest tools installed in the machine."
+msgstr "Каждый можно открыть в отдельном окне: «Вид → Новое окно». Нужны новый просмотрщик и гостевые дополнения, установленные в машине."
+
+msgid "Protocol:"
+msgstr "Протокол:"
+
+msgid "Controller:"
+msgstr "Контроллер:"
+
+msgid "Device"
+msgstr "Устройство"
+
+msgid "Medium"
+msgstr "Носитель"
+
+msgctxt "attach"
+msgid "New disk…"
+msgstr "Новый диск…"
+
+msgid "Existing disk…"
+msgstr "Существующий диск…"
+
+msgid "Optical drive"
+msgstr "Оптический привод"
+
+msgid "Choose ISO…"
+msgstr "Выбрать ISO…"
+
+msgid "Removing a disk only disconnects it: the file is not deleted."
+msgstr "Удаление диска только отключает его: файл не удаляется."
+
+#, python-brace-format
+msgid "{bus} (new)"
+msgstr "{bus} (новый)"
+
+#, python-brace-format
+msgid "{gib} GB, will be created on accepting"
+msgstr "{gib} ГБ, будет создан после подтверждения"
+
+msgctxt "attach"
+msgid "New disk"
+msgstr "Новый диск"
+
+msgid "Maximum size (GB):"
+msgstr "Максимальный размер (ГБ):"
+
+msgid "Choose disk"
+msgstr "Выбор диска"
+
+msgid "Disks (*.qcow2 *.img *.raw *.vdi *.vmdk *.vhdx)"
+msgstr "Диски (*.qcow2 *.img *.raw *.vdi *.vmdk *.vhdx)"
+
+#, python-brace-format
+msgid "Adapter {value}"
+msgstr "Адаптер {value}"
+
+msgid "Path"
+msgstr "Путь"
+
+msgid "Add…"
+msgstr "Добавить…"
+
+msgid "While folders are connected, the machine's state cannot be saved."
+msgstr "Пока подключены общие папки, состояние машины сохранить нельзя."
+
+#, python-brace-format
+msgid ""
+"Install WinFsp and the virtio-win tools. Then, just once, in PowerShell as administrator:\n"
+"{windows_share_command}\n"
+"Windows shows a single folder, as drive Z:."
+msgstr ""
+"Установите WinFsp и инструменты virtio-win. Затем один раз выполните в PowerShell от имени администратора:\n"
+"{windows_share_command}\n"
+"Windows показывает только одну папку, как диск Z:."
+
+#, python-brace-format
+msgid ""
+"To see it in the guest:\n"
+"{mount_command}"
+msgstr ""
+"Чтобы увидеть её в гостевой системе:\n"
+"{mount_command}"
+
+msgid "Shared folder"
+msgstr "Общая папка"
+
+msgid "Name in the guest:"
+msgstr "Имя в гостевой системе:"
+
+#, python-brace-format
+msgid "There is already a folder named “{name}”."
+msgstr "Папка с именем «{name}» уже есть."
+
+msgid "running"
+msgstr "работает"
+
+msgid "paused"
+msgstr "приостановлена"
+
+msgid "powered off"
+msgstr "выключена"
+
+msgid "UEFI machine: the disks are saved, but not the firmware's boot configuration (NVRAM)."
+msgstr "Машина с UEFI: диски сохраняются, а настройки загрузки прошивки (NVRAM) — нет."
+
+msgid "Take"
+msgstr "Сделать"
+
+msgid "Taken"
+msgstr "Сделан"
+
+msgid "%Y-%m-%d %H:%M"
+msgstr "%Y-%m-%d %H:%M"
+
+msgid "Current state"
+msgstr "Текущее состояние"
+
+msgid " The UEFI boot configuration (NVRAM) stays as it is now."
+msgstr " Настройки загрузки UEFI (NVRAM) останутся как сейчас."
+
+#, python-brace-format
+msgid "Restore “{name}”? The current state of “{name2}” will be lost unless you took another snapshot.{note}"
+msgstr "Восстановить «{name}»? Текущее состояние «{name2}» будет потеряно, если вы не сделали ещё один снимок.{note}"
+
+#, python-brace-format
+msgid "Delete the snapshot “{name}”? You will not be able to go back to that point."
+msgstr "Удалить снимок «{name}»? Вернуться к этой точке будет невозможно."
+
+msgid "Group"
+msgstr "Группа"
+
+msgid "Share of all the computer's processors"
+msgstr "Доля от всех процессоров компьютера"
+
+msgid "Clear selection"
+msgstr "Снять выделение"
+
+#, python-brace-format
+msgid "{count} selected"
+msgid_plural "{count} selected"
+msgstr[0] "Выбран {count}"
+msgstr[1] "Выбрано {count}"
+msgstr[2] "Выбрано {count}"
+
+msgid "Only what is powered off"
+msgstr "Только то, что выключено"
+
+msgid "Only for QEMU/KVM machines on the same connection"
+msgstr "Только для машин QEMU/KVM одного подключения"
+
+msgid "Choose a row to see its actions"
+msgstr "Выберите строку, чтобы увидеть доступные действия"
+
+msgid "Trash"
+msgstr "Корзина"
+
+msgid "What is here remains intact and takes up the same space. It is only erased if you delete it forever."
+msgstr "Всё, что находится здесь, остаётся нетронутым и занимает столько же места. Стирается только при окончательном удалении."
+
+msgid "Deleted"
+msgstr "Удалено"
+
+msgid "Recover"
+msgstr "Восстановить"
+
+msgid "Delete forever…"
+msgstr "Удалить навсегда…"
+
+msgid "Empty trash…"
+msgstr "Очистить корзину…"
+
+msgid "Querying the disks…"
+msgstr "Опрос дисков…"
+
+#, python-brace-format
+msgid " and {value} more"
+msgstr " и ещё {value}"
+
+msgid "Delete forever"
+msgstr "Удалить навсегда"
+
+#, python-brace-format
+msgid "Delete {names} forever?"
+msgstr "Удалить {names} навсегда?"
+
+msgid "This cannot be undone."
+msgstr "Это действие нельзя отменить."
+
+msgid "Disks:\n"
+msgstr "Диски:\n"
+
+msgid "Also delete their disks"
+msgstr "Также удалить их диски"
+
+msgid "For containers, whatever was saved outside their volumes is lost. Images and named volumes are not deleted."
+msgstr "У контейнеров будет потеряно всё, что сохранено вне томов. Образы и именованные тома не удаляются."
+
+msgid "Also delete the unnamed volumes"
+msgstr "Также удалить безымянные тома"
+
+msgid "Also delete their disks and the unnamed volumes"
+msgstr "Также удалить их диски и безымянные тома"
+
+msgid "its connection is not in BoxEmu."
+msgstr "его подключения нет в BoxEmu."
+
+#, python-brace-format
+msgid "{name}: could not delete {path}"
+msgstr "{name}: не удалось удалить {path}"
+
+msgid "Cancelling and deleting the unfinished work…"
+msgstr "Отмена и удаление незавершённого…"
+
+msgid "Search machines and containers"
+msgstr "Поиск машин и контейнеров"
+
+msgid "All"
+msgstr "Все"
+
+msgctxt "filter"
+msgid "Running"
+msgstr "Работающие"
+
+msgid "Machines"
+msgstr "Машины"
+
+msgid "Containers"
+msgstr "Контейнеры"
+
+msgid "More"
+msgstr "Ещё"
+
+msgctxt "fem"
+msgid "None"
+msgstr "Нет"
+
+msgid "Browse…"
+msgstr "Обзор…"
+
+msgid "Choose an installation image, or leave it empty"
+msgstr "Выберите установочный образ или оставьте поле пустым"
+
+msgid "Virtual machine"
+msgstr "Виртуальная машина"
+
+msgid "Container"
+msgstr "Контейнер"
+
+msgid "Optical disc images (*.iso);;All files (*)"
+msgstr "Образы оптических дисков (*.iso);;Все файлы (*)"
+
+msgid "Back to the recommended settings"
+msgstr "Вернуть рекомендуемые настройки"
+
+#, python-brace-format
+msgid "Recommended for {name}"
+msgstr "Рекомендуется для {name}"
+
+msgid "Suggested when you choose the image"
+msgstr "Предлагается после выбора образа"
+
+msgid "ISO image:"
+msgstr "ISO-образ:"
+
+msgid "System:"
+msgstr "Система:"
+
+msgid "Create a virtual hard disk"
+msgstr "Создать виртуальный жёсткий диск"
+
+msgid "With UEFI, snapshots can only be taken while the machine is powered off."
+msgstr "При UEFI снимки можно делать только тогда, когда машина выключена."
+
+msgid "Memory:"
+msgstr "Память:"
+
+msgid "Disk size:"
+msgstr "Размер диска:"
+
+msgid "Store in pool:"
+msgstr "Сохранить в пуле:"
+
+msgid "Virtualization:"
+msgstr "Виртуализация:"
+
+msgid "Change memory, disk, connection and more"
+msgstr "Изменить память, диск, подключение и другое"
+
+msgid "Create only"
+msgstr "Только создать"
+
+msgid "Install Windows without questions"
+msgstr "Установить Windows без вопросов"
+
+msgid "Install the add-ons (display, clipboard, network)"
+msgstr "Установить дополнения (дисплей, буфер обмена, сеть)"
+
+msgid "I accept the Windows license terms"
+msgstr "Я принимаю условия лицензии Windows"
+
+msgid "The password is stored in a file only you can read and is deleted when finished. Windows is installed unactivated; you need your own license."
+msgstr "Пароль хранится в файле, доступном для чтения только вам, и удаляется по завершении. Windows устанавливается без активации; нужна ваша собственная лицензия."
+
+msgid " For the add-ons, first download virtio-win.iso to your downloads folder."
+msgstr " Для установки дополнений сначала скачайте virtio-win.iso в папку загрузок."
+
+msgid "User:"
+msgstr "Пользователь:"
+
+msgid "Password:"
+msgstr "Пароль:"
+
+msgid "Edition:"
+msgstr "Выпуск:"
+
+msgid "Keyboard and region:"
+msgstr "Клавиатура и регион:"
+
+msgid "Type a name for the machine."
+msgstr "Введите имя машины."
+
+#, python-brace-format
+msgid "“{name}” already exists and is in the trash. Recover it, delete it forever or use another name."
+msgstr "«{name}» уже существует и находится в корзине. Восстановите, удалите навсегда или выберите другое имя."
+
+#, python-brace-format
+msgid "“{name}” already exists. Use another name."
+msgstr "«{name}» уже существует. Выберите другое имя."
+
+msgid "Recognizing the image…"
+msgstr "Распознавание образа…"
+
+#, python-brace-format
+msgid "Recognized: {name}"
+msgstr "Распознано: {name}"
+
+msgid "The system in this image was not recognized. Choose it below."
+msgstr "Система в этом образе не распознана. Выберите её ниже."
+
+msgid "That file does not exist."
+msgstr "Такого файла не существует."
+
+msgid "KVM, hardware accelerated"
+msgstr "KVM, аппаратное ускорение"
+
+msgid "QEMU, software emulation"
+msgstr "QEMU, программная эмуляция"
+
+msgid "QEMU/KVM — remote over SSH"
+msgstr "QEMU/KVM — удалённо по SSH"
+
+msgid "qemu+ssh://user@server/system?no_tty=1"
+msgstr "qemu+ssh://user@server/system?no_tty=1"
+
+msgid "Docker (containers)"
+msgstr "Docker (контейнеры)"
+
+msgid "Podman (user containers)"
+msgstr "Podman (контейнеры пользователя)"
+
+msgid "LXC (containers)"
+msgstr "LXC (контейнеры)"
+
+msgid "bhyve+ssh://user@server/system?no_tty=1"
+msgstr "bhyve+ssh://user@server/system?no_tty=1"
+
+msgid "Another libvirt URI"
+msgstr "Другой URI libvirt"
+
+msgid "Add connection"
+msgstr "Добавление подключения"
+
+msgid "SSH connections need key access, without a password."
+msgstr "Для подключений по SSH нужен доступ по ключу, без пароля."
+
+msgid "Hypervisor:"
+msgstr "Гипервизор:"
+
+msgid "Connect"
+msgstr "Подключиться"
+
+#, python-brace-format
+msgid "Could not connect: {exc}"
+msgstr "Не удалось подключиться: {exc}"
+
+#, python-format
+msgid "The user name allows up to 20 characters, without signs such as / \\ : ; @ % or quotes."
+msgstr "Имя пользователя — не более 20 символов, без знаков вроде / \\ : ; @ % и кавычек."
+
+msgid "Windows reserves that user name. Choose another one."
+msgstr "Это имя пользователя зарезервировано Windows. Выберите другое."
+
+msgid "Type a password for the Windows account."
+msgstr "Введите пароль для учётной записи Windows."
+
+msgid "Write the keyboard and region like “es-MX” or “en-US”."
+msgstr "Укажите клавиатуру и регион в виде «es-MX» или «en-US»."
+
+msgid "To install without questions you have to accept the Windows license terms."
+msgstr "Для установки без вопросов нужно принять условия лицензии Windows."
+
+msgid "A program to create ISO images, such as xorriso, is missing."
+msgstr "Отсутствует программа для создания ISO-образов, например xorriso."
+
+#, python-brace-format
+msgid "{path} already exists."
+msgstr "{path} уже существует."
+
+#, python-brace-format
+msgid "Could not create the answer disk: {error}"
+msgstr "Не удалось создать диск с ответами установщика: {error}"
+
+msgid "Automatically fit the guest resolution"
+msgstr "Автоматически подгонять разрешение гостевой системы"
+
+msgid "Press it to release the keyboard and mouse, or with another key to use a shortcut"
+msgstr "Нажмите её, чтобы освободить клавиатуру и мышь, или вместе с другой клавишей для быстрого действия"
+
+msgid "Keep visible"
+msgstr "Не скрывать"
+
+#, python-brace-format
+msgid "Exit full screen ({host_name}+F)"
+msgstr "Выйти из полноэкранного режима ({host_name}+F)"
+
+msgid "No shared folders"
+msgstr "Нет общих папок"
+
+msgid "Keyboard and mouse released; click the display to capture them."
+msgstr "Клавиатура и мышь освобождены; щёлкните по дисплею, чтобы захватить их."
+
+msgid "OK"
+msgstr "ОК"
+
+msgid "Open"
+msgstr "Открыть"
+
+msgid "Optical disc images"
+msgstr "Образы оптических дисков"
+
+msgid "Run the command in the guest to see the folder in /mnt."
+msgstr "Выполните команду в гостевой системе, чтобы увидеть папку в /mnt."
+
+msgid "Share"
+msgstr "Поделиться"
+
+msgid "Run the command for its distribution in the guest:"
+msgstr "Выполните в гостевой системе команду для её дистрибутива:"
+
+msgid ""
+"Press it alone to release the keyboard and mouse.\n"
+"\n"
+"With another key: F full screen, C scaled mode, G automatic fit, A fit window, E screenshot, P pause, T snapshot, S save state, H shut down, R restart, Del Ctrl+Alt+Del, Q close."
+msgstr ""
+"Нажмите только её, чтобы освободить клавиатуру и мышь.\n"
+"\n"
+"С другой клавишей: F — полный экран, C — масштабирование, G — автоподгонка, A — подогнать окно, E — снимок экрана, P — пауза, T — снимок, S — сохранить состояние, H — завершить работу, R — перезапустить, Del — Ctrl+Alt+Del, Q — закрыть."

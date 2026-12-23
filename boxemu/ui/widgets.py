@@ -1,6 +1,7 @@
 """Controles compartidos por las vistas de la ventana principal."""
 from PySide6.QtCore import QEvent, QSize, Qt, QTimer, Signal
-from PySide6.QtWidgets import (QButtonGroup, QFrame, QHBoxLayout, QLabel, QLineEdit, QMenu, QProgressBar,
+from PySide6.QtGui import QTextLayout
+from PySide6.QtWidgets import (QApplication, QButtonGroup, QFrame, QHBoxLayout, QLabel, QLineEdit, QMenu, QProgressBar,
                                QMessageBox, QPushButton, QSizePolicy, QToolButton, QVBoxLayout, QWidget)
 
 from ..i18n import tr, trc
@@ -20,6 +21,42 @@ def tool(text="", icon_name=None, slot=None, primary=False, tip="") -> QToolButt
     if slot:
         button.clicked.connect(lambda *_: slot())
     return button
+
+
+class ShortButton(QToolButton):
+    """Cambia a un texto corto cuando no cabe el completo."""
+
+    def __init__(self, text, short, slot):
+        super().__init__(text=text, toolTip=text, focusPolicy=Qt.StrongFocus)
+        self.setProperty("button", True)
+        self.setAccessibleName(text)
+        self.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Fixed)
+        self.long, self.short = text, short
+        self.clicked.connect(lambda *_: slot())
+
+    def _size(self, text):
+        size = super().sizeHint()
+        width = self.fontMetrics().horizontalAdvance
+        return QSize(size.width() - width(self.text()) + width(text), size.height())
+
+    def sizeHint(self):
+        return self._size(self.long)
+
+    def minimumSizeHint(self):
+        return self._size(self.short)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.setText(self.long if self.width() >= self.sizeHint().width() else self.short)
+
+
+def can_draw(text) -> bool:
+    """Si alguna tipografía instalada tiene esos caracteres."""
+    layout = QTextLayout(text, QApplication.font())
+    layout.beginLayout()
+    layout.createLine()
+    layout.endLayout()
+    return all(all(run.glyphIndexes()) for run in layout.glyphRuns())
 
 
 def restyle(widget, name, value):
@@ -210,7 +247,7 @@ class FilterBar(QWidget):
 
 
 class ActionBar(QWidget):
-    """Solo los botones que sirven para lo seleccionado; el resto, en «Más»."""
+    """Solo los botones que sirven para lo seleccionado; el resto, y los que no caben, en «Más»."""
     MAIN = ("start", "show", "browse", "pause")
     STOP = ("shutdown", "save", "poweroff")
     MORE = ("headless", "media", "reset", "clone", None, "group", "ungroup", None, "discard", "delete")
@@ -218,6 +255,7 @@ class ActionBar(QWidget):
     def __init__(self, actions):
         super().__init__()
         self.actions_map = actions
+        self._wanted = []
         self.buttons = {}
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -258,16 +296,45 @@ class ActionBar(QWidget):
         if busy:
             return  # se conservan los botones para que no salten
         get = self.actions_map.get
-        for key in (*self.MAIN, "settings"):
-            self.buttons[key].setVisible(get(key).isEnabled())
-        stop, more = self.buttons["stop"], self.buttons["more"]
-        stop.setVisible(any(get(k).isEnabled() for k in self.STOP))
-        self._fill(stop.menu(), [get(k) for k in self.STOP])
-        self._fill(more.menu(), [k and get(k) for k in self.MORE])
-        more.setVisible(any(k and get(k).isEnabled() for k in self.MORE))
+        some = {"stop": self.STOP, "more": [k for k in self.MORE if k]}
+        self._wanted = [k for k in self.buttons if any(get(x).isEnabled() for x in some.get(k, (k,)))]
+        self._fill(self.buttons["stop"].menu(), [get(k) for k in self.STOP])
         first = next((k for k in self.MAIN if get(k).isEnabled()), None)
         for key in self.MAIN:
             restyle(self.buttons[key], "primary", key == first)
+        self._fit()
+        self.updateGeometry()
+
+    def _width(self, keys):
+        return sum(self.buttons[k].sizeHint().width() for k in keys) + self.layout().spacing() * max(0, len(keys) - 1)
+
+    def _essential(self):
+        """El primero, apagar y «Más»: siempre a la vista."""
+        return [k for k in self.buttons if k in ("stop", "more") or k == next(iter(self._wanted), None)]
+
+    def _fit(self):
+        shown, moved = list(self._wanted), []
+        for key in reversed([k for k in self._wanted if k not in self._essential()]):
+            if self._width(shown) <= self.width():
+                break
+            shown.remove(key)
+            moved.insert(0, key)
+            if "more" not in shown:
+                shown.append("more")
+        for key, button in self.buttons.items():
+            button.setVisible(key in shown)
+        extra = [*moved, None] if moved else []
+        self._fill(self.buttons["more"].menu(), [k and self.actions_map.get(k) for k in (*extra, *self.MORE)])
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._fit()
+
+    def sizeHint(self):
+        return QSize(self._width(self._wanted), super().sizeHint().height())
+
+    def minimumSizeHint(self):
+        return QSize(min(self._width(self._essential()), self._width(self._wanted) or 0), super().minimumSizeHint().height())
 
 
 def confirm(parent, title, text, detail="", action="") -> bool:

@@ -76,10 +76,11 @@ File → “Import machine” copies machines from VirtualBox (`.ova`, `.ovf`, `
 
 ## Languages
 
-BoxEmu is available in English and Spanish, and follows your system. Change it in View → Language. To
-add another one: `python3 tools/translations.py fr`, translate
-`boxemu/locale/fr/LC_MESSAGES/boxemu.po`, run the program again and add the language to `NAMES` in
-`boxemu/i18n.py`.
+BoxEmu follows your system's language; change it in View → Language. It is available in English, Spanish,
+German, French, Italian, Brazilian Portuguese, Polish, Russian, Japanese, Korean and Simplified Chinese.
+Except for Spanish, no native speaker has reviewed them yet: corrections are welcome, in
+`boxemu/locale/<language>/LC_MESSAGES/boxemu.po`. To add one: `python3 tools/translations.py nl`, translate
+its file, run the program again and add the language to `NAMES` in `boxemu/i18n.py`.
 
 ## Structure
 
@@ -101,6 +102,7 @@ add another one: `python3 tools/translations.py fr`, translate
 - `boxemu/qtviewer.py`: new viewer in Qt, without GTK, in testing (View → Use the new viewer). The display
   is in `ui/spice_screen.py`, the keyboard in `keycodes.py` and `ui/wayland.py`, the clipboard in
   `clipboard.py` and sending files in `file_transfer.py`.
+- `boxemu/microphone.py`: permission to use the microphone, for both viewers.
 - `boxemu/i18n.py` and `locale/`: language and translations; `launcher.py`: applications menu.
 - `boxemu/ui/`: main window, creation, settings and snapshots (PySide6).
 

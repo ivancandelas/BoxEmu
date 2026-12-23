@@ -3,6 +3,8 @@ import ctypes
 import os
 import tempfile
 import unittest
+import zipfile
+from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
@@ -13,7 +15,7 @@ try:
     from PySide6.QtTest import QTest
     from PySide6.QtWidgets import QApplication, QCheckBox, QLabel, QMenu, QRadioButton
 
-    from boxemu import qtviewer
+    from boxemu import file_transfer, qtviewer
     from boxemu.clipboard import AGENT_CRLF, BMP, BOTH, JPEG, OFF, PNG, TEXT, TO_GUEST, TO_HOST, Clipboard
     from boxemu.ui.spice_screen import GObject, Spice
 except (ImportError, ValueError) as exc:
@@ -158,24 +160,99 @@ class ViewerTest(unittest.TestCase):
         self.assertEqual(self.host.calls, [])
 
     def test_files(self):
-        self.window.send_files(["/tmp"])
-        self.assertEqual(self.window.status.text(), tr("Only files can be sent, not folders."))
-        self.window.send_files([__file__])  # sin agente
-        self.assertEqual(self.window.status.text(), tr("To send files, log in to the machine and install its guest tools."))
-        main = self.window.transfers.main = Main()
-        self.window.send_files([__file__, "/tmp"])
+        transfers, window = self.window.transfers, self.window
+        window.send_files([__file__])  # sin agente
+        self.assertEqual(window.status.text(), tr("To send files, log in to the machine and install its guest tools."))
+        main = transfers.main = Main()
+        window.send_files([__file__, "/no/existe"])
         self.assertEqual([f.get_path() for f in main.sent[0][1]], [os.path.abspath(__file__)])
-        self.window.send_files([__file__])  # de uno en uno
-        self.assertEqual(self.window.status.text(), tr("Wait for the current files to finish."))
+        self.assertFalse(window.transfer.isHidden())
+        window.send_files([__file__])  # espera su turno
         self.assertEqual(len(main.sent), 1)
-        task = SimpleNamespace(file_copy_finish=mock.Mock(side_effect=OSError("disco lleno")))
-        main.sent[0][-1](task, None)
-        self.assertIn("disco lleno", self.window.status.text())
-        self.window.send_files([__file__])
-        self.window.transfers._give_up()
-        self.assertTrue(main.sent[1][3].is_cancelled())
-        main.sent[1][-1](task, None)  # si contesta tarde, ya no cuenta
-        self.assertIn(tr("the machine does not answer. Log in to it and try again."), self.window.status.text())
+        task = mock.Mock()
+        transfers._tasks[task] = 0
+        task.get_transferred_bytes.return_value = os.path.getsize(__file__) // 2
+        transfers._advanced(task, None)
+        self.assertIn(window.transfer_bar.value(), (49, 50))
+        main.sent[0][-1](SimpleNamespace(file_copy_finish=lambda _r: True), None)
+        self.assertEqual(len(main.sent), 2)  # sale el que esperaba
+        main.sent[1][-1](SimpleNamespace(file_copy_finish=mock.Mock(side_effect=OSError("disco lleno"))), None)
+        self.assertTrue(wait_for(lambda: "disco lleno" in window.status.text()))
+        transfers._failed(None, SimpleNamespace(message="User's session is locked and cannot transfer files"))
+        self.assertEqual(transfers._reason, tr("the machine is locked. Unlock it and try again."))
+        self.assertTrue(window.transfer.isHidden())
+        window.send_files([__file__])
+        window.send_files([__file__])
+        transfers.cancel()
+        self.assertTrue(main.sent[2][3].is_cancelled())
+        self.assertEqual((window.status.text(), transfers.busy, len(main.sent)), (tr("Sending cancelled."), False, 3))
+        main.sent[2][-1](SimpleNamespace(file_copy_finish=lambda _r: True), None)  # si contesta tarde, ya no cuenta
+        self.assertEqual(window.status.text(), tr("Sending cancelled."))
+        window.send_files([__file__])
+        transfers._give_up()
+        self.assertTrue(main.sent[3][3].is_cancelled())
+        self.assertIn(tr("the machine does not answer. Log in to it and try again."), window.status.text())
+
+    def test_folder_travels_as_zip(self):
+        with tempfile.TemporaryDirectory() as home, mock.patch.object(file_transfer, "TEMP", Path(home) / "t"):
+            folder = Path(home) / "año nuevo"
+            (folder / "vacía").mkdir(parents=True)
+            (folder / "nota.txt").write_text("hola")
+            (folder / "roto").symlink_to("/no/existe")
+            transfers, main = self.window.transfers, Main()
+            transfers.main = main
+            self.window.send_files([str(folder)])
+            self.assertEqual(self.window.transfer_bar.maximum(), 0)  # preparando
+            self.assertTrue(wait_for(lambda: main.sent))
+            sent = main.sent[0][1][0].get_path()
+            with zipfile.ZipFile(sent) as packed:
+                self.assertEqual(sorted(packed.namelist()), ["año nuevo/nota.txt", "año nuevo/vacía/"])
+            self.assertEqual(Path(sent).name, "año nuevo.zip")
+            main.sent[0][-1](SimpleNamespace(file_copy_finish=lambda _r: True), None)
+            self.assertEqual(list((Path(home) / "t").iterdir()), [])  # no deja copias
+            self.window.send_files([str(folder)])
+            transfers.cancel()  # mientras se prepara
+            self.assertTrue(wait_for(lambda: not list((Path(home) / "t").iterdir())))
+            self.assertEqual(len(main.sent), 1)
+
+    def test_microphone_needs_permission(self):
+        self.window.settings = mock.Mock()
+        microphone, heard = self.window.microphone, []
+        channel = GObject.new(Spice.RecordChannel, **{"spice-session": self.window.session, "channel-id": 0,
+                                                      "channel-type": 6})
+        for name in ("record-start", "record-stop"):  # lo que haría Spice.Audio, que llega después
+            GObject.Object.connect(channel, name, lambda *_, n=name: heard.append(n))
+        self.assertFalse(microphone.allowed)
+        channel.emit("record-start", 1, 2, 48000)
+        self.assertEqual(heard, [])
+        self.assertIn(tr("Let the machine use the microphone").lower(), self.window.status.text().lower())
+        self.window.microphone_act.setChecked(True)  # vale al momento
+        self.assertEqual((heard, microphone.in_use), (["record-start"], True))
+        self.window.microphone_act.setChecked(False)
+        self.assertEqual((heard, microphone.in_use), (["record-start", "record-stop"], False))
+        self.window.microphone_act.setChecked(True)
+        channel.emit("record-stop")
+        self.assertFalse(microphone.in_use)
+        self.window.microphone_act.setChecked(False)
+        self.assertEqual(heard[2:], ["record-start", "record-stop"])
+
+    def test_windows_of_different_monitors(self):
+        first = self.window
+        with mock.patch.object(qtviewer.SpiceScreen, "monitors", lambda _s: 2), \
+                mock.patch.object(qtviewer.SpiceScreen, "turn_off", autospec=True) as off:
+            second, third = first.new_window(), first.new_window()
+            self.assertEqual([w.screen.monitor for w in first.group], [0, 1, 0])
+            self.assertEqual([w.screen.fit_guest for w in first.group], [True, True, False])
+            self.assertIn(tr("{name}, monitor {n}", name="prueba (2)", n=2), second.windowTitle())
+            third.screen.main = Main()
+            third.show_monitor(1)
+            second.close()
+            off.assert_not_called()  # la otra ventana lo sigue usando
+            third.close()
+            self.assertEqual([c.args[1] for c in off.call_args_list], [1])
+            first.new_window()
+            first._quit()  # con otro monitor abierto
+            self.assertEqual(first.group, [])
 
     def test_usb_list_is_live(self):
         class Manager(GObject.Object):

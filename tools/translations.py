@@ -31,7 +31,8 @@ def main():
                 run("msginit", "--no-translator", "--no-wrap", "-l", code, "-i", pot, "-o", target)
         for po in sorted(FOLDER.glob("*/LC_MESSAGES/boxemu.po")):
             run("msgmerge", "--quiet", "--update", "--backup=none", "--no-fuzzy-matching", "--no-wrap", po, pot)
-            run("msgfmt", "--check", "--statistics", "-o", po.with_suffix(".mo"), po)
+            # sin --check-format: toma cualquier «%» por formato de Python; los datos los revisa tests/test_i18n.py
+            run("msgfmt", "--check-header", "--check-domain", "--statistics", "-o", po.with_suffix(".mo"), po)
 
 
 if __name__ == "__main__":
