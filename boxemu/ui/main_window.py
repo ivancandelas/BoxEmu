@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (QCheckBox, QCommandLinkButton, QFileDialog, QInpu
 
 from ..backend import (CRASHED, OFF, PAUSED, RUNNING, SAVED, SESSION, STOPPING, SYSTEM, VM, Host,
                        explain)
+from ..coexist import RIVALS, Coexist
 from ..containers import DOCKER, PODMAN, is_container_uri
 from ..external import LOOSE, VBOX
 from ..hosts import detected, open_host
@@ -46,6 +47,10 @@ STYLE = """
 
 def host_label(uri):
     return HOST_LABELS.get(uri, uri.partition("?")[0])
+
+
+SPLIT_TEXT = ("VirtualBox y KVM están encendidos a la vez: se repartieron los procesadores para que no "
+              "choquen.")
 
 
 class VMDelegate(QStyledItemDelegate):
@@ -97,7 +102,8 @@ class MainWindow(QMainWindow):
         self._polling, self._busy = set(), set()
         self._shot_busy = self._log_busy = False
         self._snap_token = None
-        self._ticks = 0
+        self._ticks, self._guarding, self._clash_told = 0, False, []
+        self.coexist = Coexist()
 
         self._build_actions()
         self._build_ui()
@@ -322,6 +328,7 @@ class MainWindow(QMainWindow):
             self.groups[uri].setText(0, host_label(uri))
             self.groups[uri].setToolTip(0, uri)
             self._update_group(uri, vms)
+            self._check_coexist()
             self.groups[uri].setHidden(not vms and getattr(self.hosts[uri], "hide_empty", False))
             self._sync()
 
@@ -707,32 +714,78 @@ class MainWindow(QMainWindow):
                                     "No se pudieron borrar estos discos:\n" + "\n".join(paths))
         self._run("Consultar discos", lambda: host.removable_disks(vm.uuid), vm.key, ask)
 
-    def _may_clash(self, vms) -> bool:
-        """VirtualBox y KVM a la vez pueden congelar una máquina: se pregunta antes."""
-        rivals = {"kvm": "vbox", "vbox": "kvm"}
-        wanted = {rivals[v.kind] for v in vms if v.kind in rivals and v.state != PAUSED}
-        running = [v.name for i in self.items.values() if (v := i.data(0, VM_ROLE)) and v.active
-                   and v.kind in wanted]
-        return bool(running) and not self._confirm(
-            "Iniciar", "VirtualBox y KVM usan la misma función del procesador. Si corren a la vez, una máquina "
-            f"puede congelarse y perder datos.\n\nYa está encendida: {', '.join(running)}.\n\n"
-            "¿Iniciar de todos modos?")
+    def _vms(self) -> list:
+        return [v for i in self.items.values() if (v := i.data(0, VM_ROLE))]
+
+    def _guard(self, starting, start):
+        """Ejecuta start(), repartiendo antes los núcleos si VirtualBox y KVM van a coincidir."""
+        vms, hosts = self._vms(), dict(self.hosts)
+        self.coexist.prepare(hosts, vms)
+        if not self.coexist.clash(hosts, vms, starting):
+            return start()
+
+        def ready(problems):
+            if not problems:
+                self.statusBar().showMessage(SPLIT_TEXT, 15000)
+            if not problems or self._explain_clash(problems, [v.name for v in vms if v.active and v.kind in RIVALS],
+                                                   ask=True):
+                start()
+        self._run("Repartiendo procesadores", lambda: self.coexist.protect(hosts, vms), on_done=ready)
+
+    def _explain_clash(self, problems, running, ask=False) -> bool:
+        """Cuando no hay forma de separarlos: qué pasa, por qué y qué se puede hacer."""
+        box = QMessageBox(QMessageBox.Warning, "VirtualBox y KVM a la vez",
+                          "VirtualBox y KVM pueden chocar, y BoxEmu no pudo evitarlo.", parent=self)
+        box.setInformativeText(
+            "Los dos usan la misma función del procesador. Si coinciden en un núcleo, una máquina puede "
+            "congelarse y perder lo que no haya guardado.\n\nBoxEmu les asigna núcleos distintos, pero esta "
+            "vez no fue posible:\n• " + "\n• ".join(problems) + "\n\nQué puedes hacer:\n"
+            "• Apagar antes las máquinas de uno de los dos programas. Encendidas: " + ", ".join(running) + ".\n"
+            "• Usar solo uno: Archivo → Importar máquina copia las de VirtualBox a KVM.")
+        if not ask:
+            box.addButton("Entendido", QMessageBox.AcceptRole)
+            box.setAttribute(Qt.WA_DeleteOnClose)
+            box.open()
+            return False
+        anyway = box.addButton("Iniciar de todos modos", QMessageBox.DestructiveRole)
+        box.setDefaultButton(box.addButton("Cancelar", QMessageBox.RejectRole))
+        box.exec()
+        return box.clickedButton() is anyway
+
+    def _check_coexist(self):
+        vms = self._vms()
+        if self._guarding or any(v.key in self._busy for v in vms) or \
+                not (self.coexist.active or self.coexist.clash(self.hosts, vms)):
+            return
+        self._guarding, hosts = True, dict(self.hosts)
+
+        def done(problems):
+            self._guarding = False
+            if problems == []:
+                self.statusBar().showMessage(SPLIT_TEXT, 15000)
+            elif problems and problems != self._clash_told:  # se explica una vez, no en cada sondeo
+                self._explain_clash(problems, [v.name for v in vms if v.active and v.kind in RIVALS])
+            if problems is not None:
+                self._clash_told = problems
+        run_async(lambda: self.coexist.check(hosts, vms), done, lambda exc: done([str(exc)]))
 
     def start_vm(self, console=True):
         if self.current_group():
             return self.start_group(self.current_group())
         paused = self.current_vm().state == PAUSED
         vm = self.current_vm()
-        if self._may_clash([vm]):
-            return
+        self._guard([] if paused else [vm], lambda: self._start_vm(vm, console, paused))
+
+    def _start_vm(self, vm, console, paused):
+        host = self.hosts[vm.uri]
         if vm.can is not None and not vm.is_container:  # abre la ventana de su propio programa
-            return self._simple("Iniciar", "start", console)
+            return self._run("Iniciar", lambda: host.start(vm.uuid, console), vm.key)
 
         def started(warnings):
             self._warn(warnings)
             if console and not paused and not vm.is_container:
                 self.open_console(vm)
-        self._simple("Iniciar", "start", on_done=started)
+        self._run("Iniciar", lambda: host.start(vm.uuid), vm.key, started)
 
     # --- Grupos ---------------------------------------------------------------------
     def move_to_group(self):
@@ -781,8 +834,9 @@ class MainWindow(QMainWindow):
         self._run(title, work, on_done=finished)
 
     def start_group(self, group):
-        if self._may_clash([v for v in self.group_vms(group) if not v.active]):
-            return
+        self._guard([v for v in self.group_vms(group) if not v.active], lambda: self._start_group(group))
+
+    def _start_group(self, group):
         containers = any(v.can is not None for v in self.group_vms(group))
         self._each_in_group("Iniciar grupo", group, (OFF, SAVED, CRASHED), "start",
                             None if containers else self.open_console)

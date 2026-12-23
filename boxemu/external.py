@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .backend import CRASHED, OFF, PAUSED, RUNNING, SAVED, STATE_TEXT, STOPPING, BackendError
+from .coexist import pin_process
 from .domxml import guess_os
 
 VBOX, LOOSE = "vbox:///user", "process:///qemu"
@@ -54,7 +55,7 @@ class External:
 
 class ExternalHost:
     can_create = can_import = session = False
-    local, limits = True, None
+    local, limits, cpus = True, None, None
 
     def get(self, uuid) -> External:
         found = next((v for v in self.list_vms() if v.uuid == uuid), None)
@@ -127,6 +128,7 @@ def active_window(session: str) -> bool:
 
 
 class VirtualBoxHost(ExternalHost):
+    start_cpus: frozenset | None = None  # reparto preventivo; ver Coexist.prepare
     can_preview = True
     interval = 2  # sondeos de la ventana entre consultas: cada una cuesta más que en libvirt
 
@@ -196,8 +198,58 @@ class VirtualBoxHost(ExternalHost):
         if self.get(uuid).state == PAUSED:
             self._run("controlvm", uuid, "resume")
         else:
-            self._run("startvm", uuid, "--type", "gui" if window else "headless", timeout=120)
+            self._start(uuid, window)
         return []
+
+    def _start(self, uuid, window):
+        args = ("startvm", uuid, "--type", "gui" if window else "headless")
+        cpus = self.cpus["vbox"] if self.cpus else self.start_cpus
+        if not cpus:
+            return self._run(*args, timeout=120)
+        # La máquina hereda los núcleos del servicio de VirtualBox, o de esta orden si no corría.
+        # Hay que hacerlo ahora: una vez encendida, el sistema ya no deja cambiárselos.
+        before = os.sched_getaffinity(0)
+        self._run("list", "vms")  # así el servicio ya corre
+        service = {pid: os.sched_getaffinity(pid) for pid, _ in self._processes("VBoxSVC")}
+        os.sched_setaffinity(0, cpus)  # en Linux, solo este hilo
+        try:
+            for pid in service:
+                pin_process(pid, cpus)
+            self._run(*args, timeout=120)
+        finally:
+            os.sched_setaffinity(0, before)
+            for pid, old in service.items():
+                if Path(f"/proc/{pid}").exists():
+                    pin_process(pid, old)
+        if self.cpus:
+            self.pin_cpus(uuid, cpus)
+
+    @staticmethod
+    def _processes(*names):
+        for entry in Path("/proc").iterdir():
+            if entry.name.isdigit():
+                try:
+                    if entry.stat().st_uid != os.getuid():
+                        continue
+                    args = (entry / "cmdline").read_bytes().decode(errors="replace").split("\0")
+                except OSError:
+                    continue
+                if Path(args[0]).name in names:
+                    yield int(entry.name), args
+
+    def pin_cpus(self, uuid, cpus):
+        found = [pid for pid, args in self._processes("VBoxHeadless", "VirtualBoxVM", "VirtualBox")
+                 if uuid in args]
+        for pid in found:
+            if all(os.sched_getaffinity(int(t)) <= cpus for t in os.listdir(f"/proc/{pid}/task")):
+                continue
+            try:
+                pin_process(pid, cpus)
+            except PermissionError:
+                raise BackendError("ya estaba encendida con todos los procesadores y VirtualBox no permite "
+                                   "cambiárselos. Apágala y vuelve a iniciarla desde BoxEmu.") from None
+        if not found:
+            raise BackendError("no se encontró su proceso.")
 
     def pause(self, uuid):
         self._run("controlvm", uuid, "pause")
@@ -378,6 +430,15 @@ class LooseQemuHost(ExternalHost):
 
     def reset(self, uuid):
         self._control(uuid, "system_reset")
+
+    def pin_cpus(self, uuid, cpus):
+        pid, start = uuid.split("-")
+        data = self._read(pid)
+        if data and data[1] == start:
+            try:
+                pin_process(int(pid), cpus)
+            except PermissionError:
+                raise BackendError("la inició otro usuario.") from None
 
     def power_off(self, uuid):
         """Pide a QEMU que termine; escribe lo pendiente en los discos y sale."""

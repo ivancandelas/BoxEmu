@@ -130,7 +130,7 @@ class _UnixConnection(http.client.HTTPConnection):
 class ContainerHost:
     can_create = can_import = session = False  # las máquinas virtuales tienen su propio asistente
     local = True
-    limits = None
+    limits = cpus = None
 
     def __init__(self, uri: str):
         self.uri = uri

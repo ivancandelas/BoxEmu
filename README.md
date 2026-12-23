@@ -53,6 +53,7 @@ VMware (`.vmx`, `.ova`, `.ovf`). La original no se modifica.
 - `boxemu/backend.py`: operaciones de libvirt, sin Qt.
 - `boxemu/containers.py`: Docker y Podman por su API local; `hub.py` busca en Docker Hub.
 - `boxemu/external.py`: VirtualBox y QEMU suelto.
+- `boxemu/coexist.py`: reparto de núcleos entre VirtualBox y KVM.
 - `boxemu/osinfo.py`, `advice.py` y `recipes.py`: reconocer sistemas y recomendar.
 - `boxemu/unattended.py`: respuestas para instalar Windows 11.
 - `boxemu/media.py`: discos e imágenes de todas las conexiones.
@@ -69,7 +70,9 @@ VMware (`.vmx`, `.ova`, `.ovf`). La original no se modifica.
 
 ## Limitaciones
 
-- No enciendas a la vez máquinas de VirtualBox y de KVM: pueden congelarse. BoxEmu avisa antes.
+- VirtualBox y KVM pueden congelar una máquina si coinciden en un núcleo del procesador. BoxEmu
+  les reparte los núcleos, así que cada uno usa la mitad mientras estén juntos. Inicia las de
+  VirtualBox desde BoxEmu: si ya estaban encendidas no se puede, y te lo explica.
 - La ventana propia es para máquinas SPICE locales. Sin spice-gtk, con VNC o en
   servidores remotos se usa `virt-viewer`; sin gráficos, `virsh console`.
 - El reenvío de puertos lo activa BoxEmu: con la máquina iniciada desde otra herramienta,

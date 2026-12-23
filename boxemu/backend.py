@@ -181,6 +181,7 @@ class Host:
         self.uri = uri
         self._conn = None
         self._forward_lock = threading.Lock()
+        self.cpus: dict | None = None  # reparto con VirtualBox; ver coexist.py
         self.limits: Machine | None = None  # se consulta con el primer sondeo
 
     @property
@@ -310,7 +311,15 @@ class Host:
             dom.resume()
             return []
         cfg = DomainConfig(dom.XMLDesc(libvirt.VIR_DOMAIN_XML_INACTIVE))
-        dom.create()
+        if self.cpus and cfg.root.get("type") == "kvm":
+            # En pausa, para que no llegue a ejecutar nada en los núcleos de VirtualBox.
+            dom.createWithFlags(libvirt.VIR_DOMAIN_START_PAUSED)
+            try:
+                self.pin_cpus(uuid, self.cpus["kvm"])
+            finally:
+                dom.resume()
+        else:
+            dom.create()
         if cfg.answers and not self._installed_size(cfg):
             threading.Thread(target=self._press_key, args=(uuid,), daemon=True).start()
         return self.sync_forwards(uuid)
@@ -319,6 +328,14 @@ class Host:
         """¿Ya se escribió algo en el disco? Entonces hay que arrancar de él, no del instalador."""
         disk = next((d.source for d in cfg.disks if d.device == "disk"), "")
         return bool(disk) and self._find_volume(disk).info()[2] > 2**30
+
+    def pin_cpus(self, uuid, cpus):
+        """Limita los procesadores virtuales a esos núcleos, solo mientras siga encendida."""
+        dom = self._dom(uuid)
+        total = self.conn.getInfo()[2]
+        chosen = tuple(n in cpus for n in range(max(total, max(cpus) + 1)))
+        for vcpu in range(dom.vcpusFlags(libvirt.VIR_DOMAIN_AFFECT_LIVE)):
+            dom.pinVcpuFlags(vcpu, chosen, libvirt.VIR_DOMAIN_AFFECT_LIVE)
 
     def pause(self, uuid):
         self._dom(uuid).suspend()

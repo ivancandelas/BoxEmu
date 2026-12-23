@@ -13,6 +13,7 @@ from PySide6.QtWidgets import QApplication
 from boxemu import importer
 from boxemu.backend import Host
 from boxemu.advice import Machine
+from boxemu.coexist import Coexist
 from boxemu.containers import DOCKER
 from boxemu.domxml import DomainConfig, Forward, Nic, SharedFolder, new_domain
 from boxemu.ui.check_dialog import CheckDialog
@@ -159,21 +160,28 @@ class GuiTest(unittest.TestCase):
         window._simple("Detener", "shutdown")
         self.assertTrue(wait_for(lambda: ("POST", f"/containers/{'a' * 64}/stop") in FakeDocker.calls))
 
-    def test_warns_about_virtualbox_with_kvm(self):
+    def test_guard_splits_cpus_before_starting(self):
         window = MainWindow([])
         self.addCleanup(window.close)
         window.timer.stop()
-        vm = lambda kind, state: SimpleNamespace(kind=kind, state=state, name=kind, active=state == "running")
-        item = SimpleNamespace(data=lambda *_: vm("kvm", "running"))
-        window.items = {("a", "b"): item}
-        asked = []
-        window._confirm = lambda *a: asked.append(a) or False
-        self.assertTrue(window._may_clash([vm("vbox", "off")]))
-        self.assertIn("kvm", asked[0][1])
-        self.assertFalse(window._may_clash([vm("kvm", "off")]))
-        self.assertFalse(window._may_clash([vm("docker", "off")]))
-        self.assertEqual(len(asked), 1)
-        window.items = {}
+        window.coexist = Coexist({"kvm": {0}, "vbox": {1}})
+        log = []
+        host = SimpleNamespace(local=True, list_vms=lambda: [], pin_cpus=lambda uuid, cpus: log.append((uuid, cpus)))
+        vm = lambda kind, active: SimpleNamespace(kind=kind, active=active, name=kind, uri="h", uuid=kind,
+                                                  key=("h", kind))
+        window._vms, window.hosts = lambda: [vm("kvm", True)], {"h": host}
+        window._guard([vm("vbox", False)], lambda: log.append("inicia"))
+        self.assertTrue(wait_for(lambda: "inicia" in log))
+        self.assertEqual(log, [("kvm", {0}), "inicia"])
+        window.coexist, told = Coexist({}), []  # sin forma de repartir: se explica y no se inicia
+        window._explain_clash = lambda problems, running, ask=False: told.append((problems, running)) or False
+        window._guard([vm("vbox", False)], lambda: log.append("no debe"))
+        self.assertTrue(wait_for(lambda: told))
+        self.assertIn("un solo procesador", told[0][0][0])
+        self.assertEqual((told[0][1], log[-1]), (["kvm"], "inicia"))
+        window._guard([vm("docker", False)], lambda: log.append("otro"))
+        self.assertEqual(log[-1], "otro")
+        window.hosts = {}
 
     def test_windows_share_help(self):
         cfg = new_domain("w", "win11", 4096, 2)
