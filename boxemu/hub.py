@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from urllib.parse import quote
 
 from .backend import BackendError
+from .i18n import tr
 from .recipes import recipe_for
 
 ARCH = {"x86_64": "amd64", "AMD64": "amd64", "aarch64": "arm64"}.get(platform.machine(), platform.machine())
@@ -60,4 +61,4 @@ def tags(name: str) -> list[Tag]:
                                     timeout=15) as answer:
             return parse_tags(json.load(answer))
     except (urllib.error.URLError, OSError, ValueError) as exc:
-        raise BackendError(f"No se pudieron consultar las versiones: {exc}") from None
+        raise BackendError(tr("Could not look up the versions: {exc}", exc=exc)) from None

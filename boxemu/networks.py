@@ -7,13 +7,16 @@ import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from pathlib import Path
 
+from .i18n import tr
+
 NAT, HOST_ONLY, INTERNAL, BRIDGE, ROUTED, OTHER = "nat", "host", "internal", "bridge", "route", "other"
-KINDS = {NAT: "NAT", HOST_ONLY: "Solo anfitrión", INTERNAL: "Interna", BRIDGE: "Puente", ROUTED: "Enrutada",
-         OTHER: "Otra"}
-HELP = {NAT: "Salen a internet a través de este equipo. Desde fuera no se llega a ellas.",
-        HOST_ONLY: "Hablan entre sí y con este equipo, sin internet.",
-        INTERNAL: "Solo hablan entre sí, ni siquiera con este equipo.",
-        BRIDGE: "Se conectan a tu red local como un equipo más. Necesita un puente ya creado en el sistema."}
+KINDS = {NAT: "NAT", HOST_ONLY: tr("Host-only"), INTERNAL: tr("Internal"), BRIDGE: tr("Bridge"), ROUTED: tr("Routed"),
+         OTHER: tr("Other")}
+HELP = {NAT: tr("They reach the internet through this computer. They cannot be reached from outside."),
+        HOST_ONLY: tr("They talk to each other and to this computer, without internet."),
+        INTERNAL: tr("They only talk to each other, not even to this computer."),
+        BRIDGE: tr("They connect to your local network like any other computer. It needs a bridge already created on "
+                   "the system.")}
 
 
 @dataclass(frozen=True)
@@ -51,22 +54,22 @@ class NetworkSpec:
     def problem(self, taken=()) -> str:
         """taken: [(nombre de quien la usa, red)] ya presentes en el equipo."""
         if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,49}", self.name):
-            return "El nombre solo admite letras sin acento, números, puntos y guiones."
+            return tr("The name only allows unaccented letters, numbers, dots and hyphens.")
         if self.kind == BRIDGE:
-            return "" if self.device else "Elige el puente al que se conectará."
+            return "" if self.device else tr("Choose the bridge to connect to.")
         if self.kind == INTERNAL or not self.subnet:
             return ""
         try:
             net = ipaddress.ip_network(self.subnet)
         except ValueError:
-            return "Escribe la subred como 192.168.150.0/24, terminada en la dirección de la red."
+            return tr("Write the subnet like 192.168.150.0/24, ending in the network address.")
         if net.version != 4 or not net.is_private or net.is_loopback or net.is_link_local:
-            return "Usa una subred IPv4 privada: 10.x.x.x, de 172.16.x.x a 172.31.x.x, o 192.168.x.x."
+            return tr("Use a private IPv4 subnet: 10.x.x.x, 172.16.x.x to 172.31.x.x, or 192.168.x.x.")
         if net.prefixlen > 29:
-            return "La subred es demasiado pequeña: usa /29 o un número menor."
+            return tr("The subnet is too small: use /29 or a lower number.")
         for owner, other in taken:
             if net.overlaps(ipaddress.ip_network(other, strict=False)):
-                return f"Esa subred choca con {other}, que usa {owner}."
+                return tr("That subnet clashes with {other}, used by {owner}.", other=other, owner=owner)
         return ""
 
 
@@ -82,14 +85,16 @@ def host_routes(path="/proc/net/route") -> list[tuple[str, str]]:
         mask = rest[5]
         if address != "00000000" and mask != "00000000":
             text = lambda n: str(ipaddress.ip_address(int(n, 16).to_bytes(4, "little")))
-            found.append((f"la conexión {name}", str(ipaddress.ip_network(f"{text(address)}/{text(mask)}"))))
+            found.append((tr("the connection {name}", name=name),
+                          str(ipaddress.ip_network(f"{text(address)}/{text(mask)}"))))
     return found
 
 
 def taken_subnets(networks, skip=None) -> list[tuple[str, str]]:
     own = {n.device for n in networks if n.key == skip and n.device}
-    routes = [r for r in host_routes() if r[0].removeprefix("la conexión ") not in own]
-    return [(f"la red «{n.name}»", n.subnet) for n in networks if n.subnet and n.key != skip] + routes
+    routes = [r for r in host_routes() if r[0].removeprefix(tr("the connection ")) not in own]
+    return [(tr("the network “{name}”", name=n.name),
+             n.subnet) for n in networks if n.subnet and n.key != skip] + routes
 
 
 def suggest_subnet(taken) -> str:
@@ -113,7 +118,8 @@ def parse_network(uri, xml, active, autostart, used_by=(), running=()) -> Networ
     forward = root.find("forward")
     mode = forward.get("mode", "nat") if forward is not None else ""
     ip = next((e for e in root.findall("ip") if e.get("family", "ipv4") == "ipv4"), None)
-    kind = {"nat": NAT, "bridge": BRIDGE, "route": ROUTED, "": HOST_ONLY if ip is not None else INTERNAL}.get(mode, OTHER)
+    kind = {"nat": NAT, "bridge": BRIDGE, "route": ROUTED, "": HOST_ONLY if ip is not None else INTERNAL}.get(mode,
+                                                                                                              OTHER)
     subnet = gateway = ""
     dhcp = None
     if ip is not None and ip.get("address"):

@@ -10,39 +10,40 @@ from .. import recipes
 from ..advice import review
 from ..backend import RUNNING, VM
 from ..domxml import PRESETS
+from ..i18n import tr
 from .icons import icon, kind_label
 from .widgets import restyle
 
-NIC_KINDS = {"user": "NAT", "network": "Red virtual", "bridge": "Adaptador puente"}
+NIC_KINDS = {"user": "NAT", "network": tr("Virtual network"), "bridge": tr("Bridged adapter")}
 PREVIEW = (320, 200)
 
 
 def nic_text(nic) -> str:
     text = NIC_KINDS.get(nic.kind, nic.kind)
     if nic.source:
-        text += f" «{nic.source}»"
-    text = f"{nic.model or 'predeterminado'} ({text})"
+        text += tr(" “{source}”", source=nic.source)
+    text = (nic.model or tr("default")) + f" ({text})"
     if nic.forwards:
-        text += f", {len(nic.forwards)} puerto(s) reenviado(s)"
-    return text + ("" if nic.connected else ", desconectado")
+        text += tr(", {forwards} forwarded port(s)", forwards=len(nic.forwards))
+    return text + ("" if nic.connected else tr(", disconnected"))
 
 
 def container_sections(vm):
-    rows = [("Nombre", vm.name), ("Tipo", f"Contenedor de {kind_label(vm.kind)[0]}"),
-            ("Estado", vm.text)]
+    rows = [(tr("Name"), vm.name), (tr("Type"), tr("{kind} container", kind=kind_label(vm.kind)[0])),
+            (tr("Status"), vm.text)]
     if vm.group:
-        rows.append(("Proyecto", vm.group))
+        rows.append((tr("Project"), vm.group))
     if vm.service:
-        rows.append(("Servicio", vm.service))
-    yield "general", "general", "General", rows
-    yield "", "system", "Imagen", [("Imagen", vm.image), ("Identificador", vm.uuid[:12])]
+        rows.append((tr("Service"), vm.service))
+    yield "general", "general", tr("General"), rows
+    yield "", "system", tr("Image"), [(tr("Image"), vm.image), (tr("Identifier"), vm.uuid[:12])]
     if tips := recipes.review(vm):
-        yield "", "tip", "Sugerencias", [("", text) for text in tips]
-    yield "network", "network", "Red", (
-        [("Puerto", p) for p in vm.ports] + [(name, ip or "sin dirección") for name, ip in vm.networks]
-        or [("", "Sin red")])
-    yield "storage", "storage", "Almacenamiento", list(vm.mounts) or [
-        ("", "Sin volúmenes: lo que se guarde dentro se pierde al eliminar el contenedor.")]
+        yield "", "tip", tr("Suggestions"), [("", text) for text in tips]
+    yield "network", "network", tr("Network"), (
+        [(tr("Port"), p) for p in vm.ports] + [(name, ip or tr("no address")) for name, ip in vm.networks]
+        or [("", tr("No network"))])
+    yield "storage", "storage", tr("Storage"), list(vm.mounts) or [
+        ("", tr("No volumes: anything saved inside is lost when the container is deleted."))]
 
 
 def sections(vm: VM, limits=None):
@@ -56,37 +57,37 @@ def sections(vm: VM, limits=None):
     cfg = vm.config
     # LXC y otros controladores no tienen perfiles de sistema de BoxEmu.
     kind = cfg.root.get("type", "")
-    yield "general", "general", "General", [
-        ("Nombre", vm.name), ("Tipo", kind_label(vm.kind)[0]),
-        ("Sistema operativo", PRESETS[cfg.os_id].label), ("Conexión", vm.uri)]
-    accel = {"kvm": "KVM", "qemu": "Emulación por software (TCG)"}.get(kind, kind.upper())
+    yield "general", "general", tr("General"), [
+        (tr("Name"), vm.name), (tr("Type"), kind_label(vm.kind)[0]),
+        (tr("Operating system"), PRESETS[cfg.os_id].label), (tr("Connection"), vm.uri)]
+    accel = {"kvm": "KVM", "qemu": tr("Software emulation (TCG)")}.get(kind, kind.upper())
     arch_el = cfg.root.find("os/type")
-    rows = [("Memoria base", f"{cfg.memory} MB"), ("Procesadores", str(cfg.cpus)),
-            ("Aceleración", accel),
-            ("Arquitectura", arch_el.get("arch", "") if arch_el is not None else "")]
+    rows = [(tr("Base memory"), f"{cfg.memory} MB"), (tr("Processors"), str(cfg.cpus)),
+            (tr("Acceleration"), accel),
+            (tr("Architecture"), arch_el.get("arch", "") if arch_el is not None else "")]
     if kind in ("kvm", "qemu"):
-        rows.append(("Firmware", "UEFI" if cfg.efi else "BIOS"))
+        rows.append((tr("Firmware"), "UEFI" if cfg.efi else "BIOS"))
         if cfg.tpm:
             rows.append(("TPM", "2.0"))
-        rows.append(("Placa", cfg.machine))
-    yield "system", "system", "Sistema", rows
+        rows.append((tr("Board"), cfg.machine))
+    yield "system", "system", tr("System"), rows
     if tips := review(cfg, limits):
-        yield tips[0][0], "tip", "Sugerencias", [("", text) for _, text in tips]
-    yield "display", "display", "Pantalla", [
-        ("Controlador gráfico", cfg.video or "Ninguno"),
-        ("Protocolo", cfg.graphics.upper() or "Ninguno (consola de texto)")]
-    labels = {"cdrom": "[Unidad óptica] ", "floppy": "[Disquete] "}
-    yield "storage", "storage", "Almacenamiento", [
+        yield tips[0][0], "tip", tr("Suggestions"), [("", text) for _, text in tips]
+    yield "display", "display", tr("Display"), [
+        (tr("Graphics controller"), cfg.video or tr("None")),
+        (tr("Protocol"), cfg.graphics.upper() or tr("None (text console)"))]
+    labels = {"cdrom": tr("[Optical drive] "), "floppy": tr("[Floppy] ")}
+    yield "storage", "storage", tr("Storage"), [
         (f"{d.bus.upper()} {d.target}",
-         labels.get(d.device, "") + (Path(d.source).name or "Vacío"))
-        for d in cfg.disks] or [("", "Sin discos")]
-    yield "audio", "audio", "Audio", [("Controlador", cfg.sound or "Deshabilitado")]
-    yield "network", "network", "Red", [
-        (f"Adaptador {i}", nic_text(n)) for i, n in enumerate(cfg.nics, 1)] or [("", "Sin adaptadores")]
+         labels.get(d.device, "") + (Path(d.source).name or tr("Empty")))
+        for d in cfg.disks] or [("", tr("No disks"))]
+    yield "audio", "audio", tr("Audio"), [(tr("Controller"), cfg.sound or tr("Disabled"))]
+    yield "network", "network", tr("Network"), [
+        (tr("Adapter {i}", i=i), nic_text(n)) for i, n in enumerate(cfg.nics, 1)] or [("", tr("No adapters"))]
     if cfg.shares:
-        yield "shares", "shares", "Carpetas compartidas", [(s.name, s.path) for s in cfg.shares]
+        yield "shares", "shares", tr("Shared folders"), [(s.name, s.path) for s in cfg.shares]
     if cfg.description:
-        yield "general", "notes", "Descripción", [("", cfg.description)]
+        yield "general", "notes", tr("Description"), [("", cfg.description)]
 
 
 class Section(QFrame):
@@ -98,7 +99,7 @@ class Section(QFrame):
         head.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
         if on_click:
             head.setCursor(Qt.PointingHandCursor)
-            head.setToolTip("Abrir en Configuración")
+            head.setToolTip(tr("Open in Settings"))
             head.clicked.connect(on_click)
         self.body.addWidget(head)
 
@@ -128,8 +129,8 @@ class Preview(QLabel):
         self.setPixmap(QPixmap())
         self.setAlignment(Qt.AlignCenter)
         restyle(self, "mono", False)
-        self.setText("Cargando…" if vm.state == RUNNING and (vm.is_container or vm.can is None or "show" in vm.can)
-                     else f"Sin imagen: {vm.text.lower()}")
+        self.setText(tr("Loading…") if vm.state == RUNNING and (vm.is_container or vm.can is None or "show" in vm.can)
+                     else tr("No picture: {state}", state=vm.text.lower()))
 
     def _current(self, key):
         return self._vm and self._vm.key == key and self._vm.state == RUNNING
@@ -150,7 +151,7 @@ class Preview(QLabel):
         lines = text.replace("\t", " ").rstrip().splitlines()[-(PREVIEW[1] - 12) // metrics.lineSpacing() + 1:]
         self.setAlignment(Qt.AlignLeft | Qt.AlignBottom if lines else Qt.AlignCenter)
         self.setText("\n".join(metrics.elidedText(line, Qt.ElideRight, PREVIEW[0] - 14) for line in lines)
-                     or "Todavía no ha escrito nada en su registro.")
+                     or tr("It has not written anything to its log yet."))
 
 
 class DetailsView(QScrollArea):
@@ -182,7 +183,7 @@ class DetailsView(QScrollArea):
                 form.addRow(QLabel(f"{key}:"), label) if key else form.addRow(label)
             block.body.addLayout(form)
             blocks.append(block)
-        side = Section("preview", "Últimas líneas" if vm.is_container else "Vista previa")
+        side = Section("preview", tr("Last lines") if vm.is_container else tr("Preview"))
         side.body.addWidget(self.preview)
         side.body.addStretch()
         top, left = QHBoxLayout(), QVBoxLayout()

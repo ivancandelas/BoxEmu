@@ -10,6 +10,7 @@ from dataclasses import dataclass, replace
 
 from .backend import BackendError
 from .containers import is_container_uri
+from .i18n import tr
 
 DISK, ISO, IMAGE, VOLUME = "disk", "iso", "image", "volume"
 
@@ -65,15 +66,15 @@ def delete(hosts, items: list[Medium]) -> list[str]:
     """Borra lo que siga libre; devuelve los que no se pudieron borrar y por qué."""
     current, problems = collect(hosts)
     if problems and any(not is_container_uri(m.uri) for m in items):
-        raise BackendError("No se puede comprobar el uso en todas las conexiones, así que no se borró "
-                           "nada.\n\n" + "\n".join(problems))
+        raise BackendError(tr("Usage cannot be checked on all connections, so nothing was deleted.\n\n")
+                           + "\n".join(problems))
     now, failed = {m.key: m for m in current}, []
     for item in items:
         m = now.get(item.key)
         if not m:
             continue  # ya no está
         if m.used_by:
-            failed.append(f"{m.name}: lo usa {', '.join(m.used_by)}.")
+            failed.append(tr("{name}: used by {names}.", name=m.name, names=", ".join(m.used_by)))
             continue
         try:
             _host(hosts, m.uri).delete_medium(m.kind, m.id)

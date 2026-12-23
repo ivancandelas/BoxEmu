@@ -16,8 +16,10 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from .i18n import tr
+
 OK, MISSING, WARNING, NOT_APPLICABLE = "ok", "missing", "warning", "na"
-STATUS_TEXT = {OK: "Disponible", MISSING: "Falta", WARNING: "Revisar", NOT_APPLICABLE: "No aplica"}
+STATUS_TEXT = {OK: tr("Available"), MISSING: tr("Missing"), WARNING: tr("Review"), NOT_APPLICABLE: tr("Not applicable")}
 
 DEBIAN, FEDORA, ARCH, SUSE, LINUX, MACOS, WINDOWS, FREEBSD = (
     "debian", "fedora", "arch", "suse", "linux", "macos", "windows", "freebsd")
@@ -59,7 +61,7 @@ PACKAGES = {
                ARCH: "qemu-system-aarch64 edk2-aarch64 qemu-system-riscv edk2-riscv64",
                SUSE: "qemu-arm qemu-uefi-aarch64 qemu-extra qemu-uefi-riscv64"},
 }
-RELOGIN = "Cierra la sesión y vuelve a entrar para que el grupo tenga efecto."
+RELOGIN = tr("Log out and back in for the group to take effect.")
 
 
 @dataclass(frozen=True)
@@ -76,15 +78,14 @@ class System:
         """Hasta dónde llega BoxEmu en este sistema."""
         return {
             DEBIAN: "",
-            MACOS: "BoxEmu todavía no se ha probado en macOS. QEMU usaría la aceleración HVF; "
-                   "la ventana propia, las carpetas compartidas y las redes de libvirt no están "
-                   "disponibles.",
-            WINDOWS: "BoxEmu todavía no funciona en Windows: libvirt no gestiona QEMU en este "
-                     "sistema. Está en los planes; mientras tanto, usa un equipo con Linux.",
-            FREEBSD: "BoxEmu todavía no se ha probado en FreeBSD. Con bhyve solo podría "
-                     "administrar máquinas que ya existan.",
-        }.get(self.family, "BoxEmu se ha probado sobre todo en Ubuntu. En este sistema los nombres "
-                           "de paquetes pueden variar según la versión.")
+            MACOS: tr("BoxEmu has not been tested on macOS yet. QEMU would use HVF acceleration; the built-in window, "
+                      "shared folders and libvirt networks are not available."),
+            WINDOWS: tr("BoxEmu does not work on Windows yet: libvirt does not manage QEMU on this system. It is "
+                        "planned; meanwhile, use a computer with Linux."),
+            FREEBSD: tr("BoxEmu has not been tested on FreeBSD yet. With bhyve it could only manage machines that "
+                        "already exist."),
+        }.get(self.family, tr("BoxEmu has mostly been tested on Ubuntu. On this system package names may vary with the "
+                              "version."))
 
 
 @dataclass(frozen=True)
@@ -227,7 +228,7 @@ def _package_fix(system, key) -> dict:
     packages = PACKAGES[key].get(system.family, "")
     if packages:
         return {"fix": f"{INSTALL[system.family]} {packages}", "command": True, "packages": packages}
-    return {"fix": "Instálalo con el gestor de paquetes de tu sistema."}
+    return {"fix": tr("Install it with your system's package manager.")}
 
 
 def run_checks(system: System | None = None, probe: Probe | None = None) -> list[Check]:
@@ -251,33 +252,35 @@ def run_checks(system: System | None = None, probe: Probe | None = None) -> list
     flags = probe.read("/proc/cpuinfo")
     kvm = probe.exists("/dev/kvm")
     vendor_ok = arch != "x86_64" or re.search(r"\b(vmx|svm)\b", flags)
-    add("cpu", "Virtualización del procesador", False, "Permite que las máquinas usen el procesador "
-        "directamente, a velocidad casi nativa.", "Las máquinas funcionan por emulación, mucho más "
-        "lentas.", bool(vendor_ok or kvm), fix="Actívala en la BIOS/UEFI del equipo: suele llamarse "
-        "Intel VT-x, AMD-V o SVM. Dentro de otra máquina virtual, activa la virtualización anidada.")
-    purpose = "Da acceso a KVM, el acelerador de Linux."
-    impact = "Las máquinas funcionan por emulación, mucho más lentas."
+    add("cpu", tr("Processor virtualization"), False, tr("Lets machines use the processor directly, at near-native "
+                                                         "speed."), tr("Machines run by emulation, much slower."),
+                                                         bool(vendor_ok or kvm),
+                                                         fix=tr("Enable it in the computer's BIOS/UEFI: it is usually called "
+            "Intel VT-x, AMD-V "
+            "or SVM. Inside another virtual machine, enable nested virtualization."))
+    purpose = tr("Gives access to KVM, the Linux accelerator.")
+    impact = tr("Machines run by emulation, much slower.")
     if not kvm:
         module = "" if arch != "x86_64" else ("kvm_amd" if "svm" in flags.split() else "kvm_intel")
-        add("kvm", "Acceso a /dev/kvm", False, purpose, impact, False, "El dispositivo no existe",
+        add("kvm", tr("Access to /dev/kvm"), False, purpose, impact, False, tr("The device does not exist"),
             **({"fix": f"sudo modprobe {module}", "command": True} if module and vendor_ok else
-               {"fix": "Primero activa la virtualización del procesador."}))
+               {"fix": tr("Enable the processor's virtualization first.")}))
     elif probe.writable("/dev/kvm"):
-        add("kvm", "Acceso a /dev/kvm", False, purpose, impact, True)
+        add("kvm", tr("Access to /dev/kvm"), False, purpose, impact, True)
     else:
         pending = probe.group_state("kvm") == "pending"
-        add("kvm", "Acceso a /dev/kvm", False, purpose, impact, False, "Sin permiso",
+        add("kvm", tr("Access to /dev/kvm"), False, purpose, impact, False, tr("No permission"),
             **({"fix": RELOGIN} if pending else
                {"fix": "sudo usermod -aG kvm $USER", "command": True}))
 
     # --- Base ---
     binary = probe.which(f"qemu-system-{arch}") or probe.exists("/usr/libexec/qemu-kvm")
-    add("qemu", "QEMU", True, "Es el programa que ejecuta las máquinas virtuales.",
-        "No se pueden crear ni iniciar máquinas en este equipo; sí administrar otros por SSH.",
+    add("qemu", "QEMU", True, tr("It is the program that runs the virtual machines."),
+        tr("Machines cannot be created or started on this computer; others can be managed over SSH."),
         bool(binary), probe.qemu_version(binary) if binary else "")
     module = probe.has_module("libvirt")
-    add("libvirt-python", "python-libvirt", True, "Comunica BoxEmu con libvirt.",
-        "BoxEmu no puede abrirse.", module)
+    add("libvirt-python", "python-libvirt", True, tr("Connects BoxEmu with libvirt."),
+        tr("BoxEmu cannot open."), module)
     version, capabilities, error = 0, "", ""
     if module:
         try:
@@ -285,72 +288,77 @@ def run_checks(system: System | None = None, probe: Probe | None = None) -> list
         except Exception as exc:  # el motivo exacto se muestra al usuario
             error = str(exc)
     text = ".".join(str(version // d % 1000) for d in (10**6, 1000, 1)) if version else ""
-    add("libvirt", "libvirt (conexión de usuario)", True, "Administra tus máquinas sin necesitar "
-        "permisos de administrador.", "La sección «QEMU/KVM — usuario» aparece sin conexión.",
-        bool(version), text or error or "No se pudo comprobar")
+    add("libvirt", tr("libvirt (user connection)"), True, tr("Manages your machines without needing administrator "
+                                                             "permissions."), tr("The “QEMU/KVM — user” section "
+                                                                                 "appears disconnected."),
+        bool(version), text or error or tr("Could not be checked"))
     if capabilities:
         spice = re.search(r"<graphics.*?<value>spice</value>.*?</graphics>", capabilities, re.S)
-        add("spice", "SPICE en QEMU", True, "Muestra la pantalla y lleva el sonido, el portapapeles "
-            "y los dispositivos USB.", "Las máquinas creadas con BoxEmu no arrancan.", bool(spice))
+        add("spice", tr("SPICE in QEMU"), True,
+            tr("Shows the display and carries sound, the clipboard and USB devices."),
+            tr("Machines created with BoxEmu do not start."), bool(spice))
     sockets = [p for p in ("/run/libvirt/libvirt-sock", "/run/libvirt/virtqemud-sock")
                if probe.exists(p)]
-    purpose = "Permite usar las máquinas compartidas del equipo y sus redes virtuales."
-    impact = "La sección «QEMU/KVM — sistema» aparece sin conexión; la de usuario sigue funcionando."
+    purpose = tr("Lets you use the computer's shared machines and their virtual networks.")
+    impact = tr("The “QEMU/KVM — system” section appears disconnected; the user one keeps working.")
     if any(probe.writable(p) for p in sockets):
-        add("libvirt-system", "libvirt (conexión del sistema)", False, purpose, impact, True)
+        add("libvirt-system", tr("libvirt (system connection)"), False, purpose, impact, True)
     elif sockets:
         pending = probe.group_state("libvirt") == "pending"
-        add("libvirt-system", "libvirt (conexión del sistema)", False, purpose, impact, False,
-            "Sin permiso", **({"fix": RELOGIN} if pending else
+        add("libvirt-system", tr("libvirt (system connection)"), False, purpose, impact, False,
+            tr("No permission"), **({"fix": RELOGIN} if pending else
                               {"fix": "sudo usermod -aG libvirt $USER", "command": True}))
     else:
-        add("libvirt-system", "libvirt (conexión del sistema)", False, purpose, impact, False,
-            "El servicio no está activo",
+        add("libvirt-system", tr("libvirt (system connection)"), False, purpose, impact, False,
+            tr("The service is not active"),
             **(_package_fix(system, "libvirt") if not version else
                {"fix": "sudo systemctl enable --now libvirtd", "command": True}))
 
     # --- Funciones opcionales ---
     own = probe.spice_gtk()
-    add("spice-gtk", "spice-gtk", False, "Dibuja la ventana propia de la máquina, con sus menús y la "
-        "tecla anfitrión.", "Se usa virt-viewer, con menos funciones.", own)
+    add("spice-gtk", "spice-gtk", False, tr("Draws the machine's own window, with its menus and the host key."),
+        tr("virt-viewer is used, with fewer features."), own)
     viewer = probe.which("virt-viewer")
-    add("virt-viewer", "virt-viewer", False, "Muestra máquinas VNC y de servidores remotos.",
-        "Esas máquinas no se pueden ver en pantalla." if own else
-        "Tampoco está spice-gtk: no se podría ver ninguna máquina.", bool(viewer))
-    add("uefi", "Firmware UEFI (OVMF)", False, "Arranca sistemas modernos y Secure Boot.",
-        "No se pueden crear máquinas UEFI ni Windows 11.",
+    add("virt-viewer", "virt-viewer", False, tr("Shows VNC machines and machines on remote servers."),
+        tr("Those machines cannot be viewed on screen.") if own else
+        tr("spice-gtk is missing too: no machine could be viewed."), bool(viewer))
+    add("uefi", tr("UEFI firmware (OVMF)"), False, tr("Boots modern systems and Secure Boot."),
+        tr("UEFI and Windows 11 machines cannot be created."),
         bool(probe.exists("/usr/share/OVMF", "/usr/share/edk2/ovmf", "/usr/share/edk2/x64",
                           "/usr/share/edk2-ovmf", "/usr/share/qemu/ovmf-x86_64.bin",
                           "/usr/share/AAVMF")))
-    add("tpm", "TPM virtual (swtpm)", False, "Emula el chip TPM 2.0 que exige Windows 11.",
-        "Windows 11 no se puede instalar.",
+    add("tpm", tr("Virtual TPM (swtpm)"), False, tr("Emulates the TPM 2.0 chip that Windows 11 requires."),
+        tr("Windows 11 cannot be installed."),
         bool(probe.which("swtpm") and probe.which("swtpm_setup")))
     daemon = probe.exists("/usr/libexec/virtiofsd", "/usr/lib/virtiofsd", "/usr/lib/qemu/virtiofsd")
     old = 0 < version < 10_000_000
-    add("virtiofs", "Carpetas compartidas (virtiofsd)", False, "Comparte carpetas del equipo con las "
-        "máquinas.", "No se pueden conectar carpetas compartidas.",
+    add("virtiofs", tr("Shared folders (virtiofsd)"), False, tr("Shares the computer's folders with the machines."),
+        tr("Shared folders cannot be connected."),
         bool(daemon and probe.which("newuidmap")),
-        f"libvirt {text} es anterior a la 10.0" if daemon and old else "",
+        tr("libvirt {version} is older than 10.0", version=text) if daemon and old else "",
         status=WARNING if daemon and old else None,
-        **({"fix": "Actualiza a libvirt 10.0 o posterior para usarlas sin ser administrador."}
+        **({"fix": tr("Update to libvirt 10.0 or later to use them without being an administrator.")}
            if daemon and old else {}))
-    add("qemu-img", "Importar máquinas (qemu-img)", False, "Convierte los discos de VirtualBox y VMware.",
-        "No se pueden importar máquinas.", bool(probe.which("qemu-img")))
-    add("osinfo", "Reconocer sistemas (osinfo-db)", False, "Identifica las ISO y sugiere memoria, "
-        "procesadores y disco.", "El sistema se deduce solo del nombre del archivo.", probe.osinfo())
-    add("xorriso", "Instalación desatendida (xorriso)", False, "Instala Windows 11 sin que respondas las "
-        "pantallas.", "Hay que responder el instalador a mano.",
+    add("qemu-img", tr("Import machines (qemu-img)"), False, tr("Converts VirtualBox and VMware disks."),
+        tr("Machines cannot be imported."), bool(probe.which("qemu-img")))
+    add("osinfo", tr("Recognize systems (osinfo-db)"), False, tr("Identifies ISO images and suggests memory, "
+                                                                 "processors and disk."),
+                                                                 tr("The system is only guessed from the file name."),
+                                                                 probe.osinfo())
+    add("xorriso", tr("Unattended installation (xorriso)"), False, tr("Installs Windows 11 without you answering its "
+                                                                      "screens."), tr("The installer has to be "
+                                                                                      "answered by hand."),
         bool(probe.which("xorriso", "genisoimage", "mkisofs")))
     others = [a for a in ("x86_64", "aarch64", "riscv64") if a != arch]
     if system.family == DEBIAN:
         others = [a for a in others if a != "riscv64"]
     usable = probe.usable_arches() if version else set()
-    add("arches", "Otras arquitecturas", False, "Emula equipos ARM y RISC-V." if "riscv64" in others
-        else "Emula equipos ARM.", "Solo se ofrecen máquinas de la arquitectura de este equipo.",
+    add("arches", tr("Other architectures"), False, tr("Emulates ARM and RISC-V computers.") if "riscv64" in others
+        else tr("Emulates ARM computers."), tr("Only machines with this computer's architecture are offered."),
         usable.issuperset(others), ", ".join(a for a in others if a in usable))
 
     # --- Contenedores ---
-    purpose, impact = "Ver y controlar los contenedores de {}.", "No aparecen los contenedores de {}."
+    purpose, impact = tr("View and control {} containers."), tr("{} containers do not appear.")
     if not probe.which("docker"):
         fix = {}
     elif not probe.exists("/var/run/docker.sock"):
@@ -358,24 +366,24 @@ def run_checks(system: System | None = None, probe: Probe | None = None) -> list
     elif probe.group_state("docker") == "pending":
         fix = {"fix": RELOGIN}
     else:  # ese grupo equivale a ser administrador: hay que decirlo antes de copiar la orden
-        fix = {"fix": "Añade tu usuario al grupo «docker» con «sudo usermod -aG docker $USER». Ese grupo "
-                      "da control total del equipo."}
+        fix = {"fix": tr("Add your user to the “docker” group with “sudo usermod -aG docker $USER”. That group gives "
+                         "full control of the computer.")}
     add("docker", "Docker", False, purpose.format("Docker"), impact.format("Docker"),
         probe.writable("/var/run/docker.sock"), **fix)
     socket = f"/run/user/{probe.user_id()}/podman/podman.sock"
     add("podman", "Podman", False, purpose.format("Podman"), impact.format("Podman"),
         probe.writable(socket), "" if not probe.which("podman") or probe.writable(socket)
-        else "El servicio no está activo", **({"fix": "systemctl --user enable --now podman.socket",
+        else tr("The service is not active"), **({"fix": "systemctl --user enable --now podman.socket",
                                                "command": True} if probe.which("podman") else {}))
 
     # --- Recursos ---
     disk, ram = probe.free_disk_gib(), probe.total_ram_gib()
-    add("disk", "Espacio libre", False, "Guarda los discos de las máquinas en tu carpeta personal.",
-        "Una máquina puede detenerse o dañarse si el disco se llena.", True, f"{disk:.0f} GB",
-        status=OK if disk >= 20 else WARNING, fix="Libera espacio o usa otro pool al crear la máquina.")
-    add("ram", "Memoria", False, "Se reparte entre el equipo y las máquinas encendidas.",
-        "El equipo se vuelve lento con máquinas encendidas.", True, f"{ram:.0f} GB",
-        status=OK if ram >= 7.5 else WARNING, fix="Asigna menos memoria a cada máquina.")
+    add("disk", tr("Free space"), False, tr("Stores the machines' disks in your home folder."),
+        tr("A machine may stop or be damaged if the disk fills up."), True, f"{disk:.0f} GB",
+        status=OK if disk >= 20 else WARNING, fix=tr("Free up space or use another pool when creating the machine."))
+    add("ram", tr("Memory"), False, tr("It is shared between the computer and the running machines."),
+        tr("The computer becomes slow with machines running."), True, f"{ram:.0f} GB",
+        status=OK if ram >= 7.5 else WARNING, fix=tr("Assign less memory to each machine."))
     return out
 
 
@@ -389,25 +397,25 @@ def _other_systems(system: System, probe: Probe) -> list[Check]:
         return Check(key, name, required, purpose, impact, status, "", "" if status == OK else fix,
                      command and status == MISSING)
     return [
-        row("libvirt-python", "python-libvirt", True, "Comunica BoxEmu con libvirt.",
-            "BoxEmu no puede abrirse.", probe.has_module("libvirt"),
-            "pip install libvirt-python" if local else "No hay una versión probada para este sistema.",
+        row("libvirt-python", "python-libvirt", True, tr("Connects BoxEmu with libvirt."),
+            tr("BoxEmu cannot open."), probe.has_module("libvirt"),
+            "pip install libvirt-python" if local else tr("There is no tested version for this system."),
             local, system.family != WINDOWS),
-        row("libvirt", "libvirt", True, "Administra las máquinas.", "No se pueden usar máquinas.",
+        row("libvirt", "libvirt", True, tr("Manages the machines."), tr("Machines cannot be used."),
             bool(probe.which("libvirtd", "virtqemud", "virsh")),
             "brew install libvirt" if local else
             "sudo pkg install libvirt" if system.family == FREEBSD else
-            "No gestiona QEMU en Windows.", True, system.family != WINDOWS),
-        row("qemu", "QEMU", system.family != FREEBSD, "Ejecuta las máquinas virtuales.",
-            "No se pueden iniciar máquinas en este equipo.", bool(probe.which(f"qemu-system-{arch}")),
+            tr("It does not manage QEMU on Windows."), True, system.family != WINDOWS),
+        row("qemu", "QEMU", system.family != FREEBSD, tr("Runs the virtual machines."),
+            tr("Machines cannot be started on this computer."), bool(probe.which(f"qemu-system-{arch}")),
             "brew install qemu" if local else "sudo pkg install qemu" if system.family == FREEBSD
-            else "BoxEmu aún no puede usar QEMU en Windows.", True, system.family != WINDOWS),
-        row("spice-gtk", "spice-gtk", False, "Dibuja la ventana propia de la máquina.",
-            "No se puede ver la pantalla de las máquinas.", False,
-            "Pendiente: BoxEmu tendrá un visor propio para este sistema.", applicable=False),
-        row("virtiofs", "Carpetas compartidas", False, "Comparte carpetas del equipo.",
-            "No se pueden conectar carpetas compartidas.", False,
-            "virtiofsd solo existe para Linux.", applicable=False),
+            else tr("BoxEmu cannot use QEMU on Windows yet."), True, system.family != WINDOWS),
+        row("spice-gtk", "spice-gtk", False, tr("Draws the machine's own window."),
+            tr("The machines' display cannot be viewed."), False,
+            tr("Pending: BoxEmu will have its own viewer for this system."), applicable=False),
+        row("virtiofs", tr("Shared folders"), False, tr("Shares the computer's folders."),
+            tr("Shared folders cannot be connected."), False,
+            tr("virtiofsd only exists for Linux."), applicable=False),
     ]
 
 
@@ -426,13 +434,14 @@ def missing_required(checks: list[Check]) -> list[Check]:
 
 def as_text(system: System, checks: list[Check]) -> str:
     """Informe para la terminal; sirve cuando ni siquiera está PySide6."""
-    lines = [f"Verificación del equipo: {system.name}"]
+    lines = [tr("Computer check: {name}", name=system.name)]
     if system.note:
         lines.append(system.note)
     for c in checks:
-        kind = "obligatorio" if c.required else "opcional"
+        kind = tr("required") if c.required else tr("optional")
         lines.append(f"\n[{STATUS_TEXT[c.status]}] {c.name} ({kind}) {c.detail}".rstrip())
         if c.status != OK:
-            lines += [f"  Para qué sirve: {c.purpose}", f"  Si no está: {c.impact}",
-                      f"  Cómo resolverlo: {c.fix}"]
+            lines += [tr("  What it is for: {purpose}", purpose=c.purpose), tr("  Without it: {impact}",
+                                                                               impact=c.impact),
+                      tr("  How to fix it: {fix}", fix=c.fix)]
     return "\n".join(lines)

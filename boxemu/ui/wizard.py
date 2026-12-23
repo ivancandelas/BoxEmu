@@ -14,6 +14,7 @@ from ..containers import DOCKER, PODMAN
 from ..domxml import PRESETS, guess_os
 from ..external import LOOSE, VBOX
 from ..hosts import open_host
+from ..i18n import tr, trc
 from ..osinfo import OSInfo, identify
 from ..unattended import EDITIONS, Answers, iso_tool, system_locale, system_user
 from .icons import icon, os_icon
@@ -49,8 +50,8 @@ class SliderSpin(QWidget):
 class FilePicker(QWidget):
     def __init__(self, title, pattern):
         super().__init__()
-        self.edit = QLineEdit(placeholderText="Ninguna")
-        browse = QPushButton("Examinar…")
+        self.edit = QLineEdit(placeholderText=trc("fem", "None"))
+        browse = QPushButton(tr("Browse…"))
         browse.clicked.connect(lambda: self._browse(title, pattern))
         row = QHBoxLayout(self)
         row.setContentsMargins(0, 0, 0, 0)
@@ -76,7 +77,7 @@ class IsoPicker(FilePicker):
     """Ofrece las ISO de Descargas; también se puede buscar o escribir otra."""
 
     def __init__(self):
-        super().__init__("Elegir imagen ISO", ISO_FILTER)
+        super().__init__(tr("Choose ISO image"), ISO_FILTER)
         self.combo = QComboBox(editable=True)
         self.combo.setInsertPolicy(QComboBox.NoInsert)
         self.combo.addItems(["", *nearby_isos()])
@@ -86,7 +87,7 @@ class IsoPicker(FilePicker):
         self.layout().replaceWidget(self.edit, self.combo)
         self.edit.deleteLater()
         self.edit = self.combo.lineEdit()
-        self.edit.setPlaceholderText("Elige una imagen de instalación, o déjalo vacío")
+        self.edit.setPlaceholderText(tr("Choose an installation image, or leave it empty"))
 
 
 def mode_switch(dialog, current, available) -> QWidget:
@@ -94,7 +95,7 @@ def mode_switch(dialog, current, available) -> QWidget:
     bar = QWidget()
     row = QHBoxLayout(bar)
     row.setContentsMargins(0, 0, 0, 0)
-    for key, text in (("vm", "Máquina virtual"), ("container", "Contenedor")):
+    for key, text in (("vm", tr("Virtual machine")), ("container", tr("Container"))):
         button = tool(text)
         button.setCheckable(True)
         button.setChecked(key == current)
@@ -108,7 +109,7 @@ def mode_switch(dialog, current, available) -> QWidget:
     return bar
 
 
-ISO_FILTER = "Imágenes de disco óptico (*.iso);;Todos los archivos (*)"
+ISO_FILTER = tr("Optical disc images (*.iso);;All files (*)")
 
 
 class Recommended(QFrame):
@@ -122,7 +123,7 @@ class Recommended(QFrame):
         font = self.title.font()
         font.setBold(True)
         self.title.setFont(font)
-        self.apply = QPushButton("Volver a lo recomendado")
+        self.apply = QPushButton(tr("Back to the recommended settings"))
         picture = QLabel()
         picture.setPixmap(icon("tip").pixmap(24, 24))
         head = QHBoxLayout()
@@ -134,7 +135,7 @@ class Recommended(QFrame):
         box.addWidget(self.text)
 
     def show_tips(self, name, tips):
-        self.title.setText(f"Recomendado para {name}")
+        self.title.setText(tr("Recommended for {name}", name=name))
         self.text.setText("\n".join(f"{label}: {text(tips[field].value)}. {tips[field].why}"
                                     for field, (label, text) in self._units.items()))
 
@@ -154,7 +155,7 @@ class NewVMDialog(QDialog):
     switched = Signal()
 
     def __init__(self, parent, hosts, names=None, containers=False):
-        super().__init__(parent, windowTitle="Nueva máquina virtual")
+        super().__init__(parent, windowTitle=tr("New virtual machine"))
         self._hosts, self._names = hosts, names or {}
         self._os_touched = self._guest_touched = self._setting = self._name_touched = False
         self._touched = set()  # valores que cambió la persona: ya no se tocan solos
@@ -178,7 +179,7 @@ class NewVMDialog(QDialog):
 
     # --- Construcción -----------------------------------------------------------------
     def _build(self, containers):
-        self.iso, self.name = IsoPicker(), QLineEdit(placeholderText="Se propone al elegir la imagen")
+        self.iso, self.name = IsoPicker(), QLineEdit(placeholderText=tr("Suggested when you choose the image"))
         self.host, self.os, self.guest = QComboBox(), QComboBox(), QComboBox()
         self.found = QLabel(wordWrap=True, textFormat=Qt.PlainText, objectName="dim")
         for entry in self._hosts:
@@ -186,28 +187,28 @@ class NewVMDialog(QDialog):
         for p in PRESETS.values():
             self.os.addItem(os_icon(p.id), p.label, p.id)
         top = QFormLayout()
-        for label, widget in (("Imagen ISO:", self.iso), ("", self.found), ("Sistema:", self.os),
-                              ("Nombre:", self.name)):
+        for label, widget in ((tr("ISO image:"), self.iso), ("", self.found), (tr("System:"), self.os),
+                              (tr("Name:"), self.name)):
             top.addRow(label, widget)
-        self.panel = Recommended({"memory": ("Memoria", size), "cpus": ("Procesadores", str),
-                                  "disk": ("Disco", lambda n: f"{n} GB")})
+        self.panel = Recommended({"memory": (tr("Memory"), size), "cpus": (tr("Processors"), str),
+                                  "disk": (tr("Disk"), lambda n: f"{n} GB")})
 
         self.memory = SliderSpin(128, 128, " MB", 128)  # el máximo lo pone _host_changed
         self.cpus = SliderSpin(1, 1)
-        self.with_disk = QCheckBox("Crear un disco duro virtual", checked=True)
+        self.with_disk = QCheckBox(tr("Create a virtual hard disk"), checked=True)
         self.disk, self.pool = SliderSpin(1, 2048, " GB"), QComboBox()
         for widget in (self.disk, self.pool):
             self.with_disk.toggled.connect(widget.setEnabled)
-        self.efi = QCheckBox("Habilitar UEFI")
-        self.efi.setToolTip("Con UEFI, las instantáneas solo se pueden tomar con la máquina apagada.")
+        self.efi = QCheckBox(tr("Enable UEFI"))
+        self.efi.setToolTip(tr("With UEFI, snapshots can only be taken while the machine is powered off."))
         options = QWidget()
         form = QFormLayout(options)
         form.setContentsMargins(18, 0, 0, 0)
-        for label, widget in (("Memoria:", self.memory), ("Procesadores:", self.cpus), ("", self.with_disk),
-                              ("Tamaño del disco:", self.disk), ("Guardar en el pool:", self.pool),
-                              ("Conexión:", self.host), ("Virtualización:", self.guest), ("", self.efi)):
+        for label, widget in ((tr("Memory:"), self.memory), (tr("Processors:"), self.cpus), ("", self.with_disk),
+                              (tr("Disk size:"), self.disk), (tr("Store in pool:"), self.pool),
+                              (tr("Connection:"), self.host), (tr("Virtualization:"), self.guest), ("", self.efi)):
             form.addRow(label, widget)
-        self.more = Expander("Cambiar memoria, disco, conexión y más", options)
+        self.more = Expander(tr("Change memory, disk, connection and more"), options)
         self.more.toggled.connect(lambda _: self._fit())
         self.general_warning, self.hardware_warning, self.disk_warning, self.problem = (
             warning_label() for _ in range(4))
@@ -225,8 +226,8 @@ class NewVMDialog(QDialog):
         self.area.setWidget(content)
 
         self.box = QDialogButtonBox(QDialogButtonBox.Cancel)
-        self.create_only = self.box.addButton("Solo crear", QDialogButtonBox.ActionRole)
-        self.ok = self.box.addButton("Crear e iniciar", QDialogButtonBox.AcceptRole)
+        self.create_only = self.box.addButton(tr("Create only"), QDialogButtonBox.ActionRole)
+        self.ok = self.box.addButton(tr("Create and start"), QDialogButtonBox.AcceptRole)
         self.ok.setProperty("primary", True)
         self.ok.setDefault(True)
         self.create_only.clicked.connect(lambda: self._finish(False))
@@ -249,25 +250,26 @@ class NewVMDialog(QDialog):
         self.resize(max(self.width(), 700), min(max(wanted, 430), int(self.screen().availableSize().height() * 0.88)))
 
     def _build_unattended(self) -> QWidget:
-        self.auto = QCheckBox("Instalar Windows sin preguntas")
+        self.auto = QCheckBox(tr("Install Windows without questions"))
         self.user = QLineEdit(system_user(), maxLength=20)
         self.password, self.edition = QLineEdit(echoMode=QLineEdit.Password), QComboBox()
         for key, (label, _) in EDITIONS.items():
             self.edition.addItem(label, key)
         self.keyboard = QLineEdit(system_locale())
         tools = Host.find_virtio_win()
-        self.tools = QCheckBox("Instalar los complementos (pantalla, portapapeles, red)", checked=bool(tools),
+        self.tools = QCheckBox(tr("Install the add-ons (display, clipboard, network)"), checked=bool(tools),
                                enabled=bool(tools))
-        self.license = QCheckBox("Acepto los términos de licencia de Windows")
+        self.license = QCheckBox(tr("I accept the Windows license terms"))
         questions = QWidget()
         form = QFormLayout(questions)
         form.setContentsMargins(18, 0, 0, 0)
-        note = "La contraseña se guarda en un archivo que solo tú puedes leer y se borra al terminar. Windows " \
-               "se instala sin activar; necesitas tu propia licencia."
+        note = tr("The password is stored in a file only you can read and is deleted when finished. Windows is "
+                  "installed unactivated; you need your own license.")
         if not tools:
-            note += " Para los complementos, descarga antes virtio-win.iso en tu carpeta de descargas."
-        for label, widget in (("Usuario:", self.user), ("Contraseña:", self.password), ("Edición:", self.edition),
-                              ("Teclado y región:", self.keyboard), ("", self.tools), ("", self.license),
+            note += tr(" For the add-ons, first download virtio-win.iso to your downloads folder.")
+        for label, widget in ((tr("User:"), self.user), (tr("Password:"), self.password), (tr("Edition:"),
+                                                                                           self.edition),
+                              (tr("Keyboard and region:"), self.keyboard), ("", self.tools), ("", self.license),
                               ("", QLabel(note, wordWrap=True, objectName="dim"))):
             form.addRow(label, widget)
         questions.hide()
@@ -306,10 +308,11 @@ class NewVMDialog(QDialog):
     def _name_problem(self) -> str:
         name, taken = self.name.text().strip(), self._names.get(self._hosts[self.host.currentIndex()][0].uri, {})
         if not name:
-            return "Escribe un nombre para la máquina."
+            return tr("Type a name for the machine.")
         if name in taken:
-            return f"Ya existe «{name}»" + (", está en la papelera. Recupérala, elimínala para siempre o usa otro "
-                                             "nombre." if taken[name] else ". Usa otro nombre.")
+            return (tr("“{name}” already exists and is in the trash. Recover it, delete it forever or "
+                       "use another name.",
+                       name=name) if taken[name] else tr("“{name}” already exists. Use another name.", name=name))
         return ""
 
     def _name_edited(self, text):
@@ -341,15 +344,15 @@ class NewVMDialog(QDialog):
         host = self._hosts[self.host.currentIndex()][0]
         if not path or not host.local:  # en un servidor remoto la ruta es de allá
             return
-        self.found.setText("Reconociendo la imagen…")
+        self.found.setText(tr("Recognizing the image…"))
 
         def done(info):
             if self.iso.edit.text().strip() != path:
                 return  # se eligió otra mientras tanto
             self.info = info
-            self.found.setText(f"Se reconoció: {info.name}" if info else
-                               "No se reconoció el sistema de esta imagen. Elígelo abajo."
-                               if Path(path).is_file() else "No existe ese archivo.")
+            self.found.setText(tr("Recognized: {name}", name=info.name) if info else
+                               tr("The system in this image was not recognized. Choose it below.")
+                               if Path(path).is_file() else tr("That file does not exist."))
             self._suggest_name()
             self._guess()
             guest = next((i for i in range(self.guest.count())
@@ -430,7 +433,7 @@ class NewVMDialog(QDialog):
         self.guest.blockSignals(True)
         self.guest.clear()
         for arch, virt in guests:
-            mode = "KVM, acelerada por hardware" if virt == "kvm" else "QEMU, emulación por software"
+            mode = tr("KVM, hardware accelerated") if virt == "kvm" else tr("QEMU, software emulation")
             self.guest.addItem(f"{arch} — {mode}", (arch, virt))
         self.guest.blockSignals(False)
         self.pool.blockSignals(True)
@@ -475,23 +478,23 @@ class NewVMDialog(QDialog):
 
 
 CONNECTIONS = [
-    ("QEMU/KVM — usuario", "qemu:///session"),
-    ("QEMU/KVM — sistema", "qemu:///system"),
-    ("QEMU/KVM — remoto por SSH", "qemu+ssh://usuario@servidor/system?no_tty=1"),
-    ("Docker (contenedores)", DOCKER),
-    ("Podman (contenedores del usuario)", PODMAN),
+    (tr("QEMU/KVM — user"), "qemu:///session"),
+    (tr("QEMU/KVM — system"), "qemu:///system"),
+    (tr("QEMU/KVM — remote over SSH"), tr("qemu+ssh://user@server/system?no_tty=1")),
+    (tr("Docker (containers)"), DOCKER),
+    (tr("Podman (user containers)"), PODMAN),
     ("VirtualBox", VBOX),
-    ("QEMU iniciado fuera de BoxEmu", LOOSE),
-    ("LXC (contenedores)", "lxc:///system"),
+    (tr("QEMU started outside BoxEmu"), LOOSE),
+    (tr("LXC (containers)"), "lxc:///system"),
     ("Xen", "xen:///system"),
-    ("bhyve (FreeBSD)", "bhyve+ssh://usuario@servidor/system?no_tty=1"),
-    ("Otra URI de libvirt", ""),
+    ("bhyve (FreeBSD)", tr("bhyve+ssh://user@server/system?no_tty=1")),
+    (tr("Another libvirt URI"), ""),
 ]
 
 
 class ConnectionDialog(QDialog):
     def __init__(self, parent):
-        super().__init__(parent, windowTitle="Añadir conexión")
+        super().__init__(parent, windowTitle=tr("Add connection"))
         self.setMinimumWidth(520)
         form = QFormLayout(self)
         self.kind, self.uri = QComboBox(), QLineEdit()
@@ -499,13 +502,13 @@ class ConnectionDialog(QDialog):
             self.kind.addItem(label, uri)
         self.kind.currentIndexChanged.connect(lambda: self.uri.setText(self.kind.currentData()))
         self.kind.setCurrentIndex(2)
-        self.status = QLabel("Las conexiones SSH necesitan acceso por llave, sin contraseña.",
+        self.status = QLabel(tr("SSH connections need key access, without a password."),
                              wordWrap=True)
-        form.addRow("Hipervisor:", self.kind)
+        form.addRow(tr("Hypervisor:"), self.kind)
         form.addRow("URI:", self.uri)
         form.addRow(self.status)
         self.box = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
-        self.box.button(QDialogButtonBox.Ok).setText("Conectar")
+        self.box.button(QDialogButtonBox.Ok).setText(tr("Connect"))
         self.box.accepted.connect(self._try)
         self.box.rejected.connect(self.reject)
         form.addRow(self.box)
@@ -516,9 +519,9 @@ class ConnectionDialog(QDialog):
             return
         ok = self.box.button(QDialogButtonBox.Ok)
         ok.setEnabled(False)
-        self.status.setText("Conectando…")
+        self.status.setText(tr("Connecting…"))
 
         def failed(exc):
             ok.setEnabled(True)
-            self.status.setText(f"No se pudo conectar: {exc}")
+            self.status.setText(tr("Could not connect: {exc}", exc=exc))
         run_async(lambda: open_host(uri).list_vms(), lambda _: self.accept(), failed)

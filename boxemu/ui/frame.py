@@ -5,11 +5,12 @@ from PySide6.QtCore import QEvent, QObject, QPoint, QPointF, QRectF, QSettings, 
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, QShortcut
 from PySide6.QtWidgets import QAbstractButton, QApplication, QLabel, QMenu, QToolButton, QWidget
 
+from ..i18n import tr
 from . import theme
 
 RADIUS, GRIP, CORNER = 12, 5, 14
 CLOSE, MINIMIZE, MAXIMIZE = "close", "minimize", "maximize"
-NAMES = {CLOSE: "Cerrar", MINIMIZE: "Minimizar", MAXIMIZE: "Maximizar"}
+NAMES = {CLOSE: tr("Close"), MINIMIZE: tr("Minimize"), MAXIMIZE: tr("Maximize")}
 STANDARD = ([], [MINIMIZE, MAXIMIZE, CLOSE])
 
 
@@ -133,7 +134,8 @@ class Frame(QObject):
             window.windowTitleChanged.connect(self.title.setText)
         row.insertWidget(title_at, self.title)
         row.insertStretch(title_at + 1)
-        self.menu_button = QToolButton(text="☰", toolTip="Menú (F10)" if shortcuts else "Menú", accessibleName="Menú",
+        self.menu_button = QToolButton(text="☰", toolTip=tr("Menu (F10)") if shortcuts else tr("Menu"),
+                                       accessibleName=tr("Menu"),
                                        focusPolicy=Qt.StrongFocus if shortcuts else Qt.NoFocus)
         self.menu_button.setProperty("button", True)
         self.menu_button.setProperty("bare", True)
@@ -228,10 +230,10 @@ class Frame(QObject):
     def _window_menu(self, pos):
         menu, w = QMenu(self.window), self.window
         menu.setAttribute(Qt.WA_DeleteOnClose)
-        menu.addAction("Minimizar", w.showMinimized)
-        menu.addAction("Restaurar" if w.isMaximized() else "Maximizar", self.toggle_maximized)
+        menu.addAction(tr("Minimize"), w.showMinimized)
+        menu.addAction(tr("Restore") if w.isMaximized() else tr("Maximize"), self.toggle_maximized)
         menu.addSeparator()
-        menu.addAction("Cerrar", w.close)
+        menu.addAction(tr("Close"), w.close)
         menu.popup(pos)
 
     def eventFilter(self, watched, event):

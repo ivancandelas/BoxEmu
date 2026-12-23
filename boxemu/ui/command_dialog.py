@@ -4,6 +4,8 @@ import unicodedata
 from PySide6.QtCore import QEvent, Qt
 from PySide6.QtWidgets import QDialog, QLabel, QLineEdit, QListWidget, QListWidgetItem, QVBoxLayout
 
+from ..i18n import tr
+
 
 def plain(text) -> str:
     """Sin mayúsculas ni acentos, para buscar «maquina» y encontrar «Máquina»."""
@@ -13,11 +15,11 @@ def plain(text) -> str:
 class CommandDialog(QDialog):
     def __init__(self, parent, commands):
         """commands: [(texto, icono, función)]"""
-        super().__init__(parent, windowTitle="Buscar acción")
+        super().__init__(parent, windowTitle=tr("Search for an action"))
         self.resize(560, 420)
-        self.edit = QLineEdit(placeholderText="Escribe qué quieres hacer")
+        self.edit = QLineEdit(placeholderText=tr("Type what you want to do"))
         self.list = QListWidget(objectName="flat")
-        self.none = QLabel("Ninguna acción coincide.", objectName="dim")
+        self.none = QLabel(tr("No action matches."), objectName="dim")
         for text, image, slot in commands:
             item = QListWidgetItem(image, text, self.list)
             item.setData(Qt.UserRole, slot)

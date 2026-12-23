@@ -6,17 +6,18 @@ from PySide6.QtWidgets import (QAbstractItemView, QDialog, QDialogButtonBox, QHB
 
 from .. import media
 from ..backend import explain
+from ..i18n import tr, trn
 from ..media import DISK, IMAGE, ISO, VOLUME
 from .hub_dialog import HubDialog, bytes_text
 from .icons import icon
 from .tasks import run_async
 
-TABS = ((DISK, "storage", "Discos"), (ISO, "cd", "Discos ópticos (ISO)"),
-        (IMAGE, "system", "Imágenes de contenedores"), (VOLUME, "shares", "Volúmenes"))
-WARN = {DISK: "Se pierde todo su contenido. No se puede deshacer.",
-        ISO: "Tendrás que descargarla de nuevo si la necesitas.",
-        IMAGE: "Se puede volver a descargar, salvo que la hayas construido en este equipo.",
-        VOLUME: "Se pierden los datos guardados en ellos. No se puede deshacer."}
+TABS = ((DISK, "storage", tr("Disks")), (ISO, "cd", tr("Optical discs (ISO)")),
+        (IMAGE, "system", tr("Container images")), (VOLUME, "shares", tr("Volumes")))
+WARN = {DISK: tr("All its contents are lost. This cannot be undone."),
+        ISO: tr("You will have to download it again if you need it."),
+        IMAGE: tr("It can be downloaded again, unless you built it on this computer."),
+        VOLUME: tr("The data stored in them is lost. This cannot be undone.")}
 
 
 class _Item(QTreeWidgetItem):
@@ -32,10 +33,10 @@ class MediaDialog(QDialog):
     create_vm, create_container = Signal(str), Signal(str)
 
     def __init__(self, parent, hosts, label):
-        super().__init__(parent, windowTitle="Discos e imágenes")
+        super().__init__(parent, windowTitle=tr("Disks and images"))
         self.resize(900, 560)
         self.hosts, self.label = hosts, label
-        self.filter = QLineEdit(placeholderText="Filtrar por nombre o por la máquina que lo usa",
+        self.filter = QLineEdit(placeholderText=tr("Filter by name or by the machine using it"),
                                 clearButtonEnabled=True)
         self.filter.textChanged.connect(self._filter)
         self.tabs, self.trees, self.buttons = QTabWidget(), {}, {}
@@ -55,7 +56,8 @@ class MediaDialog(QDialog):
 
     def _add_tab(self, kind, picture, title):
         page, tree = QWidget(), QTreeWidget(rootIsDecorated=False, sortingEnabled=True, alternatingRowColors=True)
-        tree.setHeaderLabels(["Nombre", "Ocupa", "Tamaño máximo" if kind == DISK else "", "Usado por", "Lugar"])
+        tree.setHeaderLabels([tr("Name"), tr("Takes up"), tr("Maximum size") if kind == DISK else "", tr("Used by"),
+                              tr("Place")])
         tree.setColumnHidden(2, kind != DISK)
         tree.setSelectionMode(QAbstractItemView.ExtendedSelection)
         tree.header().setSectionResizeMode(0, QHeaderView.Interactive)
@@ -64,13 +66,13 @@ class MediaDialog(QDialog):
         tree.sortByColumn(0, Qt.AscendingOrder)
         tree.itemSelectionChanged.connect(self._sync)
         bar = QHBoxLayout()
-        own = {DISK: (("new", "add", "Nuevo disco…", self._new_disk),
-                      ("resize", "display", "Agrandar…", self._resize)),
-               ISO: (("vm", "new", "Crear máquina…", lambda: self._create(self.create_vm)),),
-               IMAGE: (("hub", "add", "Buscar en Docker Hub…", self._hub),
-                       ("container", "new", "Crear contenedor…", lambda: self._create(self.create_container))),
+        own = {DISK: (("new", "add", tr("New disk…"), self._new_disk),
+                      ("resize", "display", tr("Enlarge…"), self._resize)),
+               ISO: (("vm", "new", tr("Create machine…"), lambda: self._create(self.create_vm)),),
+               IMAGE: (("hub", "add", tr("Search Docker Hub…"), self._hub),
+                       ("container", "new", tr("Create container…"), lambda: self._create(self.create_container))),
                VOLUME: ()}[kind]
-        for key, image, text, slot in (*own, ("delete", "delete", "Eliminar…", self._delete)):
+        for key, image, text, slot in (*own, ("delete", "delete", tr("Delete…"), self._delete)):
             button = QPushButton(icon(image), text, autoDefault=False)
             button.clicked.connect(lambda _=False, s=slot: s())
             self.buttons[kind, key] = button
@@ -84,7 +86,7 @@ class MediaDialog(QDialog):
 
     # --- Lista ---------------------------------------------------------------------------
     def reload(self):
-        self._work("Consultando…", lambda: media.collect(self.hosts), self._show)
+        self._work(tr("Querying…"), lambda: media.collect(self.hosts), self._show)
 
     def _show(self, result):
         items, self.problems = result
@@ -95,7 +97,7 @@ class MediaDialog(QDialog):
             tree.clear()
             for m in mine:
                 row = _Item([m.name, bytes_text(m.size), bytes_text(m.capacity) if m.capacity else "",
-                             ", ".join(m.used_by) or "Nadie", f"{m.place} — {self.label(m.uri)}"
+                             ", ".join(m.used_by) or tr("Nobody"), f"{m.place} — {self.label(m.uri)}"
                              if m.kind in (DISK, ISO) else m.place])
                 row.setData(0, Qt.UserRole, m)
                 row.setData(1, Qt.UserRole + 1, m.size)
@@ -106,7 +108,7 @@ class MediaDialog(QDialog):
             tree.setSortingEnabled(True)
             self.tabs.setTabText([t[0] for t in TABS].index(kind), f"{title} ({len(mine)})")
         self._filter()
-        self.status.setText("No se pudo consultar:\n" + "\n".join(problems) if problems else "")
+        self.status.setText(tr("Could not be queried:\n") + "\n".join(problems) if problems else "")
         self._sync()
 
     def _filter(self, *_):
@@ -135,11 +137,11 @@ class MediaDialog(QDialog):
                     "delete": bool(chosen) and not any(m.used_by for m in chosen),
                     "resize": len(chosen) == 1, "vm": len(chosen) == 1,
                     "container": len(chosen) == 1 and not chosen[0].id.startswith("sha256:")}[key])
-        self.buttons[kind, "delete"].setToolTip("Lo usa alguna máquina o contenedor."
+        self.buttons[kind, "delete"].setToolTip(tr("A machine or container is using it.")
                                                 if any(m.used_by for m in chosen) else "")
         if not self.busy and not self.problems:
             total = bytes_text(sum(max(0, m.size) for m in chosen))
-            self.status.setText(f"Seleccionados: {len(chosen)}, {total}" if chosen else "")
+            self.status.setText(tr("Selected: {chosen}, {total}", chosen=len(chosen), total=total) if chosen else "")
 
     def _work(self, text, work, on_done):
         self.busy = True
@@ -167,45 +169,48 @@ class MediaDialog(QDialog):
     def _delete(self):
         kind, chosen = self.kind(), self.selected()
         names = [m.name for m in chosen]
-        text = "\n".join(names[:12]) + (f"\n… y {len(names) - 12} más" if len(names) > 12 else "")
-        box = QMessageBox(QMessageBox.Warning, "Eliminar", "¿Eliminar "
-                          + (f"«{names[0]}»?" if len(names) == 1 else f"estos {len(names)} elementos?"), parent=self)
+        text = "\n".join(names[:12]) + (tr("\n… and {value} more", value=len(names) - 12) if len(names) > 12 else "")
+        box = QMessageBox(QMessageBox.Warning, tr("Delete"), tr("Delete “{name}”?", name=names[0])
+                          if len(names) == 1 else trn("Delete this {count} item?", "Delete these {count} items?",
+                                                      len(names)), parent=self)
         box.setInformativeText((text + "\n\n" if len(names) > 1 else "") + WARN[kind])
-        remove = box.addButton("Eliminar", QMessageBox.DestructiveRole)
-        box.setDefaultButton(box.addButton("Cancelar", QMessageBox.RejectRole))
+        remove = box.addButton(tr("Delete"), QMessageBox.DestructiveRole)
+        box.setDefaultButton(box.addButton(tr("Cancel"), QMessageBox.RejectRole))
         box.exec()
         if box.clickedButton() is not remove:
             return
 
         def done(failed):
             if failed:
-                QMessageBox.warning(self, "Eliminar", "\n\n".join(failed))
+                QMessageBox.warning(self, tr("Delete"), "\n\n".join(failed))
             self.reload()
-        self._work("Eliminando…", lambda: media.delete(self.hosts, chosen), done)
+        self._work(tr("Deleting…"), lambda: media.delete(self.hosts, chosen), done)
 
     def _new_disk(self):
         hosts = [h for h in self.hosts if getattr(h, "can_create", False)]
         labels = [self.label(h.uri) for h in hosts]
-        name, ok = QInputDialog.getText(self, "Nuevo disco", "Nombre:")
+        name, ok = QInputDialog.getText(self, tr("New disk"), tr("Name:"))
         if not ok or not name.strip():
             return
-        gib, ok = QInputDialog.getInt(self, "Nuevo disco", "Tamaño máximo en GB (crece según se usa):", 20, 1, 65536)
+        gib, ok = QInputDialog.getInt(self, tr("New disk"), tr("Maximum size in GB (it grows as it is used):"), 20, 1,
+                                      65536)
         if not ok:
             return
-        where, ok = QInputDialog.getItem(self, "Nuevo disco", "Conexión:", labels, 0, False) \
+        where, ok = QInputDialog.getItem(self, tr("New disk"), tr("Connection:"), labels, 0, False) \
             if len(hosts) > 1 else (labels[0], True)
         if ok:
             host = hosts[labels.index(where)]
-            self._work("Creando…", lambda: host.create_disk(name.strip().replace("/", "-"), gib),
+            self._work(tr("Creating…"), lambda: host.create_disk(name.strip().replace("/", "-"), gib),
                        lambda _: self.reload())
 
     def _resize(self):
         m = self.selected()[0]
         now = -(-m.capacity // 2**30)
-        gib, ok = QInputDialog.getInt(self, "Agrandar disco", f"Nuevo tamaño máximo de «{m.name}» en GB.\nDespués, "
-                                      "amplía la partición dentro del sistema invitado.", now + 10, now + 1, 65536)
+        gib, ok = QInputDialog.getInt(self, tr("Enlarge disk"), tr("New maximum size of “{name}” in GB.\nAfterwards, "
+                                                                   "enlarge the partition inside the guest system.",
+                                                                   name=m.name), now + 10, now + 1, 65536)
         if ok:
-            self._work("Agrandando…", lambda: media.resize(self.hosts, m, gib), lambda _: self.reload())
+            self._work(tr("Enlarging…"), lambda: media.resize(self.hosts, m, gib), lambda _: self.reload())
 
     def _hub(self):
         dialog = HubDialog(self, next(h for h in self.hosts if hasattr(h, "search")))

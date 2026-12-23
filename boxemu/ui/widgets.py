@@ -3,6 +3,7 @@ from PySide6.QtCore import QEvent, QSize, Qt, QTimer, Signal
 from PySide6.QtWidgets import (QButtonGroup, QFrame, QHBoxLayout, QLabel, QLineEdit, QMenu, QProgressBar,
                                QPushButton, QSizePolicy, QToolButton, QVBoxLayout, QWidget)
 
+from ..i18n import tr, trc
 from .icons import icon
 
 ALL, ON, MACHINES, CONTAINERS = "all", "on", "machines", "containers"
@@ -74,7 +75,7 @@ class Banner(QFrame):
             self.row.removeWidget(button)
             button.deleteLater()
         self.buttons = []
-        for label, slot in (*actions, ("Cerrar", None)):
+        for label, slot in (*actions, (tr("Close"), None)):
             button = QPushButton(label)
             button.clicked.connect(lambda _=False, s=slot: (self.hide(), s and s()))
             self.row.addWidget(button, 0, Qt.AlignTop)
@@ -129,7 +130,7 @@ class TaskRow(QFrame):
     def __init__(self, title, on_cancel):
         super().__init__(objectName="tasks")
         self.title, self.bar = QLabel(title, textFormat=Qt.PlainText), QProgressBar(maximum=0)
-        self.cancel = QPushButton("Cancelar")
+        self.cancel = QPushButton(tr("Cancel"))
         self.cancel.clicked.connect(on_cancel)
         self.bar.setFixedWidth(260)
         row = QHBoxLayout(self)
@@ -143,7 +144,7 @@ class TaskRow(QFrame):
         self.bar.setValue(int(percent))
 
     def stopping(self):
-        self.title.setText("Cancelando y borrando lo que estaba a medias…")
+        self.title.setText(tr("Cancelling and deleting the unfinished work…"))
         self.cancel.setEnabled(False)
 
 
@@ -168,11 +169,12 @@ class FilterBar(QWidget):
 
     def __init__(self, vertical):
         super().__init__()
-        self.text = QLineEdit(placeholderText="Buscar", clearButtonEnabled=True)
-        self.text.setAccessibleName("Buscar máquinas y contenedores")
+        self.text = QLineEdit(placeholderText=tr("Search"), clearButtonEnabled=True)
+        self.text.setAccessibleName(tr("Search machines and containers"))
         self.chips, group, row = {}, QButtonGroup(self), QHBoxLayout()
         row.setSpacing(5)
-        for key, label in ((ALL, "Todo"), (ON, "Encendidas"), (MACHINES, "Máquinas"), (CONTAINERS, "Contenedores")):
+        for key, label in ((ALL, tr("All")), (ON, trc("filter", "Running")), (MACHINES, tr("Machines")), (CONTAINERS,
+            tr("Containers"))):
             chip = tool(label)
             chip.setProperty("chip", True)
             chip.setCheckable(True)
@@ -226,11 +228,11 @@ class ActionBar(QWidget):
                 button.setDefaultAction(actions[key])
                 button.setToolButtonStyle(Qt.ToolButtonTextOnly)
             elif key == "stop":
-                button = tool("Apagar", slot=self._stop)
+                button = tool(tr("Shut down"), slot=self._stop)
                 button.setPopupMode(QToolButton.MenuButtonPopup)
                 button.setMenu(QMenu(button))
             else:
-                button = tool("Más")
+                button = tool(tr("More"))
                 button.setPopupMode(QToolButton.InstantPopup)
                 button.setMenu(QMenu(button))
             button.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)

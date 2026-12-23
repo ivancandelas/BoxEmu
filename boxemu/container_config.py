@@ -4,6 +4,7 @@ from __future__ import annotations
 import copy
 from dataclasses import dataclass, replace
 
+from .i18n import tr
 from .recipes import Mount, NewContainer, Port
 
 MB = 2**20
@@ -29,9 +30,9 @@ class Settings:
     def problem(self) -> str:
         fixed = tuple(p for p in self.ports if p.host)  # 0: Docker elige el puerto y puede repetirse
         if len({k for k, _ in self.env}) < len(self.env):
-            return "Hay dos variables con el mismo nombre."
+            return tr("There are two variables with the same name.")
         if 0 < self.memory < 6:
-            return "El límite de memoria mínimo es de 6 MB."
+            return tr("The minimum memory limit is 6 MB.")
         return NewContainer(self.name, "imagen", fixed, self.mounts, self.env).problem()
 
 
@@ -94,16 +95,17 @@ class Current:
     def fixed_reason(self) -> str:
         """Por qué no se pueden cambiar puertos, volúmenes y variables, o vacío si se puede."""
         if self.project:
-            return ("Lo administra Docker Compose. Sus puertos, volúmenes y variables se cambian en su archivo; aquí "
-                    "solo se muestran.")
+            return (tr("It is managed by Docker Compose. Its ports, volumes and variables are changed in its file; "
+                       "here they are only shown."))
         if self.swarm:
-            return "Lo administra Docker Swarm: sus puertos, volúmenes y variables se cambian en el servicio."
+            return tr("It is managed by Docker Swarm: its ports, volumes and variables are changed in the service.")
         if self.temporary:
-            return "Es temporal: Docker lo borra al detenerlo, así que no se puede crear de nuevo con cambios."
+            return tr("It is temporary: Docker deletes it when it stops, so it cannot be recreated with changes.")
         if not self.image:
-            return "Su imagen ya no está en este equipo: descárgala otra vez para poder cambiar esto."
+            return tr("Its image is no longer on this computer: download it again to be able to change this.")
         if self.sharing:
-            return f"Comparte su red con {', '.join(self.sharing)}, que dejaría de funcionar si se crea de nuevo."
+            return tr("It shares its network with {names}, which would stop working if this one is recreated.",
+                      names=", ".join(self.sharing))
         return ""
 
     # --- Cambiar al momento ------------------------------------------------------------------

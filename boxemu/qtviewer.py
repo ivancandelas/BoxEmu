@@ -22,16 +22,18 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QDialog, QDialogButtonBo
 from . import keycodes as K
 from .backend import PAUSED, STATE_TEXT, TOOLS_COMMANDS, VIRTIO_WIN_URL, Host, explain
 from .clipboard import Clipboard
-from .domxml import PRESETS, WINDOWS_SHARE_COMMAND, SharedFolder, suggest_share_name
+from .domxml import PRESETS, WINDOWS_SHARE_COMMAND, SharedFolder, drive_text, suggest_share_name
+from .i18n import LANGUAGE, tr, trc
+from .launcher import APP_ID
 from .ui import theme
 from .ui.about import AboutDialog
 from .ui.frame import Frame, remember, wanted
-from .ui.icons import icon
+from .ui.icons import app_icon
 from .ui.spice_screen import Spice, SpiceScreen, on_signal
 from .ui.tasks import run_async
 from .ui.wayland_keys import ShortcutInhibitor
 
-HOST_NAME = "Ctrl derecho"
+HOST_NAME = tr("Right Ctrl")
 CTRL_ALT = [K.CTRL, K.ALT]
 
 
@@ -86,7 +88,7 @@ class VMWindow(QMainWindow):
             channel.open_fd(dom.openGraphicsFD(0, libvirt.VIR_DOMAIN_OPEN_GRAPHICS_SKIPAUTH))
         except libvirt.libvirtError as exc:
             if not self._closing:
-                self._say(f"No se pudo abrir la pantalla: {exc}", 15000)
+                self._say(tr("Could not open the display: {exc}", exc=exc), 15000)
 
     def _connected(self):
         self._lost = False
@@ -107,10 +109,10 @@ class VMWindow(QMainWindow):
     def _build_notice(self):
         bar = QFrame(objectName="banner")
         row = QHBoxLayout(bar)
-        text = QLabel("Se perdió la imagen. Lo más probable es que la máquina se haya abierto en otra ventana: "
-                      "solo se puede ver en una a la vez.", wordWrap=True)
+        text = QLabel(tr("The picture was lost. Most likely the machine was opened in another window: it can only be "
+                         "viewed in one at a time."), wordWrap=True)
         row.addWidget(text, 1)
-        self.recover = QPushButton("Verla aquí", clicked=self.reconnect)
+        self.recover = QPushButton(tr("View it here"), clicked=self.reconnect)
         row.addWidget(self.recover)
         bar.hide()
         return bar
@@ -138,47 +140,47 @@ class VMWindow(QMainWindow):
                 self._keys[key] = act
             return act
 
-        file = menu("Archivo")
-        item(file, "Cerrar…", self.close, Qt.Key_Q, "Q")
-        machine = menu("Máquina")
-        self.snapshot_act = item(machine, "Tomar instantánea…", self.take_snapshot, Qt.Key_T, "T")
+        file = menu(tr("File"))
+        item(file, tr("Close…"), self.close, Qt.Key_Q, "Q")
+        machine = menu(tr("Machine"))
+        self.snapshot_act = item(machine, tr("Take snapshot…"), self.take_snapshot, Qt.Key_T, "T")
         machine.addSeparator()
-        self.pause_act = item(machine, "Pausar", self.set_paused, Qt.Key_P, "P", False)
-        item(machine, "Reiniciar", self.reset, Qt.Key_R, "R")
+        self.pause_act = item(machine, tr("Pause"), self.set_paused, Qt.Key_P, "P", False)
+        item(machine, tr("Restart"), self.reset, Qt.Key_R, "R")
         machine.addSeparator()
-        item(machine, "Guardar estado", partial(self._do, "Guardando estado", "save_state"), Qt.Key_S, "S")
-        item(machine, "Apagar", partial(self._do, "Enviando apagado", "shutdown"), Qt.Key_H, "H")
-        item(machine, "Apagar de golpe", self.power_off)
-        view = menu("Ver")
-        self.full_act = item(view, "Pantalla completa", self.set_fullscreen, Qt.Key_F, "F", False)
-        item(view, "Modo escalado", self.set_scaling, Qt.Key_C, "C", True)
-        item(view, "Ajustar la resolución de la máquina a la ventana", self.set_fit, Qt.Key_G, "G", True)
-        self.integrated = item(view, "Barra integrada", self.set_integrated, check=False)
+        item(machine, tr("Save state"), partial(self._do, tr("Saving state"), "save_state"), Qt.Key_S, "S")
+        item(machine, tr("Shut down"), partial(self._do, tr("Sending shutdown"), "shutdown"), Qt.Key_H, "H")
+        item(machine, tr("Force off"), self.power_off)
+        view = menu(tr("View"))
+        self.full_act = item(view, tr("Full screen"), self.set_fullscreen, Qt.Key_F, "F", False)
+        item(view, tr("Scaled mode"), self.set_scaling, Qt.Key_C, "C", True)
+        item(view, tr("Fit the machine's resolution to the window"), self.set_fit, Qt.Key_G, "G", True)
+        self.integrated = item(view, tr("Integrated title bar"), self.set_integrated, check=False)
         view.addSeparator()
-        item(view, "Ajustar ventana al tamaño de la máquina", self.fit_window, Qt.Key_A, "A")
-        item(view, "Capturar pantalla…", self.screenshot, Qt.Key_E, "E")
-        item(view, "Volver a conectar la pantalla", self.reconnect)
-        inp = menu("Entrada")
-        item(inp, "Enviar Ctrl+Alt+Supr", lambda: self.screen.send([*CTRL_ALT, K.DELETE]), Qt.Key_Delete, "Supr")
-        item(inp, "Enviar Ctrl+Alt+Retroceso", lambda: self.screen.send([*CTRL_ALT, K.BACKSPACE]),
-             Qt.Key_Backspace, "Retroceso")
-        item(inp, f"Enviar {HOST_NAME}", lambda: self.screen.send([K.CTRL_RIGHT]))
+        item(view, tr("Fit the window to the machine's size"), self.fit_window, Qt.Key_A, "A")
+        item(view, tr("Take screenshot…"), self.screenshot, Qt.Key_E, "E")
+        item(view, tr("Reconnect the display"), self.reconnect)
+        inp = menu(tr("Input"))
+        item(inp, tr("Send Ctrl+Alt+Del"), lambda: self.screen.send([*CTRL_ALT, K.DELETE]), Qt.Key_Delete, tr("Del"))
+        item(inp, tr("Send Ctrl+Alt+Backspace"), lambda: self.screen.send([*CTRL_ALT, K.BACKSPACE]),
+             Qt.Key_Backspace, tr("Backspace"))
+        item(inp, tr("Send {host_name}", host_name=HOST_NAME), lambda: self.screen.send([K.CTRL_RIGHT]))
         inp.addSeparator()
         for n in range(1, 8):
-            item(inp, f"Enviar Ctrl+Alt+F{n}", partial(self.screen.send, [*CTRL_ALT, K.F1 + n - 1]))
-        devices = menu("Dispositivos")
-        for title, fill in (("Unidades ópticas", self._fill_optical), ("Red", self._fill_network)):
+            item(inp, tr("Send Ctrl+Alt+F{n}", n=n), partial(self.screen.send, [*CTRL_ALT, K.F1 + n - 1]))
+        devices = menu(tr("Devices"))
+        for title, fill in ((tr("Optical drives"), self._fill_optical), (tr("Network"), self._fill_network)):
             sub = devices.addMenu(title)
             sub.aboutToShow.connect(partial(self._refill, sub, fill))
-        item(devices, "USB…", self.usb_dialog)
-        item(devices, "Carpetas compartidas…", self.shares_dialog)
+        item(devices, tr("USB…"), self.usb_dialog)
+        item(devices, tr("Shared folders…"), self.shares_dialog)
         devices.addSeparator()
-        item(devices, "Portapapeles compartido", lambda on: setattr(self.clipboard, "enabled", on), check=True)
+        item(devices, tr("Shared clipboard"), lambda on: setattr(self.clipboard, "enabled", on), check=True)
         devices.addSeparator()
-        item(devices, "Insertar herramientas del invitado…", self.tools_dialog)
-        about = menu("Ayuda")
-        item(about, "Tecla anfitrión…", self.help)
-        item(about, "Acerca de BoxEmu", self.about)
+        item(devices, tr("Insert guest tools…"), self.tools_dialog)
+        about = menu(tr("Help"))
+        item(about, tr("Host key…"), self.help)
+        item(about, tr("About BoxEmu"), self.about)
 
     @staticmethod
     def _refill(menu, fill):
@@ -188,28 +190,28 @@ class VMWindow(QMainWindow):
     def _fill_optical(self, menu):
         drives = [d for d in self.vm.config.disks if d.device == "cdrom"]
         for d in drives:
-            menu.addAction(f"{d.target}: {Path(d.source).name or 'vacía'}").setEnabled(False)
-            menu.addAction("Elegir imagen de disco…", partial(self.choose_iso, d.target))
+            menu.addAction(drive_text(d)).setEnabled(False)
+            menu.addAction(tr("Choose disk image…"), partial(self.choose_iso, d.target))
             if d.source:
-                menu.addAction("Expulsar", partial(self._do, "Expulsando disco", "change_media", d.target, ""))
+                menu.addAction(tr("Eject"), partial(self._do, tr("Ejecting disc"), "change_media", d.target, ""))
         if not drives:
-            menu.addAction("Sin unidades ópticas").setEnabled(False)
+            menu.addAction(tr("No optical drives")).setEnabled(False)
 
     def _fill_network(self, menu):
         for i, nic in enumerate(self.vm.config.nics, 1):
-            act = menu.addAction(f"Conectar adaptador de red {i}")
+            act = menu.addAction(tr("Connect network adapter {i}", i=i))
             act.setCheckable(True)
             act.setChecked(nic.connected)
-            act.toggled.connect(lambda on, mac=nic.mac: self._do("Cambiando red", "set_link", mac, on))
+            act.toggled.connect(lambda on, mac=nic.mac: self._do(tr("Changing network"), "set_link", mac, on))
         if not self.vm.config.nics:
-            menu.addAction("Sin adaptadores de red").setEnabled(False)
+            menu.addAction(tr("No network adapters")).setEnabled(False)
 
     def _build_status(self):
         self.status = QLabel()
         self.statusBar().addWidget(self.status, 1)
         self.buttons = {}
-        for key, text, fill in (("cd", "Disco", self._fill_optical), ("net", "Red", self._fill_network),
-                                ("usb", "USB", None), ("shares", "Carpetas", None)):
+        for key, text, fill in (("cd", tr("Disk"), self._fill_optical), ("net", tr("Network"), self._fill_network),
+                                ("usb", "USB", None), ("shares", tr("Folders"), None)):
             button = QToolButton(text=text, autoRaise=True, focusPolicy=Qt.NoFocus)
             button.setStyleSheet("QToolButton::menu-indicator { image: none; }")  # taparía el texto
             if fill:
@@ -221,13 +223,14 @@ class VMWindow(QMainWindow):
                 button.clicked.connect(self.usb_dialog if key == "usb" else self.shares_dialog)
             self.buttons[key] = button
             self.statusBar().addPermanentWidget(button)
-        self.capture = QLabel(HOST_NAME, toolTip="Púlsala para soltar el teclado, o con otra tecla para usar un atajo")
+        self.capture = QLabel(HOST_NAME, toolTip=tr("Press it to release the keyboard, or with another key to use a "
+                                                    "shortcut"))
         self.statusBar().addPermanentWidget(self.capture)
 
     def _build_bar(self):
         row = QHBoxLayout(self.bar)
         row.setContentsMargins(10, 5, 10, 5)
-        full = QToolButton(text="Pantalla completa", toolTip=f"{HOST_NAME}+F", focusPolicy=Qt.NoFocus,
+        full = QToolButton(text=tr("Full screen"), toolTip=f"{HOST_NAME}+F", focusPolicy=Qt.NoFocus,
                            clicked=lambda: self.full_act.setChecked(True))
         full.setProperty("button", True)
         row.addWidget(full)
@@ -245,7 +248,7 @@ class VMWindow(QMainWindow):
     def _build_minibar(self):
         self.minibar = QFrame(self.area, objectName="toast")
         row = QHBoxLayout(self.minibar)
-        button = QToolButton(text="Menú", popupMode=QToolButton.InstantPopup, focusPolicy=Qt.NoFocus)
+        button = QToolButton(text=tr("Menu"), popupMode=QToolButton.InstantPopup, focusPolicy=Qt.NoFocus)
         self.mini_menu = QMenu(button)
         for m in self.menus:
             self.mini_menu.addMenu(m)
@@ -253,9 +256,9 @@ class VMWindow(QMainWindow):
         row.addWidget(button)
         self.mini_title = QLabel()
         row.addWidget(self.mini_title)
-        for text, action in (("Minimizar", self.showMinimized), ("Salir de pantalla completa",
+        for text, action in ((tr("Minimize"), self.showMinimized), (tr("Exit full screen"),
                                                                  lambda: self.full_act.setChecked(False)),
-                             ("Cerrar…", self.close)):
+                             (tr("Close…"), self.close)):
             row.addWidget(QToolButton(text=text, clicked=lambda _=False, a=action: a(), focusPolicy=Qt.NoFocus))
         self.minibar.hide()
         self._hide = QTimer(self, singleShot=True, interval=1200, timeout=self._hide_minibar)
@@ -297,12 +300,13 @@ class VMWindow(QMainWindow):
         self.snapshot_act.setEnabled(not cfg.efi)  # las UEFI solo las admiten apagadas
         drives = [d for d in cfg.disks if d.device == "cdrom"]
         for key, on, tip in (
-                ("cd", any(d.source for d in drives), [Path(d.source).name or "Unidad vacía" for d in drives]),
+                ("cd", any(d.source for d in drives), [Path(d.source).name or tr("Empty drive") for d in drives]),
                 ("net", any(n.connected for n in cfg.nics),
-                 [f"Adaptador {i}: {'conectado' if n.connected else 'desconectado'}" for i, n in enumerate(cfg.nics, 1)]),
-                ("usb", self._usb_slots(), ["Pasar dispositivos USB a la máquina"]),
-                ("shares", bool(cfg.shares), [f"{s.name}: {s.path}" for s in cfg.shares] or ["Sin carpetas"])):
-            self.buttons[key].setToolTip("\n".join(tip) or "Ninguno")
+                 [tr("Adapter {i}: {value}", i=i, value=tr("connected") if n.connected else tr("disconnected")) for i,
+                  n in enumerate(cfg.nics, 1)]),
+                ("usb", self._usb_slots(), [tr("Pass USB devices to the machine")]),
+                ("shares", bool(cfg.shares), [f"{s.name}: {s.path}" for s in cfg.shares] or [tr("No folders")])):
+            self.buttons[key].setToolTip("\n".join(tip) or tr("None"))
             self.buttons[key].setVisible(on or key in ("usb", "shares") or bool(tip))
 
     def _poll(self):
@@ -321,7 +325,7 @@ class VMWindow(QMainWindow):
         if isinstance(exc, libvirt.libvirtError) and exc.get_error_code() == libvirt.VIR_ERR_NO_DOMAIN:
             self._quit()
         else:
-            self.status.setText(f"Sin conexión con libvirt: {exc}")
+            self.status.setText(tr("No connection to libvirt: {exc}", exc=exc))
 
     def _quit(self):
         if not self._closing:
@@ -354,7 +358,7 @@ class VMWindow(QMainWindow):
         if not key:
             self._captured = False
             self._release()
-            self._say("Teclado liberado; haz clic en la pantalla para capturarlo.", 5000)
+            self._say(tr("Keyboard released; click the display to capture it."), 5000)
         elif key in self._keys and self._keys[key].isEnabled():
             self._keys[key].trigger()
 
@@ -387,15 +391,15 @@ class VMWindow(QMainWindow):
         return QMessageBox.question(self, title, text) == QMessageBox.Yes
 
     def set_paused(self, on):
-        self._do("Pausando" if on else "Reanudando", "pause" if on else "start")
+        self._do(tr("Pausing") if on else tr("Resuming"), "pause" if on else "start")
 
     def reset(self):
-        if self._confirm("Reiniciar", "Se perderán los datos no guardados. ¿Reiniciar?"):
-            self._do("Reiniciando", "reset")
+        if self._confirm(tr("Restart"), tr("Unsaved data will be lost. Restart?")):
+            self._do(trc("machine", "Restarting"), "reset")
 
     def power_off(self):
-        if self._confirm("Apagar de golpe", "Se perderán los datos no guardados. ¿Apagar?"):
-            self._do("Apagando", "power_off")
+        if self._confirm(tr("Force off"), tr("Unsaved data will be lost. Turn it off?")):
+            self._do(tr("Turning off"), "power_off")
 
     def set_fullscreen(self, on):
         self.menuBar().setVisible(not on and not self.frame.on)
@@ -427,22 +431,23 @@ class VMWindow(QMainWindow):
             return
         image = self.screen.image.copy()
         name = f"{self.vm.name} {time.strftime('%Y-%m-%d %H.%M.%S')}.png".replace("/", "-")
-        path, _ = QFileDialog.getSaveFileName(self, "Guardar captura", str(Path.home() / name), "Imagen PNG (*.png)")
+        path, _ = QFileDialog.getSaveFileName(self, tr("Save screenshot"), str(Path.home() / name),
+                                              tr("PNG image (*.png)"))
         if path and not image.save(path, "PNG"):
-            QMessageBox.critical(self, "Guardar captura", f"No se pudo escribir «{path}».")
+            QMessageBox.critical(self, tr("Save screenshot"), tr("Could not write “{path}”.", path=path))
 
     def take_snapshot(self):
         self._release()
-        name, ok = QInputDialog.getText(self, "Tomar instantánea", "Nombre:",
-                                        text=f"Instantánea {self.vm.snapshots + 1}")
+        name, ok = QInputDialog.getText(self, tr("Take snapshot"), tr("Name:"),
+                                        text=tr("Snapshot {value}", value=self.vm.snapshots + 1))
         if ok and name.strip():
-            self._do("Tomando instantánea", "take_snapshot", name.strip())
+            self._do(tr("Taking snapshot"), "take_snapshot", name.strip())
 
     def choose_iso(self, target):
-        path, _ = QFileDialog.getOpenFileName(self, "Elegir imagen de disco", str(Path.home()),
-                                              "Imágenes de disco óptico (*.iso)")
+        path, _ = QFileDialog.getOpenFileName(self, tr("Choose disk image"), str(Path.home()),
+                                              tr("Optical disc images (*.iso)"))
         if path:
-            self._do("Insertando disco", "change_media", target, path)
+            self._do(tr("Inserting disc"), "change_media", target, path)
 
     # --- Diálogos ------------------------------------------------------------------------------
     def _panel(self, title):
@@ -462,20 +467,20 @@ class VMWindow(QMainWindow):
     def _command_row(column, command):
         row = QHBoxLayout()
         row.addWidget(QLineEdit(command, readOnly=True), 1)
-        row.addWidget(QPushButton("Copiar", clicked=lambda: QApplication.clipboard().setText(command)))
+        row.addWidget(QPushButton(tr("Copy"), clicked=lambda: QApplication.clipboard().setText(command)))
         column.addLayout(row)
 
     def _usb_slots(self):
         return self.vm.config.root.find("devices/redirdev") is not None
 
     def usb_dialog(self):
-        dialog, column = self._panel("Dispositivos USB")
+        dialog, column = self._panel(tr("USB devices"))
         if not self._usb_slots():
-            column.addWidget(QLabel("Esta máquina no tiene ranuras de redirección USB."))
+            column.addWidget(QLabel(tr("This machine has no USB redirection slots.")))
             return dialog.open()
         manager = Spice.UsbDeviceManager.get(self.session)
-        column.addWidget(QLabel("Marca un dispositivo para pasarlo a la máquina. Mientras tanto, este equipo "
-                                "deja de verlo.", wordWrap=True))
+        column.addWidget(QLabel(tr("Check a device to pass it to the machine. In the meantime this computer stops "
+                                   "seeing it."), wordWrap=True))
         devices = manager.get_devices()
         for device in devices:
             box = QCheckBox(device.get_description("%s %s %s"))
@@ -483,7 +488,7 @@ class VMWindow(QMainWindow):
             box.toggled.connect(partial(self._toggle_usb, manager, device, box))
             column.addWidget(box)
         if not devices:
-            column.addWidget(QLabel("No hay dispositivos USB conectados."))
+            column.addWidget(QLabel(tr("No USB devices connected.")))
         dialog.open()
 
     def _toggle_usb(self, manager, device, box, on):
@@ -500,35 +505,37 @@ class VMWindow(QMainWindow):
                     box.blockSignals(False)
                 except RuntimeError:
                     pass  # el diálogo ya se cerró
-                QMessageBox.warning(self, "Dispositivos USB", getattr(exc, "message", str(exc)))
+                QMessageBox.warning(self, tr("USB devices"), getattr(exc, "message", str(exc)))
         manager.connect_device_async(device, None, finished)
 
     def shares_dialog(self):
-        dialog, column = self._panel("Carpetas compartidas")
+        dialog, column = self._panel(tr("Shared folders"))
         windows, shares = PRESETS[self.vm.config.os_id].windows, self.vm.config.shares
 
         def apply(new):
             dialog.accept()
-            self._do("Actualizando carpetas compartidas", "set_shares", new)
+            self._do(tr("Updating shared folders"), "set_shares", new)
         for share in shares:
             row = QHBoxLayout()
             row.addWidget(QLabel(f"{share.name}  →  {share.path}"), 1)
-            row.addWidget(QPushButton("Quitar", clicked=lambda _=False, s=share: apply([x for x in shares if x != s])))
+            row.addWidget(QPushButton(tr("Remove"), clicked=lambda _=False,
+                                      s=share: apply([x for x in shares if x != s])))
             column.addLayout(row)
             if not windows:
                 self._command_row(column, share.mount_command)
         if windows and shares:
             self._command_row(column, WINDOWS_SHARE_COMMAND)
-        text = ("Instala WinFsp y las herramientas virtio-win. Después ejecuta la orden una sola vez, en PowerShell "
-                "como administrador. Windows muestra una sola carpeta, como unidad Z:." if windows else
-                "Ejecuta la orden en la máquina para ver la carpeta en /mnt.")
-        column.addWidget(QLabel((text if shares else "Aún no hay carpetas compartidas.")
-                                + " Mientras haya alguna no se puede guardar el estado.", wordWrap=True))
-        column.addWidget(QPushButton("Añadir carpeta…", clicked=lambda: self._add_share(shares, apply)), 0, Qt.AlignLeft)
+        text = (tr("Install WinFsp and the virtio-win tools. Then run the command once, in PowerShell as "
+                   "administrator. Windows shows a single folder, as drive Z:.") if windows else
+                tr("Run the command in the machine to see the folder in /mnt."))
+        column.addWidget(QLabel((text if shares else tr("There are no shared folders yet."))
+                                + tr(" While there are any, the state cannot be saved."), wordWrap=True))
+        column.addWidget(QPushButton(tr("Add folder…"), clicked=lambda: self._add_share(shares, apply)), 0,
+                         Qt.AlignLeft)
         dialog.open()
 
     def _add_share(self, shares, apply):
-        path = QFileDialog.getExistingDirectory(self, "Elegir carpeta", str(Path.home()))
+        path = QFileDialog.getExistingDirectory(self, tr("Choose folder"), str(Path.home()))
         if path:
             base = name = suggest_share_name(path)
             n, used = 1, {s.name for s in shares}
@@ -542,18 +549,18 @@ class VMWindow(QMainWindow):
                   lambda exc: self._say(str(exc), 10000))
 
     def _show_tools(self, tools):
-        dialog, column = self._panel("Herramientas del invitado")
-        for active, text in ((tools.spice, "Portapapeles y resolución automática"),
-                             (tools.agent, "Apagado ordenado e información del sistema")):
+        dialog, column = self._panel(tr("Guest tools"))
+        for active, text in ((tools.spice, tr("Clipboard and automatic resolution")),
+                             (tools.agent, tr("Clean shutdown and system information"))):
             column.addWidget(QLabel(f"{'✔' if active else '✘'}  {text}: "
-                                    f"{'activo' if active else 'sin instalar o detenido'}"))
+                                    + (tr("active") if active else tr("not installed or stopped"))))
         if tools.ips:
-            column.addWidget(QLabel("Dirección IP: " + ", ".join(tools.ips),
+            column.addWidget(QLabel(tr("IP address: ") + ", ".join(tools.ips),
                                     textInteractionFlags=Qt.TextSelectableByMouse))
         if PRESETS[self.vm.config.os_id].windows:
             self._windows_tools(dialog, column)
         elif not (tools.spice and tools.agent):
-            column.addWidget(QLabel("Ejecuta en la máquina la orden de su distribución:"))
+            column.addWidget(QLabel(tr("Run the command for its distribution in the machine:")))
             for distro, command in TOOLS_COMMANDS.items():
                 column.addWidget(QLabel(distro))
                 self._command_row(column, command)
@@ -562,28 +569,29 @@ class VMWindow(QMainWindow):
     def _windows_tools(self, dialog, column):
         drive = next((d for d in self.vm.config.disks if d.device == "cdrom"), None)
         iso = self.host.find_virtio_win()
-        column.addWidget(QLabel("En Windows se instalan desde el disco virtio-win, con «virtio-win-guest-tools.exe».",
+        column.addWidget(QLabel(tr("On Windows they are installed from the virtio-win disc, with "
+                                   "“virtio-win-guest-tools.exe”."),
                                 wordWrap=True))
         if drive is None:
-            return column.addWidget(QLabel("La máquina no tiene unidad óptica."))
+            return column.addWidget(QLabel(tr("The machine has no optical drive.")))
 
         def insert():
             dialog.accept()
             if iso:
-                self._do("Insertando herramientas", "change_media", drive.target, iso)
+                self._do(tr("Inserting tools"), "change_media", drive.target, iso)
             else:
                 self.choose_iso(drive.target)
-        column.addWidget(QPushButton("Insertar disco" if iso else "Elegir virtio-win.iso…", clicked=insert), 0,
+        column.addWidget(QPushButton(tr("Insert disc") if iso else tr("Choose virtio-win.iso…"), clicked=insert), 0,
                          Qt.AlignLeft)
         if not iso:
-            column.addWidget(QPushButton("Descargar virtio-win.iso", clicked=lambda: QDesktopServices.openUrl(
+            column.addWidget(QPushButton(tr("Download virtio-win.iso"), clicked=lambda: QDesktopServices.openUrl(
                 QUrl(VIRTIO_WIN_URL))), 0, Qt.AlignLeft)
 
     def help(self):
-        QMessageBox.information(self, f"Tecla anfitrión: {HOST_NAME}",
-                                "Púlsala sola para liberar el teclado.\n\nCon otra tecla: F pantalla completa, "
-                                "C modo escalado, G ajustar resolución, A ajustar ventana, E captura, P pausar, "
-                                "T instantánea, S guardar estado, H apagar, R reiniciar, Supr Ctrl+Alt+Supr, Q cerrar.")
+        QMessageBox.information(self, tr("Host key: {host_name}", host_name=HOST_NAME),
+                                tr("Press it alone to release the keyboard.\n\nWith another key: F full screen, C "
+                                   "scaled mode, G fit resolution, A fit window, E screenshot, P pause, T snapshot, S "
+                                   "save state, H shut down, R restart, Del Ctrl+Alt+Del, Q close."))
 
     def about(self):
         self._release()
@@ -594,15 +602,15 @@ class VMWindow(QMainWindow):
             return event.accept()
         event.ignore()
         self._release()
-        dialog = QDialog(self, windowTitle=f"Cerrar «{self.vm.name}»")
+        dialog = QDialog(self, windowTitle=tr("Close “{name}”", name=self.vm.name))
         column = QVBoxLayout(dialog)
-        column.addWidget(QLabel("¿Qué quieres hacer?"))
+        column.addWidget(QLabel(tr("What do you want to do?")))
         shared = bool(self.vm.config.shares)
         if shared:
-            column.addWidget(QLabel("Guardar el estado no está disponible con carpetas compartidas."))
+            column.addWidget(QLabel(tr("Saving the state is not available with shared folders.")))
         options = []
-        for text, method in (("Guardar el estado de la máquina", "save_state"), ("Enviar la señal de apagado", "shutdown"),
-                             ("Apagar la máquina", "power_off"), ("Continuar en segundo plano", None)):
+        for text, method in ((tr("Save the machine state"), "save_state"), (tr("Send the shutdown signal"), "shutdown"),
+                             (tr("Power off the machine"), "power_off"), (tr("Keep running in the background"), None)):
             button = QRadioButton(text, enabled=not (shared and method == "save_state"))
             options.append((button, method))
             column.addWidget(button)
@@ -616,7 +624,7 @@ class VMWindow(QMainWindow):
         if dialog.exec() == QDialog.Accepted:
             method = next(m for b, m in options if b.isChecked())
             if method:
-                self._do("Cerrando", method)  # la ventana se cierra al detectar que se apagó
+                self._do(tr("Closing"), method)  # la ventana se cierra al detectar que se apagó
             else:
                 self._quit()
                 event.accept()
@@ -635,11 +643,12 @@ def main():
     parser.add_argument("uuid")
     args = parser.parse_args()
     signal.signal(signal.SIGINT, signal.SIG_DFL)
-    app = QApplication(sys.argv[:1])
+    app = QApplication([APP_ID])
     app.setApplicationName("BoxEmu")
-    app.setWindowIcon(icon("general"))
+    app.setDesktopFileName(APP_ID)  # se agrupa con la ventana principal
+    app.setWindowIcon(app_icon())
     translator = QTranslator(app)
-    if translator.load("qtbase_es", QLibraryInfo.path(QLibraryInfo.TranslationsPath)):
+    if translator.load("qtbase_" + LANGUAGE, QLibraryInfo.path(QLibraryInfo.TranslationsPath)):
         app.installTranslator(translator)
     name = "boxemu-vm-" + args.uuid
     if _already_open(name):
@@ -652,7 +661,7 @@ def main():
     try:
         window = VMWindow(Host(args.connect), args.uuid)
     except libvirt.libvirtError as exc:
-        sys.exit(f"No se pudo abrir la máquina: {exc}")
+        sys.exit(tr("Could not open the machine: {exc}", exc=exc))
 
     def show():
         server.nextPendingConnection()

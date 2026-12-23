@@ -7,9 +7,11 @@ import shlex
 import socket
 from dataclasses import dataclass, replace
 
+from .i18n import tr, trc
+
 KEEP_ALIVE = "sleep infinity"
-RESTART = {"unless-stopped": "Siempre, salvo que lo detengas", "no": "Nunca",
-           "on-failure": "Solo si falla", "always": "Siempre"}
+RESTART = {"unless-stopped": tr("Always, unless you stop it"), "no": tr("Never"),
+           "on-failure": tr("Only if it fails"), "always": tr("Always")}
 
 
 @dataclass(frozen=True)
@@ -42,25 +44,26 @@ class NewContainer:
     def problem(self) -> str:
         """Motivo por el que no se puede crear, o vacío."""
         if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]+", self.name):
-            return "El nombre solo admite letras sin acento, números, puntos y guiones (mínimo dos)."
+            return tr("The name only allows unaccented letters, numbers, dots and hyphens (at least two).")
         if not re.fullmatch(r"[a-z0-9][\w.\-/:@]*", self.image):
-            return "Escribe una imagen válida, por ejemplo «postgres:17»."
+            return tr("Write a valid image, for example “postgres:17”.")
         if len({(p.host, p.proto) for p in self.ports}) < len(self.ports):
-            return "Hay dos puertos iguales en este equipo."
+            return tr("There are two identical ports on this computer.")
         if len({m.target for m in self.mounts}) < len(self.mounts):
-            return "Hay dos volúmenes en la misma ruta del contenedor."
+            return tr("There are two volumes on the same container path.")
         for m in self.mounts:
             if not m.target.startswith("/") or m.target == "/":
-                return f"La ruta dentro del contenedor debe empezar con «/»: {m.target or '(vacía)'}"
+                return tr("The path inside the container must start with “/”: {value}", value=m.target or tr("(empty)"))
             if not m.source.startswith("/") and not re.fullmatch(r"[a-zA-Z0-9][\w.-]+", m.source):
-                return f"Ni nombre de volumen ni carpeta completa: {m.source or '(vacío)'}"
+                return tr("Neither a volume name nor a full folder path: {value}", value=m.source or trc("name",
+                                                                                                         "(empty)"))
         for key, _ in self.env:
             if not key or "=" in key:
-                return f"Nombre de variable no válido: {key or '(vacío)'}"
+                return tr("Invalid variable name: {value}", value=key or trc("name", "(empty)"))
         try:
             shlex.split(self.command)
         except ValueError:
-            return "La orden tiene comillas sin cerrar."
+            return tr("The command has an unclosed quote.")
         return ""
 
     def to_api(self) -> dict:
@@ -107,14 +110,14 @@ RECIPES = {
     "mongo": Recipe("MongoDB", "8", (27017,), ("/data/db",), "MONGO_INITDB_ROOT_PASSWORD",
                     (("MONGO_INITDB_ROOT_USERNAME", "admin"),), 1024, True),
     "redis": Recipe("Redis", "7-alpine", (6379,), ("/data",), memory=512, database=True,
-                    note="Redis no pide contraseña: no lo abras a la red."),
+                    note=tr("Redis does not ask for a password: do not open it to the network.")),
     "nginx": Recipe("Nginx", "alpine", (80,), memory=256,
-                    note="Para servir tus páginas, añade su carpeta en /usr/share/nginx/html."),
+                    note=tr("To serve your pages, add their folder at /usr/share/nginx/html.")),
     "httpd": Recipe("Apache", "2.4", (80,), memory=256,
-                    note="Para servir tus páginas, añade su carpeta en /usr/local/apache2/htdocs."),
+                    note=tr("To serve your pages, add their folder at /usr/local/apache2/htdocs.")),
     "nextcloud": Recipe("Nextcloud", "apache", (80,), ("/var/www/html",), memory=1024),
     "wordpress": Recipe("WordPress", "latest", (80,), ("/var/www/html",), memory=512,
-                        note="Necesita además una base de datos MariaDB o MySQL."),
+                        note=tr("It also needs a MariaDB or MySQL database.")),
     "grafana/grafana": Recipe("Grafana", "latest", (3000,), ("/var/lib/grafana",), memory=512),
     "ubuntu": replace(_BASE, label="Ubuntu", tag="24.04"),
     "debian": replace(_BASE, label="Debian", tag="13"),
@@ -163,7 +166,7 @@ def suggest_port(inner: int, taken=(), free=port_free) -> int:
 
 
 def suggest_name(image: str, taken=()) -> str:
-    base = re.sub(r"[^a-z0-9_.-]", "-", split_image(image)[0].rsplit("/", 1)[-1]) or "contenedor"
+    base = re.sub(r"[^a-z0-9_.-]", "-", split_image(image)[0].rsplit("/", 1)[-1]) or tr("container")
     name, n = base, 2
     while name in taken:
         name, n = f"{base}-{n}", n + 1
@@ -187,29 +190,34 @@ def recommend(image: str, name: str, details: dict | None = None, taken_ports=()
         ports.append(Port(host, inner, proto))
     if ports:
         moved = [p for p in ports if p.host != p.inner]
-        why.append("Puertos: solo accesibles desde este equipo."
-                   + (f" Se usa el {moved[0].host} porque el {moved[0].inner} "
-                      + ("está ocupado." if moved[0].inner >= 1024 else "suele estar reservado.")
-                      if moved else ""))
+        text = tr("Ports: only reachable from this computer.")
+        if moved:
+            text += " " + (tr("{host} is used because {inner} is taken.", host=moved[0].host, inner=moved[0].inner)
+                           if moved[0].inner >= 1024 else
+                           tr("{host} is used because {inner} is usually reserved.", host=moved[0].host,
+                              inner=moved[0].inner))
+        why.append(text)
     targets = sorted(config.get("Volumes") or {}) or (list(recipe.data) if recipe else [])
-    mounts = tuple(Mount(f"{name}-datos" + (f"-{i}" if i > 1 else ""), t) for i, t in enumerate(targets, 1))
+    mounts = tuple(Mount(tr("{name}-data", name=name) + (f"-{i}" if i > 1 else ""), t) for i, t in enumerate(targets,
+                                                                                                             1))
     if mounts:
-        why.append("Volumen: conserva los datos aunque elimines o actualices el contenedor.")
+        why.append(tr("Volume: keeps the data even if you delete or update the container."))
     env = ()
     if recipe and recipe.secret:
         env = (*recipe.env, (recipe.secret, secrets.token_urlsafe(12)))
-        why.append(f"{recipe.secret}: la imagen la exige; se generó una al azar. Cópiala de Variables, abajo.")
+        why.append(tr("{secret}: required by the image; a random one was generated. Copy it from Variables, below.",
+                      secret=recipe.secret))
     command = ""
     if recipe and recipe.keep_alive:
         command = KEEP_ALIVE
-        why.append("Orden: sin algo que hacer se detendría al instante; así queda abierto para usar "
-                   "la terminal.")
+        why.append(tr("Command: with nothing to do it would stop instantly; this keeps it open so you can use the "
+                      "terminal."))
     memory = recipe.memory if recipe else 0
     if memory:
-        why.append(f"Memoria: con un límite de {memory} MB no puede agotar la del equipo.")
+        why.append(tr("Memory: with a limit of {memory} MB it cannot use up the computer's.", memory=memory))
     service = bool(ports)
     if service:
-        why.append("Reinicio: vuelve solo tras un fallo o al encender el equipo.")
+        why.append(tr("Restart: it comes back on its own after a failure or when the computer starts."))
     if recipe and recipe.note:
         why.append(recipe.note)
     return NewContainer(name, image, tuple(ports), mounts, env, command,
@@ -220,24 +228,25 @@ def warnings(spec: NewContainer, taken_ports=(), names=(), volumes=(), details: 
              free=port_free) -> list[str]:
     found, recipe = [], recipe_for(spec.image)
     if spec.name in names:
-        found.append(f"Ya hay un contenedor llamado «{spec.name}».")
+        found.append(tr("A container named “{name}” already exists.", name=spec.name))
     for p in spec.ports:
         if p.host in taken_ports or not free(p.host, p.proto):
-            found.append(f"El puerto {p.host} de este equipo ya está ocupado.")
+            found.append(tr("Port {host} on this computer is already taken.", host=p.host))
         elif recipe and recipe.database and not p.local:
-            found.append(f"El puerto {p.host} quedaría abierto a toda la red. Para una base de datos, "
-                         "limítalo a este equipo.")
+            found.append(tr("Port {host} would be open to the whole network. For a database, limit it to this "
+                            "computer.", host=p.host))
     data = set((((details or {}).get("Config") or {}).get("Volumes") or {})
                or (recipe.data if recipe else ()))
     if lost := sorted(data - {m.target for m in spec.mounts}):
-        found.append(f"Sin volumen en {', '.join(lost)}, los datos se pierden al eliminar el contenedor.")
+        found.append(tr("Without a volume at {names}, the data is lost when the container is deleted.",
+                        names=", ".join(lost)))
     for m in spec.mounts:
         if m.source in volumes:
-            found.append(f"El volumen «{m.source}» ya existe: se usarán los datos que tiene.")
+            found.append(tr("The volume “{source}” already exists: its current data will be used.", source=m.source))
     if recipe and recipe.secret and not dict(spec.env).get(recipe.secret):
-        found.append(f"Falta {recipe.secret}: el contenedor no arrancaría.")
+        found.append(tr("{secret} is missing: the container would not start.", secret=recipe.secret))
     if spec.image and split_image(spec.image)[1] in ("", "latest"):
-        found.append("Sin una versión fija, la imagen puede cambiar al actualizarla.")
+        found.append(tr("Without a fixed version, the image may change when you update it."))
     return found
 
 
@@ -247,9 +256,9 @@ def review(container) -> list[str]:
     if not recipe:
         return found
     if recipe.data and not container.mounts:
-        found.append("No tiene volumen: sus datos se pierden al eliminarlo.")
+        found.append(tr("It has no volume: its data is lost when you delete it."))
     if recipe.database:
-        found += [f"El puerto {p.split(' ')[0]} acepta conexiones de toda la red. Si solo lo usas aquí, "
-                  "conviene limitarlo a este equipo." for p in container.ports
-                  if "→" in p and "solo este equipo" not in p]
+        found += [tr("Port {port} accepts connections from the whole network. If you only use it here, limit it to "
+                     "this computer.", port=p.split(" ")[0]) for p in container.ports
+                  if "→" in p and tr("this computer only") not in p]
     return found

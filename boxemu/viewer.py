@@ -26,13 +26,15 @@ import libvirt  # noqa: E402
 
 from .backend import (CRASHED, OFF, PAUSED, RUNNING, SAVED, STATE_TEXT, STOPPING,  # noqa: E402
                       TOOLS_COMMANDS, VIRTIO_WIN_URL, Host, explain)
+from .i18n import tr, trc  # noqa: E402
+from .launcher import APP_ID, ICON  # noqa: E402
 from .domxml import (PRESETS, WINDOWS_SHARE_COMMAND, SharedFolder,  # noqa: E402
-                     suggest_share_name)
+                     drive_text, suggest_share_name)
 
 # SPICE no dice el motivo: cierra al primer visor cuando se conecta otro.
-LOST_TEXT = ("Se perdió la imagen. Lo más probable es que la máquina se haya abierto en otra ventana: "
-             "solo se puede ver en una a la vez.")
-HOST_KEY, HOST_NAME = Gdk.KEY_Control_R, "Ctrl derecho"
+LOST_TEXT = (tr("The picture was lost. Most likely the machine was opened in another window: it can only be viewed in "
+                "one at a time."))
+HOST_KEY, HOST_NAME = Gdk.KEY_Control_R, tr("Right Ctrl")
 CTRL_ALT = [Gdk.KEY_Control_L, Gdk.KEY_Alt_L]
 
 
@@ -64,7 +66,7 @@ class VMWindow(Gtk.ApplicationWindow):
         self._host_down = self._host_used = self._fullscreen = False
         self._syncing = False  # evita que reflejar el estado dispare acciones
         self.set_default_size(1024, 768)
-        self.set_icon_name("computer")
+        self.set_icon_from_file(str(ICON))
 
         self.session = SpiceClientGLib.Session()
         # Antes que los widgets: ellos conectan los canales, y cada canal pide su
@@ -125,7 +127,7 @@ class VMWindow(Gtk.ApplicationWindow):
             channel.open_fd(self._open_fd())
         except libvirt.libvirtError as exc:
             if not self._closing:
-                self._message(f"No se pudo abrir la pantalla: {exc}")
+                self._message(tr("Could not open the display: {exc}", exc=exc))
 
     def _on_main_event(self, _channel, event):
         if event == SpiceClientGLib.ChannelEvent.OPENED:
@@ -178,56 +180,56 @@ class VMWindow(Gtk.ApplicationWindow):
 
         def line(m):
             m.append(Gtk.SeparatorMenuItem())
-        file = menu("Archivo")
-        self._item(file, "Cerrar…", self.close, "Q")
+        file = menu(tr("File"))
+        self._item(file, tr("Close…"), self.close, "Q")
 
-        machine = menu("Máquina")
-        self.snapshot_item = self._item(machine, "Tomar instantánea…", self.take_snapshot, "T")
+        machine = menu(tr("Machine"))
+        self.snapshot_item = self._item(machine, tr("Take snapshot…"), self.take_snapshot, "T")
         line(machine)
-        self.pause_item = self._check(machine, "Pausar", False, self.set_paused, "P")
-        self._item(machine, "Reiniciar", self.reset, "R")
+        self.pause_item = self._check(machine, tr("Pause"), False, self.set_paused, "P")
+        self._item(machine, tr("Restart"), self.reset, "R")
         line(machine)
-        self._item(machine, "Guardar estado", lambda: self._do("Guardando estado", "save_state"), "S")
-        self._item(machine, "Apagar", lambda: self._do("Enviando apagado", "shutdown"), "H")
-        self._item(machine, "Apagar de golpe", self.power_off)
+        self._item(machine, tr("Save state"), lambda: self._do(tr("Saving state"), "save_state"), "S")
+        self._item(machine, tr("Shut down"), lambda: self._do(tr("Sending shutdown"), "shutdown"), "H")
+        self._item(machine, tr("Force off"), self.power_off)
 
-        view = menu("Ver")
-        self.full_item = self._check(view, "Pantalla completa", False, self.set_fullscreen, "F")
-        self.scale_item = self._check(view, "Modo escalado", True, self.set_scaling, "C")
+        view = menu(tr("View"))
+        self.full_item = self._check(view, tr("Full screen"), False, self.set_fullscreen, "F")
+        self.scale_item = self._check(view, tr("Scaled mode"), True, self.set_scaling, "C")
         self.resize_item = self._check(
-            view, "Ajustar automáticamente la resolución del invitado", True,
+            view, tr("Automatically fit the guest resolution"), True,
             lambda on: self.display.set_property("resize-guest", on), "G")
         line(view)
-        self._item(view, "Ajustar ventana al tamaño de la máquina", self.fit_window, "A")
-        self._item(view, "Capturar pantalla…", self.screenshot, "E")
-        self._item(view, "Volver a conectar la pantalla", self._reconnect)
+        self._item(view, tr("Fit the window to the machine's size"), self.fit_window, "A")
+        self._item(view, tr("Take screenshot…"), self.screenshot, "E")
+        self._item(view, tr("Reconnect the display"), self._reconnect)
 
-        inp = menu("Entrada")
-        self._item(inp, "Enviar Ctrl+Alt+Supr", lambda: self.send([*CTRL_ALT, Gdk.KEY_Delete]), "Supr")
-        self._item(inp, "Enviar Ctrl+Alt+Retroceso",
-                   lambda: self.send([*CTRL_ALT, Gdk.KEY_BackSpace]), "Retroceso")
-        self._item(inp, f"Enviar {HOST_NAME}", lambda: self.send([HOST_KEY]))
+        inp = menu(tr("Input"))
+        self._item(inp, tr("Send Ctrl+Alt+Del"), lambda: self.send([*CTRL_ALT, Gdk.KEY_Delete]), tr("Del"))
+        self._item(inp, tr("Send Ctrl+Alt+Backspace"),
+                   lambda: self.send([*CTRL_ALT, Gdk.KEY_BackSpace]), tr("Backspace"))
+        self._item(inp, tr("Send {host_name}", host_name=HOST_NAME), lambda: self.send([HOST_KEY]))
         line(inp)
         for n in range(1, 8):
-            self._item(inp, f"Enviar Ctrl+Alt+F{n}",
+            self._item(inp, tr("Send Ctrl+Alt+F{n}", n=n),
                        lambda n=n: self.send([*CTRL_ALT, getattr(Gdk, f"KEY_F{n}")]))
 
-        devices = menu("Dispositivos")
-        for text, fill in (("Unidades ópticas", self._fill_optical), ("Red", self._fill_network)):
+        devices = menu(tr("Devices"))
+        for text, fill in ((tr("Optical drives"), self._fill_optical), (tr("Network"), self._fill_network)):
             head, body = Gtk.MenuItem(label=text), Gtk.Menu()
             head.set_submenu(body)
             # Se rellena al desplegar Dispositivos para mostrar el estado actual.
             devices.connect("show", lambda _m, b=body, f=fill: self._refill(b, f))
             devices.append(head)
-        self._item(devices, "USB…", self.usb_dialog)
-        self._item(devices, "Carpetas compartidas…", self.shares_dialog)
+        self._item(devices, tr("USB…"), self.usb_dialog)
+        self._item(devices, tr("Shared folders…"), self.shares_dialog)
         line(devices)
-        self._check(devices, "Portapapeles compartido", True,
+        self._check(devices, tr("Shared clipboard"), True,
                     lambda on: self.gtk_session.set_property("auto-clipboard", on))
         line(devices)
-        self._item(devices, "Insertar herramientas del invitado…", self.tools_dialog)
+        self._item(devices, tr("Insert guest tools…"), self.tools_dialog)
 
-        self._item(menu("Ayuda"), "Tecla anfitrión…", self.help)
+        self._item(menu(tr("Help")), tr("Host key…"), self.help)
         return bar
 
     @staticmethod
@@ -240,19 +242,19 @@ class VMWindow(Gtk.ApplicationWindow):
     def _fill_optical(self, menu):
         drives = [d for d in self.vm.config.disks if d.device == "cdrom"]
         for d in drives:
-            title = Gtk.MenuItem(label=f"{d.target}: {Path(d.source).name or 'vacía'}", sensitive=False)
+            title = Gtk.MenuItem(label=drive_text(d), sensitive=False)
             menu.append(title)
-            self._item(menu, "Elegir imagen de disco…", lambda t=d.target: self.choose_iso(t))
+            self._item(menu, tr("Choose disk image…"), lambda t=d.target: self.choose_iso(t))
             if d.source:
-                self._item(menu, "Expulsar", lambda t=d.target: self._do(
-                    "Expulsando disco", "change_media", t, ""))
+                self._item(menu, tr("Eject"), lambda t=d.target: self._do(
+                    tr("Ejecting disc"), "change_media", t, ""))
         if not drives:
-            menu.append(Gtk.MenuItem(label="Sin unidades ópticas", sensitive=False))
+            menu.append(Gtk.MenuItem(label=tr("No optical drives"), sensitive=False))
 
     def _fill_network(self, menu):
         for i, nic in enumerate(self.vm.config.nics, 1):
-            self._check(menu, f"Conectar adaptador de red {i}", nic.connected,
-                        lambda on, mac=nic.mac: self._do("Cambiando red", "set_link", mac, on))
+            self._check(menu, tr("Connect network adapter {i}", i=i), nic.connected,
+                        lambda on, mac=nic.mac: self._do(tr("Changing network"), "set_link", mac, on))
 
     # --- Barra de estado --------------------------------------------------------------
     def _build_status(self):
@@ -275,7 +277,7 @@ class VMWindow(Gtk.ApplicationWindow):
             bar.pack_start(button, False, False, 0)
         self.capture = Gtk.Label(label=HOST_NAME)
         self.capture.set_tooltip_text(
-            "Púlsala para soltar el teclado y el ratón, o con otra tecla para usar un atajo")
+            tr("Press it to release the keyboard and mouse, or with another key to use a shortcut"))
         bar.pack_end(self.capture, False, False, 6)
         return bar
 
@@ -297,7 +299,7 @@ class VMWindow(Gtk.ApplicationWindow):
         for d in disks:
             menu.append(Gtk.MenuItem(label=f"{d.target}: {Path(d.source).name}", sensitive=False))
         if not disks:
-            menu.append(Gtk.MenuItem(label="Sin discos", sensitive=False))
+            menu.append(Gtk.MenuItem(label=tr("No disks"), sensitive=False))
 
     # --- Barra mínima de pantalla completa -----------------------------------------------
     def _build_minibar(self):
@@ -307,16 +309,16 @@ class VMWindow(Gtk.ApplicationWindow):
         events.get_style_context().add_class("background")
         self.minibox = Gtk.Box(spacing=4, margin=4)
         self.pin = Gtk.ToggleButton(image=Gtk.Image.new_from_icon_name("view-pin-symbolic", 1),
-                                    tooltip_text="Mantener visible")
+                                    tooltip_text=tr("Keep visible"))
         self.pin.connect("toggled", lambda _: self._schedule_hide())
         self.minibox.pack_start(self.pin, False, False, 0)
         self.minititle = Gtk.Label(margin_start=8, margin_end=8)
-        self.minibox.pack_end(self._mini_button("window-close-symbolic", "Cerrar…", self.close),
+        self.minibox.pack_end(self._mini_button("window-close-symbolic", tr("Close…"), self.close),
                               False, False, 0)
         self.minibox.pack_end(self._mini_button(
-            "view-restore-symbolic", f"Salir de pantalla completa ({HOST_NAME}+F)",
+            "view-restore-symbolic", tr("Exit full screen ({host_name}+F)", host_name=HOST_NAME),
             lambda: self.full_item.set_active(False)), False, False, 0)
-        self.minibox.pack_end(self._mini_button("window-minimize-symbolic", "Minimizar",
+        self.minibox.pack_end(self._mini_button("window-minimize-symbolic", tr("Minimize"),
                                                 self.iconify), False, False, 0)
         self.minibox.pack_end(self.minititle, False, False, 0)
         for child in self.minibox.get_children():  # el teclado sigue en el invitado
@@ -377,7 +379,7 @@ class VMWindow(Gtk.ApplicationWindow):
         label = Gtk.Label(label=LOST_TEXT, xalign=0, wrap=True)
         label.show()
         bar.get_content_area().add(label)
-        bar.add_button("Verla aquí", Gtk.ResponseType.OK)
+        bar.add_button(tr("View it here"), Gtk.ResponseType.OK)
         bar.connect("response", lambda *_: self._reconnect())
         return bar
 
@@ -402,14 +404,14 @@ class VMWindow(Gtk.ApplicationWindow):
         drives = [d for d in cfg.disks if d.device == "cdrom"]
         for key, lines, on in (
                 ("disk", [f"{d.target}: {Path(d.source).name}" for d in disks], bool(disks)),
-                ("cd", [f"{d.target}: {Path(d.source).name or 'vacía'}" for d in drives],
+                ("cd", [drive_text(d) for d in drives],
                  any(d.source for d in drives)),
-                ("net", [f"Adaptador {i}: {'conectado' if n.connected else 'desconectado'}"
+                ("net", [tr("Adapter {i}: {value}", i=i, value=tr("connected") if n.connected else tr("disconnected"))
                          for i, n in enumerate(cfg.nics, 1)], any(n.connected for n in cfg.nics)),
-                ("usb", ["Dispositivos USB"], cfg.root.find("devices/redirdev") is not None),
+                ("usb", [tr("USB devices")], cfg.root.find("devices/redirdev") is not None),
                 ("shares", [f"{s.name}: {s.path}" for s in cfg.shares]
-                 or ["Sin carpetas compartidas"], bool(cfg.shares))):
-            self.indicators[key].set_tooltip_text("\n".join(lines) or "Ninguno")
+                 or [tr("No shared folders")], bool(cfg.shares))):
+            self.indicators[key].set_tooltip_text("\n".join(lines) or tr("None"))
             self.indicators[key].set_opacity(1.0 if on else 0.35)
 
     def _poll(self):
@@ -434,7 +436,7 @@ class VMWindow(Gtk.ApplicationWindow):
                 exc.get_error_code() == libvirt.VIR_ERR_NO_DOMAIN:
             self._quit()
         else:
-            self._message(f"Sin conexión con libvirt: {exc}")
+            self._message(tr("No connection to libvirt: {exc}", exc=exc))
 
     def _quit(self):
         self._cancel_hide()
@@ -450,8 +452,8 @@ class VMWindow(Gtk.ApplicationWindow):
             "f": lambda: flip(self.full_item), "c": lambda: flip(self.scale_item),
             "g": lambda: flip(self.resize_item), "p": lambda: flip(self.pause_item),
             "a": self.fit_window, "e": self.screenshot, "q": self.close, "r": self.reset,
-            "s": lambda: self._do("Guardando estado", "save_state"),
-            "h": lambda: self._do("Enviando apagado", "shutdown"),
+            "s": lambda: self._do(tr("Saving state"), "save_state"),
+            "h": lambda: self._do(tr("Sending shutdown"), "shutdown"),
             "t": lambda: self.take_snapshot() if self.snapshot_item.get_sensitive() else None,
             "delete": lambda: self.send([*CTRL_ALT, Gdk.KEY_Delete]),
             "backspace": lambda: self.send([*CTRL_ALT, Gdk.KEY_BackSpace])}
@@ -491,7 +493,7 @@ class VMWindow(Gtk.ApplicationWindow):
     def release_input(self):
         self.display.mouse_ungrab()
         self.display.set_property("grab-keyboard", False)
-        self._message("Teclado y ratón liberados; haz clic en la pantalla para capturarlos.")
+        self._message(tr("Keyboard and mouse released; click the display to capture them."))
 
     def _on_click(self, *_):
         self.display.set_property("grab-keyboard", True)
@@ -530,15 +532,15 @@ class VMWindow(Gtk.ApplicationWindow):
         return self._dialog(Gtk.MessageType.QUESTION, title, text, Gtk.ButtonsType.YES_NO)
 
     def set_paused(self, on):
-        self._do("Pausando" if on else "Reanudando", "pause" if on else "start")
+        self._do(tr("Pausing") if on else tr("Resuming"), "pause" if on else "start")
 
     def reset(self):
-        if self._confirm("Reiniciar", "Se perderán los datos no guardados. ¿Reiniciar?"):
-            self._do("Reiniciando", "reset")
+        if self._confirm(tr("Restart"), tr("Unsaved data will be lost. Restart?")):
+            self._do(trc("machine", "Restarting"), "reset")
 
     def power_off(self):
-        if self._confirm("Apagar de golpe", "Se perderán los datos no guardados. ¿Apagar?"):
-            self._do("Apagando", "power_off")
+        if self._confirm(tr("Force off"), tr("Unsaved data will be lost. Turn it off?")):
+            self._do(tr("Turning off"), "power_off")
 
     def set_fullscreen(self, on):
         self._fullscreen = on
@@ -572,52 +574,52 @@ class VMWindow(Gtk.ApplicationWindow):
         pixbuf = self._pixbuf()
         if pixbuf is None:
             return
-        dialog = Gtk.FileChooserNative.new("Guardar captura", self, Gtk.FileChooserAction.SAVE,
-                                           "Guardar", "Cancelar")
+        dialog = Gtk.FileChooserNative.new(tr("Save screenshot"), self, Gtk.FileChooserAction.SAVE,
+                                           tr("Save"), tr("Cancel"))
         dialog.set_do_overwrite_confirmation(True)
         dialog.set_current_name(f"{self.vm.name} {time.strftime('%Y-%m-%d %H.%M.%S')}.png")
         if dialog.run() == Gtk.ResponseType.ACCEPT:
             try:
                 pixbuf.savev(dialog.get_filename(), "png", [], [])
             except GLib.Error as exc:
-                self._dialog(Gtk.MessageType.ERROR, "Guardar captura", exc.message)
+                self._dialog(Gtk.MessageType.ERROR, tr("Save screenshot"), exc.message)
         dialog.destroy()
 
     def take_snapshot(self):
-        dialog = Gtk.Dialog(title="Tomar instantánea", transient_for=self, modal=True)
-        dialog.add_buttons("Cancelar", Gtk.ResponseType.CANCEL, "Aceptar", Gtk.ResponseType.OK)
+        dialog = Gtk.Dialog(title=tr("Take snapshot"), transient_for=self, modal=True)
+        dialog.add_buttons(tr("Cancel"), Gtk.ResponseType.CANCEL, tr("OK"), Gtk.ResponseType.OK)
         dialog.set_default_response(Gtk.ResponseType.OK)
-        name = Gtk.Entry(text=f"Instantánea {self.vm.snapshots + 1}", activates_default=True)
+        name = Gtk.Entry(text=tr("Snapshot {value}", value=self.vm.snapshots + 1), activates_default=True)
         area = dialog.get_content_area()
         area.set_property("margin", 12)
         area.set_spacing(8)
-        area.add(Gtk.Label(label="Nombre:", xalign=0))
+        area.add(Gtk.Label(label=tr("Name:"), xalign=0))
         area.add(name)
         dialog.show_all()
         accepted, text = dialog.run() == Gtk.ResponseType.OK, name.get_text().strip()
         dialog.destroy()
         if accepted:
-            self._do("Tomando instantánea", "take_snapshot", text)
+            self._do(tr("Taking snapshot"), "take_snapshot", text)
 
     def choose_iso(self, target):
-        dialog = Gtk.FileChooserNative.new("Elegir imagen de disco", self,
-                                           Gtk.FileChooserAction.OPEN, "Abrir", "Cancelar")
+        dialog = Gtk.FileChooserNative.new(tr("Choose disk image"), self,
+                                           Gtk.FileChooserAction.OPEN, tr("Open"), tr("Cancel"))
         images = Gtk.FileFilter()
-        images.set_name("Imágenes de disco óptico")
+        images.set_name(tr("Optical disc images"))
         images.add_pattern("*.iso")
         dialog.add_filter(images)
         accepted, path = dialog.run() == Gtk.ResponseType.ACCEPT, dialog.get_filename()
         dialog.destroy()
         if accepted:
-            self._do("Insertando disco", "change_media", target, path)
+            self._do(tr("Inserting disc"), "change_media", target, path)
 
     def usb_dialog(self):
-        dialog = Gtk.Dialog(title="Dispositivos USB", transient_for=self, modal=True)
-        dialog.add_button("Cerrar", Gtk.ResponseType.CLOSE)
+        dialog = Gtk.Dialog(title=tr("USB devices"), transient_for=self, modal=True)
+        dialog.add_button(tr("Close"), Gtk.ResponseType.CLOSE)
         area = dialog.get_content_area()
         area.set_property("margin", 12)
         if self.vm.config.root.find("devices/redirdev") is None:
-            area.add(Gtk.Label(label="Esta máquina no tiene ranuras de redirección USB."))
+            area.add(Gtk.Label(label=tr("This machine has no USB redirection slots.")))
         else:
             area.add(SpiceClientGtk.UsbDeviceWidget.new(self.session, None))
         dialog.show_all()
@@ -626,7 +628,7 @@ class VMWindow(Gtk.ApplicationWindow):
 
     def _panel(self, title):
         dialog = Gtk.Dialog(title=title, transient_for=self, modal=True)
-        dialog.add_button("Cerrar", Gtk.ResponseType.CLOSE)
+        dialog.add_button(tr("Close"), Gtk.ResponseType.CLOSE)
         dialog.set_default_size(560, -1)
         area = dialog.get_content_area()
         area.set_property("margin", 12)
@@ -638,24 +640,24 @@ class VMWindow(Gtk.ApplicationWindow):
         """Orden seleccionable con botón para copiarla."""
         row = Gtk.Box(spacing=6)
         row.pack_start(Gtk.Entry(text=command, editable=False), True, True, 0)
-        button = Gtk.Button(label="Copiar")
+        button = Gtk.Button(label=tr("Copy"))
         button.connect("clicked", lambda _: Gtk.Clipboard.get(
             Gdk.SELECTION_CLIPBOARD).set_text(command, -1))
         row.pack_end(button, False, False, 0)
         return row
 
     def shares_dialog(self):
-        dialog, area = self._panel("Carpetas compartidas")
+        dialog, area = self._panel(tr("Shared folders"))
         windows, shares = PRESETS[self.vm.config.os_id].windows, self.vm.config.shares
 
         def apply(new):
             dialog.response(Gtk.ResponseType.CLOSE)
-            self._do("Actualizando carpetas compartidas", "set_shares", new)
+            self._do(tr("Updating shared folders"), "set_shares", new)
         for share in shares:
             row = Gtk.Box(spacing=6)
             row.pack_start(Gtk.Label(label=f"{share.name}  →  {share.path}", xalign=0,
                                      ellipsize=2), True, True, 0)
-            remove = Gtk.Button(label="Quitar")
+            remove = Gtk.Button(label=tr("Remove"))
             remove.connect("clicked", lambda _, s=share: apply([x for x in shares if x != s]))
             row.pack_end(remove, False, False, 0)
             area.add(row)
@@ -663,14 +665,14 @@ class VMWindow(Gtk.ApplicationWindow):
                 area.add(self._command_row(share.mount_command))
         if windows and shares:
             area.add(self._command_row(WINDOWS_SHARE_COMMAND))
-        text = ("Instala WinFsp y las herramientas virtio-win. Después ejecuta la orden una sola vez, "
-                "en PowerShell como administrador. Windows muestra una sola carpeta, como unidad Z:."
+        text = (tr("Install WinFsp and the virtio-win tools. Then run the command once, in PowerShell as "
+                   "administrator. Windows shows a single folder, as drive Z:.")
                 if windows else
-                "Ejecuta la orden en el invitado para ver la carpeta en /mnt.")
-        area.add(Gtk.Label(label=(text if shares else "Aún no hay carpetas compartidas.")
-                           + " Mientras haya alguna no se puede guardar el estado.",
+                tr("Run the command in the guest to see the folder in /mnt."))
+        area.add(Gtk.Label(label=(text if shares else tr("There are no shared folders yet."))
+                           + tr(" While there are any, the state cannot be saved."),
                            xalign=0, wrap=True, max_width_chars=60))
-        add = Gtk.Button(label="Añadir carpeta…", halign=Gtk.Align.START)
+        add = Gtk.Button(label=tr("Add folder…"), halign=Gtk.Align.START)
         add.connect("clicked", lambda _: self._add_share(shares, apply))
         area.add(add)
         dialog.show_all()
@@ -678,9 +680,9 @@ class VMWindow(Gtk.ApplicationWindow):
         dialog.destroy()
 
     def _add_share(self, shares, apply):
-        chooser = Gtk.FileChooserNative.new("Elegir carpeta", self,
-                                            Gtk.FileChooserAction.SELECT_FOLDER, "Compartir",
-                                            "Cancelar")
+        chooser = Gtk.FileChooserNative.new(tr("Choose folder"), self,
+                                            Gtk.FileChooserAction.SELECT_FOLDER, tr("Share"),
+                                            tr("Cancel"))
         accepted, path = chooser.run() == Gtk.ResponseType.ACCEPT, chooser.get_filename()
         chooser.destroy()
         if not accepted:
@@ -697,18 +699,18 @@ class VMWindow(Gtk.ApplicationWindow):
                   lambda exc: self._message(str(exc)))
 
     def _show_tools(self, tools):
-        dialog, area = self._panel("Herramientas del invitado")
-        for active, text in ((tools.spice, "Portapapeles y resolución automática"),
-                             (tools.agent, "Apagado ordenado e información del sistema")):
+        dialog, area = self._panel(tr("Guest tools"))
+        for active, text in ((tools.spice, tr("Clipboard and automatic resolution")),
+                             (tools.agent, tr("Clean shutdown and system information"))):
             area.add(Gtk.Label(label=f"{'✔' if active else '✘'}  {text}: "
-                               f"{'activo' if active else 'sin instalar o detenido'}", xalign=0))
+                               + (tr("active") if active else tr("not installed or stopped")), xalign=0))
         if tools.ips:
-            area.add(Gtk.Label(label="Dirección IP: " + ", ".join(tools.ips), xalign=0,
+            area.add(Gtk.Label(label=tr("IP address: ") + ", ".join(tools.ips), xalign=0,
                                selectable=True))
         if PRESETS[self.vm.config.os_id].windows:
             self._windows_tools(dialog, area)
         elif not (tools.spice and tools.agent):
-            area.add(Gtk.Label(label="Ejecuta en el invitado la orden de su distribución:", xalign=0))
+            area.add(Gtk.Label(label=tr("Run the command for its distribution in the guest:"), xalign=0))
             for distro, command in TOOLS_COMMANDS.items():
                 area.add(Gtk.Label(label=distro, xalign=0))
                 area.add(self._command_row(command))
@@ -719,48 +721,47 @@ class VMWindow(Gtk.ApplicationWindow):
     def _windows_tools(self, dialog, area):
         drive = next((d for d in self.vm.config.disks if d.device == "cdrom"), None)
         iso = self.host.find_virtio_win()
-        area.add(Gtk.Label(label="En Windows se instalan desde el disco virtio-win, con "
-                           "«virtio-win-guest-tools.exe».", xalign=0, wrap=True, max_width_chars=60))
+        area.add(Gtk.Label(label=tr("On Windows they are installed from the virtio-win disc, with "
+                                    "“virtio-win-guest-tools.exe”."), xalign=0, wrap=True, max_width_chars=60))
         if drive is None:
-            area.add(Gtk.Label(label="La máquina no tiene unidad óptica.", xalign=0))
+            area.add(Gtk.Label(label=tr("The machine has no optical drive."), xalign=0))
             return
 
         def insert(_):
             dialog.response(Gtk.ResponseType.CLOSE)
             if iso:
-                self._do("Insertando herramientas", "change_media", drive.target, iso)
+                self._do(tr("Inserting tools"), "change_media", drive.target, iso)
             else:
                 self.choose_iso(drive.target)
-        button = Gtk.Button(label="Insertar disco" if iso else "Elegir virtio-win.iso…")
+        button = Gtk.Button(label=tr("Insert disc") if iso else tr("Choose virtio-win.iso…"))
         button.connect("clicked", insert)
         area.add(button)
         if not iso:
-            area.add(Gtk.LinkButton.new_with_label(VIRTIO_WIN_URL, "Descargar virtio-win.iso"))
+            area.add(Gtk.LinkButton.new_with_label(VIRTIO_WIN_URL, tr("Download virtio-win.iso")))
 
     def help(self):
-        self._dialog(Gtk.MessageType.INFO, f"Tecla anfitrión: {HOST_NAME}",
-                     "Púlsala sola para liberar el teclado y el ratón.\n\n"
-                     "Con otra tecla: F pantalla completa, C modo escalado, G ajuste automático, "
-                     "A ajustar ventana, E captura, P pausar, T instantánea, S guardar estado, "
-                     "H apagar, R reiniciar, Supr Ctrl+Alt+Supr, Q cerrar.")
+        self._dialog(Gtk.MessageType.INFO, tr("Host key: {host_name}", host_name=HOST_NAME),
+                     tr("Press it alone to release the keyboard and mouse.\n\nWith another key: F full screen, C "
+                        "scaled mode, G automatic fit, A fit window, E screenshot, P pause, T snapshot, S save state, "
+                        "H shut down, R restart, Del Ctrl+Alt+Del, Q close."))
 
     def _on_close(self, *_):
-        dialog = Gtk.Dialog(title=f"Cerrar «{self.vm.name}»", transient_for=self, modal=True)
-        dialog.add_buttons("Cancelar", Gtk.ResponseType.CANCEL, "Aceptar", Gtk.ResponseType.OK)
+        dialog = Gtk.Dialog(title=tr("Close “{name}”", name=self.vm.name), transient_for=self, modal=True)
+        dialog.add_buttons(tr("Cancel"), Gtk.ResponseType.CANCEL, tr("OK"), Gtk.ResponseType.OK)
         dialog.set_default_response(Gtk.ResponseType.OK)
         area = dialog.get_content_area()
         area.set_property("margin", 12)
         area.set_spacing(8)
-        area.add(Gtk.Label(label="¿Qué quieres hacer?", xalign=0))
+        area.add(Gtk.Label(label=tr("What do you want to do?"), xalign=0))
         group, options = None, []
         shared = bool(self.vm.config.shares)
         if shared:
-            area.add(Gtk.Label(label="Guardar el estado no está disponible con carpetas compartidas.",
+            area.add(Gtk.Label(label=tr("Saving the state is not available with shared folders."),
                                xalign=0))
-        for text, method in (("Guardar el estado de la máquina", "save_state"),
-                             ("Enviar la señal de apagado", "shutdown"),
-                             ("Apagar la máquina", "power_off"),
-                             ("Continuar en segundo plano", None)):
+        for text, method in ((tr("Save the machine state"), "save_state"),
+                             (tr("Send the shutdown signal"), "shutdown"),
+                             (tr("Power off the machine"), "power_off"),
+                             (tr("Keep running in the background"), None)):
             group = Gtk.RadioButton.new_with_label_from_widget(group, text)
             options.append((group, method))
             area.add(group)
@@ -773,7 +774,7 @@ class VMWindow(Gtk.ApplicationWindow):
         method = next(m for button, m in options if button.get_active())
         dialog.destroy()
         if accepted and method:
-            self._do("Cerrando", method)  # la ventana se cierra al detectar que se apagó
+            self._do(tr("Closing"), method)  # la ventana se cierra al detectar que se apagó
         elif accepted:
             self._quit()
         return True
@@ -786,6 +787,7 @@ def main():
     args = parser.parse_args()
     signal.signal(signal.SIGINT, signal.SIG_DFL)
     # Un identificador por máquina: abrirla otra vez trae al frente la misma ventana.
+    GLib.set_prgname(APP_ID)  # así el escritorio la reconoce como BoxEmu
     app = Gtk.Application(application_id="io.boxemu.vm" + args.uuid.replace("-", ""),
                           flags=Gio.ApplicationFlags.FLAGS_NONE)
 
@@ -796,7 +798,7 @@ def main():
         try:
             VMWindow(app, Host(args.connect), args.uuid)
         except libvirt.libvirtError as exc:
-            sys.exit(f"No se pudo abrir la máquina: {exc}")
+            sys.exit(tr("Could not open the machine: {exc}", exc=exc))
     app.connect("activate", activate)
     sys.exit(app.run([]))
 

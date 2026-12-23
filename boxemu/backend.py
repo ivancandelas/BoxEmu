@@ -18,6 +18,7 @@ import libvirt_qemu
 from . import importer, networks
 from .advice import Machine
 from .domxml import ARCHES, PRESETS, Disk, DomainConfig, Nic, SharedFolder, new_domain
+from .i18n import tr
 from .unattended import Answers, build_iso
 
 libvirt.registerErrorHandler(lambda *_: None, None)  # los errores llegan como excepciones
@@ -35,8 +36,8 @@ _STATES = {
 }
 
 
-STATE_TEXT = {RUNNING: "Encendida", PAUSED: "En pausa", OFF: "Apagada", SAVED: "Guardada",
-              STOPPING: "Apagándose", CRASHED: "Falló"}
+STATE_TEXT = {RUNNING: tr("Running"), PAUSED: tr("Paused"), OFF: tr("Powered off"), SAVED: tr("Saved"),
+              STOPPING: tr("Shutting down"), CRASHED: tr("Crashed")}
 
 
 class BackendError(Exception):
@@ -140,9 +141,8 @@ def explain(exc: Exception) -> str:
     """Mensaje legible, con una pista en los fallos más comunes."""
     text = str(exc)
     if "Permission denied" in text and "/home" in text:
-        text += ("\n\nPista: en la conexión del sistema QEMU corre como otro usuario y no puede "
-                 "leer tu carpeta personal. Mueve el archivo a /var/lib/libvirt/images o crea "
-                 "la máquina en la conexión de usuario.")
+        text += (tr("\n\nHint: on the system connection QEMU runs as another user and cannot read your home folder. "
+                    "Move the file to /var/lib/libvirt/images or create the machine on the user connection."))
     return text
 
 
@@ -289,12 +289,12 @@ class Host:
     def _network(self, uuid) -> tuple:
         info = next((n for n in self.network_list() if n.id == uuid), None)
         if not info:
-            raise BackendError("La red ya no existe.")
+            raise BackendError(tr("The network no longer exists."))
         return self.conn.networkLookupByUUIDString(uuid), info
 
     def create_network(self, spec):
         if any(n.name() == spec.name for n in self.conn.listAllNetworks()):
-            raise BackendError(f"Ya existe una red llamada «{spec.name}».")
+            raise BackendError(tr("A network named “{name}” already exists.", name=spec.name))
         net = self.conn.networkDefineXML(networks.network_xml(spec))
         try:
             net.create()
@@ -318,8 +318,8 @@ class Host:
         if not info.active:
             return ""
         if info.running:
-            return ("Los cambios se guardaron. Se aplicarán al detener e iniciar la red; ahora la usan "
-                    f"{', '.join(info.running)}.")
+            return (tr("The changes were saved. They will apply after you stop and start the network; it is now used "
+                       "by {names}.", names=", ".join(info.running)))
         net.destroy()
         try:
             net.create()
@@ -338,7 +338,8 @@ class Host:
     def delete_network(self, uuid):
         net, info = self._network(uuid)
         if info.used_by:
-            raise BackendError(f"La usa {', '.join(info.used_by)}. Cambia antes su adaptador de red.")
+            raise BackendError(tr("It is used by {names}. Change their network adapter first.",
+                                  names=", ".join(info.used_by)))
         if net.isActive():
             net.destroy()
         if net.isPersistent():
@@ -402,11 +403,11 @@ class Host:
     def log_text(self, vm) -> str:
         path = self.log_path(vm.name)
         if not path:
-            return "El registro no está disponible para esta conexión."
+            return tr("The log is not available for this connection.")
         try:
             return path.read_text(errors="replace")[-200_000:]
         except OSError as exc:
-            return f"No se pudo leer {path}: {exc.strerror}"
+            return tr("Could not read {path}: {error}", path=path, error=exc.strerror)
 
     def start(self, uuid) -> list[str]:
         """Inicia o reanuda. Devuelve avisos que no impiden usar la máquina."""
@@ -456,13 +457,12 @@ class Host:
     @staticmethod
     def _require_no_shares(dom, action):
         if dom.isActive() and DomainConfig(dom.XMLDesc()).shares:
-            raise BackendError(f"No se puede {action} mientras haya carpetas compartidas "
-                               "conectadas. Quítalas en Dispositivos → Carpetas compartidas, o "
-                               "apaga la máquina.")
+            raise BackendError(tr("Cannot {action} while shared folders are connected. Remove them in Devices → Shared "
+                                  "folders, or shut down the machine.", action=action))
 
     def save_state(self, uuid):
         dom = self._dom(uuid)
-        self._require_no_shares(dom, "guardar el estado")
+        self._require_no_shares(dom, tr("save the state"))
         dom.managedSave()
 
     def discard_state(self, uuid):
@@ -508,8 +508,9 @@ class Host:
                     error = monitor(f"hostfwd_add {netdevs[mac]} {f.rule}")
                     # Otra ventana de BoxEmu pudo activarla entre la consulta y la orden.
                     if error and (netdevs[mac], f.proto, f.host_port) not in current():
-                        warnings.append(f"No se pudo reenviar el puerto {f.host_port}/{f.proto} "
-                                        f"(¿en uso o menor que 1024?): {error}")
+                        warnings.append(tr("Could not forward port {host_port}/{proto} (in use or below 1024?): {error}",
+                                           host_port=f.host_port, proto=f.proto,
+                                           error=error))
             return warnings
 
     def set_link(self, uuid, mac, connected):
@@ -547,7 +548,7 @@ class Host:
     def _pool(self, name=""):
         name = name or next(iter(self.pools()), "")
         if not name:
-            raise BackendError("No hay ningún pool de almacenamiento activo en esta conexión.")
+            raise BackendError(tr("There is no active storage pool on this connection."))
         try:
             pool = self.conn.storagePoolLookupByName(name)
         except libvirt.libvirtError:
@@ -647,7 +648,7 @@ class Host:
                 except libvirt.libvirtError:
                     continue  # se borró a mitad del recorrido
                 if base := root.findtext("backingStore/path"):
-                    users.setdefault(base, set()).add(f"{vol.name()} (disco derivado)")
+                    users.setdefault(base, set()).add(tr("{name} (derived disk)", name=vol.name()))
                 fmt = root.find("target/format")
                 fmt = fmt.get("type", "raw") if fmt is not None else "raw"
                 iso = fmt == "iso" or path.lower().endswith(".iso")
@@ -665,15 +666,16 @@ class Host:
         """Solo agranda: reducir un disco destruiría datos."""
         new, vol = gib * 2**30, self._find_volume(path)
         if new <= vol.info()[1]:
-            raise BackendError("Un disco solo se puede agrandar.")
+            raise BackendError(tr("A disk can only be enlarged."))
         if path in self._backing_files([path]).values():
-            raise BackendError("Otros discos derivan de este; cambiarlo los dañaría.")
+            raise BackendError(tr("Other disks derive from this one; changing it would damage them."))
         for dom in self.conn.listAllDomains():
             if path not in self._all_disk_paths(dom):
                 continue
             state = self._describe(dom).state
             if state == SAVED:
-                raise BackendError(f"«{dom.name()}» tiene un estado guardado. Iníciala o descártalo antes.")
+                raise BackendError(tr("“{name}” has a saved state. Start it or discard the state first.",
+                                      name=dom.name()))
             if dom.isActive():
                 dom.blockResize(path, new, libvirt.VIR_DOMAIN_BLOCK_RESIZE_BYTES)
                 return
@@ -692,14 +694,14 @@ class Host:
     # --- Ciclo de vida de la máquina -----------------------------------------------
     def _check_name(self, name):
         if not name.strip() or "/" in name:
-            raise BackendError("El nombre no puede estar vacío ni contener «/».")
+            raise BackendError(tr("The name cannot be empty or contain “/”."))
         if any(d.name() == name for d in self.conn.listAllDomains()):
-            raise BackendError(f"Ya existe una máquina llamada «{name}».")
+            raise BackendError(tr("A machine named “{name}” already exists.", name=name))
 
     def create(self, spec: NewVM) -> str:
         self._check_name(spec.name)
         if spec.iso and self.local and not Path(spec.iso).is_file():
-            raise BackendError(f"No existe la imagen ISO: {spec.iso}")
+            raise BackendError(tr("The ISO image does not exist: {iso}", iso=spec.iso))
         networks = self.networks() if not self.session else []
         network = "default" if "default" in networks or not networks else networks[0]
         cfg = new_domain(spec.name, spec.os_id, spec.memory, spec.cpus, virt=spec.virt, arch=spec.arch,
@@ -723,8 +725,8 @@ class Host:
         if problem := spec.answers.problem():
             raise BackendError(problem)
         if spec.os_id != "win11" or not spec.iso or not spec.disk_gib or not self.can_import:
-            raise BackendError("La instalación desatendida necesita Windows 11, su ISO, un disco nuevo y la "
-                               "conexión de usuario.")
+            raise BackendError(tr("Unattended installation needs Windows 11, its ISO, a new disk and the user "
+                                  "connection."))
         path = SESSION_DIR / f"{spec.name}-respuestas.iso"
         try:
             build_iso(replace(spec.answers, computer=spec.name), path)
@@ -784,7 +786,7 @@ class Host:
         """Crea una máquina con copias qcow2 de los discos de otra aplicación."""
         self._check_name(vm.name)
         if not self.can_import:
-            raise BackendError("Solo se puede importar en la conexión de usuario de este equipo.")
+            raise BackendError(tr("You can only import into this computer's user connection."))
         pool = self._pool()
         folder = Path(ET.fromstring(pool.XMLDesc()).findtext("target/path"))
         importer.require_space(folder, sum(importer.check_disk(d) for d in vm.disks))
@@ -875,10 +877,10 @@ class Host:
 
     def update_shares(self, cfg: DomainConfig, shares: list[SharedFolder]):
         if len({s.name for s in shares}) < len(shares):
-            raise BackendError("Hay dos carpetas compartidas con el mismo nombre.")
+            raise BackendError(tr("There are two shared folders with the same name."))
         for share in set(shares) - set(cfg.shares):
             if self.local and not Path(share.path).is_dir():
-                raise BackendError(f"No existe la carpeta {share.path}")
+                raise BackendError(tr("The folder {path} does not exist", path=share.path))
         cfg.set_shares(shares, self.share_idmap(cfg.os_id))
 
     def _sync_shares(self, uuid) -> list[str]:
@@ -894,12 +896,12 @@ class Host:
                     dom.detachDeviceFlags(ET.tostring(el, encoding="unicode"),
                                           libvirt.VIR_DOMAIN_AFFECT_LIVE)
                 except libvirt.libvirtError as exc:
-                    warnings.append(f"«{share.name}» se quitará al apagar: {exc}")
+                    warnings.append(tr("“{name}” will be removed on shutdown: {exc}", name=share.name, exc=exc))
         for share, el in wanted.items():
             if share in live.shares:
                 continue
             if not live.shared_memory:
-                warnings.append(f"«{share.name}» se conectará cuando apagues y vuelvas a iniciar.")
+                warnings.append(tr("“{name}” will be connected after you shut down and start again.", name=share.name))
                 continue
             el = ET.fromstring(ET.tostring(el))
             for address in el.findall("address"):  # la fija la máquina en marcha
@@ -908,7 +910,7 @@ class Host:
                 dom.attachDeviceFlags(ET.tostring(el, encoding="unicode"),
                                       libvirt.VIR_DOMAIN_AFFECT_LIVE)
             except libvirt.libvirtError as exc:
-                warnings.append(f"«{share.name}» se conectará en el próximo inicio: {exc}")
+                warnings.append(tr("“{name}” will be connected on the next start: {exc}", name=share.name, exc=exc))
         return warnings
 
     def guest_tools(self, uuid) -> GuestTools:
@@ -1014,7 +1016,7 @@ class Host:
         """Elimina la VM. Devuelve los discos que no se pudieron borrar."""
         dom = self._dom(uuid)
         if dom.isActive():
-            raise BackendError("Apaga la máquina antes de eliminarla.")
+            raise BackendError(tr("Shut down the machine before deleting it."))
         disks = self.removable_disks(uuid) if with_disks else []
         flags = (libvirt.VIR_DOMAIN_UNDEFINE_MANAGED_SAVE
                  | libvirt.VIR_DOMAIN_UNDEFINE_SNAPSHOTS_METADATA)
@@ -1030,7 +1032,7 @@ class Host:
         """Clon completo: copia los discos y genera UUID y MAC nuevos."""
         self._check_name(name)
         if self._dom(uuid).isActive():
-            raise BackendError("Apaga la máquina antes de clonarla.")
+            raise BackendError(tr("Shut down the machine before cloning it."))
         cfg = self.editable_config(uuid)
         disks = [d for d in cfg.disks if d.device == "disk" and d.source]
         mapping = {}
@@ -1081,15 +1083,15 @@ class Host:
     def take_snapshot(self, uuid, name, description=""):
         dom = self._dom(uuid)
         root = ET.Element("domainsnapshot")
-        ET.SubElement(root, "name").text = name or time.strftime("Instantánea %Y-%m-%d %H.%M.%S")
+        ET.SubElement(root, "name").text = name or time.strftime(tr("Snapshot %Y-%m-%d %H.%M.%S"))
         if description:
             ET.SubElement(root, "description").text = description
-        self._require_no_shares(dom, "tomar una instantánea con la máquina encendida")
+        self._require_no_shares(dom, tr("take a snapshot while the machine is running"))
         flags = libvirt.VIR_DOMAIN_SNAPSHOT_CREATE_ATOMIC
         if DomainConfig(dom.XMLDesc(libvirt.VIR_DOMAIN_XML_INACTIVE)).efi:
             # libvirt no admite snapshots internos con firmware pflash.
             if dom.isActive():
-                raise BackendError("Las máquinas UEFI solo admiten instantáneas estando apagadas.")
+                raise BackendError(tr("UEFI machines only allow snapshots while powered off."))
             flags |= libvirt.VIR_DOMAIN_SNAPSHOT_CREATE_DISK_ONLY
         dom.snapshotCreateXML(ET.tostring(root, encoding="unicode"), flags)
 

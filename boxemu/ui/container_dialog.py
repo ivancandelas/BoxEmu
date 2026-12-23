@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, 
 
 from .. import recipes
 from ..backend import explain
+from ..i18n import tr
 from ..importer import Cancelled
 from ..recipes import RESTART, Mount, NewContainer, Port
 from .hub_dialog import HubDialog
@@ -28,7 +29,7 @@ class RowTable(QWidget):
         self.table.setHorizontalHeaderLabels(columns)
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self.table.verticalHeader().hide()
-        add, remove = QPushButton(icon("add"), "Añadir"), QPushButton(icon("delete"), "Quitar")
+        add, remove = QPushButton(icon("add"), tr("Add")), QPushButton(icon("delete"), tr("Remove"))
         add.clicked.connect(lambda: self._add(None))
         remove.clicked.connect(self._remove)
         self._buttons = add, remove
@@ -86,13 +87,13 @@ def _port_row(p):
     proto = QComboBox()
     proto.addItems(["TCP", "UDP"])
     proto.setCurrentText(p.proto.upper())
-    return *ports, proto, QCheckBox("Solo este equipo", checked=p.local)
+    return *ports, proto, QCheckBox(tr("This computer only"), checked=p.local)
 
 
 def _mount_row(m):
     m = m or Mount("", "")
-    return (QLineEdit(m.source, placeholderText="nombre o /carpeta"),
-            QLineEdit(m.target, placeholderText="/ruta"), QCheckBox("Solo lectura", checked=m.read_only))
+    return (QLineEdit(m.source, placeholderText=tr("name or /folder")),
+            QLineEdit(m.target, placeholderText="/ruta"), QCheckBox(tr("Read-only"), checked=m.read_only))
 
 
 class ContainerDialog(QDialog):
@@ -101,7 +102,7 @@ class ContainerDialog(QDialog):
     switched = Signal()
 
     def __init__(self, parent, hosts, image="", machines=False):
-        super().__init__(parent, windowTitle="Nuevo contenedor")
+        super().__init__(parent, windowTitle=tr("New container"))
         self.resize(700, 440)
         self.hosts, self.uuid = hosts, None
         self._cancel, self._working, self._setting = threading.Event(), False, False
@@ -113,25 +114,25 @@ class ContainerDialog(QDialog):
         for entry in hosts:
             self.host.addItem(engine_icon(entry[0].uri), entry[1])
         self.image.setInsertPolicy(QComboBox.NoInsert)
-        self.image.lineEdit().setPlaceholderText("Elige una o escribe su nombre, por ejemplo postgres:17")
+        self.image.lineEdit().setPlaceholderText(tr("Choose one or type its name, for example postgres:17"))
         self.origin = QLabel(textFormat=Qt.PlainText)
-        self.command = QLineEdit(placeholderText="La que trae la imagen")
+        self.command = QLineEdit(placeholderText=tr("The one included in the image"))
         self.restart = QComboBox()
         for key, text in RESTART.items():
             self.restart.addItem(text, key)
-        self.memory = QSpinBox(maximum=1 << 20, singleStep=128, suffix=" MB", specialValueText="Sin límite")
-        self.start = QCheckBox("Iniciar al terminar", checked=True)
-        self.ports = RowTable(["En este equipo", "En el contenedor", "Protocolo", "Acceso"], _port_row,
+        self.memory = QSpinBox(maximum=1 << 20, singleStep=128, suffix=" MB", specialValueText=tr("No limit"))
+        self.start = QCheckBox(tr("Start when finished"), checked=True)
+        self.ports = RowTable([tr("On this computer"), tr("In the container"), tr("Protocol"), tr("Access")], _port_row,
                               lambda h, i, p, l: Port(h.value(), i.value(), p.currentText().lower(),
                                                       l.isChecked()),
-                              lambda: self._edited("ports"), "Conecta un puerto del equipo con el contenedor.")
-        self.mounts = RowTable(["Volumen o carpeta", "Ruta en el contenedor", "Acceso"], _mount_row,
+                              lambda: self._edited("ports"), tr("Connects a port on the computer to the container."))
+        self.mounts = RowTable([tr("Volume or folder"), tr("Path in the container"), tr("Access")], _mount_row,
                                lambda s, t, r: Mount(s.text().strip(), t.text().strip(), r.isChecked()),
-                               lambda: self._edited("mounts"), "Lo guardado aquí se conserva.")
-        self.env = RowTable(["Variable", "Valor"], lambda v: (QLineEdit((v or ("", ""))[0]),
+                               lambda: self._edited("mounts"), tr("What is saved here is kept."))
+        self.env = RowTable([tr("Variable"), tr("Value")], lambda v: (QLineEdit((v or ("", ""))[0]),
                                                               QLineEdit((v or ("", ""))[1])),
                             lambda k, v: (k.text().strip(), v.text()), lambda: self._edited("env"),
-                            "Cualquiera con acceso a Docker puede leer estos valores.")
+                            tr("Anyone with access to Docker can read these values."))
         self.panel, self.warning = Recommended({}), warning_label()
         self.panel.apply.clicked.connect(self._apply)
 
@@ -143,24 +144,24 @@ class ContainerDialog(QDialog):
         row.addWidget(self.image, 1)
         row.addWidget(search)
         top, general = QFormLayout(), QWidget()
-        for label, widget in (("Conexión:", self.host), ("Imagen:", self.picker), ("", self.origin),
-                              ("Nombre:", self.name)):
+        for label, widget in ((tr("Connection:"), self.host), (tr("Image:"), self.picker), ("", self.origin),
+                              (tr("Name:"), self.name)):
             top.addRow(label, widget)
         form = QFormLayout(general)
-        for label, widget in (("Orden:", self.command), ("Reinicio automático:", self.restart),
-                              ("Límite de memoria:", self.memory), ("", self.start)):
+        for label, widget in ((tr("Command:"), self.command), (tr("Automatic restart:"), self.restart),
+                              (tr("Memory limit:"), self.memory), ("", self.start)):
             form.addRow(label, widget)
         self.tabs = QTabWidget()
-        for widget, name, title in ((general, "general", "General"), (self.ports, "network", "Puertos"),
-                                    (self.mounts, "storage", "Volúmenes"), (self.env, "notes", "Variables")):
+        for widget, name, title in ((general, "general", tr("General")), (self.ports, "network", tr("Ports")),
+                                    (self.mounts, "storage", tr("Volumes")), (self.env, "notes", tr("Variables"))):
             self.tabs.addTab(widget, icon(name), title)
         self.status, self.bar = QLabel(wordWrap=True, textFormat=Qt.PlainText), QProgressBar(visible=False)
         self.box = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         self.ok = self.box.button(QDialogButtonBox.Ok)
         self.ok.setProperty("primary", True)
-        self.start.toggled.connect(lambda on: self.ok.setText("Crear e iniciar" if on else "Crear"))
-        self.ok.setText("Crear e iniciar")
-        self.more = Expander("Cambiar puertos, volúmenes, variables y más", self.tabs)
+        self.start.toggled.connect(lambda on: self.ok.setText(tr("Create and start") if on else tr("Create")))
+        self.ok.setText(tr("Create and start"))
+        self.more = Expander(tr("Change ports, volumes, variables and more"), self.tabs)
         self.more.toggled.connect(lambda on: self.resize(self.width(), max(self.height(), 680) if on else 440))
         self.box.accepted.connect(self._create)
         self.box.rejected.connect(self.reject)
@@ -216,8 +217,8 @@ class ContainerDialog(QDialog):
     def _image_changed(self, *_):
         self._details = None
         image = self.image.currentText().strip()
-        self.origin.setText("" if not image else "Descargada" if image in self._entry()[2]
-                            else "Se descargará de internet al crear el contenedor")
+        self.origin.setText("" if not image else tr("Downloaded") if image in self._entry()[2]
+                            else tr("It will be downloaded from the internet when the container is created"))
         self._recommend()
         self._timer.start()
 
@@ -251,7 +252,7 @@ class ContainerDialog(QDialog):
         self.tips = replace(self.tips, env=tuple((k, self._secrets.setdefault(k, v)) for k, v in self.tips.env))
         recipe = recipes.recipe_for(image)
         self.panel.setVisible(bool(why))
-        self.panel.title.setText(f"Recomendado para {recipe.label if recipe else image}")
+        self.panel.title.setText(tr("Recommended for {value}", value=recipe.label if recipe else image))
         self.panel.text.setText("\n".join(why))
         self._fill(self._touched)
 
@@ -296,8 +297,8 @@ class ContainerDialog(QDialog):
             self.status.setText(problem)
             return
         self._busy(True)
-        self.status.setText("Creando el contenedor…" if spec.image in self._entry()[2] else
-                            "Descargando la imagen… Puede tardar varios minutos.")
+        self.status.setText(tr("Creating the container…") if spec.image in self._entry()[2] else
+                            tr("Downloading the image… It may take several minutes."))
         progress = lambda value: on_ui(lambda: self.bar.setValue(int(value)))
         run_async(lambda: host.create(spec, progress, self._cancel.is_set), self._done, self._failed)
 
@@ -321,7 +322,7 @@ class ContainerDialog(QDialog):
 
     def reject(self):
         if self._working:
-            self.status.setText("Cancelando…")
+            self.status.setText(tr("Cancelling…"))
             self._cancel.set()
         else:
             super().reject()

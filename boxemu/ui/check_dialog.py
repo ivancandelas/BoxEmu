@@ -5,27 +5,28 @@ from PySide6.QtWidgets import (QDialog, QHBoxLayout, QHeaderView, QLabel, QPushB
                                QTableWidgetItem, QVBoxLayout, QWidget)
 
 from .. import system_check as sc
+from ..i18n import tr
 from .tasks import run_async
 
-COLUMNS = ["Herramienta o permiso", "Estado", "Para qué sirve", "Si no está", "Cómo resolverlo"]
+COLUMNS = [tr("Tool or permission"), tr("Status"), tr("What it is for"), tr("Without it"), tr("How to fix it")]
 COLORS = {sc.OK: "#2e8b4a", sc.MISSING: "#d64545", sc.WARNING: "#c77812",
           sc.NOT_APPLICABLE: "#7b8794"}
 MARKS = {sc.OK: "✔", sc.MISSING: "✘", sc.WARNING: "⚠", sc.NOT_APPLICABLE: "—"}
 
 
-def copy_button(text, label="Copiar"):
+def copy_button(text, label=tr("Copy")):
     button = QPushButton(label)
 
     def copy():
         QGuiApplication.clipboard().setText(text)
-        button.setText("Copiado")
+        button.setText(tr("Copied"))
     button.clicked.connect(copy)
     return button
 
 
 class CheckDialog(QDialog):
     def __init__(self, parent=None, system=None, probe=None):
-        super().__init__(parent, windowTitle="Verificar equipo — BoxEmu")
+        super().__init__(parent, windowTitle=tr("Check computer — BoxEmu"))
         self.resize(1120, 680)
         self.system, self._probe = system or sc.detect_system(), probe
         self.checks: list[sc.Check] = []
@@ -51,19 +52,19 @@ class CheckDialog(QDialog):
         row.setContentsMargins(0, 0, 0, 0)
         self.all_command = QLabel(wordWrap=True, textFormat=Qt.PlainText)
         self.all_command.setTextInteractionFlags(Qt.TextSelectableByMouse)
-        self.all_copy = QPushButton("Copiar orden")
+        self.all_copy = QPushButton(tr("Copy command"))
         self.all_copy.clicked.connect(
             lambda: QGuiApplication.clipboard().setText(self.install_command))
         row.addWidget(self.all_command, 1)
         row.addWidget(self.all_copy)
         self.install_command = ""
 
-        self.again = QPushButton("Volver a comprobar")
+        self.again = QPushButton(tr("Check again"))
         self.again.clicked.connect(self.refresh)
-        close = QPushButton("Cerrar", default=True)
+        close = QPushButton(tr("Close"), default=True)
         close.clicked.connect(self.accept)
         bottom = QHBoxLayout()
-        bottom.addWidget(QLabel("BoxEmu no ejecuta estas órdenes: cópialas en una terminal."), 1)
+        bottom.addWidget(QLabel(tr("BoxEmu does not run these commands: copy them into a terminal.")), 1)
         bottom.addWidget(self.again)
         bottom.addWidget(close)
         layout = QVBoxLayout(self)
@@ -76,12 +77,12 @@ class CheckDialog(QDialog):
     def refresh(self):
         self.again.setEnabled(False)
         self.all_row.hide()
-        self.summary.setText("Comprobando…")
+        self.summary.setText(tr("Checking…"))
         run_async(lambda: sc.run_checks(self.system, self._probe), self._show, self._failed)
 
     def _failed(self, exc):
         self.again.setEnabled(True)
-        self.summary.setText(f"No se pudo completar la verificación: {exc}")
+        self.summary.setText(tr("The check could not be completed: {exc}", exc=exc))
 
     def _show(self, checks):
         self.checks = checks
@@ -89,20 +90,20 @@ class CheckDialog(QDialog):
         required = sc.missing_required(checks)
         optional = [c for c in checks if c.status in (sc.MISSING, sc.WARNING) and c not in required]
         if required:
-            text = f"✘ {self.system.name}: falta lo imprescindible para usar BoxEmu."
+            text = tr("✘ {name}: something essential for BoxEmu is missing.", name=self.system.name)
         elif optional:
-            text = (f"✔ {self.system.name}: BoxEmu puede funcionar. "
-                    f"Opcional por revisar: {len(optional)}.")
+            text = (tr("✔ {name}: BoxEmu can work. Optional items to review: {optional}.", name=self.system.name,
+                       optional=len(optional)))
         elif any(c.status == sc.NOT_APPLICABLE for c in checks):
-            text = f"{self.system.name}: compatibilidad limitada."
+            text = tr("{name}: limited compatibility.", name=self.system.name)
         else:
-            text = f"✔ {self.system.name}: todo está listo."
+            text = tr("✔ {name}: everything is ready.", name=self.system.name)
         self.summary.setText(text)
 
         self.table.setRowCount(0)
         self.table.setRowCount(len(checks))
         for row, c in enumerate(checks):
-            kind = "Obligatorio" if c.required else "Opcional"
+            kind = tr("Required") if c.required else tr("Optional")
             state = f"{MARKS[c.status]} {sc.STATUS_TEXT[c.status]}"
             if c.detail:
                 state += f"\n{c.detail}"
@@ -112,13 +113,14 @@ class CheckDialog(QDialog):
                 if column == 1:
                     item.setForeground(QColor(COLORS[c.status]))
                 self.table.setItem(row, column, item)
-            self.table.setItem(row, 4, QTableWidgetItem("" if c.fix else "Nada que hacer"))
+            self.table.setItem(row, 4, QTableWidgetItem("" if c.fix else tr("Nothing to do")))
             if c.fix:
                 self.table.setCellWidget(row, 4, self._fix_cell(c))
         self.table.resizeRowsToContents()
 
         self.install_command = sc.install_all(self.system, checks)
-        self.all_command.setText(f"Instalar todo lo que falta:\n{self.install_command}")
+        self.all_command.setText(tr("Install everything that is missing:\n{install_command}",
+                                    install_command=self.install_command))
         self.all_row.setVisible(bool(self.install_command))
 
     @staticmethod

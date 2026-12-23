@@ -7,23 +7,25 @@ from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QFormLayout, QHBoxLayo
                                QTreeWidgetItem, QVBoxLayout, QWidget)
 
 from ..backend import VM
+from ..i18n import tr
 from .icons import icon
 
-STATE = {"running": "encendida", "paused": "pausada", "shutoff": "apagada", "disk-snapshot": "apagada"}
+STATE = {"running": tr("running"), "paused": tr("paused"), "shutoff": tr("powered off"),
+         "disk-snapshot": tr("powered off")}
 
 
 class TakeDialog(QDialog):
     def __init__(self, parent, count, efi=False):
-        super().__init__(parent, windowTitle="Tomar instantánea")
+        super().__init__(parent, windowTitle=tr("Take snapshot"))
         form = QFormLayout(self)
-        self.name = QLineEdit(f"Instantánea {count + 1}")
+        self.name = QLineEdit(tr("Snapshot {value}", value=count + 1))
         self.description = QPlainTextEdit()
         self.description.setFixedHeight(90)
-        form.addRow("Nombre:", self.name)
-        form.addRow("Descripción:", self.description)
+        form.addRow(tr("Name:"), self.name)
+        form.addRow(tr("Description:"), self.description)
         if efi:
-            form.addRow(QLabel("Máquina UEFI: se guardan los discos, pero no la configuración de "
-                               "arranque del firmware (NVRAM).", wordWrap=True))
+            form.addRow(QLabel(tr("UEFI machine: the disks are saved, but not the firmware's boot configuration "
+                                  "(NVRAM)."), wordWrap=True))
         box = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         box.accepted.connect(self.accept)
         box.rejected.connect(self.reject)
@@ -42,15 +44,15 @@ class SnapshotsView(QWidget):
         self.buttons = {}
         bar = QHBoxLayout()
         for key, text, icon_name, slot in (
-                ("take", "Tomar", "snapshot", self._take),
-                ("restore", "Restaurar", "restore", self._restore),
-                ("delete", "Eliminar", "delete", self._delete)):
+                ("take", tr("Take"), "snapshot", self._take),
+                ("restore", tr("Restore"), "restore", self._restore),
+                ("delete", tr("Delete"), "delete", self._delete)):
             button = self.buttons[key] = QPushButton(icon(icon_name), text)
             button.clicked.connect(slot)
             bar.addWidget(button)
         bar.addStretch()
         self.tree = QTreeWidget()
-        self.tree.setHeaderLabels(["Nombre", "Tomada", "Descripción"])
+        self.tree.setHeaderLabels([tr("Name"), tr("Taken"), tr("Description")])
         self.tree.setColumnWidth(0, 300)
         self.tree.setColumnWidth(1, 210)
         self.tree.currentItemChanged.connect(self._update_buttons)
@@ -72,7 +74,7 @@ class SnapshotsView(QWidget):
         self.tree.clear()
         items, current = {}, None
         for s in snaps:
-            when = time.strftime("%d/%m/%Y %H:%M", time.localtime(s.created))
+            when = time.strftime(tr("%Y-%m-%d %H:%M"), time.localtime(s.created))
             item = QTreeWidgetItem([s.name, f"{when} ({STATE.get(s.state, s.state)})", s.description])
             item.setIcon(0, icon("snapshot"))
             item.setData(0, 256, s.name)
@@ -82,7 +84,7 @@ class SnapshotsView(QWidget):
         for s in snaps:
             parent = items.get(s.parent)
             parent.addChild(items[s.name]) if parent else self.tree.addTopLevelItem(items[s.name])
-        now = QTreeWidgetItem(["Estado actual"])
+        now = QTreeWidgetItem([tr("Current state")])
         now.setIcon(0, icon("current"))
         current.addChild(now) if current else self.tree.addTopLevelItem(now)
         self.tree.expandAll()
@@ -95,17 +97,17 @@ class SnapshotsView(QWidget):
             self.take.emit(dialog.name.text().strip(), dialog.description.toPlainText().strip())
 
     def _confirm(self, text):
-        return QMessageBox.question(self, "Instantáneas", text) == QMessageBox.Yes
+        return QMessageBox.question(self, tr("Snapshots"), text) == QMessageBox.Yes
 
     def _restore(self):
         name = self._selected()
-        note = (" La configuración de arranque UEFI (NVRAM) se queda como está ahora."
+        note = (tr(" The UEFI boot configuration (NVRAM) stays as it is now.")
                 if self._vm.config.efi else "")
-        if self._confirm(f"¿Restaurar «{name}»? Se perderá el estado actual de «{self._vm.name}» "
-                         f"si no tomaste otra instantánea.{note}"):
+        if self._confirm(tr("Restore “{name}”? The current state of “{name2}” will be lost unless you took another "
+                            "snapshot.{note}", name=name, name2=self._vm.name, note=note)):
             self.restore.emit(name)
 
     def _delete(self):
         name = self._selected()
-        if self._confirm(f"¿Eliminar la instantánea «{name}»? No podrás volver a ese punto."):
+        if self._confirm(tr("Delete the snapshot “{name}”? You will not be able to go back to that point.", name=name)):
             self.delete.emit(name)

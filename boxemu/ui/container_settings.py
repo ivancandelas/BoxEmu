@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QDoubleSpin
                                QVBoxLayout, QWidget)
 
 from ..container_config import MB, Current, Settings, changed
+from ..i18n import tr
 from ..recipes import RESTART, Mount, Port, port_free
 from .container_dialog import RowTable, _mount_row, _port_row
 from .icons import icon
@@ -22,7 +23,7 @@ def port_row(p):
     row = _port_row(p)
     if p and not p.host:
         row[0].setMinimum(0)
-        row[0].setSpecialValueText("Automático")
+        row[0].setSpecialValueText(tr("Automatic"))
         row[0].setValue(0)
     return row
 
@@ -31,13 +32,13 @@ def env_row(pair):
     key, value = (QLineEdit(text) for text in pair or ("", ""))
     if SECRET.search(key.text()):
         value.setEchoMode(QLineEdit.PasswordEchoOnEdit)
-        value.setToolTip("Oculto por parecer una contraseña. Se ve al escribir.")
+        value.setToolTip(tr("Hidden because it looks like a password. It shows while you type."))
     return key, value
 
 
 class ContainerSettingsDialog(QDialog):
     def __init__(self, parent, current: Current, taken_ports=(), names=(), page="general"):
-        super().__init__(parent, windowTitle=f"Configuración de {current.settings.name}")
+        super().__init__(parent, windowTitle=tr("{name} settings", name=current.settings.name))
         self.resize(720, 480)
         self.current, self.old = current, current.settings
         self.taken, self.names = set(taken_ports), set(names) - {self.old.name}
@@ -50,30 +51,31 @@ class ContainerSettingsDialog(QDialog):
         self.restart.setCurrentIndex(self.restart.findData(self.old.restart))
         self.restart.setEnabled(not current.temporary)
         self.memory = QSpinBox(maximum=current.total // MB, singleStep=128, suffix=" MB",
-                               specialValueText="Sin límite", value=self.old.memory)
+                               specialValueText=tr("No limit"), value=self.old.memory)
         self.cpus = QDoubleSpinBox(maximum=current.processors, singleStep=0.5, decimals=2, value=self.old.cpus,
-                                   specialValueText="Sin límite")
+                                   specialValueText=tr("No limit"))
         general = QWidget()
         form = QFormLayout(general)
         image = QLabel(current.config.get("Image", ""), textFormat=Qt.PlainText,
                        textInteractionFlags=Qt.TextSelectableByMouse)
-        for label, widget in (("Imagen:", image), ("Nombre:", self.name), ("Reinicio automático:", self.restart),
-                              ("Límite de memoria:", self.memory), ("Límite de procesadores:", self.cpus)):
+        for label, widget in ((tr("Image:"), image), (tr("Name:"), self.name), (tr("Automatic restart:"), self.restart),
+                              (tr("Memory limit:"), self.memory), (tr("Processor limit:"), self.cpus)):
             form.addRow(label, widget)
-        form.addRow("", QLabel(f"Este equipo tiene {current.total // MB} MB y {current.processors} procesadores.",
+        form.addRow("", QLabel(tr("This computer has {value} MB and {processors} processors.",
+                                  value=current.total // MB, processors=current.processors),
                                objectName="dim"))
 
-        self.ports = RowTable(["En este equipo", "En el contenedor", "Protocolo", "Acceso"], port_row,
+        self.ports = RowTable([tr("On this computer"), tr("In the container"), tr("Protocol"), tr("Access")], port_row,
                               lambda h, i, p, l: Port(h.value(), i.value(), p.currentText().lower(), l.isChecked()),
-                              self._check, "Conecta un puerto del equipo con el contenedor.")
-        self.mounts = RowTable(["Volumen o carpeta", "Ruta en el contenedor", "Acceso"], _mount_row,
+                              self._check, tr("Connects a port on the computer to the container."))
+        self.mounts = RowTable([tr("Volume or folder"), tr("Path in the container"), tr("Access")], _mount_row,
                                lambda s, t, r: Mount(s.text().strip(), t.text().strip(), r.isChecked()),
-                               self._check, "Lo guardado aquí se conserva.")
-        self.env = RowTable(["Variable", "Valor"], env_row, lambda k, v: (k.text().strip(), v.text()),
-                            self._check, "Sin contar las que ya trae la imagen.")
+                               self._check, tr("What is saved here is kept."))
+        self.env = RowTable([tr("Variable"), tr("Value")], env_row, lambda k, v: (k.text().strip(), v.text()),
+                            self._check, tr("Not counting those already in the image."))
         self.tabs = QTabWidget()
-        for widget, name, title in ((general, "general", "General"), (self.ports, "network", "Puertos"),
-                                    (self.mounts, "storage", "Volúmenes"), (self.env, "notes", "Variables")):
+        for widget, name, title in ((general, "general", tr("General")), (self.ports, "network", tr("Ports")),
+                                    (self.mounts, "storage", tr("Volumes")), (self.env, "notes", tr("Variables"))):
             self.tabs.addTab(widget, icon(name), title)
         for table, values in ((self.ports, self.old.ports), (self.mounts, self.old.mounts), (self.env, self.old.env)):
             table.set_values(values)
@@ -106,7 +108,7 @@ class ContainerSettingsDialog(QDialog):
                              textInteractionFlags=Qt.TextSelectableByMouse), 1)
         folder = Path(files[0]).parent if files else None
         if folder and folder.is_dir():
-            row.addWidget(QPushButton("Abrir carpeta", autoDefault=False, clicked=lambda: QDesktopServices.openUrl(
+            row.addWidget(QPushButton(tr("Open folder"), autoDefault=False, clicked=lambda: QDesktopServices.openUrl(
                 QUrl.fromLocalFile(str(folder)))))
         return bar
 
@@ -117,38 +119,41 @@ class ContainerSettingsDialog(QDialog):
     def _check(self, *_):
         new, notes = self.settings(), []
         if new.name in self.names:
-            notes.append(f"Ya hay un contenedor llamado «{new.name}».")
+            notes.append(tr("A container named “{name}” already exists.", name=new.name))
         mine = {p.host for p in self.old.ports}
         for p in new.ports:
             if p.host and p.host not in mine and (p.host in self.taken or not port_free(p.host, p.proto)):
-                notes.append(f"El puerto {p.host} de este equipo ya está ocupado.")
+                notes.append(tr("Port {host} on this computer is already taken.", host=p.host))
         if lost := [m.target for m in self.old.mounts if m.target not in {n.target for n in new.mounts}]:
-            notes.append(f"Dejará de ver los datos de {', '.join(lost)}. El volumen o la carpeta no se borra.")
+            notes.append(tr("It will no longer see the data in {names}. The volume or folder is not deleted.",
+                            names=", ".join(lost)))
         if new.memory and new.memory != self.old.memory and new.memory * MB < self.current.used_memory:
-            notes.append(f"Ahora usa {self.current.used_memory // MB} MB: con menos memoria, el sistema puede cerrar "
-                         "su programa.")
+            notes.append(tr("It is using {value} MB now: with less memory, the system may close its program.",
+                            value=self.current.used_memory // MB))
         if self.current.project and changed(self.old, new):
-            notes.append("El archivo de Compose no se entera: puede deshacer este cambio la próxima vez que lo uses.")
+            notes.append(tr("The Compose file does not know about this: it may undo the change the next time you use "
+                            "it."))
         self.warning.setText("\n".join(notes))
         self.warning.setVisible(bool(notes))
         rebuild, any_change = new.rebuilds(self.old), changed(self.old, new)
         on = self.current.info["State"]["Running"]
         self.effect.setText("" if not any_change else
-                            "Docker no permite cambiar esto en uno que ya existe: se creará de nuevo"
-                            + (", y se detendrá unos segundos." if on else ".") if rebuild else
-                            "Se aplica al momento, sin detenerlo.")
-        self.ok.setText("Guardar y crear de nuevo" if rebuild else "Guardar")
+                            tr("Docker does not allow changing this in an existing one: it will be recreated")
+                            + (tr(", and it will stop for a few seconds.") if on else ".") if rebuild else
+                            tr("Applied immediately, without stopping it."))
+        self.ok.setText(tr("Save and recreate") if rebuild else tr("Save"))
         self.ok.setEnabled(any_change)
 
     def _accept(self):
         new = self.settings()
         if problem := new.problem():
-            return QMessageBox.warning(self, "Configuración", problem)
+            return QMessageBox.warning(self, tr("Settings"), problem)
         if new.rebuilds(self.old):
-            text = (f"Se creará «{new.name}» de nuevo con los cambios. Conserva sus volúmenes, redes y demás opciones.\n\n"
-                    "Los archivos guardados fuera de los volúmenes no pasan al nuevo: se quedan en el anterior, que irá "
-                    "a la papelera por si los necesitas.\n\nSi el nuevo no arranca, todo vuelve a quedar como estaba.")
-            if QMessageBox.question(self, "Crear de nuevo", text + "\n\n¿Continuar?",
+            text = (tr("“{name}” will be recreated with the changes. It keeps its volumes, networks and other "
+                       "options.\n\nFiles saved outside the volumes are not carried over: they stay in the previous "
+                       "one, which goes to the trash in case you need them.\n\nIf the new one does not start, "
+                       "everything goes back to how it was.", name=new.name))
+            if QMessageBox.question(self, tr("Recreate"), text + tr("\n\nContinue?"),
                                     defaultButton=QMessageBox.No) != QMessageBox.Yes:
                 return None
         return self.accept()

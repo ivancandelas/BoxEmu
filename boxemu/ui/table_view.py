@@ -3,18 +3,19 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (QFormLayout, QFrame, QHBoxLayout, QHeaderView, QLabel, QStackedWidget,
                                QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
+from ..i18n import decimal, tr, trn
 from .details import Preview, network_text
 from .hub_dialog import bytes_text
 from .icons import item_icon, kind_label, state_icon
 from .widgets import ActionBar, Gauge, tool
 
 NAME, STATE, KIND, GROUP, CPU, MEMORY, NETWORK, PORT = range(8)
-TITLES = ("Nombre", "Estado", "Tipo", "Grupo", "CPU", "Memoria", "Red", "Puerto")
+TITLES = (tr("Name"), tr("Status"), tr("Type"), tr("Group"), "CPU", tr("Memory"), tr("Network"), tr("Port"))
 KEY, ORDER = Qt.UserRole, Qt.UserRole + 1
 
 
 def cpu_text(load) -> str:
-    return "" if load is None or load.cpu is None else f"{load.cpu:.1f} %".replace(".", ",")
+    return "" if load is None or load.cpu is None else decimal(f"{load.cpu:.1f} %")
 
 
 def public_ports(vm) -> str:
@@ -58,7 +59,7 @@ class TableView(QWidget):
 
         self.tree = QTreeWidget(rootIsDecorated=False, uniformRowHeights=True, objectName="flat")
         self.tree.setHeaderLabels(TITLES)
-        self.tree.headerItem().setToolTip(CPU, "Parte de todos los procesadores del equipo")
+        self.tree.headerItem().setToolTip(CPU, tr("Share of all the computer's processors"))
         for column in (CPU, MEMORY):
             self.tree.headerItem().setTextAlignment(column, Qt.AlignRight | Qt.AlignVCenter)
         for column, width in enumerate((260, 200, 100, 150, 70, 90, 170, 90)):
@@ -72,7 +73,7 @@ class TableView(QWidget):
         self.tree.currentItemChanged.connect(lambda item, _: item and self.chosen.emit(item.data(NAME, KEY)))
         self.tree.itemDoubleClicked.connect(lambda *_: self.opened.emit())
         self.tree.itemChanged.connect(lambda _, column: column == NAME and self._sync_strip())
-        self.empty = QLabel("Nada coincide con la búsqueda.", objectName="dim", alignment=Qt.AlignCenter)
+        self.empty = QLabel(tr("Nothing matches the search."), objectName="dim", alignment=Qt.AlignCenter)
 
         self.inspector = QFrame(objectName="inspector")
         self.inspector.setFixedHeight(230)
@@ -80,12 +81,12 @@ class TableView(QWidget):
         self.form = QFormLayout()
         self.form.setHorizontalSpacing(18)
         self.facts = {}
-        for key in ("Tipo", "Estado", "Red", "Puerto", "Grupo"):
+        for key in (tr("Type"), tr("Status"), tr("Network"), tr("Port"), tr("Group")):
             label = QLabel(textFormat=Qt.PlainText, wordWrap=True)
             label.setTextInteractionFlags(Qt.TextSelectableByMouse)
             self.form.addRow(QLabel(key, objectName="dim"), label)
             self.facts[key] = label
-        self.cpu, self.memory = Gauge("Procesador"), Gauge("Memoria")
+        self.cpu, self.memory = Gauge(tr("Processor")), Gauge(tr("Memory"))
         gauges = QVBoxLayout()
         for widget in (self.cpu, self.memory):
             gauges.addWidget(widget)
@@ -109,9 +110,10 @@ class TableView(QWidget):
     def _bulk_widgets(self):
         self.count = QLabel(objectName="tableName")
         self.bulk_buttons = {k: tool(text, slot=lambda key=k: self.bulk.emit(key), primary=k == "start")
-                             for k, text in (("start", "Iniciar"), ("shutdown", "Apagar"), ("group", "Mover a un grupo"),
-                                             ("trash", "Mover a la papelera"))}
-        return self.count, *self.bulk_buttons.values(), tool("Quitar selección", slot=self.clear_checks)
+                             for k, text in (("start", tr("Start")), ("shutdown", tr("Shut down")), ("group",
+                                 tr("Move to a group")),
+                                             ("trash", tr("Move to trash")))}
+        return self.count, *self.bulk_buttons.values(), tool(tr("Clear selection"), slot=self.clear_checks)
 
     # --- Filas --------------------------------------------------------------------------------
     def update_rows(self, vms, loads, visible):
@@ -171,24 +173,26 @@ class TableView(QWidget):
         vms = [self._vms[k] for k in self.checked() if k in self._vms]
         self.strip.setCurrentIndex(bool(vms))
         if vms:
-            self.count.setText("1 elegida" if len(vms) == 1 else f"{len(vms)} elegidas")
+            self.count.setText(trn("{count} selected", "{count} selected", len(vms)))
             self.bulk_buttons["start"].setEnabled(any(not v.active for v in vms))
             self.bulk_buttons["shutdown"].setEnabled(any(v.state == "running" for v in vms))
             self.bulk_buttons["group"].setEnabled(all(v.can is None for v in vms) and len({v.uri for v in vms}) == 1)
-            self.bulk_buttons["trash"].setEnabled(all(not v.active and (v.can is None or "delete" in v.can) for v in vms))
-            self.bulk_buttons["trash"].setToolTip("Solo lo que está apagado")
-            self.bulk_buttons["group"].setToolTip("Solo para máquinas de QEMU/KVM de una misma conexión")
+            self.bulk_buttons["trash"].setEnabled(
+                all(not v.active and (v.can is None or "delete" in v.can) for v in vms))
+            self.bulk_buttons["trash"].setToolTip(tr("Only what is powered off"))
+            self.bulk_buttons["group"].setToolTip(tr("Only for QEMU/KVM machines on the same connection"))
 
     # --- Resumen ---------------------------------------------------------------------------------
     def show_current(self, vm, busy):
-        self.name.setText(vm.name if vm else "Elige una fila para ver sus acciones")
+        self.name.setText(vm.name if vm else tr("Choose a row to see its actions"))
         self.actions_bar.setVisible(vm is not None)
         self.inspector.setVisible(vm is not None)
         self.preview.show_vm(vm)
         if vm:
             self.actions_bar.sync(busy)
-            for key, text in (("Tipo", kind_label(vm.kind)[0]), ("Estado", vm.text), ("Red", network_text(vm)),
-                              ("Puerto", public_ports(vm)), ("Grupo", vm.group)):
+            for key, text in ((tr("Type"), kind_label(vm.kind)[0]), (tr("Status"), vm.text), (tr("Network"),
+                                                                                              network_text(vm)),
+                              (tr("Port"), public_ports(vm)), (tr("Group"), vm.group)):
                 self.facts[key].setText(text)
                 self.form.setRowVisible(self.facts[key], bool(text))
 
@@ -201,5 +205,5 @@ def show_load(cpu, memory, vm, load, total):
     for gauge in (cpu, memory):
         gauge.setVisible(bool(vm and vm.active and load))
     if load:
-        cpu.show_value(load.cpu, cpu_text(load) or "Midiendo…")
+        cpu.show_value(load.cpu, cpu_text(load) or tr("Measuring…"))
         memory.show_value(100 * load.memory / total if total else 0, bytes_text(load.memory))

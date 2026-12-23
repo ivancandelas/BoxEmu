@@ -11,6 +11,8 @@ import os
 import threading
 from pathlib import Path
 
+from .i18n import tr
+
 RIVALS = {"kvm": "vbox", "vbox": "kvm"}
 CALM = 4  # consultas seguidas sin los dos tipos antes de devolver los núcleos
 
@@ -79,7 +81,7 @@ class Coexist:
     def protect(self, hosts, vms) -> list[str]:
         """Reparte los núcleos entre lo encendido y lo que se inicie. Devuelve lo que no se pudo."""
         if not self.parts:
-            return ["Este equipo tiene un solo procesador, así que no se puede repartir."]
+            return [tr("This computer has a single processor, so it cannot be shared out.")]
         with self._lock:
             self.active, self._calm, problems = True, 0, []
             for host in hosts.values():

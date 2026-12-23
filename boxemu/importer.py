@@ -16,8 +16,9 @@ from pathlib import Path
 from urllib.parse import unquote
 
 from .domxml import Forward, Nic, guess_os
+from .i18n import tr, trn
 
-FILTER = "Máquinas virtuales (*.ova *.ovf *.vbox *.vmx)"
+FILTER = tr("Virtual machines (*.ova *.ovf *.vbox *.vmx)")
 DISK_FORMATS = {".vmdk": "vmdk", ".vdi": "vdi", ".vhd": "vpc", ".vhdx": "vhdx", ".hdd": "parallels"}
 NIC_MODELS = {"82540em": "e1000", "82543gc": "e1000", "82545em": "e1000", "e1000": "e1000",
               "e1000e": "e1000e", "82574l": "e1000e", "virtio": "virtio", "vmxnet3": "vmxnet3",
@@ -69,21 +70,20 @@ def read_appliance(path) -> Appliance:
     reader = {".ova": _read_ova, ".ovf": _read_ovf, ".vbox": _read_vbox, ".vmx": _read_vmx}.get(
         path.suffix.lower())
     if not reader:
-        raise ApplianceError("Elige un archivo .ova, .ovf, .vbox o .vmx.")
+        raise ApplianceError(tr("Choose an .ova, .ovf, .vbox or .vmx file."))
     if not path.is_file():
-        raise ApplianceError(f"No existe el archivo: {path}")
+        raise ApplianceError(tr("The file does not exist: {path}", path=path))
     try:
         vm = reader(path)
     except (ET.ParseError, tarfile.TarError, UnicodeError, ValueError) as exc:
-        raise ApplianceError(f"El archivo está dañado o no se entiende: {exc}") from exc
+        raise ApplianceError(tr("The file is damaged or cannot be understood: {exc}", exc=exc)) from exc
     if not vm.disks:
-        vm.notes.append("La máquina no tiene discos duros.")
+        vm.notes.append(tr("The machine has no hard disks."))
     if vm.efi:
-        vm.notes.append("Usa UEFI: se crea un firmware nuevo. Si no arranca, elige el disco en el "
-                        "menú de arranque (Esc al encender).")
+        vm.notes.append(tr("It uses UEFI: a new firmware is created. If it does not boot, choose the disk in the boot "
+                           "menu (Esc when powering on)."))
     if vm.os_id == "win11":
-        vm.notes.append("Se crea un TPM nuevo: si el disco usa BitLocker, Windows pedirá la clave de "
-                        "recuperación.")
+        vm.notes.append(tr("A new TPM is created: if the disk uses BitLocker, Windows will ask for the recovery key."))
     return vm
 
 
@@ -102,16 +102,16 @@ def _strip(root):
 
 def _config_text(path) -> bytes:
     if path.stat().st_size > MAX_CONFIG:
-        raise ApplianceError("El archivo de configuración es demasiado grande.")
+        raise ApplianceError(tr("The configuration file is too large."))
     return path.read_bytes()
 
 
 def _disk(path: Path) -> SourceDisk:
     fmt = DISK_FORMATS.get(path.suffix.lower())
     if not fmt:
-        raise ApplianceError(f"Formato de disco no admitido: {path.name}")
+        raise ApplianceError(tr("Unsupported disk format: {name}", name=path.name))
     if not path.is_file():
-        raise ApplianceError(f"Falta el disco: {path}")
+        raise ApplianceError(tr("The disk is missing: {path}", path=path))
     return SourceDisk(path, fmt, path.name)
 
 
@@ -144,13 +144,13 @@ def _os_id(*texts) -> str:
 def _review_controllers(vm: Appliance, kinds: set[str]):
     """Los discos pasan a SATA, que es lo que casi todos los sistemas saben arrancar."""
     if vm.os_id.startswith("win") and kinds - {"sata"}:
-        vm.notes.append("El disco pasa de otro controlador a SATA. Si Windows no arranca, usa el modo "
-                        "seguro una vez para que active ese controlador.")
+        vm.notes.append(tr("The disk moves from another controller to SATA. If Windows does not boot, use safe mode "
+                           "once so that it enables that controller."))
 
 
 def _review_networks(vm: Appliance, others: bool):
     if others:
-        vm.notes.append("Las redes puente, internas o solo-anfitrión pasan a NAT.")
+        vm.notes.append(tr("Bridged, internal and host-only networks become NAT."))
 
 
 # --- OVF y OVA ------------------------------------------------------------------------
@@ -159,18 +159,18 @@ def _read_ova(path):
         members = {m.name: m for m in tar if m.isfile()}
         config = next((m for n, m in members.items() if n.lower().endswith(".ovf")), None)
         if not config:
-            raise ApplianceError("El archivo .ova no contiene la descripción de la máquina.")
+            raise ApplianceError(tr("The .ova file does not contain the machine description."))
         if config.size > MAX_CONFIG:
-            raise ApplianceError("El archivo de configuración es demasiado grande.")
+            raise ApplianceError(tr("The configuration file is too large."))
         text = tar.extractfile(config).read()
 
     def find(href):
         member = members.get(href)
         if not member:
-            raise ApplianceError(f"Falta un disco dentro del archivo: {href}")
+            raise ApplianceError(tr("A disk is missing inside the file: {file}", file=href))
         fmt = DISK_FORMATS.get(Path(href).suffix.lower())
         if not fmt:
-            raise ApplianceError(f"Formato de disco no admitido: {href}")
+            raise ApplianceError(tr("Unsupported disk format: {file}", file=href))
         return SourceDisk(path, fmt, href, member.offset_data, member.size)
     return _parse_ovf(text, find, path.stem)
 
@@ -179,7 +179,7 @@ def _read_ovf(path):
     def find(href):
         target = (path.parent / href).resolve()
         if not target.is_relative_to(path.parent):
-            raise ApplianceError(f"El disco apunta fuera de la carpeta de la máquina: {href}")
+            raise ApplianceError(tr("The disk points outside the machine's folder: {file}", file=href))
         return _disk(target)
     return _parse_ovf(_config_text(path), find, path.stem)
 
@@ -198,18 +198,19 @@ def _parse_ovf(text, find, fallback) -> Appliance:
     root = _strip(ET.fromstring(text))
     systems = list(root.iter("VirtualSystem"))
     if not systems:
-        raise ApplianceError("El archivo no describe ninguna máquina.")
+        raise ApplianceError(tr("The file does not describe any machine."))
     system = systems[0]
     hardware = system.find("VirtualHardwareSection")
     if hardware is None:
-        raise ApplianceError("El archivo no describe el hardware de la máquina.")
+        raise ApplianceError(tr("The file does not describe the machine's hardware."))
     os_el = system.find("OperatingSystemSection")
     vm = Appliance(system.findtext("Name") or system.get("id") or fallback)
     if os_el is not None:
         vm.os_id = _os_id(os_el.get("osType"), os_el.findtext("OSType"), os_el.findtext("Description"))
     vm.description = system.findtext("AnnotationSection/Annotation", "").strip()
     if len(systems) > 1:
-        vm.notes.append(f"El archivo contiene {len(systems)} máquinas; solo se importa la primera.")
+        vm.notes.append(trn("The file contains {count} machine; only the first one is imported.",
+                            "The file contains {count} machines; only the first one is imported.", len(systems)))
 
     files = {f.get("id"): f for f in root.iterfind("References/File")}
     disks = {d.get("diskId"): d for d in root.iterfind("DiskSection/Disk")}
@@ -232,10 +233,10 @@ def _parse_ovf(text, find, fallback) -> Appliance:
             disk = disks.get(disk_id)
             file = files.get(disk.get("fileRef")) if disk is not None else None
             if file is None:
-                raise ApplianceError("Un disco de la máquina no tiene archivo asociado.")
+                raise ApplianceError(tr("One of the machine's disks has no associated file."))
             if file.get("compression") or file.get("chunkSize"):
-                raise ApplianceError("Los discos comprimidos o divididos en partes no se admiten; vuelve a "
-                                   "exportar la máquina sin esa opción.")
+                raise ApplianceError(tr("Compressed or split disks are not supported; export the machine again without "
+                                        "that option."))
             vm.disks.append(find(unquote(file.get("href", ""))))
             used.add(kinds.get(item.get("Parent")) or "otro")
 
@@ -257,7 +258,7 @@ def _vbox_hardware(vm: Appliance, machine):
     hw = machine.find("Hardware")
     if hw is None:
         return
-    firmware = hw.find("Firmware")
+    firmware = hw.find(tr("Firmware"))
     vm.efi = firmware is not None and firmware.get("type", "BIOS").upper().startswith("EFI")
     nics, others = [], False
     for adapter in hw.iterfind("Network/Adapter"):
@@ -270,32 +271,32 @@ def _vbox_hardware(vm: Appliance, machine):
                                         rule.get("hostip", ""), int(rule.get("hostport", 0)),
                                         rule.get("guestip", ""), int(rule.get("guestport", 0))))
             except ValueError:
-                vm.notes.append(f"No se importó el reenvío de puertos «{rule.get('name', '')}».")
+                vm.notes.append(tr("Port forwarding “{rule}” was not imported.", rule=rule.get("name", "")))
         others |= adapter.find("NAT") is None
         nics.append(_nic(adapter.get("type", "82540EM"), adapter.get("MACAddress"),
                          adapter.get("cable", "true") == "true", forwards))
     vm.nics = nics
     _review_networks(vm, others)
     if hw.find("SharedFolders/SharedFolder") is not None:
-        vm.notes.append("Las carpetas compartidas no se importan; añádelas en Configuración.")
+        vm.notes.append(tr("Shared folders are not imported; add them in Settings."))
 
 
 def _read_vbox(path):
     machine = _strip(ET.fromstring(_config_text(path))).find("Machine")
     if machine is None:
-        raise ApplianceError("La máquina está cifrada o el archivo no es de VirtualBox. Quita el cifrado "
-                           "en VirtualBox y vuelve a intentarlo.")
+        raise ApplianceError(tr("The machine is encrypted or the file is not from VirtualBox. Remove the encryption in "
+                                "VirtualBox and try again."))
     hw = machine.find("Hardware")
     if hw is None:
-        raise ApplianceError("El archivo no describe el hardware de la máquina.")
+        raise ApplianceError(tr("The file does not describe the machine's hardware."))
     vm = Appliance(machine.get("name") or path.stem, _os_id(machine.get("OSType")))
     vm.description = machine.findtext("Description", "").strip()
     memory, cpu = hw.find("Memory"), hw.find("CPU")
     vm.memory = int(memory.get("RAMSize", 1024)) if memory is not None else 1024
     vm.cpus = int(cpu.get("count", 1)) if cpu is not None else 1
     if machine.get("stateFile"):
-        vm.notes.append("Tiene un estado guardado, que no se importa: es mejor apagarla antes en "
-                        "VirtualBox.")
+        vm.notes.append(tr("It has a saved state, which is not imported: it is better to shut it down first in "
+                           "VirtualBox."))
 
     images, children = {}, set()
 
@@ -319,16 +320,15 @@ def _read_vbox(path):
             image = device.find("Image")
             uuid = image.get("uuid", "").strip("{}").lower() if image is not None else ""
             if uuid not in images:
-                raise ApplianceError("Un disco no está en la configuración de la máquina. Expórtala como "
-                                   ".ova desde VirtualBox e importa ese archivo.")
+                raise ApplianceError(tr("A disk is not in the machine's configuration. Export it as .ova from "
+                                        "VirtualBox and import that file."))
             if uuid in children:
                 # Solo contiene los cambios; qemu-img puede leerlo como si estuviera vacío.
-                raise ApplianceError("La máquina tiene instantáneas y su disco está repartido en varios "
-                                   "archivos. En VirtualBox usa Archivo → Exportar servicio virtualizado "
-                                   "e importa aquí el .ova; la exportación los une.")
+                raise ApplianceError(tr("The machine has snapshots and its disk is spread over several files. In "
+                                        "VirtualBox use File → Export Appliance and import the .ova here; exporting "
+                                        "merges them."))
             if any(p.get("name", "").startswith("CRYPT/") for p in images[uuid].findall("Property")):
-                raise ApplianceError("El disco está cifrado. Quita el cifrado en VirtualBox y vuelve a "
-                                   "intentarlo.")
+                raise ApplianceError(tr("The disk is encrypted. Remove the encryption in VirtualBox and try again."))
             vm.disks.append(_disk((path.parent / images[uuid].get("location", "")).resolve()))
             used.add({"AHCI": "sata", "PIIX3": "ide", "PIIX4": "ide", "ICH6": "ide"}.get(
                 controller.get("type"), "otro"))
@@ -352,15 +352,16 @@ def parse_vmx(data: bytes) -> dict[str, str]:
 def _read_vmx(path):
     cfg = parse_vmx(_config_text(path))
     if "encryption.keysafe" in cfg:
-        raise ApplianceError("La máquina está cifrada. Quita el cifrado en VMware y vuelve a intentarlo.")
+        raise ApplianceError(tr("The machine is encrypted. Remove the encryption in VMware and try again."))
     if any(path.parent.glob("*.vmx.lck")):
-        raise ApplianceError("La máquina parece estar abierta en VMware. Apágala y ciérrala antes.")
+        raise ApplianceError(tr("The machine seems to be open in VMware. Shut it down and close it first."))
     on = lambda key: cfg.get(key, "").lower() == "true"
     vm = Appliance(cfg.get("displayname") or path.stem, _os_id(cfg.get("guestos")),
                    int(cfg.get("memsize", 1024)), int(cfg.get("numvcpus", 1)),
                    cfg.get("firmware", "").lower() == "efi", cfg.get("annotation", "").strip())
     if cfg.get("checkpoint.vmstate"):
-        vm.notes.append("Está suspendida; ese estado no se importa. Es mejor apagarla antes en VMware.")
+        vm.notes.append(tr("It is suspended; that state is not imported. It is better to shut it down first "
+                           "in VMware."))
     slots = sorted((m[1], int(m[2]), int(m[3]), key) for key in cfg
                    if (m := re.fullmatch(r"(scsi|sata|ide|nvme)(\d+):(\d+)\.filename", key)))
     used = set()
@@ -390,11 +391,11 @@ def _qemu_img(*args) -> str:
     try:
         run = subprocess.run(["qemu-img", *args], capture_output=True, text=True, timeout=120)
     except FileNotFoundError:
-        raise ApplianceError("Falta qemu-img. Consulta Ayuda → Verificar equipo.") from None
+        raise ApplianceError(tr("qemu-img is missing. See Help → Check computer.")) from None
     except subprocess.TimeoutExpired:
-        raise ApplianceError("El disco tarda demasiado en responder.") from None
+        raise ApplianceError(tr("The disk is taking too long to respond.")) from None
     if run.returncode:
-        raise ApplianceError(f"No se puede leer el disco: {run.stderr.strip()[:500]}")
+        raise ApplianceError(tr("The disk cannot be read: {error}", error=run.stderr.strip()[:500]))
     return run.stdout
 
 
@@ -409,11 +410,12 @@ def check_disk(disk: SourceDisk) -> int:
         if disk.size:  # dentro de un .ova no puede haber referencias a otros archivos
             if layer.get("backing-filename") or any(e.get("format") for e in extents) or any(
                     n and not n.startswith("json:") for n in names):
-                raise ApplianceError(f"El disco {disk.name} hace referencia a archivos externos.")
+                raise ApplianceError(tr("The disk {name} refers to external files.", name=disk.name))
             continue
         for name in filter(None, names):
             if name.startswith("json:") or not Path(name).resolve().is_relative_to(folder):
-                raise ApplianceError(f"El disco {disk.name} apunta fuera de su carpeta: {name}")
+                raise ApplianceError(tr("The disk {name} points outside its folder: {name2}", name=disk.name,
+                                        name2=name))
     return json.loads(_qemu_img("measure", "--output=json", "-O", "qcow2", disk.spec))["required"]
 
 
@@ -445,7 +447,7 @@ def copy_disk(source: list[str], label, target: Path, fmt, progress=None, cancel
             code = process.wait()
         if code:
             message = re.sub(r"\s*\(\d+\.\d+/100%\)\s*", " ", text.decode(errors="replace")).strip()
-            raise ApplianceError(f"No se pudo copiar {label}: {message[-500:]}")
+            raise ApplianceError(tr("Could not copy {label}: {message}", label=label, message=message[-500:]))
     except BaseException:
         target.unlink(missing_ok=True)
         raise
@@ -454,8 +456,8 @@ def copy_disk(source: list[str], label, target: Path, fmt, progress=None, cancel
 def require_space(folder: Path, needed: int):
     free = shutil.disk_usage(folder).free
     if needed > free - 2**30:  # deja 1 GB libre
-        raise ApplianceError(f"No hay espacio: se necesitan hasta {needed / 2**30:.1f} GB y quedan "
-                           f"{free / 2**30:.1f} GB libres.")
+        raise ApplianceError(tr("Not enough space: up to {value:.1f} GB are needed and {value2:.1f} GB are free.",
+                                value=needed / 2**30, value2=free / 2**30))
 
 
 def without_macs(vm: Appliance) -> Appliance:

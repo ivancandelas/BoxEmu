@@ -11,7 +11,10 @@ import random
 import re
 import unicodedata
 import xml.etree.ElementTree as ET
+from pathlib import Path
 from dataclasses import dataclass, replace
+
+from .i18n import tr
 
 NS = "https://boxemu.invalid/xmlns/domain/1.0"
 OSINFO_NS = "http://libosinfo.org/xmlns/libvirt/domain/1.0"
@@ -36,12 +39,12 @@ class OSPreset:
 
 
 PRESETS = {p.id: p for p in (
-    OSPreset("linux", "Linux (64 bits)", 4096, 2, 25, "virtio", "virtio", "virtio"),
+    OSPreset("linux", tr("Linux (64-bit)"), 4096, 2, 25, "virtio", "virtio", "virtio"),
     OSPreset("win11", "Windows 11", 8192, 4, 80, "sata", "e1000e", "qxl",
              efi=True, secure=True, windows=True),
     OSPreset("win10", "Windows 10", 4096, 2, 50, "sata", "e1000e", "qxl", windows=True),
-    OSPreset("bsd", "BSD (64 bits)", 2048, 2, 20, "virtio", "virtio", "vga"),
-    OSPreset("other", "Otro / desconocido", 1024, 1, 10, "sata", "e1000e", "vga"),
+    OSPreset("bsd", tr("BSD (64-bit)"), 2048, 2, 20, "virtio", "virtio", "vga"),
+    OSPreset("other", tr("Other / unknown"), 1024, 1, 10, "sata", "e1000e", "vga"),
 )}
 
 # Arquitecturas para las que sabemos generar máquinas -> tipo de placa.
@@ -74,16 +77,16 @@ class Forward:
 
     def __post_init__(self):
         if self.proto not in ("tcp", "udp"):
-            raise ValueError(f"Protocolo no válido: {self.proto}")
+            raise ValueError(tr("Invalid protocol: {proto}", proto=self.proto))
         for port in (self.host_port, self.guest_port):
             if not 1 <= port <= 65535:
-                raise ValueError(f"Puerto fuera de rango: {port}")
+                raise ValueError(tr("Port out of range: {port}", port=port))
         for ip in (self.host_ip, self.guest_ip):
             if ip:
                 try:
                     ipaddress.IPv4Address(ip)
                 except ValueError:
-                    raise ValueError(f"Dirección IPv4 no válida: {ip}") from None
+                    raise ValueError(tr("Invalid IPv4 address: {ip}", ip=ip)) from None
 
     @property
     def endpoint(self) -> str:
@@ -112,15 +115,20 @@ class SharedFolder:
 
     def __post_init__(self):
         if not re.fullmatch(r"[A-Za-z0-9._-]{1,36}", self.name):
-            raise ValueError("El nombre de la carpeta admite hasta 36 letras sin acentos, "
-                             "números, punto, guion y guion bajo.")
+            raise ValueError(tr("The folder name allows up to 36 characters: unaccented letters, numbers, dots, "
+                                "hyphens and underscores."))
         if not self.path.startswith("/"):
-            raise ValueError("La ruta de la carpeta debe ser absoluta.")
+            raise ValueError(tr("The folder path must be absolute."))
 
     @property
     def mount_command(self) -> str:
         return (f"sudo mkdir -p /mnt/{self.name} && "
                 f"sudo mount -t virtiofs {self.name} /mnt/{self.name}")
+
+
+def drive_text(disk) -> str:
+    """«sda: imagen.iso», o que está vacía."""
+    return f"{disk.target}: " + (Path(disk.source).name or tr("empty"))
 
 
 def _sub(parent, tag, text=None, **attrs):
@@ -599,7 +607,7 @@ WINDOWS_SHARE_COMMAND = "sc.exe config VirtioFsSvc start= auto; sc.exe start Vir
 def suggest_share_name(path: str) -> str:
     plain = unicodedata.normalize("NFKD", path.rstrip("/").rsplit("/", 1)[-1])
     plain = plain.encode("ascii", "ignore").decode()
-    return re.sub(r"[^A-Za-z0-9._-]+", "-", plain).strip("-")[:36] or "compartida"
+    return re.sub(r"[^A-Za-z0-9._-]+", "-", plain).strip("-")[:36] or tr("shared")
 
 
 def random_mac() -> str:
@@ -611,7 +619,7 @@ def new_domain(name, os_id, memory, cpus, *, virt="kvm", arch="x86_64", efi=None
     """Crea una máquina sin discos, con los valores del preset."""
     p, x86 = PRESETS[os_id], arch == "x86_64"
     if not x86 and p.windows:
-        raise ValueError("Los perfiles de Windows solo están disponibles para x86_64.")
+        raise ValueError(tr("Windows profiles are only available for x86_64."))
     # Las placas «virt» no tienen BIOS clásico.
     efi = not x86 or (p.efi if efi is None else efi)
     root = ET.Element("domain", type=virt)

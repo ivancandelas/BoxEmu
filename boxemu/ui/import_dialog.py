@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, 
 from .. import importer
 from ..backend import explain
 from ..domxml import PRESETS
+from ..i18n import tr
 from .icons import os_icon
 from .tasks import on_ui, run_async
 from .wizard import FilePicker, SliderSpin
@@ -18,15 +19,15 @@ class ImportDialog(QDialog):
     """host: conexión de usuario donde se crea la máquina; limits: (ram, cpus)."""
 
     def __init__(self, parent, host, limits):
-        super().__init__(parent, windowTitle="Importar máquina virtual")
+        super().__init__(parent, windowTitle=tr("Import virtual machine"))
         self.resize(640, 520)
         self.host, self.appliance, self.uuid = host, None, None
         self._cancel = threading.Event()
         self._working, self._reading = False, 0
-        intro = QLabel("Elige una máquina de VirtualBox (.ova, .ovf, .vbox) o de VMware (.vmx, .ova, "
-                       ".ovf). Apágala antes. Se hace una copia; la original no se modifica.",
+        intro = QLabel(tr("Choose a VirtualBox (.ova, .ovf, .vbox) or VMware (.vmx, .ova, .ovf) machine. Shut it down "
+                          "first. A copy is made; the original is not modified."),
                        wordWrap=True)
-        self.file = FilePicker("Elegir máquina", importer.FILTER)
+        self.file = FilePicker(tr("Choose machine"), importer.FILTER)
         self.file.edit.textChanged.connect(self._read)
         self.name, self.os = QLineEdit(), QComboBox()
         for p in PRESETS.values():
@@ -34,28 +35,28 @@ class ImportDialog(QDialog):
         self.os.currentIndexChanged.connect(self._os_changed)
         self.memory = SliderSpin(128, limits[0], " MB", 128)
         self.cpus = SliderSpin(1, limits[1])
-        self.efi = QCheckBox("Usa UEFI")
-        self.macs = QCheckBox("Conservar las direcciones MAC", checked=True)
+        self.efi = QCheckBox(tr("Use UEFI"))
+        self.macs = QCheckBox(tr("Keep the MAC addresses"), checked=True)
         self.disks = QLabel(wordWrap=True, textFormat=Qt.PlainText)
         self.notes = QLabel(wordWrap=True, textFormat=Qt.PlainText)
         self.details = QWidget(enabled=False)
         form = QFormLayout(self.details)
         form.setContentsMargins(0, 0, 0, 0)
-        for label, widget in (("Nombre:", self.name), ("Tipo de sistema:", self.os),
-                              ("Memoria base:", self.memory), ("Procesadores:", self.cpus),
-                              ("", self.efi), ("", self.macs), ("Discos:", self.disks),
-                              ("Ten en cuenta:", self.notes)):
+        for label, widget in ((tr("Name:"), self.name), (tr("System type:"), self.os),
+                              (tr("Base memory:"), self.memory), (tr("Processors:"), self.cpus),
+                              ("", self.efi), ("", self.macs), (tr("Disks:"), self.disks),
+                              (tr("Keep in mind:"), self.notes)):
             form.addRow(label, widget)
         self.status = QLabel(wordWrap=True, textFormat=Qt.PlainText)
         self.bar = QProgressBar(visible=False)
         self.box = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         self.ok = self.box.button(QDialogButtonBox.Ok)
-        self.ok.setText("Importar")
+        self.ok.setText(tr("Import"))
         self.ok.setEnabled(False)
         self.box.accepted.connect(self._import)
         self.box.rejected.connect(self.reject)
         top = QFormLayout()
-        top.addRow("Archivo:", self.file)
+        top.addRow(tr("File:"), self.file)
         layout = QVBoxLayout(self)
         layout.addWidget(intro)
         layout.addLayout(top)
@@ -92,8 +93,8 @@ class ImportDialog(QDialog):
         self._os_changed()
         self.memory.setValue(vm.memory)
         self.cpus.setValue(vm.cpus)
-        self.disks.setText("\n".join(d.name for d in vm.disks) or "Ninguno")
-        self.notes.setText("\n".join(f"• {n}" for n in vm.notes) or "Nada en particular.")
+        self.disks.setText("\n".join(d.name for d in vm.disks) or tr("None"))
+        self.notes.setText("\n".join(f"• {n}" for n in vm.notes) or tr("Nothing in particular."))
         self.details.setEnabled(True)
         self.ok.setEnabled(True)
 
@@ -110,7 +111,7 @@ class ImportDialog(QDialog):
         if not self.macs.isChecked():
             vm = importer.without_macs(vm)
         self._busy(True)
-        self.status.setText("Convirtiendo discos… Puede tardar varios minutos.")
+        self.status.setText(tr("Converting disks… It may take several minutes."))
         progress = lambda value: on_ui(lambda: self.bar.setValue(int(value)))
         run_async(lambda: self.host.import_appliance(vm, progress, self._cancel.is_set),
                   self._done, self._failed)
@@ -137,7 +138,7 @@ class ImportDialog(QDialog):
     def reject(self):
         """Durante la copia, primero se detiene y se borra lo que estaba a medias."""
         if self._working:
-            self.status.setText("Cancelando…")
+            self.status.setText(tr("Cancelling…"))
             self._cancel.set()
         else:
             super().reject()

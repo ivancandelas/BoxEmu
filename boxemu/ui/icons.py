@@ -5,6 +5,9 @@ from PySide6.QtCore import QByteArray, QRect, Qt
 from PySide6.QtGui import QColor, QIcon, QPainter, QPixmap
 from PySide6.QtSvg import QSvgRenderer
 
+from ..i18n import trc
+from ..launcher import ICON as APP_SVG
+
 _S = 'fill="none" stroke="{}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"'
 
 
@@ -55,7 +58,7 @@ KINDS = {"kvm": ("KVM", "#c2540a"), "qemu": ("QEMU", "#8a5a00"), "docker": ("Doc
 
 
 def kind_label(kind) -> tuple[str, str]:
-    return KINDS.get(kind, (kind.upper() or "Otro", "#5c6773"))
+    return KINDS.get(kind, (kind.upper() or trc("kind", "Other"), "#5c6773"))
 
 
 def _render(body, size) -> QPixmap:
@@ -75,6 +78,11 @@ def icon(name) -> QIcon:
     for mode in (QIcon.Normal, QIcon.Selected):  # sin tinte al seleccionar
         result.addPixmap(pix, mode)
     return result
+
+
+@lru_cache(None)
+def app_icon() -> QIcon:
+    return QIcon(str(APP_SVG))
 
 
 @lru_cache(None)

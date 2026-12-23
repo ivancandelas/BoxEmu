@@ -12,6 +12,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from xml.sax.saxutils import escape
 
+from .i18n import tr
+
 TOOLS = ("xorriso", "genisoimage", "mkisofs")
 # Claves genéricas que publica Microsoft: eligen la edición, no activan Windows.
 EDITIONS = {"pro": ("Windows 11 Pro", "VK7JG-NPHTM-C97JM-9MPGT-3V66T"),
@@ -43,15 +45,15 @@ class Answers:
 
     def problem(self) -> str:
         if not re.fullmatch(r'[^\x00-\x1f"/\\\[\]:;|=,+*?<>@%]{1,20}', self.user) or not self.user.strip(" ."):
-            return "El usuario admite hasta 20 caracteres, sin signos como / \\ : ; @ % o comillas."
+            return tr("The user name allows up to 20 characters, without signs such as / \\ : ; @ % or quotes.")
         if self.user.lower() in ("administrator", "administrador", "guest", "invitado", "system"):
-            return "Windows reserva ese nombre de usuario. Elige otro."
+            return tr("Windows reserves that user name. Choose another one.")
         if not self.password or re.search(r"[\x00-\x1f]", self.password):
-            return "Escribe una contraseña para la cuenta de Windows."
+            return tr("Type a password for the Windows account.")
         if not all(re.fullmatch(r"[a-z]{2,3}-[A-Z]{2}", v) for v in (self.keyboard, self.language)):
-            return "Escribe el teclado y región como «es-MX» o «en-US»."
+            return tr("Write the keyboard and region like “es-MX” or “en-US”.")
         if not self.accept_license:
-            return "Para instalar sin preguntas tienes que aceptar los términos de licencia de Windows."
+            return tr("To install without questions you have to accept the Windows license terms.")
         return ""
 
 
@@ -120,9 +122,9 @@ def build_iso(answers: Answers, path: Path):
     """La contraseña va en claro, como exige Windows: el archivo solo lo lee su dueño."""
     tool = iso_tool()
     if not tool:
-        raise RuntimeError("Falta un programa para crear imágenes ISO, como xorriso.")
+        raise RuntimeError(tr("A program to create ISO images, such as xorriso, is missing."))
     if path.exists():
-        raise RuntimeError(f"Ya existe {path}.")
+        raise RuntimeError(tr("{path} already exists.", path=path))
     with tempfile.TemporaryDirectory() as folder:
         (Path(folder) / "autounattend.xml").write_text(answer_file(answers), encoding="utf-8")
         os.close(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
@@ -130,5 +132,5 @@ def build_iso(answers: Answers, path: Path):
                               capture_output=True, text=True, errors="replace")
     if done.returncode:
         path.unlink(missing_ok=True)
-        raise RuntimeError(f"No se pudo crear el disco de respuestas: {done.stderr.strip()[-300:]}")
+        raise RuntimeError(tr("Could not create the answer disk: {error}", error=done.stderr.strip()[-300:]))
     path.chmod(0o600)

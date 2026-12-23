@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from urllib.parse import quote, urlencode
 
 from .backend import OFF, PAUSED, RUNNING, BackendError
+from .i18n import tr, trc
 from .importer import Cancelled
 from .recipes import NewContainer, split_image
 
@@ -32,7 +33,7 @@ def socket_path(uri: str) -> str:
     if uri == PODMAN:
         return os.path.join(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}"),
                             "podman/podman.sock")
-    raise BackendError(f"Conexión de contenedores desconocida: {uri}")
+    raise BackendError(tr("Unknown container connection: {uri}", uri=uri))
 
 
 def is_container_uri(uri: str) -> bool:
@@ -83,16 +84,19 @@ def web_url(vm) -> str:
     return ""
 
 
+UNHEALTHY = tr("Running, with problems")
+
+
 def status_text(state: str, status: str) -> str:
     if state == "running":
         if "(unhealthy)" in status:
-            return "Encendido, con problemas"
-        return "Encendido, iniciándose" if "health: starting" in status else "Encendido"
+            return UNHEALTHY
+        return tr("Running, starting up") if "health: starting" in status else trc("container", "Running")
     if state == "exited":
         code = re.search(r"\((\d+)\)", status)
-        return f"Apagado (código {code[1]})" if code and code[1] != "0" else "Apagado"
-    return {"paused": "En pausa", "restarting": "Reiniciándose", "created": "Sin iniciar",
-            "removing": "Eliminándose", "dead": "Averiado"}.get(state, "Apagado")
+        return tr("Stopped (code {code})", code=code[1]) if code and code[1] != "0" else tr("Stopped")
+    return {"paused": tr("Paused"), "restarting": tr("Restarting"), "created": tr("Not started"),
+            "removing": tr("Being removed"), "dead": tr("Broken")}.get(state, tr("Stopped"))
 
 
 def parse_container(uri: str, data: dict) -> Container:
@@ -102,9 +106,9 @@ def parse_container(uri: str, data: dict) -> Container:
         inner = f"{p['PrivatePort']}/{p.get('Type', 'tcp')}"
         if p.get("PublicPort"):
             local = p.get("IP", "") in ("127.0.0.1", "::1")
-            ports[f"{p['PublicPort']} → {inner}" + (" (solo este equipo)" if local else "")] = None
+            ports[f"{p['PublicPort']} → {inner}" + (tr(" (this computer only)") if local else "")] = None
         else:
-            ports[f"{inner} (sin publicar)"] = None
+            ports[tr("{inner} (not published)", inner=inner)] = None
     networks = (data.get("NetworkSettings") or {}).get("Networks") or {}
     return Container(
         uri, data["Id"], (data.get("Names") or [data["Id"][:12]])[0].lstrip("/"),
@@ -164,12 +168,12 @@ class ContainerHost:
                     on_line(line)
             body = answer.read()
         except PermissionError:
-            raise BackendError(f"Sin permiso para usar {self.scheme.capitalize()}. Consulta "
-                               "Ayuda → Verificar equipo.") from None
+            raise BackendError(tr("No permission to use {engine}. See Help → Check computer.",
+                                  engine=self.scheme.capitalize())) from None
         except (FileNotFoundError, ConnectionRefusedError):
-            raise BackendError(f"{self.scheme.capitalize()} no está en marcha.") from None
+            raise BackendError(tr("{engine} is not running.", engine=self.scheme.capitalize())) from None
         except TimeoutError:
-            raise BackendError(f"{self.scheme.capitalize()} tarda demasiado en responder.") from None
+            raise BackendError(tr("{engine} is taking too long to respond.", engine=self.scheme.capitalize())) from None
         finally:
             conn.close()
         if answer.status >= 400:
@@ -177,7 +181,8 @@ class ContainerHost:
                 message = json.loads(body)["message"]
             except (ValueError, KeyError, TypeError):
                 message = body.decode(errors="replace")[:300]
-            raise (NotFound if answer.status == 404 else BackendError)(message or f"Error {answer.status}")
+            raise (NotFound if answer.status == 404 else BackendError)(message or tr("Error {status}",
+                                                                                     status=answer.status))
         return body
 
     def _post(self, uuid, action, **query):
@@ -191,7 +196,7 @@ class ContainerHost:
     def get(self, uuid) -> Container:
         found = next((c for c in self.list_vms() if c.uuid == uuid), None)
         if not found:
-            raise BackendError("El contenedor ya no existe.")
+            raise BackendError(tr("The container no longer exists."))
         return found
 
     def log_text(self, vm, lines=MAX_LOG_LINES) -> str:
@@ -208,7 +213,8 @@ class ContainerHost:
         for c in json.loads(self._call("GET", "/containers/json")):
             try:
                 # one-shot: sin él, el motor espera un segundo por contenedor.
-                s = json.loads(self._call("GET", f"/containers/{c['Id']}/stats", stream="false", **{"one-shot": "true"}))
+                s = json.loads(self._call("GET", f"/containers/{c['Id']}/stats", stream="false",
+                                          **{"one-shot": "true"}))
             except NotFound:
                 continue  # terminó a mitad de la consulta
             memory = s.get("memory_stats") or {}
@@ -245,7 +251,7 @@ class ContainerHost:
         for i in data.get("Images") or []:
             tags = [t for t in i.get("RepoTags") or [] if "<none>" not in t]
             for tag in tags or [i["Id"]]:
-                found.append(Medium(IMAGE, self.uri, tag, tag if tags else f"Sin etiqueta ({i['Id'][-12:]})",
+                found.append(Medium(IMAGE, self.uri, tag, tag if tags else tr("Untagged ({i})", i=i["Id"][-12:]),
                                     place, i.get("Size", -1), used_by=tuple(sorted(images.get(i["Id"], ())))))
         for v in data.get("Volumes") or []:
             found.append(Medium(VOLUME, self.uri, v["Name"], v["Name"], place,
@@ -273,15 +279,15 @@ class ContainerHost:
     def create_network(self, spec):
         from .networks import docker_body
         if any(n.name == spec.name for n in self.network_list()):
-            raise BackendError(f"Ya existe una red llamada «{spec.name}».")
+            raise BackendError(tr("A network named “{name}” already exists.", name=spec.name))
         self._call("POST", "/networks/create", 60, docker_body(spec))
 
     def delete_network(self, uuid):
         info = next((n for n in self.network_list() if n.id == uuid), None)
         if not info:
-            raise BackendError("La red ya no existe.")
+            raise BackendError(tr("The network no longer exists."))
         if info.used_by:  # Docker solo mira los encendidos; los detenidos ya no arrancarían
-            raise BackendError(f"La usa {', '.join(info.used_by)}. Desconéctalos antes.")
+            raise BackendError(tr("It is used by {names}. Disconnect them first.", names=", ".join(info.used_by)))
         self._call("DELETE", f"/networks/{uuid}", 60)
 
     def connect_network(self, uuid, container, on=True):
@@ -320,7 +326,7 @@ class ContainerHost:
         try:
             self._call("POST", "/images/create", 120, on_line=on_line, fromImage=name, tag=tag or "latest")
         except NotFound:
-            raise BackendError(f"No existe la imagen «{image}», o es privada.") from None
+            raise BackendError(tr("The image “{image}” does not exist, or it is private.", image=image)) from None
 
     def create(self, spec: NewContainer, progress=None, cancelled=None) -> str:
         """Crea el contenedor y, si se pidió, lo inicia. Si no arranca, no deja restos."""
@@ -362,7 +368,7 @@ class ContainerHost:
             raise BackendError(problem)
         names = {c.name for c in self.list_vms()}
         if new.name != now.settings.name and new.name in names:
-            raise BackendError(f"Ya hay un contenedor llamado «{new.name}».")
+            raise BackendError(tr("A container named “{name}” already exists.", name=new.name))
         if new.rebuilds(now.settings):
             return self._rebuild(uuid, now, new, names)
         if body := now.update_body(new):
@@ -401,9 +407,10 @@ class ContainerHost:
                 if ran:
                     self._post(uuid, "start")
             except BackendError as worse:
-                raise BackendError(f"{exc}\n\nAdemás, no se pudo dejar como estaba: {worse}\nEl contenedor original "
-                                   f"sigue existiendo, con sus datos ({uuid[:12]}).") from exc
-            raise BackendError(f"{exc}\n\nNo se cambió nada: el contenedor sigue como estaba.") from exc
+                raise BackendError(tr("{exc}\n\nAlso, it could not be put back as it was: {worse}\nThe original "
+                                      "container still exists, with its data ({uuid}).", exc=exc, worse=worse,
+                                      uuid=uuid[:12])) from exc
+            raise BackendError(tr("{exc}\n\nNothing was changed: the container is as it was.", exc=exc)) from exc
         if now.settings.restart != "no":  # si no, el anterior podría encenderse al reiniciar el equipo
             self._call("POST", f"/containers/{uuid}/update", 60, {"RestartPolicy": {"Name": "no"}})
         return fresh, uuid
@@ -416,7 +423,7 @@ class ContainerHost:
             state = info["State"]
             if info.get("RestartCount") or state.get("Restarting") or (not state["Running"] and state["ExitCode"]):
                 lines = decode_log(self._call("GET", f"/containers/{uuid}/logs", stdout=1, stderr=1, tail=5)).strip()
-                raise BackendError("Con esos cambios el contenedor se detiene al empezar."
+                raise BackendError(tr("With those changes the container stops as soon as it starts.")
                                    + (f"\n\n{lines}" if lines else ""))
             if not state["Running"]:
                 return
@@ -447,7 +454,7 @@ class ContainerHost:
 
     def terminal_command(self, uuid) -> list[str]:
         if not shutil.which(self.scheme):
-            raise BackendError(f"Falta el programa «{self.scheme}».")
+            raise BackendError(tr("The program “{scheme}” is missing.", scheme=self.scheme))
         target = ["-H", f"unix://{self.path}"] if self.scheme == "docker" else []
         return [self.scheme, *target, "exec", "-it", uuid, "sh", "-c",
                 "command -v bash >/dev/null && exec bash || exec sh"]

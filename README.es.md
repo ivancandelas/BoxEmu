@@ -1,0 +1,126 @@
+# BoxEmu
+
+[English](README.md)
+
+Interfaz de escritorio al estilo VirtualBox / VMware Player para controlar lo que corre en tu
+equipo: máquinas QEMU/KVM con **libvirt**, contenedores de **Docker** y **Podman**, máquinas de
+**VirtualBox** y procesos de QEMU sueltos. También administra LXC, Xen o bhyve si ya los usas.
+No está afiliada a Oracle, VMware ni Docker.
+
+Autor: Ivan Candelas. Sponsored by Nexus Core.
+
+![Ventana principal de BoxEmu con máquinas virtuales y contenedores](assets/boxemu-es.png)
+
+## Uso
+
+    sudo apt install python3-libvirt libvirt-daemon-system qemu-system-x86 swtpm ovmf
+    sudo apt install python3-gi gir1.2-spiceclientgtk-3.0 virt-viewer   # ventana de la máquina
+    pip install --user PySide6
+    python3 -m boxemu                       # conexiones guardadas
+    python3 -m boxemu -c qemu:///session    # solo una conexión
+    python3 -m boxemu --check               # verificar el equipo en la terminal
+    python3 -m boxemu --launcher install    # añadirlo al menú de aplicaciones
+
+La primera vez se abre «Verificar equipo», que indica qué falta y cómo resolverlo en tu
+sistema. Después está en el menú Ayuda.
+
+Las máquinas de `qemu:///session` guardan sus discos en `~/BoxEmu VMs` (pool `boxemu`,
+que se crea con la primera máquina). En `qemu:///system` se usa un pool existente.
+
+Los contenedores de Docker y Podman aparecen en la misma lista, agrupados por proyecto de
+Compose: iniciar, detener, pausar, reiniciar, terminal, registro y consumo. Cada máquina o
+contenedor lleva una etiqueta de color con su tipo (KVM, QEMU, Docker, LXC…). Docker exige
+que tu usuario tenga permiso; Podman, activar `podman.socket`.
+
+En su Configuración, el nombre, la memoria, los procesadores y el reinicio automático se cambian
+al momento. Para cambiar puertos, volúmenes o variables se crea de nuevo y el anterior queda en
+la papelera; en los de Compose solo se muestran, porque se cambian en su archivo.
+
+Las máquinas de VirtualBox se inician, pausan, guardan y apagan desde BoxEmu; su configuración
+se cambia en VirtualBox. Un QEMU iniciado a mano también aparece: siempre se puede terminar, y
+con `-qmp unix:control.sock,server,nowait` también pausar, reiniciar y apagar.
+
+Al crear, un panel «Recomendado» explica qué conviene. Para máquinas reconoce la ISO con
+`osinfo-db` (`gir1.2-libosinfo-1.0`) y se ajusta a tu equipo; para contenedores propone puertos,
+volúmenes y límites según la imagen, que puedes buscar en Docker Hub.
+
+Al eliminar, la máquina o el contenedor va a la papelera: se oculta, sigue intacto y se recupera al
+instante. Solo se borra desde ahí. Los clones muestran su avance y se pueden cancelar.
+
+Windows 11 se puede instalar sin responder preguntas: BoxEmu lo ofrece al elegir su ISO
+(necesita `xorriso`). La ventana tiene dos vistas: lista con detalle (Ctrl+1) y tabla para actuar sobre varias a la vez
+(Ctrl+2). El inicio resume qué corre y cuánto consume, Ctrl+K busca cualquier acción y en «Ver» se
+elige tema claro, oscuro o el del sistema.
+
+En «Discos e imágenes» se ven, agrandan y eliminan discos, ISO,
+imágenes y volúmenes; lo que está en uso no se puede borrar. En «Redes» se ven, crean,
+editan y eliminan las redes de libvirt y Docker, y se conectan contenedores.
+
+Con el botón derecho puedes mover una máquina a un grupo, e iniciar o apagar todo el grupo.
+En pantalla completa, lleva el ratón al borde superior para ver la barra con los menús.
+
+Para emular ARM instala `qemu-system-arm` y `qemu-efi-aarch64`; aparecerá en
+«Virtualización» al crear una máquina. RISC-V necesita un firmware que Ubuntu y Debian no
+ofrecen completo.
+
+En Archivo → «Importar máquina» se copian máquinas de VirtualBox (`.ova`, `.ovf`, `.vbox`) y
+VMware (`.vmx`, `.ova`, `.ovf`). La original no se modifica.
+
+## Idiomas
+
+BoxEmu está en inglés y español, y usa el de tu sistema. Se cambia en Ver → Idioma. Para añadir otro:
+`python3 tools/translations.py fr`, traduce `boxemu/locale/fr/LC_MESSAGES/boxemu.po`, vuelve a ejecutar el
+programa y añade el idioma a `NAMES` en `boxemu/i18n.py`.
+
+## Estructura
+
+- `boxemu/domxml.py`: crea y edita el XML, conservando lo que no reconoce.
+- `boxemu/backend.py`: operaciones de libvirt, sin Qt.
+- `boxemu/containers.py`: Docker y Podman por su API local; `hub.py` busca en Docker Hub.
+- `boxemu/external.py`: VirtualBox y QEMU suelto.
+- `boxemu/coexist.py`: reparto de núcleos entre VirtualBox y KVM.
+- `boxemu/osinfo.py`, `advice.py` y `recipes.py`: reconocer sistemas y recomendar.
+- `boxemu/unattended.py`: respuestas para instalar Windows 11.
+- `boxemu/media.py`: discos e imágenes de todas las conexiones.
+- `boxemu/networks.py`: redes de libvirt y Docker.
+- `boxemu/trash.py`: papelera.
+- `boxemu/usage.py`: consumo del equipo, las máquinas y los contenedores.
+- `boxemu/importer.py`: lectura de máquinas de VirtualBox y VMware.
+- `boxemu/system_check.py`: verificación del equipo y diferencias entre sistemas.
+- `boxemu/viewer.py`: ventana de la máquina (GTK y spice-gtk), en un proceso aparte.
+- `boxemu/container_config.py`: configuración de un contenedor existente, al momento o creándolo de nuevo.
+- `boxemu/qtviewer.py`: visor nuevo en Qt, sin GTK, en pruebas (Ver → Usar el visor nuevo). La pantalla está en
+  `ui/spice_screen.py`, el teclado en `keycodes.py` y `ui/wayland_keys.py`, y el portapapeles en `clipboard.py`.
+- `boxemu/i18n.py` y `locale/`: idioma y traducciones; `launcher.py`: menú de aplicaciones.
+- `boxemu/ui/`: ventana principal, creación, configuración e instantáneas (PySide6).
+
+## Pruebas
+
+    python3 -m unittest                       # rápidas
+    BOXEMU_QEMU_TESTS=1 python3 -m unittest   # con máquinas QEMU desechables
+    BOXEMU_DOCKER_TESTS=1 python3 -m unittest tests.test_containers
+
+## Limitaciones
+
+- VirtualBox y KVM pueden congelar una máquina si coinciden en un núcleo del procesador. BoxEmu
+  les reparte los núcleos, así que cada uno usa la mitad mientras estén juntos. Inicia las de
+  VirtualBox desde BoxEmu: si ya estaban encendidas no se puede, y te lo explica.
+- La ventana propia es para máquinas SPICE locales. Sin spice-gtk, con VNC o en
+  servidores remotos se usa `virt-viewer`; sin gráficos, `virsh console`.
+- El reenvío de puertos lo activa BoxEmu: con la máquina iniciada desde otra herramienta,
+  se aplica al abrir BoxEmu.
+- Crear máquinas solo funciona en conexiones QEMU/KVM.
+- La instalación automática es solo para Windows 11, en la conexión de usuario.
+- Las redes de Docker no se editan: Docker no lo permite. Las de VirtualBox todavía no aparecen.
+- De VMware solo se importan máquinas; todavía no se listan ni se controlan.
+- En la conexión del sistema, cancelar un clon espera a que termine el disco en curso.
+- De Docker Hub solo se descargan imágenes públicas.
+- Con carpetas compartidas conectadas no se puede guardar el estado ni tomar
+  instantáneas encendida; en el invitado escribe el usuario 1000, no root.
+- Con UEFI, las instantáneas exigen la máquina apagada y no incluyen la NVRAM.
+- Un clon UEFI estrena NVRAM y TPM; un Windows con BitLocker pedirá la clave.
+- Faltan: montaje automático de carpetas, filtros USB, exportar a OVA y clones enlazados.
+
+## Licencia
+
+GPL-3.0. Consulta [LICENSE](LICENSE).

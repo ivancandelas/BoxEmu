@@ -3,6 +3,8 @@ from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtWidgets import (QCommandLinkButton, QFrame, QGridLayout, QHBoxLayout, QLabel, QScrollArea,
                                QToolButton, QVBoxLayout, QWidget)
 
+from ..containers import UNHEALTHY
+from ..i18n import tr
 from .hub_dialog import bytes_text
 from .icons import item_icon
 from .table_view import cpu_text
@@ -12,11 +14,11 @@ SHOWN = 5
 
 
 def of_total(used, total) -> str:
-    return f"{bytes_text(used)} de {bytes_text(total)}"
+    return tr("{used} of {total}", used=bytes_text(used), total=bytes_text(total))
 
 
 def needs_attention(vm) -> bool:
-    return vm.state == "crashed" or "problemas" in vm.text
+    return vm.state == "crashed" or vm.text == UNHEALTHY
 
 
 class _Block(QFrame):
@@ -51,7 +53,7 @@ class _Block(QFrame):
             item.widget().deleteLater()
         for n, (vm, *texts) in enumerate(rows):
             button = QToolButton(text=vm.name.replace("&", "&&"), icon=item_icon(vm), autoRaise=True,
-                                 toolTip="Ver detalles")
+                                 toolTip=tr("View details"))
             button.setIconSize(QSize(20, 20))
             button.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
             button.clicked.connect(lambda _=False, key=vm.key: self.chosen.emit(key))
@@ -71,15 +73,15 @@ class HomeView(QScrollArea):
         layout.setContentsMargins(28, 24, 28, 24)
         layout.setSpacing(18)
         self.title = QLabel(objectName="title")
-        self.cpu, self.memory, self.disk = Gauge("Procesador"), Gauge("Memoria"), Gauge("Disco")
+        self.cpu, self.memory, self.disk = Gauge(tr("Processor")), Gauge(tr("Memory")), Gauge(tr("Disk"))
         self.gauges = QWidget()
         row = QHBoxLayout(self.gauges)
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(26)
         for gauge in (self.cpu, self.memory, self.disk):
             row.addWidget(gauge)
-        self.attention = _Block("Requieren atención", self.chosen)
-        self.top = _Block("Lo que más memoria usa", self.chosen)
+        self.attention = _Block(tr("Need attention"), self.chosen)
+        self.top = _Block(tr("Using the most memory"), self.chosen)
         blocks = QHBoxLayout()
         blocks.setSpacing(14)
         for block in (self.attention, self.top):
@@ -101,11 +103,12 @@ class HomeView(QScrollArea):
 
     def show_state(self, vms, loads, equipment):
         on = sum(v.active for v in vms)
-        self.title.setText(f"{on} de {len(vms)} encendidas" if vms else "Todavía no hay máquinas ni contenedores")
+        self.title.setText(tr("{on} of {count} running", on=on,
+                              count=len(vms)) if vms else tr("There are no machines or containers yet"))
         self.gauges.setVisible(equipment is not None)
         if equipment:
             e = equipment
-            self.cpu.show_value(e.cpu, "Midiendo…" if e.cpu is None else f"{e.cpu:.0f} %")
+            self.cpu.show_value(e.cpu, tr("Measuring…") if e.cpu is None else f"{e.cpu:.0f} %")
             self.memory.show_value(100 * e.memory / e.memory_total, of_total(e.memory, e.memory_total))
             self.disk.show_value(100 * e.disk / e.disk_total, of_total(e.disk, e.disk_total))
         bad = [(v, v.text) for v in vms if needs_attention(v)][:SHOWN]
