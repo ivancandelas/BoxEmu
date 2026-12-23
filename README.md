@@ -34,8 +34,12 @@ Al crear, un panel «Recomendado» explica qué conviene. Para máquinas reconoc
 volúmenes y límites según la imagen, que puedes buscar en Docker Hub.
 
 Windows 11 se puede instalar sin responder preguntas: el asistente lo ofrece al elegir su ISO
-(necesita `xorriso`). En Archivo → «Discos e imágenes» se ven, agrandan y eliminan discos, ISO,
-imágenes y volúmenes; lo que está en uso no se puede borrar. En Archivo → «Redes» se ven, crean,
+(necesita `xorriso`). La ventana tiene dos vistas: lista con detalle (Ctrl+1) y tabla para actuar sobre varias a la vez
+(Ctrl+2). El inicio resume qué corre y cuánto consume, Ctrl+K busca cualquier acción y en «Ver» se
+elige tema claro, oscuro o el del sistema.
+
+En «Discos e imágenes» se ven, agrandan y eliminan discos, ISO,
+imágenes y volúmenes; lo que está en uso no se puede borrar. En «Redes» se ven, crean,
 editan y eliminan las redes de libvirt y Docker, y se conectan contenedores.
 
 Con el botón derecho puedes mover una máquina a un grupo, e iniciar o apagar todo el grupo.
@@ -59,6 +63,7 @@ VMware (`.vmx`, `.ova`, `.ovf`). La original no se modifica.
 - `boxemu/unattended.py`: respuestas para instalar Windows 11.
 - `boxemu/media.py`: discos e imágenes de todas las conexiones.
 - `boxemu/networks.py`: redes de libvirt y Docker.
+- `boxemu/usage.py`: consumo del equipo, las máquinas y los contenedores.
 - `boxemu/importer.py`: lectura de máquinas de VirtualBox y VMware.
 - `boxemu/system_check.py`: verificación del equipo y diferencias entre sistemas.
 - `boxemu/viewer.py`: ventana de la máquina (GTK y spice-gtk), en un proceso aparte.

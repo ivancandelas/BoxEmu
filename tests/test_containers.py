@@ -76,18 +76,18 @@ class ContainersTest(unittest.TestCase):
     def test_parse(self):
         c = parse_container(DOCKER, DATA)
         self.assertEqual((c.name, c.state, c.text, c.group, c.service, c.kind),
-                         ("tienda-db-1", RUNNING, "Corriendo", "tienda", "db", "docker"))
+                         ("tienda-db-1", RUNNING, "Encendido", "tienda", "db", "docker"))
         self.assertEqual(c.ports, ("5433 → 5432/tcp", "8080 → 80/tcp (solo este equipo)",
                                    "9000/udp (sin publicar)"))
         self.assertEqual((c.networks, c.mounts), ((("tienda_default", "172.18.0.2"),), (("/data", "datos"),)))
         bare = parse_container(DOCKER, {"Id": "b" * 64, "State": "exited", "Status": "Exited (137) 1 hour ago",
                                         "Names": None, "Ports": None, "Labels": None, "Mounts": None})
-        self.assertEqual((bare.name, bare.state, bare.text), ("b" * 12, OFF, "Detenido (código 137)"))
+        self.assertEqual((bare.name, bare.state, bare.text), ("b" * 12, OFF, "Apagado (código 137)"))
 
     def test_status_text(self):
-        for state, status, text in (("exited", "Exited (0) 2 days ago", "Detenido"),
-                                    ("running", "Up 1 hour (unhealthy)", "Corriendo, con problemas"),
-                                    ("running", "Up 2 seconds (health: starting)", "Corriendo, iniciándose"),
+        for state, status, text in (("exited", "Exited (0) 2 days ago", "Apagado"),
+                                    ("running", "Up 1 hour (unhealthy)", "Encendido, con problemas"),
+                                    ("running", "Up 2 seconds (health: starting)", "Encendido, iniciándose"),
                                     ("restarting", "", "Reiniciándose"), ("created", "Created", "Sin iniciar")):
             self.assertEqual(status_text(state, status), text)
 
@@ -134,7 +134,9 @@ class DockerTest(unittest.TestCase):
         self.assertEqual(c.mounts[0][0], "/datos")
         time.sleep(0.5)
         self.assertEqual(sorted(host.log_text(c).split("\n")), ["", "hola ñ", "mal"])
-        self.assertRegex(host.usage(cid), r"Procesador: [\d.]+ %\nMemoria: \d+ MB")
+        seconds, memory = host.counters()[cid]
+        self.assertGreaterEqual(seconds, 0)
+        self.assertGreater(memory, 0)
         command = host.terminal_command(cid)
         shell = subprocess.run([a if a != "-it" else "-i" for a in command], input="echo dentro; exit\n",
                                capture_output=True, text=True)
@@ -146,7 +148,7 @@ class DockerTest(unittest.TestCase):
         with self.assertRaises(BackendError):
             host.delete(cid)  # encendido no se elimina
         host.shutdown(cid)
-        self.assertEqual(host.get(cid).text, "Detenido")
+        self.assertEqual(host.get(cid).text, "Apagado")
         self.assertIn("adios", host.log_text(host.get(cid)))
         host.start(cid)
         host.power_off(cid)
@@ -154,7 +156,7 @@ class DockerTest(unittest.TestCase):
             if host.get(cid).state == OFF:
                 break
             time.sleep(0.1)
-        self.assertEqual(host.get(cid).text, "Detenido (código 137)")
+        self.assertEqual(host.get(cid).text, "Apagado (código 137)")
         host.delete(cid, True)
         self.assertNotIn(cid, [x.uuid for x in host.list_vms()])
         now = {x.uuid: x.state for x in host.list_vms()}

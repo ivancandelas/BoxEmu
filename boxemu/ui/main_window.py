@@ -1,34 +1,41 @@
-"""Ventana principal: lista de máquinas a la izquierda, detalles a la derecha."""
+"""Ventana principal: lista con detalle o tabla, e inicio con el resumen del equipo."""
+import re
 import shutil
 import sys
 from functools import partial
 from pathlib import Path
 
-from PySide6.QtCore import QProcess, QSettings, QSize, Qt, QTimer
-from PySide6.QtGui import QAction, QColor, QFontDatabase, QIcon, QPainter
-from PySide6.QtWidgets import (QCheckBox, QCommandLinkButton, QFileDialog, QInputDialog, QLabel, QMainWindow, QMenu,
-                               QMessageBox, QPlainTextEdit, QSplitter, QStackedWidget, QStyle,
-                               QStyledItemDelegate, QTabWidget, QToolBar, QToolButton, QTreeWidget,
-                               QTreeWidgetItem, QVBoxLayout, QWidget)
+from PySide6.QtCore import QProcess, QSettings, QSize, Qt, QTimer, QUrl
+from PySide6.QtGui import QAction, QActionGroup, QColor, QDesktopServices, QFontDatabase, QIcon, QPainter, QPen
+from PySide6.QtWidgets import (QCheckBox, QFileDialog, QFrame, QHBoxLayout, QInputDialog, QLabel, QMainWindow,
+                               QMenu, QMessageBox, QPlainTextEdit, QSplitter, QStackedWidget, QStyle,
+                               QStyledItemDelegate, QTabWidget, QToolButton, QTreeWidget, QTreeWidgetItem,
+                               QVBoxLayout, QWidget)
 
 from ..backend import (CRASHED, OFF, PAUSED, RUNNING, SAVED, SESSION, STOPPING, SYSTEM, VM, Host,
                        explain)
 from ..coexist import RIVALS, Coexist
-from ..containers import DOCKER, PODMAN, is_container_uri
+from ..containers import DOCKER, PODMAN, is_container_uri, web_url
 from ..external import LOOSE, VBOX
 from ..hosts import detected, open_host
 from ..system_check import own_viewer_available
+from ..usage import Meter
+from . import theme
 from .check_dialog import CheckDialog
+from .command_dialog import CommandDialog, plain
 from .container_dialog import ContainerDialog
 from .details import DetailsView
-from .icons import STATE_COLORS, draw_kind, engine_icon, icon, item_icon
+from .icons import STATE_COLORS, draw_kind, engine_icon, icon, item_icon, kind_label
+from .home import HomeView
 from .hub_dialog import HubDialog
 from .import_dialog import ImportDialog
 from .media_dialog import MediaDialog
 from .network_dialog import NetworkDialog
 from .settings import SettingsDialog
 from .snapshots import SnapshotsView
+from .table_view import TableView, public_ports, show_load
 from .tasks import run_async
+from .widgets import ALL, CONTAINERS, MACHINES, ON, ActionBar, Banner, FilterBar, Gauge, tool
 from .wizard import ISO_FILTER, ConnectionDialog, NewVMWizard
 
 HOST_LABELS = {SESSION: "QEMU/KVM — usuario", SYSTEM: "QEMU/KVM — sistema",
@@ -37,13 +44,8 @@ HOST_LABELS = {SESSION: "QEMU/KVM — usuario", SYSTEM: "QEMU/KVM — sistema",
 VM_ROLE, HOST_ROLE, GROUP_ROLE = Qt.UserRole, Qt.UserRole + 1, Qt.UserRole + 2
 POLL_MS = 2000
 
-STYLE = """
-#section { border: 1px solid palette(mid); border-radius: 6px; background: palette(base); }
-#sectionTitle { font-weight: bold; border: none; }
-#homeTitle { font-size: 20pt; }
-#tile { font-size: 12pt; padding: 12px; }
-#preview { background: #101418; color: #c8d0d8; border-radius: 4px; font-weight: bold; }
-"""
+PREVIEW_LINES = 20
+LIST, TABLE = 0, 1
 
 
 def host_label(uri):
@@ -66,12 +68,14 @@ class VMDelegate(QStyledItemDelegate):
         painter.setRenderHint(QPainter.Antialiasing)
         selected = option.state & QStyle.State_Selected
         palette = option.palette
-        if selected:
-            painter.fillRect(option.rect, palette.highlight())
+        if selected or option.state & QStyle.State_MouseOver:
+            painter.setPen(Qt.NoPen)
+            painter.setBrush(QColor(theme.color("soft" if selected else "hover")))
+            painter.drawRoundedRect(option.rect.adjusted(1, 1, -3, -1), 7, 7)
         r = option.rect.adjusted(6, 6, -6, -6)
         index.data(Qt.DecorationRole).paint(painter, r.x(), r.y(), 40, 40)
         text = r.adjusted(50, 0, 0, 0)
-        painter.setPen(palette.highlightedText().color() if selected else palette.text().color())
+        painter.setPen(palette.text().color())
         font = painter.font()
         font.setBold(True)
         painter.setFont(font)
@@ -80,20 +84,22 @@ class VMDelegate(QStyledItemDelegate):
         font.setBold(False)
         painter.setFont(font)
         limit = draw_kind(painter, vm.kind, text.right(), text.bottom()) - text.x() - 22
+        painter.setPen(QColor(theme.color("dim")))
         painter.drawText(text.adjusted(16, 0, 0, 0), Qt.AlignBottom,
                          painter.fontMetrics().elidedText(vm.text, Qt.ElideRight, limit))
-        painter.setPen(Qt.NoPen)
-        painter.setBrush(QColor(STATE_COLORS[vm.state]))
-        painter.drawEllipse(text.x(), text.bottom() - 13, 10, 10)
+        state = QColor(STATE_COLORS[vm.state])
+        painter.setPen(QPen(state, 2))
+        painter.setBrush(Qt.NoBrush if vm.state in (OFF, SAVED) else state)
+        painter.drawEllipse(text.x() + 1, text.bottom() - 12, 8, 8)
         painter.restore()
 
 
 class MainWindow(QMainWindow):
     def __init__(self, uris=None):
         super().__init__(windowTitle="BoxEmu — Administrador de máquinas virtuales")
-        self.resize(1040, 700)
-        self.setStyleSheet(STYLE)
+        self.resize(1180, 740)
         self.settings = QSettings("boxemu", "boxemu")
+        theme.setup(self.settings.value("theme", theme.SYSTEM))
         self._persist = uris is None
         saved = self.settings.value("connections") or [SESSION, SYSTEM]
         self.hosts: dict[str, Host] = {}
@@ -105,6 +111,7 @@ class MainWindow(QMainWindow):
         self._snap_token = None
         self._ticks, self._guarding, self._clash_told = 0, False, []
         self.coexist = Coexist()
+        self.meter, self.loads, self._measuring, self._equipment = Meter(), {}, set(), None
 
         self._build_actions()
         self._build_ui()
@@ -114,6 +121,9 @@ class MainWindow(QMainWindow):
             self._add_host(uri)
         if self._persist:
             self._offer_engines()
+            self.set_view(self.settings.value("view", LIST, int))
+            if geometry := self.settings.value("geometry"):
+                self.restoreGeometry(geometry)
         self._sync()
         self.timer = QTimer(self, interval=POLL_MS)
         self.timer.timeout.connect(lambda: self.refresh(False))
@@ -135,6 +145,7 @@ class MainWindow(QMainWindow):
         a("new", "Nueva", self.new_item, "new", "Ctrl+N")
         a("new_container", "Nuevo contenedor…", self.new_container, "new", "Ctrl+Shift+N")
         a("media_manager", "Discos e imágenes…", self.manage_media, "storage", "Ctrl+D")
+        a("commands", "Buscar acción…", self.search_command, "preview", "Ctrl+K")
         a("networks", "Redes…", self.manage_networks, "network", "Ctrl+Shift+R")
         a("hub", "Buscar en Docker Hub…", self.search_hub, "show")
         a("import", "Importar máquina…", self.import_vm, "storage", "Ctrl+I")
@@ -143,13 +154,14 @@ class MainWindow(QMainWindow):
         a("delete", "Eliminar…", self.delete_vm, "delete", "Ctrl+R")
         a("start", "Iniciar", self.start_vm, "start")
         a("headless", "Iniciar sin pantalla", partial(self.start_vm, False), "start")
-        a("show", "Mostrar", self.open_console, "show")
+        a("show", "Ver pantalla", self.open_console, "show")
+        a("browse", "Abrir en el navegador", self.open_web, "show")
         a("pause", "Pausar", lambda: self._simple("Pausar", "pause"), "pause", "Ctrl+P")
         a("reset", "Reiniciar", self.reset_vm, "restore", "Ctrl+T")
         a("save", "Guardar estado", lambda: self._simple("Guardar estado", "save_state"), "storage")
-        a("shutdown", "Apagado ACPI", lambda: self._simple("Apagar", "shutdown"), "stop", "Ctrl+H")
-        a("poweroff", "Apagar de golpe", self.power_off_vm, "delete", "Ctrl+F")
-        a("discard", "Descartar", self.discard_state, "discard", "Ctrl+J")
+        a("shutdown", "Apagar", lambda: self._simple("Apagar", "shutdown"), "stop", "Ctrl+H")
+        a("poweroff", "Forzar apagado", self.power_off_vm, "delete", "Ctrl+F")
+        a("discard", "Descartar estado guardado", self.discard_state, "discard", "Ctrl+J")
         a("media", "Cambiar disco óptico…", self.change_media, "cd")
         a("group", "Mover a un grupo…", self.move_to_group, "shares")
         a("ungroup", "Sacar del grupo", self.leave_group)
@@ -164,41 +176,83 @@ class MainWindow(QMainWindow):
             for key in keys:
                 m.addSeparator() if key is None else m.addAction(self.actions_[key])
             return m
-        menu("&Archivo", ["import", "media_manager", "networks", "hub", None, "connect", "disconnect", None, "quit"])
+        menu("&Archivo", ["commands", None, "import", "media_manager", "networks", "hub", None, "connect", "disconnect", None, "quit"])
         self.vm_menu = menu("&Máquina", [
-            "new", "new_container", "settings", "clone", "delete", "group", "ungroup", None, "start", "headless", "show", None,
+            "new", "new_container", "settings", "clone", "delete", "group", "ungroup", None, "start", "headless", "show", "browse", None,
             "pause", "reset", "media", None, "save", "shutdown", "poweroff", "discard"])
+        self._build_view_menu()
         menu("A&yuda", ["check", None, "about"])
 
-        bar = QToolBar(movable=False, iconSize=QSize(36, 36))
-        bar.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
-        self.addToolBar(bar)
-        for key in ("new", "settings", "discard", "start", "show"):
-            bar.addAction(self.actions_[key])
-        new_button, kinds = bar.widgetForAction(self.actions_["new"]), QMenu(self)
+    def _build_view_menu(self):
+        menu = self.menuBar().addMenu("&Ver")
+
+        def choices(entries, current, chosen):
+            group, made = QActionGroup(self), {}
+            for value, text, shortcut in entries:
+                action = QAction(text, self, checkable=True, checked=value == current)
+                if shortcut:
+                    action.setShortcut(shortcut)
+                action.triggered.connect(lambda _=False, v=value: chosen(v))
+                group.addAction(action)
+                menu.addAction(action)
+                made[value] = action
+            return made
+        self.view_actions = choices(((LIST, "Lista y detalle", "Ctrl+1"), (TABLE, "Tabla", "Ctrl+2")), LIST,
+                                    self.set_view)
+        menu.addSeparator()
+        choices(((theme.SYSTEM, "Tema del sistema", None), (theme.LIGHT, "Tema claro", None),
+                 (theme.DARK, "Tema oscuro", None)), self.settings.value("theme", theme.SYSTEM), self.set_theme)
+
+    def set_theme(self, mode):
+        self.settings.setValue("theme", mode)
+        theme.setup(mode)
+
+    def set_view(self, view):
+        view = TABLE if view == TABLE else LIST
+        self.pages.setCurrentIndex(view)
+        self.view_actions[view].setChecked(True)
+        self.view_buttons[view].setChecked(True)
+        if self._persist:
+            self.settings.setValue("view", view)
+        self._sync()
+
+    def closeEvent(self, event):
+        if self._persist:
+            self.settings.setValue("geometry", self.saveGeometry())
+        super().closeEvent(event)
+
+    def _build_top(self):
+        top = QFrame(objectName="topBar")
+        row = QHBoxLayout(top)
+        row.setContentsMargins(12, 8, 12, 8)
+        new = tool("Nueva", slot=lambda: self.new_item(), primary=True, tip="Ctrl+N")
+        kinds = QMenu(self)
         kinds.addAction("Máquina virtual…", lambda: self.new_vm())
-        kinds.addAction(self.actions_["new_container"])
-        new_button.setMenu(kinds)
-        new_button.setPopupMode(QToolButton.MenuButtonPopup)
-        start_button = bar.widgetForAction(self.actions_["start"])
-        drop = QMenu(self)
-        drop.addAction(self.actions_["headless"])
-        start_button.setMenu(drop)
-        start_button.setPopupMode(QToolButton.MenuButtonPopup)
-        self.stop_button = QToolButton(text="Cerrar", icon=icon("stop"))
-        self.stop_button.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
-        self.stop_button.setPopupMode(QToolButton.InstantPopup)
-        stop = QMenu(self)
-        for key in ("save", "shutdown", "poweroff"):
-            stop.addAction(self.actions_[key])
-        self.stop_button.setMenu(stop)
-        bar.addWidget(self.stop_button)
+        for key in ("new_container", "import"):
+            kinds.addAction(self.actions_[key])
+        new.setMenu(kinds)
+        new.setPopupMode(QToolButton.MenuButtonPopup)
+        for button in (new, tool("Redes", slot=self.manage_networks), tool("Discos e imágenes", slot=self.manage_media)):
+            row.addWidget(button)
+        row.addStretch()
+        self.view_buttons = {}
+        for view, text in ((LIST, "Lista"), (TABLE, "Tabla")):
+            button = tool(text, slot=lambda v=view: self.set_view(v), tip=f"Ctrl+{view + 1}")
+            button.setCheckable(True)
+            button.setAutoExclusive(True)
+            row.addWidget(button)
+            self.view_buttons[view] = button
+        self.view_buttons[LIST].setChecked(True)
+        row.addSpacing(10)
+        row.addWidget(tool("Buscar acción  Ctrl+K", slot=self.search_command))
+        return top
 
     def _build_ui(self):
-        self.tree = QTreeWidget(headerHidden=True, indentation=8)
+        self.tree = QTreeWidget(headerHidden=True, indentation=8, mouseTracking=True)
         self.tree.setItemDelegate(VMDelegate(self.tree))
         self.tree.setContextMenuPolicy(Qt.CustomContextMenu)
-        self.tree.customContextMenuRequested.connect(self._context_menu)
+        self.tree.customContextMenuRequested.connect(
+            lambda pos: self.tree.itemAt(pos) and self._context_menu(self.tree.viewport().mapToGlobal(pos)))
         home = QTreeWidgetItem(["Inicio"])
         home.setIcon(0, icon("home"))
         self.tree.addTopLevelItem(home)
@@ -220,46 +274,201 @@ class MainWindow(QMainWindow):
         self.tabs.addTab(self.log, icon("general"), "Registro")
         self.tabs.currentChanged.connect(lambda *_: self._load_tab(force=True))
 
-        self.welcome = self._build_home()
+        self.head_icon, self.head_name = QLabel(), QLabel(objectName="title", textFormat=Qt.PlainText)
+        self.head_state = QLabel(objectName="dim", textFormat=Qt.PlainText)
+        self.action_bar = ActionBar(self.actions_)
+        self.stop_button = self.action_bar.buttons["stop"]
+        self.cpu, self.memory = Gauge("Procesador"), Gauge("Memoria")
+        names, head, gauges = QVBoxLayout(), QHBoxLayout(), QHBoxLayout()
+        names.setSpacing(0)
+        names.addWidget(self.head_name)
+        names.addWidget(self.head_state)
+        head.setSpacing(12)
+        head.addWidget(self.head_icon)
+        head.addLayout(names, 1)
+        gauges.setSpacing(26)
+        gauges.addWidget(self.cpu)
+        gauges.addWidget(self.memory)
+        self.detail = QWidget()
+        layout = QVBoxLayout(self.detail)
+        layout.setContentsMargins(20, 16, 14, 0)
+        layout.setSpacing(12)
+        layout.addLayout(head)
+        layout.addWidget(self.action_bar)
+        layout.addLayout(gauges)
+        layout.addWidget(self.tabs, 1)
+
+        a = self.actions_
+        self.welcome = HomeView([
+            ("Crear una máquina virtual", "Elige una ISO y se propone lo demás.", a["new"].icon(), lambda: self.new_vm()),
+            ("Crear un contenedor", "Con una imagen de Docker o Podman.", a["new_container"].icon(),
+             a["new_container"].trigger),
+            ("Importar de VirtualBox o VMware", "Copia una máquina que ya tienes.", a["import"].icon(),
+             a["import"].trigger),
+            ("Añadir una conexión", "Otro equipo, Podman, LXC, Xen o bhyve.", a["connect"].icon(),
+             a["connect"].trigger)])
+        self.welcome.chosen.connect(self.go_to)
+        self.place = self._build_place()
         self.right = QStackedWidget()
-        self.right.addWidget(self.welcome)
-        self.right.addWidget(self.tabs)
+        for page in (self.welcome, self.place, self.detail):
+            self.right.addWidget(page)
+
+        self.filters = [FilterBar(True), FilterBar(False)]
+        for bar in self.filters:
+            bar.changed.connect(self._filter)
+        side = QFrame(objectName="side")
+        column = QVBoxLayout(side)
+        column.setContentsMargins(10, 10, 6, 6)
+        column.addWidget(self.filters[LIST])
+        self.no_match = QLabel("Nada coincide con la búsqueda.", objectName="dim")
+        self.no_match.hide()
+        column.addWidget(self.no_match)
+        column.addWidget(self.tree)
         split = QSplitter()
-        split.addWidget(self.tree)
+        split.addWidget(side)
         split.addWidget(self.right)
-        split.setSizes([280, 760])
+        split.setSizes([330, 850])
         split.setStretchFactor(1, 1)
-        self.setCentralWidget(split)
+        split.setCollapsible(0, False)
+
+        self.table = TableView(self.actions_)
+        self.table.chosen.connect(lambda key: self.tree.setCurrentItem(self.items[key]))
+        self.table.opened.connect(lambda: self._double_click(self.tree.currentItem(), 0))
+        self.table.menu_requested.connect(self._context_menu)
+        self.table.bulk.connect(self._bulk)
+        table = QWidget()
+        column = QVBoxLayout(table)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(0)
+        filters = QHBoxLayout()
+        filters.setContentsMargins(12, 8, 12, 8)
+        filters.addWidget(self.filters[TABLE])
+        column.addLayout(filters)
+        column.addWidget(self.table)
+
+        self.pages = QStackedWidget()
+        self.pages.addWidget(split)
+        self.pages.addWidget(table)
+        self.banner = Banner()
+        center = QWidget()
+        column = QVBoxLayout(center)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(0)
+        for widget in (self._build_top(), self.banner):
+            column.addWidget(widget)
+        column.addWidget(self.pages, 1)
+        self.setCentralWidget(center)
         self.tree.currentItemChanged.connect(lambda *_: self._sync())
         self.statusBar()
 
-    def _build_home(self):
-        """Página de inicio con accesos grandes, como en VMware Player."""
+    def _build_place(self):
+        """Página de un grupo o de una conexión."""
         page = QWidget()
         layout = QVBoxLayout(page)
-        layout.setContentsMargins(40, 36, 40, 36)
+        layout.setContentsMargins(28, 24, 28, 24)
         layout.setSpacing(14)
-        self.home_title = QLabel(objectName="homeTitle", textFormat=Qt.PlainText)
+        self.home_title = QLabel(objectName="title", textFormat=Qt.PlainText)
         self.home_text = QLabel(wordWrap=True, textFormat=Qt.PlainText)
+        self.place_row, self._place_entries = QHBoxLayout(), None
         layout.addWidget(self.home_title)
         layout.addWidget(self.home_text)
-        for key, title, text in (
-                ("new_vm", "Crear una máquina virtual",
-                 "Elige una ISO y el asistente propone memoria, discos y dispositivos."),
-                ("new_container", "Crear un contenedor",
-                 "Elige una imagen de Docker o Podman; se sugieren puertos, volúmenes y límites."),
-                ("import", "Importar de VirtualBox o VMware",
-                 "Copia una máquina que ya tienes (.ova, .ovf, .vbox o .vmx)."),
-                ("connect", "Añadir una conexión",
-                 "Administra QEMU/KVM, Docker, Podman, LXC, Xen o bhyve.")):
-            tile = QCommandLinkButton(title, text, objectName="tile")
-            action = self.actions_["new" if key == "new_vm" else key]
-            tile.setIcon(action.icon())
-            tile.setIconSize(QSize(40, 40))
-            tile.clicked.connect((lambda: self.new_vm()) if key == "new_vm" else action.trigger)
-            layout.addWidget(tile)
+        layout.addLayout(self.place_row)
         layout.addStretch()
         return page
+
+    def _show_place(self, title, text, entries):
+        self.right.setCurrentWidget(self.place)
+        self.home_title.setText(title)
+        self.home_text.setText(text)
+        texts = [title] + [e[0] for e in entries]
+        if texts == self._place_entries:
+            return
+        self._place_entries = texts
+        while item := self.place_row.takeAt(0):
+            if item.widget():
+                item.widget().deleteLater()
+        for n, (label, slot) in enumerate(e for e in entries if e[0]):
+            self.place_row.addWidget(tool(label, slot=slot, primary=n == 0))
+        self.place_row.addStretch()
+
+    # --- Búsqueda -------------------------------------------------------------------
+    def _matches(self, vm) -> bool:
+        text, kind = self.filters[LIST].value()
+        if kind == ON and not vm.active or kind == MACHINES and vm.is_container \
+                or kind == CONTAINERS and not vm.is_container:
+            return False
+        where = plain(" ".join((vm.name, kind_label(vm.kind)[0], vm.group, vm.text, public_ports(vm),
+                                getattr(vm, "image", ""))))
+        return all(word in where for word in plain(text).split())
+
+    def _filter(self, text, kind):
+        for bar in self.filters:
+            bar.set_value(text, kind)
+        self._apply_filter()
+        self._update_table()
+
+    def _apply_filter(self):
+        filtering, found = self.filters[LIST].value() != ("", ALL), False
+        self.tree.topLevelItem(0).setHidden(filtering)
+        for uri, root in self.groups.items():
+            any_here = False
+            for n in range(root.childCount()):
+                child = root.child(n)
+                leaves = [child] if child.data(0, VM_ROLE) else [child.child(i) for i in range(child.childCount())]
+                shown = False
+                for leaf in leaves:
+                    vm = leaf.data(0, VM_ROLE)
+                    ok = bool(vm) and self._matches(vm)
+                    leaf.setHidden(not ok)
+                    shown |= ok
+                child.setHidden(not shown)
+                any_here |= shown
+            empty = not root.childCount() and getattr(self.hosts[uri], "hide_empty", False)
+            root.setHidden(not any_here if filtering else empty)
+            found |= any_here
+        self.no_match.setVisible(filtering and not found)
+
+    def _update_table(self):
+        self.table.update_rows({v.key: v for v in self._vms()}, self.loads, self._matches)
+
+    def go_to(self, key):
+        """Selecciona una máquina aunque el filtro la oculte."""
+        if key not in self.items:
+            return
+        if self.items[key].isHidden():
+            self._filter("", ALL)
+        self.tree.setCurrentItem(self.items[key])
+
+    def search_command(self):
+        """Todo lo que se puede hacer ahora, con su nombre."""
+        commands = []
+        for key in ("new_container", "import", "media_manager", "networks", "hub", "connect", "check", "quit"):
+            action = self.actions_[key]
+            commands.append((action.text().rstrip("…"), action.icon(), action.trigger))
+        commands.insert(0, ("Nueva máquina virtual", self.actions_["new"].icon(), lambda: self.new_vm()))
+        commands += [("Ver como lista", icon("notes"), lambda: self.set_view(LIST)),
+                     ("Ver como tabla", icon("general"), lambda: self.set_view(TABLE)),
+                     ("Usar tema claro", icon("display"), lambda: self.set_theme(theme.LIGHT)),
+                     ("Usar tema oscuro", icon("display"), lambda: self.set_theme(theme.DARK))]
+
+        def on(key, action):
+            self.go_to(key)
+            current = self.current_vm()
+            if current and current.key == key and self.actions_[action].isEnabled():
+                self.actions_[action].trigger()
+        for vm in self._vms():
+            allowed = self._allowed(vm)
+            for action, text in (("start", "Reanudar" if vm.state == PAUSED else "Iniciar"),
+                                 ("show", "Abrir terminal de" if vm.is_container else "Ver pantalla de"),
+                                 ("browse", "Abrir en el navegador"), ("pause", "Pausar"), ("shutdown", "Apagar"),
+                                 ("reset", "Reiniciar"), ("settings", "Configurar")):
+                if allowed[action]:
+                    commands.append((f"{text} {vm.name}", item_icon(vm), partial(on, vm.key, action)))
+            commands.append((f"Ir a {vm.name}", item_icon(vm), partial(self.go_to, vm.key)))
+        CommandDialog(self, commands).open()
+
+    def open_web(self):
+        QDesktopServices.openUrl(QUrl(web_url(self.current_vm())))
 
     # --- Conexiones y sondeo -----------------------------------------------------
     def _add_host(self, uri):
@@ -310,11 +519,41 @@ class MainWindow(QMainWindow):
     def refresh(self, now=True):
         # Un sondeo por conexión: un servidor remoto lento no frena a los demás.
         self._ticks += 1
+        if self._ticks % 2 == 1 and self.isVisible():
+            self._equipment = self.meter.equipment()
         for uri, host in self.hosts.items():
             if uri in self._polling or self._ticks % getattr(host, "interval", 1) and not now:
                 continue
             self._polling.add(uri)
+            if self._ticks % 2 == 1:
+                self._measure(uri, host)
             run_async(host.list_vms, partial(self._polled, uri), partial(self._poll_failed, uri))
+
+    def _measure(self, uri, host):
+        if uri in self._measuring or not self.isVisible() or self.isMinimized():
+            return
+        self._measuring.add(uri)
+
+        def done(found=None):
+            self._measuring.discard(uri)
+            self.loads = {k: v for k, v in self.loads.items() if k[0] != uri} | (found or {})
+            self._show_loads()
+        run_async(lambda: self.meter.read(host), done, lambda _: done())  # sin datos no se muestra
+
+    def _show_loads(self):
+        vm = self.current_vm()
+        load = self.loads.get(vm.key) if vm else None
+        limits = self.hosts[vm.uri].limits if vm else None
+        total = limits.memory * 2**20 if limits else self._equipment.memory_total if self._equipment else 0
+        show_load(self.cpu, self.memory, vm, load, total)
+        self.table.show_load(vm, load, total)
+        if self.pages.currentIndex() == TABLE:
+            self._update_table()
+        elif self.right.currentWidget() is self.welcome:
+            self._show_home()
+
+    def _show_home(self):
+        self.welcome.show_state(self._vms(), self.loads, self._equipment)
 
     def _poll_failed(self, uri, exc):
         self._polling.discard(uri)
@@ -322,7 +561,7 @@ class MainWindow(QMainWindow):
             self._update_group(uri, [])
             self.groups[uri].setText(0, f"{host_label(uri)} (sin conexión)")
             self.groups[uri].setToolTip(0, f"{uri}\n{exc}")
-            self._sync()
+            self._refreshed()
 
     def _polled(self, uri, vms):
         self._polling.discard(uri)
@@ -331,8 +570,12 @@ class MainWindow(QMainWindow):
             self.groups[uri].setToolTip(0, uri)
             self._update_group(uri, vms)
             self._check_coexist()
-            self.groups[uri].setHidden(not vms and getattr(self.hosts[uri], "hide_empty", False))
-            self._sync()
+            self._refreshed()
+
+    def _refreshed(self):
+        self._apply_filter()
+        self._update_table()
+        self._sync()
 
     def _update_group(self, uri, vms):
         self._arrange(uri, vms)
@@ -404,9 +647,8 @@ class MainWindow(QMainWindow):
     def current_host(self) -> Host:
         return self.hosts[self.current_vm().uri]
 
-    def _sync(self):
-        """Pone acciones y panel derecho de acuerdo con la selección."""
-        vm = self.current_vm()
+    def _allowed(self, vm) -> dict[str, bool]:
+        """Qué se puede hacer ahora con una máquina o contenedor."""
         state = vm.state if vm and vm.key not in self._busy else None
         qemu = bool(vm) and vm.is_qemu
         box = bool(vm) and vm.is_container
@@ -425,14 +667,18 @@ class MainWindow(QMainWindow):
             enabled = {key: value and key in vm.can for key, value in enabled.items()}
         elif not qemu:
             enabled |= {"reset": False, "save": False}  # LXC y otros de libvirt no lo admiten
+        return {key: bool(value) for key, value in enabled.items()} | {"browse": bool(state and vm and web_url(vm))}
+
+    def _sync(self):
+        """Pone acciones y panel derecho de acuerdo con la selección."""
+        vm = self.current_vm()
+        enabled, busy = self._allowed(vm), bool(vm) and vm.key in self._busy
+        state = vm.state if vm and not busy else None
+        box = bool(vm) and vm.is_container
         for key, value in enabled.items():
             self.actions_[key].setEnabled(value)
         self.actions_["start"].setText("Reanudar" if state == PAUSED else "Iniciar")
-        for key, machine, container in (("show", "Mostrar", "Terminal"),
-                                        ("shutdown", "Apagado ACPI", "Detener"),
-                                        ("poweroff", "Apagar de golpe", "Detener de golpe")):
-            self.actions_[key].setText(container if box else machine)
-        self.stop_button.setEnabled(live)
+        self.actions_["show"].setText("Abrir terminal" if box else "Ver pantalla")
         group = self.current_group()
         if group:
             self.actions_["start"].setEnabled(
@@ -441,46 +687,48 @@ class MainWindow(QMainWindow):
         self.actions_["disconnect"].setEnabled(bool(item and item.data(0, HOST_ROLE)))
         for button in self.snaps.buttons.values():
             button.setEnabled(state is not None)
+        self.table.select(vm.key if vm else None)
+        self.table.show_current(vm, busy)
         if vm is None:
-            self.right.setCurrentWidget(self.welcome)
             if item and item.data(0, HOST_ROLE):
-                self.home_title.setText(item.text(0))
-                self.home_text.setText(item.toolTip(0))
+                self._show_place(item.text(0), item.toolTip(0), [
+                    ("Volver a consultar", self.refresh), ("Quitar conexión", self.remove_connection)])
             elif group:
                 vms = self.group_vms(group)
-                self.home_title.setText(f"Grupo «{group[1]}»")
                 states = [v.text for v in vms]
-                text = f"Total: {len(vms)}  ·  " + "  ·  ".join(
-                    f"{s}: {states.count(s)}" for s in dict.fromkeys(states))
-                if self.actions_["start"].isEnabled():
-                    text += "\n\nPulsa «Iniciar» para encender las que no lo están."
-                self.home_text.setText(text)
+                self._show_place(f"Grupo «{group[1]}»", f"Total: {len(vms)}  ·  " + "  ·  ".join(
+                    f"{s}: {states.count(s)}" for s in dict.fromkeys(states)), self._group_entries(group))
             else:
-                self.home_title.setText("Te damos la bienvenida a BoxEmu")
-                self.home_text.setText("Selecciona una máquina de la lista para ver sus detalles; "
-                                       "con doble clic se inicia.")
+                self.right.setCurrentWidget(self.welcome)
+                self._show_home()
             return
         self.snaps._update_buttons() if state else None
-        self.right.setCurrentWidget(self.tabs)
-        self.tabs.setTabVisible(1, qemu)
+        self.right.setCurrentWidget(self.detail)
+        self.head_icon.setPixmap(item_icon(vm).pixmap(40, 40))
+        self.head_name.setText(vm.name)
+        self.head_state.setText(f"{vm.text}  ·  {kind_label(vm.kind)[0]}")
+        self.action_bar.sync(busy)
+        self.tabs.setTabVisible(1, vm.is_qemu)
         self.details.show_vm(vm, self.hosts[vm.uri].limits)
-        self._load_tab()
+        self._show_loads()
+        if self.pages.currentIndex() == LIST:
+            self._load_tab()
         self._take_preview(vm)
 
     def _take_preview(self, vm):
-        if vm.state != RUNNING or self._shot_busy or self.tabs.currentWidget() is not self.details \
+        table = self.pages.currentIndex() == TABLE
+        if vm.state != RUNNING or self._shot_busy or not (table or self.tabs.currentWidget() is self.details) \
                 or not (vm.is_container or (vm.config.video if vm.can is None else "show" in vm.can)):
             return
         self._shot_busy = True
+        view, host = self.table.preview if table else self.details.preview, self.hosts[vm.uri]
 
-        def done(data=b""):
+        def done(data=None):
             self._shot_busy = False
-            if data:
-                show(vm.key, data)
-        host = self.hosts[vm.uri]
-        show, work = ((self.details.set_usage, host.usage) if vm.is_container
-                      else (self.details.set_preview, host.screenshot))
-        run_async(lambda: work(vm.uuid), done, lambda _: done())
+            if data is not None:
+                (view.set_lines if vm.is_container else view.set_image)(vm.key, data)
+        run_async(lambda: host.log_text(vm, PREVIEW_LINES) if vm.is_container else host.screenshot(vm.uuid),
+                  done, lambda _: done())
 
     def _load_tab(self, force=False):
         vm = self.current_vm()
@@ -537,8 +785,25 @@ class MainWindow(QMainWindow):
 
         def failed(exc):
             finish()
-            QMessageBox.critical(self, title, explain(exc))
+            self._tell_failure(title, exc, key)
         run_async(work, done, failed)
+
+    def _tell_failure(self, title, exc, key):
+        """Explica el fallo dentro de la ventana, con la solución a un clic cuando se conoce."""
+        vm = self.items[key].data(0, VM_ROLE) if key in self.items else None
+        actions = []
+        network = re.search(r"network '([^']+)' is not active", str(exc))
+        if vm and network:
+            host = self.hosts[vm.uri]
+
+            def fix():
+                host.start_network(next(n.id for n in host.network_list() if n.name == network[1]))
+            actions.append((f"Iniciar la red «{network[1]}» y reintentar", lambda: self._run(
+                "Iniciar red", fix, key, lambda _: (self.go_to(key), self.start_vm()))))
+        elif vm:
+            actions.append(("Ver registro", lambda: (self.set_view(LIST), self.go_to(key),
+                                                     self.tabs.setCurrentWidget(self.log))))
+        self.banner.tell(f"{title}: no se pudo" + (f" con «{vm.name}»" if vm else ""), explain(exc), *actions)
 
     def _simple(self, title, method, *args, on_done=None):
         vm, host = self.current_vm(), self.current_host()
@@ -794,13 +1059,17 @@ class MainWindow(QMainWindow):
 
     # --- Grupos ---------------------------------------------------------------------
     def move_to_group(self):
-        vm, host = self.current_vm(), self.current_host()
-        names = sorted({name for name, _ in self._layouts.get(vm.uri, []) if name}, key=str.lower)
-        current = names.index(vm.group) if vm.group in names else 0
+        self._ask_group([self.current_vm()])
+
+    def _ask_group(self, vms):
+        host, uuids = self.hosts[vms[0].uri], [v.uuid for v in vms]
+        names = sorted({name for name, _ in self._layouts.get(host.uri, []) if name}, key=str.lower)
+        current = names.index(vms[0].group) if vms[0].group in names else 0
         name, ok = QInputDialog.getItem(self, "Mover a un grupo",
                                         "Elige un grupo o escribe uno nuevo:", names, current, True)
         if ok and name.strip():
-            self._run("Mover a un grupo", lambda: host.set_group([vm.uuid], name), vm.key)
+            self._run("Mover a un grupo", lambda: host.set_group(uuids, name),
+                      vms[0].key if len(vms) == 1 else None, lambda _: self.table.clear_checks())
 
     def leave_group(self):
         vm, host = self.current_vm(), self.current_host()
@@ -817,14 +1086,16 @@ class MainWindow(QMainWindow):
 
     def _each_in_group(self, title, group, states, method, on_done=None):
         """Aplica una operación a las máquinas del grupo; un fallo no detiene al resto."""
-        host = self.hosts[group[0]]
-        vms = [v for v in self.group_vms(group) if v.state in states and v.key not in self._busy]
+        self._each(title, self.group_vms(group), states, method, on_done)
+
+    def _each(self, title, vms, states, method, on_done=None):
+        vms, hosts = [v for v in vms if v.state in states and v.key not in self._busy], dict(self.hosts)
 
         def work():
             done, problems = [], []
             for vm in vms:
                 try:
-                    problems += [f"{vm.name}: {w}" for w in getattr(host, method)(vm.uuid) or []]
+                    problems += [f"{vm.name}: {w}" for w in getattr(hosts[vm.uri], method)(vm.uuid) or []]
                     done.append(vm)
                 except Exception as exc:  # se informa al final, junto con los demás
                     problems.append(f"{vm.name}: {explain(exc)}")
@@ -835,8 +1106,20 @@ class MainWindow(QMainWindow):
             for vm in done if on_done else []:
                 on_done(vm)
             if problems:
-                QMessageBox.warning(self, title, "\n\n".join(problems))
+                self.banner.tell(f"{title}: hubo problemas", "\n".join(problems))
         self._run(title, work, on_done=finished)
+
+    def _bulk(self, what):
+        """Acción sobre las filas marcadas en la tabla."""
+        keys = set(self.table.checked())
+        vms = [v for v in self._vms() if v.key in keys]
+        if what == "start":
+            self._guard([v for v in vms if not v.active],
+                        lambda: self._each("Iniciar", vms, (OFF, SAVED, CRASHED), "start"))
+        elif what == "shutdown":
+            self._each("Apagar", [v for v in vms if v.can is None or "shutdown" in v.can], (RUNNING,), "shutdown")
+        else:
+            self._ask_group(vms)
 
     def start_group(self, group):
         self._guard([v for v in self.group_vms(group) if not v.active], lambda: self._start_group(group))
@@ -857,7 +1140,7 @@ class MainWindow(QMainWindow):
             program = "x-terminal-emulator"
         elif vm.can is not None:
             command = lambda: self.hosts[vm.uri].window_command(vm.uuid)
-            return self._run("Mostrar", command, vm.key, lambda c: QProcess.startDetached(c[0], c[1:]))
+            return self._run("Ver pantalla", command, vm.key, lambda c: QProcess.startDetached(c[0], c[1:]))
         elif vm.config.graphics == "spice" and self.hosts[vm.uri].local and own_viewer_available():
             program, args = sys.executable, ["-m", "boxemu.viewer", "-c", vm.uri, vm.uuid]
             folder = str(Path(__file__).parents[2])
@@ -872,7 +1155,7 @@ class MainWindow(QMainWindow):
             program = "x-terminal-emulator"
             args = ["-e", "virsh", "-c", vm.uri, "console", vm.uuid]
         if not shutil.which(program) or not QProcess.startDetached(program, args, folder)[0]:
-            QMessageBox.warning(self, "Mostrar", f"No se pudo abrir «{program}». ¿Está instalado?")
+            QMessageBox.warning(self, "Ver pantalla", f"No se pudo abrir «{program}». ¿Está instalado?")
 
     def _double_click(self, item, _column):
         if not item.data(0, VM_ROLE):
@@ -922,43 +1205,37 @@ class MainWindow(QMainWindow):
         if path:
             self._simple("Insertar disco", "change_media", drive.target, path)
 
+    def _group_entries(self, group):
+        each = lambda title, states, method: partial(self._each_in_group, title, group, states, method)
+        vms = self.group_vms(group)
+        if any(v.is_container for v in vms):  # lo define Compose
+            return (("Iniciar todos", lambda: self.start_group(group)),
+                    ("Apagar todos", each("Apagar grupo", (RUNNING, PAUSED), "shutdown")),
+                    ("Reiniciar todos", each("Reiniciar grupo", (RUNNING,), "reset")))
+        entries = (("Iniciar todas", lambda: self.start_group(group)),
+                   ("Guardar estado de todas", each("Guardar grupo", (RUNNING, PAUSED), "save_state")),
+                   ("Apagar todas", each("Apagar grupo", (RUNNING,), "shutdown")))
+        if any(v.can is not None for v in vms):
+            return entries
+        return *entries, (None, None), ("Renombrar grupo…", lambda: self.rename_group(group)), \
+            ("Deshacer grupo", lambda: self._regroup(group, ""))
+
     def _context_menu(self, pos):
-        if self.tree.itemAt(pos):
-            if group := self.current_group():
-                each = lambda title, states, method: partial(
-                    self._each_in_group, title, group, states, method)
-                if any(v.can is not None and not v.is_container for v in self.group_vms(group)):
-                    entries = (("Iniciar todas", lambda: self.start_group(group)),
-                               ("Guardar estado de todas",
-                                each("Guardar grupo", (RUNNING, PAUSED), "save_state")),
-                               ("Enviar apagado a todas", each("Apagar grupo", (RUNNING,), "shutdown")))
-                elif any(v.is_container for v in self.group_vms(group)):  # lo define Compose
-                    entries = (("Iniciar todos", lambda: self.start_group(group)),
-                               ("Detener todos", each("Detener grupo", (RUNNING, PAUSED), "shutdown")),
-                               ("Reiniciar todos", each("Reiniciar grupo", (RUNNING,), "reset")))
-                else:
-                    entries = (("Iniciar todas", lambda: self.start_group(group)),
-                               ("Guardar estado de todas",
-                                each("Guardar grupo", (RUNNING, PAUSED), "save_state")),
-                               ("Enviar apagado a todas", each("Apagar grupo", (RUNNING,), "shutdown")),
-                               (None, None),
-                               ("Renombrar grupo…", lambda: self.rename_group(group)),
-                               ("Deshacer grupo", lambda: self._regroup(group, "")))
-                menu = QMenu(self)
-                for text, slot in entries:
-                    menu.addAction(text, slot) if text else menu.addSeparator()
-                menu.exec(self.tree.viewport().mapToGlobal(pos))
-            elif self.current_vm():
-                self.vm_menu.exec(self.tree.viewport().mapToGlobal(pos))
-            else:
-                menu = QMenu(self)
-                menu.addAction(self.actions_["disconnect"])
-                menu.exec(self.tree.viewport().mapToGlobal(pos))
+        """pos: posición en la pantalla."""
+        menu = QMenu(self)
+        if group := self.current_group():
+            for text, slot in self._group_entries(group):
+                menu.addAction(text, slot) if text else menu.addSeparator()
+        elif self.current_vm():
+            menu = self.vm_menu
+        else:
+            menu.addAction(self.actions_["disconnect"])
+        menu.exec(pos)
 
     def show_check(self):
         CheckDialog(self).open()
 
     def about(self):
-        QMessageBox.about(self, "BoxEmu", "BoxEmu 0.1 — prueba de concepto\n\nInterfaz al estilo "
-                          "VirtualBox para los hipervisores de libvirt.\n"
+        QMessageBox.about(self, "BoxEmu", "BoxEmu 0.1 — prueba de concepto\n\nControla las máquinas virtuales y los "
+                          "contenedores de este equipo.\n"
                           "No está afiliado a Oracle ni a VirtualBox.")

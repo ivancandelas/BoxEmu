@@ -35,8 +35,8 @@ _STATES = {
 }
 
 
-STATE_TEXT = {RUNNING: "Corriendo", PAUSED: "Pausada", OFF: "Apagada", SAVED: "Guardada",
-              STOPPING: "Apagándose", CRASHED: "Abortada"}
+STATE_TEXT = {RUNNING: "Encendida", PAUSED: "En pausa", OFF: "Apagada", SAVED: "Guardada",
+              STOPPING: "Apagándose", CRASHED: "Falló"}
 
 
 class BackendError(Exception):
@@ -348,6 +348,19 @@ class Host:
         """(MiB de RAM, CPUs lógicas) del anfitrión."""
         info = self.conn.getInfo()
         return info[1], info[2]
+
+    def processors(self) -> int:
+        return self.conn.getInfo()[2]
+
+    def counters(self) -> dict[str, tuple[float, int]]:
+        """{uuid: (segundos de procesador acumulados, bytes de memoria)} de lo encendido."""
+        found = {}
+        for dom, stats in self.conn.getAllDomainStats(
+                libvirt.VIR_DOMAIN_STATS_CPU_TOTAL | libvirt.VIR_DOMAIN_STATS_BALLOON):
+            if "cpu.time" in stats:
+                memory = stats.get("balloon.rss") or stats.get("balloon.current", 0)
+                found[dom.UUIDString()] = stats["cpu.time"] / 1e9, memory * 1024
+        return found
 
     def machine(self) -> Machine:
         """Capacidad del equipo y lo que tiene libre ahora mismo."""

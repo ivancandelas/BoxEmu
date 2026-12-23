@@ -183,7 +183,7 @@ class VMWindow(Gtk.ApplicationWindow):
         self._item(machine, "Reiniciar", self.reset, "R")
         line(machine)
         self._item(machine, "Guardar estado", lambda: self._do("Guardando estado", "save_state"), "S")
-        self._item(machine, "Apagado ACPI", lambda: self._do("Enviando apagado", "shutdown"), "H")
+        self._item(machine, "Apagar", lambda: self._do("Enviando apagado", "shutdown"), "H")
         self._item(machine, "Apagar de golpe", self.power_off)
 
         view = menu("Ver")
@@ -727,7 +727,7 @@ class VMWindow(Gtk.ApplicationWindow):
                      "Púlsala sola para liberar el teclado y el ratón.\n\n"
                      "Con otra tecla: F pantalla completa, C modo escalado, G ajuste automático, "
                      "A ajustar ventana, E captura, P pausar, T instantánea, S guardar estado, "
-                     "H apagado ACPI, R reiniciar, Supr Ctrl+Alt+Supr, Q cerrar.")
+                     "H apagar, R reiniciar, Supr Ctrl+Alt+Supr, Q cerrar.")
 
     def _on_close(self, *_):
         dialog = Gtk.Dialog(title=f"Cerrar «{self.vm.name}»", transient_for=self, modal=True)

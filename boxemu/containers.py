@@ -68,16 +68,29 @@ class Container:
         return self.uri.partition(":")[0]
 
 
+# Puertos internos en los que suele responder una página.
+WEB_PORTS = {"80", "443", "3000", "5000", "5173", "8000", "8069", "8080", "8081", "8443", "8888", "9000", "9090"}
+
+
+def web_url(vm) -> str:
+    """Dirección para abrir en el navegador, o vacío si no parece publicar una página."""
+    for port in vm.ports if vm.is_container and vm.state == RUNNING else ():
+        found = re.match(r"(\d+) → (\d+)/tcp", port)
+        if found and found[2] in WEB_PORTS:
+            return f"{'https' if found[2] in ('443', '8443') else 'http'}://localhost:{found[1]}"
+    return ""
+
+
 def status_text(state: str, status: str) -> str:
     if state == "running":
         if "(unhealthy)" in status:
-            return "Corriendo, con problemas"
-        return "Corriendo, iniciándose" if "health: starting" in status else "Corriendo"
+            return "Encendido, con problemas"
+        return "Encendido, iniciándose" if "health: starting" in status else "Encendido"
     if state == "exited":
         code = re.search(r"\((\d+)\)", status)
-        return f"Detenido (código {code[1]})" if code and code[1] != "0" else "Detenido"
-    return {"paused": "Pausado", "restarting": "Reiniciándose", "created": "Sin iniciar",
-            "removing": "Eliminándose", "dead": "Averiado"}.get(state, "Detenido")
+        return f"Apagado (código {code[1]})" if code and code[1] != "0" else "Apagado"
+    return {"paused": "En pausa", "restarting": "Reiniciándose", "created": "Sin iniciar",
+            "removing": "Eliminándose", "dead": "Averiado"}.get(state, "Apagado")
 
 
 def parse_container(uri: str, data: dict) -> Container:
@@ -179,22 +192,28 @@ class ContainerHost:
             raise BackendError("El contenedor ya no existe.")
         return found
 
-    def log_text(self, vm) -> str:
+    def log_text(self, vm, lines=MAX_LOG_LINES) -> str:
         return decode_log(self._call("GET", f"/containers/{vm.uuid}/logs", stdout=1, stderr=1,
-                                     tail=MAX_LOG_LINES))
+                                     tail=lines))
 
-    def usage(self, uuid) -> str:
-        """Uso de procesador y memoria en este momento; tarda uno o dos segundos."""
-        s = json.loads(self._call("GET", f"/containers/{uuid}/stats", stream="false"))
-        cpu, before = s.get("cpu_stats") or {}, s.get("precpu_stats") or {}
-        used = cpu.get("cpu_usage", {}).get("total_usage", 0) \
-            - before.get("cpu_usage", {}).get("total_usage", 0)
-        total = cpu.get("system_cpu_usage", 0) - before.get("system_cpu_usage", 0)
-        percent = 100 * used / total * (cpu.get("online_cpus") or 1) if total > 0 else 0
-        memory = s.get("memory_stats") or {}
-        cache = (memory.get("stats") or {}).get("inactive_file", 0)  # como «docker stats»
-        return (f"Procesador: {percent:.1f} %\n"
-                f"Memoria: {max(0, memory.get('usage', 0) - cache) / 2**20:.0f} MB")
+    @staticmethod
+    def processors() -> int:
+        return os.cpu_count() or 1
+
+    def counters(self) -> dict[str, tuple[float, int]]:
+        """{id: (segundos de procesador acumulados, bytes de memoria)} de lo encendido."""
+        found = {}
+        for c in json.loads(self._call("GET", "/containers/json")):
+            try:
+                # one-shot: sin él, el motor espera un segundo por contenedor.
+                s = json.loads(self._call("GET", f"/containers/{c['Id']}/stats", stream="false", **{"one-shot": "true"}))
+            except NotFound:
+                continue  # terminó a mitad de la consulta
+            memory = s.get("memory_stats") or {}
+            cache = (memory.get("stats") or {}).get("inactive_file", 0)  # como «docker stats»
+            seconds = ((s.get("cpu_stats") or {}).get("cpu_usage") or {}).get("total_usage", 0) / 1e9
+            found[c["Id"]] = seconds, max(0, memory.get("usage", 0) - cache)
+        return found
 
     def images(self) -> list[str]:
         found = json.loads(self._call("GET", "/images/json"))

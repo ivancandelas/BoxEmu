@@ -26,6 +26,7 @@ def main():
                  "  pip install --user PySide6\n\n"
                  "Para revisar el resto del equipo: python3 -m boxemu --check")
     from .ui.check_dialog import CheckDialog
+    from .ui import theme
     from .ui.icons import icon
 
     signal.signal(signal.SIGINT, signal.SIG_DFL)
@@ -38,6 +39,7 @@ def main():
     app.setWindowIcon(icon("general"))
 
     settings = QSettings("boxemu", "boxemu")
+    theme.setup(settings.value("theme", theme.SYSTEM))
     if not system_check.Probe().has_module("libvirt"):
         # Sin libvirt no hay ventana principal: solo se puede explicar cómo resolverlo.
         CheckDialog().exec()

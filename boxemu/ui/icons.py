@@ -78,6 +78,14 @@ def icon(name) -> QIcon:
 
 
 @lru_cache(None)
+def state_icon(state) -> QIcon:
+    """Lleno si está encendida, hueco si no: no depende solo del color."""
+    color = STATE_COLORS[state]
+    fill = "none" if state in ("off", "saved") else color
+    return QIcon(_render(f'<circle cx="24" cy="24" r="13" fill="{fill}" stroke="{color}" stroke-width="6"/>', 96))
+
+
+@lru_cache(None)
 def os_icon(os_id) -> QIcon:
     color, text = _OS.get(os_id, _OS["other"])
     return QIcon(_render(

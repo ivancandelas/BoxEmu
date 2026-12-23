@@ -19,6 +19,7 @@ from pathlib import Path
 from .backend import CRASHED, OFF, PAUSED, RUNNING, SAVED, STATE_TEXT, STOPPING, BackendError
 from .coexist import pin_process
 from .domxml import guess_os
+from .usage import process_load
 
 VBOX, LOOSE = "vbox:///user", "process:///qemu"
 
@@ -62,6 +63,17 @@ class ExternalHost:
         if not found:
             raise BackendError("La máquina ya no existe.")
         return found
+
+    @staticmethod
+    def processors() -> int:
+        return os.cpu_count() or 1
+
+    def _pids(self) -> dict[str, int]:
+        return {}
+
+    def counters(self) -> dict[str, tuple[float, int]]:
+        loads = {uuid: process_load(pid) for uuid, pid in self._pids().items()}
+        return {uuid: load for uuid, load in loads.items() if load}
 
     def log_text(self, vm) -> str:
         if not vm.log:
@@ -237,6 +249,10 @@ class VirtualBoxHost(ExternalHost):
                 if Path(args[0]).name in names:
                     yield int(entry.name), args
 
+    def _pids(self):
+        known = {u for u, v in self._cache.items() if v[0]}
+        return {a: pid for pid, args in self._processes("VBoxHeadless", "VirtualBoxVM") for a in args if a in known}
+
     def pin_cpus(self, uuid, cpus):
         found = [pid for pid, args in self._processes("VBoxHeadless", "VirtualBoxVM", "VirtualBox")
                  if uuid in args]
@@ -373,6 +389,10 @@ class LooseQemuHost(ExternalHost):
                 vm = describe_qemu(self.uri, vm.uuid, data[0][0], data[0], cwd, state)
             found.append(vm)
         return sorted(found, key=lambda v: v.name.lower())
+
+    def _pids(self):
+        return {f"{e.name}-{data[1]}": int(e.name) for e in self.proc.iterdir()
+                if e.name.isdigit() and (data := self._read(e.name)) and is_loose_qemu(data[0])}
 
     def disk_users(self) -> dict[str, set[str]]:
         """Discos abiertos por estos procesos, para no borrarlos desde el administrador."""

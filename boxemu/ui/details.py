@@ -2,7 +2,7 @@
 from pathlib import Path
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QPixmap
+from PySide6.QtGui import QFontDatabase, QFontMetrics, QPixmap
 from PySide6.QtWidgets import (QFormLayout, QFrame, QHBoxLayout, QLabel, QScrollArea, QToolButton,
                                QVBoxLayout, QWidget)
 
@@ -11,9 +11,10 @@ from ..advice import review
 from ..backend import RUNNING, VM
 from ..domxml import PRESETS
 from .icons import icon, kind_label
+from .widgets import restyle
 
 NIC_KINDS = {"user": "NAT", "network": "Red virtual", "bridge": "Adaptador puente"}
-PREVIEW = (240, 160)
+PREVIEW = (320, 200)
 
 
 def nic_text(nic) -> str:
@@ -102,14 +103,63 @@ class Section(QFrame):
         self.body.addWidget(head)
 
 
+def network_text(vm) -> str:
+    """Redes en una línea, para la tabla."""
+    if vm.is_container:
+        return ", ".join(name for name, _ in vm.networks)
+    if vm.can is not None:
+        return ""
+    return ", ".join(dict.fromkeys(n.source or NIC_KINDS.get(n.kind, n.kind) for n in vm.config.nics))
+
+
+class Preview(QLabel):
+    """Pantalla de la máquina, o las últimas líneas del contenedor."""
+
+    def __init__(self):
+        super().__init__(objectName="preview", textFormat=Qt.PlainText)
+        self.setFixedSize(*PREVIEW)
+        self._vm = None
+
+    def show_vm(self, vm):
+        same = self._vm and vm and self._vm.key == vm.key and self._vm.state == vm.state
+        self._vm = vm
+        if same or not vm:
+            return
+        self.setPixmap(QPixmap())
+        self.setAlignment(Qt.AlignCenter)
+        restyle(self, "mono", False)
+        self.setText("Cargando…" if vm.state == RUNNING and (vm.is_container or vm.can is None or "show" in vm.can)
+                     else f"Sin imagen: {vm.text.lower()}")
+
+    def _current(self, key):
+        return self._vm and self._vm.key == key and self._vm.state == RUNNING
+
+    def set_image(self, key, data: bytes):
+        pix = QPixmap()
+        if self._current(key) and pix.loadFromData(data):
+            self.setAlignment(Qt.AlignCenter)
+            self.setPixmap(pix.scaled(PREVIEW[0] - 12, PREVIEW[1] - 12, Qt.KeepAspectRatio, Qt.SmoothTransformation))
+
+    def set_lines(self, key, text):
+        if not self._current(key):
+            return
+        font = QFontDatabase.systemFont(QFontDatabase.FixedFont)
+        font.setPointSize(8)
+        restyle(self, "mono", True)  # en el tema: setFont se perdería al cambiarlo
+        metrics = QFontMetrics(font)
+        lines = text.replace("\t", " ").rstrip().splitlines()[-(PREVIEW[1] - 12) // metrics.lineSpacing() + 1:]
+        self.setAlignment(Qt.AlignLeft | Qt.AlignBottom if lines else Qt.AlignCenter)
+        self.setText("\n".join(metrics.elidedText(line, Qt.ElideRight, PREVIEW[0] - 14) for line in lines)
+                     or "Todavía no ha escrito nada en su registro.")
+
+
 class DetailsView(QScrollArea):
     edit_requested = Signal(str)
 
     def __init__(self):
         super().__init__(widgetResizable=True, frameShape=QFrame.NoFrame)
         self._vm = None
-        self.preview = QLabel(alignment=Qt.AlignCenter, objectName="preview")
-        self.preview.setFixedSize(*PREVIEW)
+        self.preview = Preview()
 
     def show_vm(self, vm: VM, limits=None):
         if vm == self._vm:
@@ -132,7 +182,7 @@ class DetailsView(QScrollArea):
                 form.addRow(QLabel(f"{key}:"), label) if key else form.addRow(label)
             block.body.addLayout(form)
             blocks.append(block)
-        side = Section("preview", "Actividad" if vm.is_container else "Vista previa")
+        side = Section("preview", "Últimas líneas" if vm.is_container else "Vista previa")
         side.body.addWidget(self.preview)
         side.body.addStretch()
         top, left = QHBoxLayout(), QVBoxLayout()
@@ -147,16 +197,4 @@ class DetailsView(QScrollArea):
         scroll = self.verticalScrollBar().value() if same else 0
         self.setWidget(page)
         self.verticalScrollBar().setValue(scroll)
-        if not same or vm.state != RUNNING:
-            self.preview.setPixmap(QPixmap())
-            self.preview.setText(vm.name if not vm.is_container else
-                                 "Midiendo…" if vm.state == RUNNING else vm.text)
-
-    def set_preview(self, key, data: bytes):
-        pix = QPixmap()
-        if self._vm and self._vm.key == key and self._vm.state == RUNNING and pix.loadFromData(data):
-            self.preview.setPixmap(pix.scaled(*PREVIEW, Qt.KeepAspectRatio, Qt.SmoothTransformation))
-
-    def set_usage(self, key, text):
-        if self._vm and self._vm.key == key and self._vm.state == RUNNING:
-            self.preview.setText(text)
+        self.preview.show_vm(vm)

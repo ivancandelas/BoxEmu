@@ -8,6 +8,7 @@ from types import SimpleNamespace
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication
 
 from boxemu import importer
@@ -16,9 +17,11 @@ from boxemu.advice import Machine
 from boxemu.coexist import Coexist
 from boxemu.containers import DOCKER
 from boxemu.domxml import DomainConfig, Forward, Nic, SharedFolder, new_domain
+from boxemu.ui import theme
 from boxemu.ui.check_dialog import CheckDialog
+from boxemu.ui.command_dialog import CommandDialog
 from boxemu.ui.import_dialog import ImportDialog
-from boxemu.ui.main_window import MainWindow
+from boxemu.ui.main_window import VM_ROLE, MainWindow
 from boxemu.ui.settings import ForwardsDialog, SettingsDialog
 from boxemu.ui.wizard import NewVMWizard
 from tests.test_containers import FakeDocker, fake_host
@@ -155,10 +158,69 @@ class GuiTest(unittest.TestCase):
         on = {k for k, a in window.actions_.items() if a.isEnabled()}
         self.assertLessEqual({"show", "pause", "reset", "shutdown", "poweroff"}, on)
         self.assertFalse({"settings", "clone", "media", "save", "group", "headless", "delete", "start"} & on)
-        self.assertEqual(window.actions_["show"].text(), "Terminal")
+        self.assertEqual(window.actions_["show"].text(), "Abrir terminal")
         self.assertFalse(window.grab().isNull())  # dibuja la etiqueta de tipo
         window._simple("Detener", "shutdown")
         self.assertTrue(wait_for(lambda: ("POST", f"/containers/{'a' * 64}/stop") in FakeDocker.calls))
+
+    def test_search_views_and_commands(self):
+        window = MainWindow(["test:///default"])
+        self.addCleanup(window.close)
+        self.addCleanup(window.timer.stop)
+        window._add_host(DOCKER)
+        window.hosts[DOCKER] = fake_host(self)
+        window.refresh()
+        self.assertTrue(wait_for(lambda: {k[0] for k in window.items} == {"test:///default", DOCKER}))
+        machine = next(i for k, i in window.items.items() if k[0] != DOCKER)
+        box = next(i for k, i in window.items.items() if k[0] == DOCKER)
+        window.filters[0].text.setText("tienda")
+        self.assertTrue(machine.isHidden())
+        self.assertFalse(box.isHidden())
+        self.assertEqual(window.filters[1].text.text(), "tienda")  # las dos vistas filtran igual
+        window.go_to(("test:///default", machine.data(0, VM_ROLE).uuid))
+        self.assertFalse(machine.isHidden())  # ir a una máquina oculta quita el filtro
+        window.filters[1].chips["containers"].click()
+        self.assertTrue(machine.isHidden())
+        window.filters[1].chips["all"].click()
+
+        window.set_view(1)
+        self.assertEqual(len(window.table.rows), len(window.items))
+        window.table.tree.setCurrentItem(window.table.rows[box.data(0, VM_ROLE).key])
+        self.assertEqual(window.current_vm(), box.data(0, VM_ROLE))
+        for row in window.table.rows.values():
+            row.setCheckState(0, Qt.Checked)
+        self.assertEqual(window.table.strip.currentIndex(), 1)
+        self.assertFalse(window.table.bulk_buttons["group"].isEnabled())  # Compose manda en los suyos
+        window.table.clear_checks()
+        self.assertEqual(window.table.strip.currentIndex(), 0)
+
+        window.search_command()
+        dialog = window.findChild(CommandDialog)
+        dialog.edit.setText("pausar TEST")
+        self.assertEqual([i.text() for i in dialog._shown()], ["Pausar test"])
+        dialog.edit.setText("nada de nada")
+        self.assertFalse(dialog.none.isHidden())
+        dialog.close()
+
+    def test_failures_are_told_with_a_fix(self):
+        window = MainWindow(["test:///default"])
+        self.addCleanup(window.close)
+        self.addCleanup(window.timer.stop)
+        self.assertTrue(wait_for(lambda: window.items))
+        key = next(iter(window.items))
+        window._tell_failure("Iniciar", Exception("network 'default' is not active"), key)
+        self.assertEqual([b.text() for b in window.banner.buttons],
+                         ["Iniciar la red «default» y reintentar", "Cerrar"])
+        window._tell_failure("Iniciar", Exception("otro"), key)
+        window.banner.buttons[0].click()
+        self.assertTrue(window.banner.isHidden())
+        self.assertIs(window.tabs.currentWidget(), window.log)
+
+    def test_themes(self):
+        theme.setup(theme.DARK)
+        self.addCleanup(theme.setup, theme.LIGHT)
+        self.assertLess(app.palette().window().color().lightness(), 60)
+        self.assertGreater(app.palette().windowText().color().lightness(), 200)
 
     def test_guard_splits_cpus_before_starting(self):
         window = MainWindow([])
@@ -167,7 +229,7 @@ class GuiTest(unittest.TestCase):
         window.coexist = Coexist({"kvm": {0}, "vbox": {1}})
         log = []
         host = SimpleNamespace(local=True, list_vms=lambda: [], pin_cpus=lambda uuid, cpus: log.append((uuid, cpus)))
-        vm = lambda kind, active: SimpleNamespace(kind=kind, active=active, name=kind, uri="h", uuid=kind,
+        vm = lambda kind, active: SimpleNamespace(state="running" if active else "off", text="", kind=kind, active=active, name=kind, uri="h", uuid=kind,
                                                   key=("h", kind))
         window._vms, window.hosts = lambda: [vm("kvm", True)], {"h": host}
         window._guard([vm("vbox", False)], lambda: log.append("inicia"))
