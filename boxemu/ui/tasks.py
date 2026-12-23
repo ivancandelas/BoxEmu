@@ -18,10 +18,17 @@ class _Dispatcher(QObject):
 _dispatcher = None
 
 
+def _send(dispatcher, fn):
+    try:
+        dispatcher.call.emit(fn)
+    except RuntimeError:  # BoxEmu se cerró mientras el trabajo seguía: ya no hay a quién avisar
+        pass
+
+
 def on_ui(fn):
     """Ejecuta fn en el hilo de la interfaz, desde un trabajo en curso."""
     if _dispatcher:
-        _dispatcher.call.emit(fn)
+        _send(_dispatcher, fn)
 
 
 def run_async(work, on_done=None, on_error=None):
@@ -36,9 +43,9 @@ def run_async(work, on_done=None, on_error=None):
             result = work()
         except Exception as exc:  # se entrega a la interfaz
             if on_error:
-                dispatcher.call.emit(lambda e=exc: on_error(e))
+                _send(dispatcher, lambda e=exc: on_error(e))
         else:
             if on_done:
-                dispatcher.call.emit(lambda: on_done(result))
+                _send(dispatcher, lambda: on_done(result))
 
     threading.Thread(target=target, daemon=True).start()
