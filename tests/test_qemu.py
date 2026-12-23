@@ -10,11 +10,12 @@ import tempfile
 import time
 import unittest
 import uuid as uuidlib
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from pathlib import Path
 
-from boxemu import backend, importer
-from boxemu.backend import SESSION, Host, NewVM
+from boxemu import backend, importer, media
+from boxemu.backend import SESSION, BackendError, Host, NewVM
 from boxemu.domxml import Forward, Nic, SharedFolder
 from tests.test_importer import MARKS, make_ova
 
@@ -73,6 +74,25 @@ class QemuTest(unittest.TestCase):
         self.assertEqual(self.host.get(u).state, "running")
         with self.assertRaises(backend.BackendError):
             self.host.import_appliance(vm)  # nombre repetido
+
+    def test_media(self):
+        h, stem = self.host, self.tag + "-suelto"
+        path = h.create_disk(stem, 1)
+        self.addCleanup(h._delete_volumes, [path])
+        find = lambda: next((m for m in media.collect([h])[0] if m.id == path), None)
+        self.assertEqual((find().capacity, find().used_by), (2**30, ()))
+        media.resize([h], find(), 2)
+        self.assertEqual(find().capacity, 2 * 2**30)
+        with self.assertRaisesRegex(BackendError, "agrandar"):
+            media.resize([h], find(), 1)
+        u = self.new()
+        used = next(m for m in media.collect([h])[0] if self.tag in m.used_by)
+        self.assertIn("lo usa", media.delete([h], [used])[0])
+        h.start(u)  # encendida también se agranda
+        media.resize([h], used, used.capacity // 2**30 + 1)
+        self.assertGreater(h.disk_size(used.id), used.capacity)
+        self.assertEqual(media.delete([h], [find()]), [])
+        self.assertIsNone(find())
 
     def test_cancelled_import_leaves_nothing(self):
         folder = Path(self.tmp.name) / "origen"
@@ -143,6 +163,12 @@ class QemuTest(unittest.TestCase):
         self.assertEqual(h.start(u), [])
         self.assertTrue(is_open())
         self.assertEqual(h.sync_forwards(u), [])  # repetir no duplica ni falla
+        self.assertEqual(rules(), [])
+        self.assertEqual(rules(rule), [])
+        h.sync_forwards(u, [(h.get(u).config.nics[0].mac, rule.endpoint)])
+        others = [Host(SESSION) for _ in range(4)]  # varias ventanas de BoxEmu a la vez
+        with ThreadPoolExecutor(4) as pool:
+            self.assertEqual([r for r in pool.map(lambda o: o.sync_forwards(u), others) if r], [])
         self.assertEqual(rules(), [])
         self.assertFalse(is_open())
         with socket.socket() as busy:

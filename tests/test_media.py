@@ -1,0 +1,75 @@
+import tempfile
+import unittest
+from dataclasses import replace
+from pathlib import Path
+
+from boxemu import hub, media
+from boxemu.backend import BackendError
+from boxemu.media import DISK, IMAGE, Medium
+
+
+class FakeHost:
+    def __init__(self, uri, *items, broken=False):
+        self.uri, self.items, self.broken, self.deleted = uri, list(items), broken, []
+
+    def media(self):
+        if self.broken:
+            raise BackendError("sin conexión")
+        return self.items
+
+    def delete_medium(self, kind, name):
+        self.deleted.append(name)
+
+
+A = Medium(DISK, "a", "/d/x.qcow2", "x", "p", 10)
+
+
+class MediaTest(unittest.TestCase):
+    def test_same_file_in_two_connections(self):
+        hosts = [FakeHost("a", A), FakeHost("b", replace(A, uri="b", used_by=("vm",)))]
+        items, _ = media.collect(hosts)
+        self.assertEqual([(m.uri, m.used_by) for m in items], [("a", ("vm",))])
+        self.assertIn("lo usa vm", media.delete(hosts, [A])[0])  # se comprueba de nuevo, no se confía en la lista
+        self.assertEqual(hosts[0].deleted, [])
+
+    def test_delete(self):
+        host = FakeHost("a", A)
+        self.assertEqual((media.delete([host], [A]), host.deleted), ([], ["/d/x.qcow2"]))
+        down = FakeHost("b", broken=True)
+        host.deleted.clear()
+        with self.assertRaisesRegex(BackendError, "no se borró"):
+            media.delete([host, down], [A])
+        self.assertEqual(host.deleted, [])
+        image = Medium(IMAGE, "docker:///system", "i:1", "i:1", "Docker", 1)
+        docker = FakeHost("docker:///system", image)
+        self.assertEqual((media.delete([docker, down], [image]), docker.deleted), ([], ["i:1"]))
+
+    def test_loose_qemu_protects_its_disks(self):
+        class Loose:
+            uri = "l"
+
+            def disk_users(self):
+                return {str(path): {"suelta"}}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp).resolve() / "x.qcow2"
+            items, _ = media.collect([Loose(), FakeHost("a", replace(A, id=str(path)))])
+        self.assertEqual(items[0].used_by, ("suelta",))
+
+
+class HubTest(unittest.TestCase):
+    def test_search(self):
+        found = hub.parse_search([{"name": "otro/nginx", "star_count": 900}, {"name": "nginx", "is_official": True}])
+        self.assertEqual([(f.name, f.official) for f in found], [("nginx", True), ("otro/nginx", False)])
+
+    def test_tags(self):
+        image = lambda arch, size: {"architecture": arch, "os": "linux", "size": size}
+        tags = hub.parse_tags({"results": [{"name": "1", "images": [image("arm64", 1), image("amd64", 2)]},
+                                           {"name": "solo-arm", "images": [image("arm64", 3)]}]}, "amd64")
+        self.assertEqual(tags, [hub.Tag("1", 2)])
+        self.assertEqual(hub.suggest_tag("otro/x", tags), "1")
+        self.assertEqual(hub.suggest_tag("postgres", tags), "17")
+        self.assertEqual(hub.suggest_tag("otro/x", [hub.Tag("latest", 1), *tags]), "latest")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,12 +1,14 @@
 """Operaciones sobre libvirt. Sin Qt; todas las llamadas pueden bloquear."""
 from __future__ import annotations
 
+import functools
 import os
 import re
+import shutil
 import threading
 import time
 import xml.etree.ElementTree as ET
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -14,7 +16,9 @@ import libvirt
 import libvirt_qemu
 
 from . import importer
+from .advice import Machine
 from .domxml import ARCHES, PRESETS, Disk, DomainConfig, Nic, SharedFolder, new_domain
+from .unattended import Answers, build_iso
 
 libvirt.registerErrorHandler(lambda *_: None, None)  # los errores llegan como excepciones
 
@@ -57,6 +61,11 @@ class VM:
         return self.state in (RUNNING, PAUSED, STOPPING)
 
     is_container = False
+    can = None  # lo decide el estado; otros adaptadores lo limitan
+
+    @property
+    def os_id(self) -> str:
+        return self.config.os_id
 
     @property
     def text(self) -> str:
@@ -106,6 +115,8 @@ class NewVM:
     pool: str = ""  # vacío = el predeterminado de la conexión
     virt: str = "kvm"  # kvm | qemu (emulación pura)
     arch: str = "x86_64"
+    osinfo: str = ""  # identificador de osinfo-db, si se reconoció la ISO
+    answers: Answers | None = None  # instalación desatendida
 
 
 @dataclass(frozen=True)
@@ -145,6 +156,24 @@ def _optional(query) -> int:
         raise
 
 
+def _retry_if_gone(query):
+    """Repite una consulta si otro programa quitó una máquina o un pool a la mitad."""
+    codes = (libvirt.VIR_ERR_NO_DOMAIN, libvirt.VIR_ERR_NO_DOMAIN_SNAPSHOT,
+             libvirt.VIR_ERR_NO_STORAGE_POOL, libvirt.VIR_ERR_NO_STORAGE_VOL)
+
+    @functools.wraps(query)
+    def wrapper(*args, **kwargs):
+        for attempt in range(8):
+            try:
+                return query(*args, **kwargs)
+            except libvirt.libvirtError as exc:
+                stopped = exc.get_error_code() == libvirt.VIR_ERR_OPERATION_INVALID and "storage pool" in str(exc)
+                if not (stopped or exc.get_error_code() in codes) or attempt == 7:
+                    raise
+                time.sleep(0.1)
+    return wrapper
+
+
 class Host:
     """Una conexión de libvirt."""
 
@@ -152,6 +181,7 @@ class Host:
         self.uri = uri
         self._conn = None
         self._forward_lock = threading.Lock()
+        self.limits: Machine | None = None  # se consulta con el primer sondeo
 
     @property
     def session(self) -> bool:
@@ -199,6 +229,7 @@ class Host:
 
     # --- Consulta ------------------------------------------------------------
     def list_vms(self) -> list[VM]:
+        self.limits = self.limits or Machine(*self.host_limits())
         vms = []
         for dom in self.conn.listAllDomains():
             try:
@@ -225,6 +256,26 @@ class Host:
         """(MiB de RAM, CPUs lógicas) del anfitrión."""
         info = self.conn.getInfo()
         return info[1], info[2]
+
+    def machine(self) -> Machine:
+        """Capacidad del equipo y lo que tiene libre ahora mismo."""
+        try:
+            stats = self.conn.getMemoryStats(libvirt.VIR_NODE_MEMORY_STATS_ALL_CELLS)
+            free = sum(stats.get(k, 0) for k in ("free", "buffers", "cached")) // 1024
+        except libvirt.libvirtError:  # no todos los controladores lo dan
+            free = 0
+        return Machine(*self.host_limits(), free)
+
+    def pool_space(self) -> dict[str, int]:
+        """GiB libres de cada pool; 0 si no se sabe."""
+        space = {}
+        for name in self.pools():
+            try:
+                space[name] = self.conn.storagePoolLookupByName(name).info()[3] // 2**30
+            except libvirt.libvirtError:
+                own = self.session and self.local and name == SESSION_POOL  # aún sin crear
+                space[name] = shutil.disk_usage(Path.home()).free // 2**30 if own else 0
+        return space
 
     def screenshot(self, uuid) -> bytes:
         stream = self.conn.newStream()
@@ -258,8 +309,16 @@ class Host:
         if dom.isActive():
             dom.resume()
             return []
+        cfg = DomainConfig(dom.XMLDesc(libvirt.VIR_DOMAIN_XML_INACTIVE))
         dom.create()
+        if cfg.answers and not self._installed_size(cfg):
+            threading.Thread(target=self._press_key, args=(uuid,), daemon=True).start()
         return self.sync_forwards(uuid)
+
+    def _installed_size(self, cfg) -> bool:
+        """¿Ya se escribió algo en el disco? Entonces hay que arrancar de él, no del instalador."""
+        disk = next((d.source for d in cfg.disks if d.device == "disk"), "")
+        return bool(disk) and self._find_volume(disk).info()[2] > 2**30
 
     def pause(self, uuid):
         self._dom(uuid).suspend()
@@ -311,18 +370,23 @@ class Host:
             for mac, endpoint in removed:
                 if mac in netdevs:
                     monitor(f"hostfwd_remove {netdevs[mac]} {endpoint}")
-            active, section = set(), ""
-            for line in monitor("info usernet").splitlines():
-                if match := re.search(r"\((\S+)\):$", line):
-                    section = match[1]
-                elif match := re.match(r"\s*(TCP|UDP)\[HOST_FORWARD\]\s+\d+\s+\S+\s+(\d+)", line):
-                    active.add((section, match[1].lower(), int(match[2])))
-            warnings = []
+
+            def current():
+                found, section = set(), ""
+                for line in monitor("info usernet").splitlines():
+                    if match := re.search(r"\((\S+)\):$", line):
+                        section = match[1]
+                    elif match := re.match(r"\s*(TCP|UDP)\[HOST_FORWARD\]\s+\d+\s+\S+\s+(\d+)", line):
+                        found.add((section, match[1].lower(), int(match[2])))
+                return found
+            active, warnings = current(), []
             for mac, rules in wanted.items():
                 for f in rules:
                     if mac not in netdevs or (netdevs[mac], f.proto, f.host_port) in active:
                         continue
-                    if error := monitor(f"hostfwd_add {netdevs[mac]} {f.rule}"):
+                    error = monitor(f"hostfwd_add {netdevs[mac]} {f.rule}")
+                    # Otra ventana de BoxEmu pudo activarla entre la consulta y la orden.
+                    if error and (netdevs[mac], f.proto, f.host_port) not in current():
                         warnings.append(f"No se pudo reenviar el puerto {f.host_port}/{f.proto} "
                                         f"(¿en uso o menor que 1024?): {error}")
             return warnings
@@ -415,7 +479,12 @@ class Host:
             # Archivo creado fuera de la API de pools (p. ej. un snapshot externo).
             for pool in self.conn.listAllStoragePools(
                     libvirt.VIR_CONNECT_LIST_STORAGE_POOLS_ACTIVE):
-                target = ET.fromstring(pool.XMLDesc()).findtext("target/path")
+                try:
+                    target = ET.fromstring(pool.XMLDesc()).findtext("target/path")
+                except libvirt.libvirtError as exc:
+                    if exc.get_error_code() == libvirt.VIR_ERR_NO_STORAGE_POOL:
+                        continue
+                    raise
                 if target and Path(target) == Path(path).parent:
                     self._refresh(pool)
                     return self.conn.storageVolLookupByPath(path)
@@ -423,6 +492,71 @@ class Host:
 
     def disk_size(self, path) -> int:
         return self._find_volume(path).info()[1]
+
+    @_retry_if_gone
+    def media(self) -> list:
+        """Discos e ISO de los pools, con las máquinas de esta conexión que los usan."""
+        from .media import DISK, ISO, Medium
+        users: dict[str, set[str]] = {}
+        for dom in self.conn.listAllDomains():
+            try:
+                inserted = [d.source for d in DomainConfig(dom.XMLDesc()).disks if d.source]
+                for path in {*self._all_disk_paths(dom), *inserted}:
+                    users.setdefault(path, set()).add(dom.name())
+            except libvirt.libvirtError as exc:
+                if exc.get_error_code() != libvirt.VIR_ERR_NO_DOMAIN:
+                    raise
+        found, names = [], self.pools()
+        for pool in self.conn.listAllStoragePools(libvirt.VIR_CONNECT_LIST_STORAGE_POOLS_ACTIVE):
+            if pool.name() not in names:
+                continue
+            try:
+                if self.session and pool.name() == SESSION_POOL:
+                    self._refresh(pool)  # para ver lo que se haya copiado a la carpeta
+                volumes = pool.listAllVolumes()
+            except libvirt.libvirtError as exc:
+                if exc.get_error_code() in (libvirt.VIR_ERR_NO_STORAGE_POOL, libvirt.VIR_ERR_OPERATION_INVALID):
+                    continue  # otro programa lo quitó o lo detuvo mientras tanto
+                raise
+            for vol in volumes:
+                try:
+                    root = ET.fromstring(vol.XMLDesc())
+                    _, capacity, size = vol.info()
+                    path = vol.path()
+                except libvirt.libvirtError:
+                    continue  # se borró a mitad del recorrido
+                if base := root.findtext("backingStore/path"):
+                    users.setdefault(base, set()).add(f"{vol.name()} (disco derivado)")
+                fmt = root.find("target/format")
+                fmt = fmt.get("type", "raw") if fmt is not None else "raw"
+                iso = fmt == "iso" or path.lower().endswith(".iso")
+                if fmt == "dir" or not iso and fmt == "raw" and capacity < 2**20:
+                    continue  # carpetas y archivos de apoyo, como los de cloud-init
+                found.append(Medium(ISO if iso else DISK, self.uri, path, vol.name(), pool.name(), size,
+                                    capacity, fmt))
+        return [replace(m, used_by=tuple(sorted(users.get(m.id, ())))) for m in found]
+
+    def delete_medium(self, _kind, path):
+        self._find_volume(path).delete()
+
+    @_retry_if_gone
+    def resize_disk(self, path, gib):
+        """Solo agranda: reducir un disco destruiría datos."""
+        new, vol = gib * 2**30, self._find_volume(path)
+        if new <= vol.info()[1]:
+            raise BackendError("Un disco solo se puede agrandar.")
+        if path in self._backing_files([path]).values():
+            raise BackendError("Otros discos derivan de este; cambiarlo los dañaría.")
+        for dom in self.conn.listAllDomains():
+            if path not in self._all_disk_paths(dom):
+                continue
+            state = self._describe(dom).state
+            if state == SAVED:
+                raise BackendError(f"«{dom.name()}» tiene un estado guardado. Iníciala o descártalo antes.")
+            if dom.isActive():
+                dom.blockResize(path, new, libvirt.VIR_DOMAIN_BLOCK_RESIZE_BYTES)
+                return
+        vol.resize(new)
 
     def _delete_volumes(self, paths) -> list[str]:
         """Borra volúmenes y devuelve los que no se pudieron borrar."""
@@ -449,6 +583,7 @@ class Host:
         network = "default" if "default" in networks or not networks else networks[0]
         cfg = new_domain(spec.name, spec.os_id, spec.memory, spec.cpus, virt=spec.virt, arch=spec.arch,
                          efi=spec.efi, session=self.session, network=network)
+        cfg.osinfo_id = spec.osinfo
         created = []
         try:
             if spec.disk_gib:
@@ -456,10 +591,68 @@ class Host:
                 created.append(path)
                 cfg.add_disk(path, PRESETS[spec.os_id].bus if spec.arch == "x86_64" else "virtio")
             cfg.add_disk(spec.iso, "sata" if spec.arch == "x86_64" else "scsi", "cdrom")
+            if spec.answers:
+                self._add_answers(cfg, spec, created)
             return self.conn.defineXML(cfg.to_xml()).UUIDString()
         except Exception:
             self._delete_volumes(created)
             raise
+
+    def _add_answers(self, cfg, spec, created):
+        if problem := spec.answers.problem():
+            raise BackendError(problem)
+        if spec.os_id != "win11" or not spec.iso or not spec.disk_gib or not self.can_import:
+            raise BackendError("La instalación desatendida necesita Windows 11, su ISO, un disco nuevo y la "
+                               "conexión de usuario.")
+        path = SESSION_DIR / f"{spec.name}-respuestas.iso"
+        try:
+            build_iso(replace(spec.answers, computer=spec.name), path)
+        except RuntimeError as exc:
+            raise BackendError(str(exc)) from None
+        created.append(str(path))
+        cfg.add_disk(str(path), "sata", "cdrom")
+        if spec.answers.tools and (tools := self.find_virtio_win()):
+            cfg.add_disk(tools, "sata", "cdrom")
+        cfg.answers = str(path)
+
+    def _press_key(self, uuid):
+        """El disco de Windows pide «pulsa una tecla» para arrancar; aquí no hay quien la pulse."""
+        for _ in range(16):
+            time.sleep(0.5)
+            try:
+                self._dom(uuid).sendKey(libvirt.VIR_KEYCODE_SET_LINUX, 50, [57], 1, 0)  # espacio
+            except libvirt.libvirtError:
+                return  # se apagó
+
+    def finish_unattended(self, uuid) -> bool:
+        """Borra el disco de respuestas, que lleva la contraseña, cuando Windows ya está instalado."""
+        dom = self._dom(uuid)
+        cfg = DomainConfig(dom.XMLDesc(libvirt.VIR_DOMAIN_XML_INACTIVE))
+        if not cfg.answers or not self._installed(dom, cfg):
+            return False
+        path = Path(cfg.answers)
+        drive = next((d for d in cfg.disks if d.source == cfg.answers), None)
+        if drive:
+            self.change_media(uuid, drive.target, "")
+        cfg = DomainConfig(dom.XMLDesc(libvirt.VIR_DOMAIN_XML_INACTIVE))
+        cfg.answers = ""
+        self.conn.defineXML(cfg.to_xml())
+        self._forget_answers(path)
+        return True
+
+    @staticmethod
+    def _forget_answers(path):
+        # La ruta viene de los metadatos: solo se borra si es uno de los nuestros.
+        path = Path(path)
+        if path.parent == SESSION_DIR and path.name.endswith("-respuestas.iso"):
+            path.unlink(missing_ok=True)
+
+    def _installed(self, dom, cfg) -> bool:
+        if dom.isActive():
+            return self.guest_tools(dom.UUIDString()).agent
+        # Apagada: con el sistema ya copiado, las respuestas no vuelven a hacer falta.
+        disk = next((d.source for d in cfg.disks if d.device == "disk"), "")
+        return bool(disk) and self._find_volume(disk).info()[2] > 9 * 2**30
 
     @property
     def can_import(self) -> bool:
@@ -652,16 +845,7 @@ class Host:
     def removable_disks(self, uuid) -> list[str]:
         """Discos que se borrarían con la VM; excluye los que usa otra máquina
         y los que sirven de base (backing file) a un volumen ajeno."""
-        gone = (libvirt.VIR_ERR_NO_DOMAIN, libvirt.VIR_ERR_NO_DOMAIN_SNAPSHOT,
-                libvirt.VIR_ERR_NO_STORAGE_POOL, libvirt.VIR_ERR_NO_STORAGE_VOL)
-        for attempt in range(5):
-            try:
-                return self._removable_disks(uuid)
-            except libvirt.libvirtError as exc:
-                # Algo desapareció a mitad del recorrido: se recalcula entero.
-                if exc.get_error_code() not in gone or attempt == 4:
-                    raise
-                time.sleep(0.2)
+        return self._removable_disks(uuid)
 
     def _backing_files(self, mine) -> dict[str, str]:
         """volumen -> su archivo base, en todos los pools activos.
@@ -687,6 +871,7 @@ class Host:
                     out[vol.path()] = base
         return out
 
+    @_retry_if_gone
     def _removable_disks(self, uuid) -> list[str]:
         mine, others = [], set()
         for dom in self.conn.listAllDomains():
@@ -714,7 +899,10 @@ class Host:
                  | libvirt.VIR_DOMAIN_UNDEFINE_SNAPSHOTS_METADATA)
         if dom.XMLDesc().find("<nvram") >= 0:
             flags |= libvirt.VIR_DOMAIN_UNDEFINE_NVRAM
+        answers = DomainConfig(dom.XMLDesc(libvirt.VIR_DOMAIN_XML_INACTIVE)).answers
         dom.undefineFlags(flags)
+        if answers:
+            self._forget_answers(answers)
         return self._delete_volumes(disks)
 
     def clone(self, uuid, name) -> str:

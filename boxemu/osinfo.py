@@ -1,0 +1,107 @@
+"""Identifica una ISO por su contenido y consulta sus requisitos en osinfo-db.
+
+La lectura corre en otro proceso (`python3 -m boxemu.osinfo ISO`): si falta la
+biblioteca o la imagen está dañada, el asistente sigue funcionando sin sugerencias.
+"""
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+import sys
+from dataclasses import asdict, dataclass
+from pathlib import Path
+
+
+@dataclass(frozen=True)
+class OSInfo:
+    id: str
+    name: str
+    family: str  # linux | winnt | freebsd…
+    arch: str = ""  # vacío = la imagen no lo dice
+    eol: str = ""  # AAAA-MM-DD
+    min_memory: int = 0  # MiB; 0 = sin dato
+    min_cpus: int = 0
+    min_disk: int = 0  # GiB
+    memory: int = 0  # recomendados
+    cpus: int = 0
+    disk: int = 0
+    language: str = ""  # el de la ISO de Windows, p. ej. es-MX
+
+    @property
+    def preset(self) -> str:
+        """Perfil de BoxEmu que mejor le queda."""
+        if self.family == "winnt":
+            return "win11" if self.id.endswith("/11") else "win10"
+        if self.family.endswith("bsd"):
+            return "bsd"
+        return "linux" if self.family == "linux" else "other"
+
+
+def identify(path: str) -> OSInfo | None:
+    """None si no se reconoce, no se puede leer o falta la biblioteca."""
+    if not Path(path).is_file():
+        return None
+    try:
+        out = subprocess.run([sys.executable, "-m", "boxemu.osinfo", str(Path(path).resolve())],
+                             capture_output=True, text=True, timeout=20, check=True,
+                             cwd=Path(__file__).parents[1]).stdout
+        data = json.loads(out)
+        return OSInfo(**data) if data else None
+    except (OSError, subprocess.SubprocessError, ValueError, TypeError):
+        return None
+
+
+def media_language(volume: str) -> str:
+    """CCCOMA_X64FRE_ES-MX_DV9 -> es-MX"""
+    found = re.search(r"_([A-Z]{2})-([A-Z]{2})_", volume)
+    return f"{found[1].lower()}-{found[2]}" if found else ""
+
+
+def _version(os_) -> tuple:
+    try:
+        return tuple(int(n) for n in (os_.get_version() or "").split("."))
+    except ValueError:
+        return ()
+
+
+def _resources(os_, arch) -> dict:
+    found = {}
+    for prefix, items in (("min_", os_.get_minimum_resources()), ("", os_.get_recommended_resources())):
+        items = items.get_elements()
+        match = next((r for wanted in (arch, "all") for r in items
+                      if r.get_architecture() == wanted), None)
+        if match:
+            found |= {f"{prefix}memory": max(0, match.get_ram()) // 2**20,
+                      f"{prefix}cpus": max(0, match.get_n_cpus()),
+                      f"{prefix}disk": max(0, match.get_storage()) // 2**30}
+    return found
+
+
+def _read(path) -> OSInfo | None:
+    import gi
+    gi.require_version("Libosinfo", "1.0")
+    from gi.repository import Libosinfo
+    loader = Libosinfo.Loader()
+    loader.process_default_path()
+    db = loader.get_db()
+    media = Libosinfo.Media.create_from_location(path, None)
+    db.identify_media(media)
+    os_ = media.get_os()
+    if not os_:
+        return None
+    arch = media.get_architecture() or ""
+    source = os_
+    if not _version(os_):
+        # Versión más nueva que la base de datos: sirven los requisitos de la última conocida.
+        same = [o for o in db.get_os_list().get_elements()
+                if o.get_distro() == os_.get_distro() and _version(o) and _resources(o, arch)]
+        source = max(same, key=_version, default=os_)
+    return OSInfo(os_.get_id(), os_.get_name(), os_.get_family() or "", "" if arch == "all" else arch,
+                  os_.get_eol_date_string() or "", **_resources(source, arch),
+                  language=media_language(media.get_volume_id() or ""))
+
+
+if __name__ == "__main__":
+    result = _read(sys.argv[1])
+    print(json.dumps(asdict(result) if result else None))

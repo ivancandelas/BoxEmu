@@ -6,6 +6,8 @@ from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (QFormLayout, QFrame, QHBoxLayout, QLabel, QScrollArea, QToolButton,
                                QVBoxLayout, QWidget)
 
+from .. import recipes
+from ..advice import review
 from ..backend import RUNNING, VM
 from ..domxml import PRESETS
 from .icons import icon, kind_label
@@ -33,6 +35,8 @@ def container_sections(vm):
         rows.append(("Servicio", vm.service))
     yield "", "general", "General", rows
     yield "", "system", "Imagen", [("Imagen", vm.image), ("Identificador", vm.uuid[:12])]
+    if tips := recipes.review(vm):
+        yield "", "tip", "Sugerencias", [("", text) for text in tips]
     yield "", "network", "Red", (
         [("Puerto", p) for p in vm.ports] + [(name, ip or "sin dirección") for name, ip in vm.networks]
         or [("", "Sin red")])
@@ -40,16 +44,20 @@ def container_sections(vm):
         ("", "Sin volúmenes: lo que se guarde dentro se pierde al eliminar el contenedor.")]
 
 
-def sections(vm: VM):
+def sections(vm: VM, limits=None):
     """(página de configuración, icono, título, filas) de cada bloque."""
     if vm.is_container:
         yield from container_sections(vm)
+        return
+    if vm.can is not None:  # VirtualBox y QEMU suelto ya traen su resumen
+        yield from (("", *block) for block in vm.blocks)
         return
     cfg = vm.config
     # LXC y otros controladores no tienen perfiles de sistema de BoxEmu.
     kind = cfg.root.get("type", "")
     yield "general", "general", "General", [
-        ("Nombre", vm.name), ("Tipo", kind_label(vm.kind)[0]), ("Sistema operativo", PRESETS[cfg.os_id].label), ("Conexión", vm.uri)]
+        ("Nombre", vm.name), ("Tipo", kind_label(vm.kind)[0]),
+        ("Sistema operativo", PRESETS[cfg.os_id].label), ("Conexión", vm.uri)]
     accel = {"kvm": "KVM", "qemu": "Emulación por software (TCG)"}.get(kind, kind.upper())
     arch_el = cfg.root.find("os/type")
     rows = [("Memoria base", f"{cfg.memory} MB"), ("Procesadores", str(cfg.cpus)),
@@ -61,6 +69,8 @@ def sections(vm: VM):
             rows.append(("TPM", "2.0"))
         rows.append(("Placa", cfg.machine))
     yield "system", "system", "Sistema", rows
+    if tips := review(cfg, limits):
+        yield tips[0][0], "tip", "Sugerencias", [("", text) for _, text in tips]
     yield "display", "display", "Pantalla", [
         ("Controlador gráfico", cfg.video or "Ninguno"),
         ("Protocolo", cfg.graphics.upper() or "Ninguno (consola de texto)")]
@@ -101,7 +111,7 @@ class DetailsView(QScrollArea):
         self.preview = QLabel(alignment=Qt.AlignCenter, objectName="preview")
         self.preview.setFixedSize(*PREVIEW)
 
-    def show_vm(self, vm: VM):
+    def show_vm(self, vm: VM, limits=None):
         if vm == self._vm:
             return
         same = self._vm and self._vm.key == vm.key
@@ -110,7 +120,7 @@ class DetailsView(QScrollArea):
         page = QWidget()
         outer = QVBoxLayout(page)
         blocks = []
-        for target, icon_name, title, rows in sections(vm):
+        for target, icon_name, title, rows in sections(vm, limits):
             block = Section(icon_name, title, (lambda _=False, t=target: self.edit_requested.emit(t))
                             if target else None)
             form = QFormLayout()

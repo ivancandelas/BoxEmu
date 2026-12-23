@@ -193,6 +193,33 @@ class DomainConfig:
         _sub(own, f"{{{NS}}}os", value)
 
     @property
+    def osinfo_id(self) -> str:
+        """Sistema exacto según osinfo-db; lo comparten virt-manager y otros programas."""
+        el = self.root.find(f"metadata/{{{OSINFO_NS}}}libosinfo/{{{OSINFO_NS}}}os")
+        return el.get("id", "") if el is not None else ""
+
+    @osinfo_id.setter
+    def osinfo_id(self, value):
+        meta = self._ensure("metadata")
+        for old in meta.findall(f"{{{OSINFO_NS}}}libosinfo"):
+            meta.remove(old)
+        if value:
+            _sub(_sub(meta, f"{{{OSINFO_NS}}}libosinfo"), f"{{{OSINFO_NS}}}os", id=value)
+
+    @property
+    def answers(self) -> str:
+        """Disco de respuestas de una instalación desatendida sin terminar."""
+        return self.root.findtext(f"metadata/{{{NS}}}vm/{{{NS}}}answers", "")
+
+    @answers.setter
+    def answers(self, path):
+        own = self._own_metadata()
+        for old in own.findall(f"{{{NS}}}answers"):
+            own.remove(old)
+        if path:
+            _sub(own, f"{{{NS}}}answers", path)
+
+    @property
     def group(self) -> str:
         """Grupo de la lista principal; vacío si no está en ninguno."""
         return self.root.findtext(f"metadata/{{{NS}}}vm/{{{NS}}}group", "").strip()

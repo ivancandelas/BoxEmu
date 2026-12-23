@@ -4,6 +4,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -11,6 +12,7 @@ from PySide6.QtWidgets import QApplication
 
 from boxemu import importer
 from boxemu.backend import Host
+from boxemu.advice import Machine
 from boxemu.containers import DOCKER
 from boxemu.domxml import DomainConfig, Forward, Nic, SharedFolder, new_domain
 from boxemu.ui.check_dialog import CheckDialog
@@ -157,6 +159,22 @@ class GuiTest(unittest.TestCase):
         window._simple("Detener", "shutdown")
         self.assertTrue(wait_for(lambda: ("POST", f"/containers/{'a' * 64}/stop") in FakeDocker.calls))
 
+    def test_warns_about_virtualbox_with_kvm(self):
+        window = MainWindow([])
+        self.addCleanup(window.close)
+        window.timer.stop()
+        vm = lambda kind, state: SimpleNamespace(kind=kind, state=state, name=kind, active=state == "running")
+        item = SimpleNamespace(data=lambda *_: vm("kvm", "running"))
+        window.items = {("a", "b"): item}
+        asked = []
+        window._confirm = lambda *a: asked.append(a) or False
+        self.assertTrue(window._may_clash([vm("vbox", "off")]))
+        self.assertIn("kvm", asked[0][1])
+        self.assertFalse(window._may_clash([vm("kvm", "off")]))
+        self.assertFalse(window._may_clash([vm("docker", "off")]))
+        self.assertEqual(len(asked), 1)
+        window.items = {}
+
     def test_windows_share_help(self):
         cfg = new_domain("w", "win11", 4096, 2)
         cfg.set_shares([SharedFolder("datos", "/tmp")])
@@ -172,12 +190,19 @@ class GuiTest(unittest.TestCase):
 
     def test_wizard_limits_follow_the_selected_host(self):
         guests = [("x86_64", "kvm")]
-        wizard = NewVMWizard(None, [(Host("qemu:///session"), "A", guests, ["p"], (65536, 32)),
-                                    (Host("qemu:///system"), "B", guests, ["p"], (2048, 2))])
+        wizard = NewVMWizard(None, [(Host("qemu:///session"), "A", guests, {"p": 500}, Machine(65536, 32)),
+                                    (Host("qemu:///system"), "B", guests, {"p": 50}, Machine(2048, 2))])
         wizard.os.setCurrentIndex(wizard.os.findData("win11"))
         self.assertEqual(wizard.memory.value(), 8192)
         wizard.host.setCurrentIndex(1)
-        self.assertEqual((wizard.memory.value(), wizard.cpus.value()), (2048, 2))
+        self.assertEqual((wizard.memory.value(), wizard.cpus.value()), (1024, 1))
+        self.assertFalse(wizard.disk_warning.isHidden())  # 80 GB con 50 libres
+        wizard.memory.setValue(512)  # lo elegido a mano se respeta hasta pulsar «Aplicar»
+        wizard.os.setCurrentIndex(wizard.os.findData("linux"))
+        self.assertEqual(wizard.memory.value(), 512)
+        wizard.hardware_tips.apply.click()
+        self.assertEqual(wizard.memory.value(), 1024)
+        self.assertFalse(wizard.hardware_tips.apply.isEnabled())
 
 
 if __name__ == "__main__":

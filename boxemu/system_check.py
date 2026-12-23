@@ -46,9 +46,14 @@ PACKAGES = {
     "virtiofs": {DEBIAN: "virtiofsd uidmap", FEDORA: "virtiofsd shadow-utils",
                  ARCH: "virtiofsd shadow", SUSE: "virtiofsd shadow"},
     "qemu-img": {DEBIAN: "qemu-utils", FEDORA: "qemu-img", ARCH: "qemu-img", SUSE: "qemu-img"},
-    # En Debian y Ubuntu, el firmware de RISC-V no trae lo que libvirt necesita.
     "docker": {DEBIAN: "docker.io", FEDORA: "moby-engine", ARCH: "docker", SUSE: "docker"},
     "podman": dict.fromkeys(INSTALL, "podman"),
+    "osinfo": {DEBIAN: "python3-gi gir1.2-libosinfo-1.0 osinfo-db",
+               FEDORA: "python3-gobject libosinfo osinfo-db",
+               ARCH: "python-gobject libosinfo osinfo-db",
+               SUSE: f"{_PY}-gobject typelib-1_0-Libosinfo-1_0 osinfo-db"},
+    "xorriso": {DEBIAN: "xorriso", FEDORA: "xorriso", ARCH: "libisoburn", SUSE: "xorriso"},
+    # En Debian y Ubuntu, el firmware de RISC-V no trae lo que libvirt necesita.
     "arches": {DEBIAN: "qemu-system-arm qemu-efi-aarch64",
                FEDORA: "qemu-system-aarch64 edk2-aarch64 qemu-system-riscv edk2-riscv64",
                ARCH: "qemu-system-aarch64 edk2-aarch64 qemu-system-riscv edk2-riscv64",
@@ -161,6 +166,14 @@ class Probe:
 
     def has_module(self, name) -> bool:
         return importlib.util.find_spec(name) is not None
+
+    def osinfo(self) -> bool:
+        try:
+            import gi
+            gi.require_version("Libosinfo", "1.0")
+        except (ImportError, ValueError):
+            return False
+        return bool(self.exists("/usr/share/osinfo/os", "/usr/local/share/osinfo/os"))
 
     def spice_gtk(self) -> bool:
         try:
@@ -323,6 +336,11 @@ def run_checks(system: System | None = None, probe: Probe | None = None) -> list
            if daemon and old else {}))
     add("qemu-img", "Importar máquinas (qemu-img)", False, "Convierte los discos de VirtualBox y VMware.",
         "No se pueden importar máquinas.", bool(probe.which("qemu-img")))
+    add("osinfo", "Reconocer sistemas (osinfo-db)", False, "Identifica las ISO y sugiere memoria, "
+        "procesadores y disco.", "El sistema se deduce solo del nombre del archivo.", probe.osinfo())
+    add("xorriso", "Instalación desatendida (xorriso)", False, "Instala Windows 11 sin que respondas las "
+        "pantallas.", "Hay que responder el instalador a mano.",
+        bool(probe.which("xorriso", "genisoimage", "mkisofs")))
     others = [a for a in ("x86_64", "aarch64", "riscv64") if a != arch]
     if system.family == DEBIAN:
         others = [a for a in others if a != "riscv64"]

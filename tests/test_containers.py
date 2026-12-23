@@ -5,6 +5,7 @@ La prueba real solo toca el contenedor que ella misma crea.
 import http.server
 import json
 import os
+import socket
 import socketserver
 import subprocess
 import tempfile
@@ -14,9 +15,11 @@ import unittest
 import uuid
 from pathlib import Path
 
-from boxemu import containers
+from boxemu import containers, media
 from boxemu.backend import OFF, PAUSED, RUNNING, BackendError
 from boxemu.containers import DOCKER, ContainerHost, decode_log, parse_container, status_text
+from boxemu.importer import Cancelled
+from boxemu.recipes import Mount, NewContainer, Port, suggest_port
 
 DATA = {
     "Id": "a" * 64, "Names": ["/tienda-db-1"], "State": "running", "Status": "Up 2 hours (healthy)",
@@ -43,7 +46,8 @@ class FakeDocker(http.server.BaseHTTPRequestHandler):
         self.send_response(code)
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
-        self.wfile.write(body)
+        if body:
+            self.wfile.write(body)
 
     do_GET = do_POST = do_DELETE = _answer
 
@@ -114,7 +118,8 @@ class DockerTest(unittest.TestCase):
     def test_lifecycle(self):
         name = "boxemu-test-" + uuid.uuid4().hex[:6]
         host = ContainerHost(DOCKER)
-        others = {c.uuid: c.state for c in host.list_vms()}
+        # Sin contar los de otras pruebas que corran a la vez.
+        others = {c.uuid: c.state for c in host.list_vms() if not c.name.startswith("boxemu-test-")}
         cid = subprocess.run(
             ["docker", "create", "--pull=never", "--name", name, "--label", "com.docker.compose.project=boxemu",
              "-v", "/datos", "-p", "127.0.0.1::80", "alpine:3", "sh", "-c",
@@ -154,6 +159,64 @@ class DockerTest(unittest.TestCase):
         self.assertNotIn(cid, [x.uuid for x in host.list_vms()])
         now = {x.uuid: x.state for x in host.list_vms()}
         self.assertEqual({k: now.get(k) for k in others}, others)
+
+    def test_create(self):
+        host, name = ContainerHost(DOCKER), "boxemu-test-" + uuid.uuid4().hex[:6]
+        volume = f"{name}-datos"
+        clean = lambda: (subprocess.run(["docker", "rm", "-fv", name], capture_output=True),
+                         subprocess.run(["docker", "volume", "rm", volume], capture_output=True))
+        self.addCleanup(clean)
+        port = suggest_port(20000)
+        spec = NewContainer(name, "alpine:3", (Port(port, 80),), (Mount(volume, "/datos"),),
+                            (("SALUDO", "hola ñ"),), "sh -c 'echo $SALUDO; echo x > /datos/f; sleep 60'",
+                            "on-failure", 64)
+        cid = host.create(spec)
+        self.assertEqual(host.get(cid).ports, (f"{port} → 80/tcp (solo este equipo)",))
+        self.assertIn(volume, host.volumes())
+        time.sleep(0.5)
+        self.assertEqual(host.log_text(host.get(cid)), "hola ñ\n")
+        info = json.loads(subprocess.run(["docker", "inspect", cid], capture_output=True).stdout)[0]
+        self.assertEqual((info["HostConfig"]["Memory"], info["HostConfig"]["RestartPolicy"]["Name"]),
+                         (64 * 2**20, "on-failure"))
+        host.power_off(cid)
+        # Con el puerto ocupado no arranca, y no deja un contenedor a medias.
+        with socket.socket() as busy:
+            busy.bind(("127.0.0.1", 0))
+            busy.listen()
+            with self.assertRaises(BackendError):
+                host.create(NewContainer(f"{name}-b", "alpine:3", (Port(busy.getsockname()[1], 80),)))
+        self.assertNotIn(f"{name}-b", [c.name for c in host.list_vms()])
+
+    def test_media(self):
+        host, tag = ContainerHost(DOCKER), "boxemu-test-" + uuid.uuid4().hex[:6]
+        run = lambda *a: subprocess.run(["docker", *a], capture_output=True, text=True)
+        self.addCleanup(run, "volume", "rm", tag)
+        self.addCleanup(run, "rmi", f"{tag}:1")
+        self.addCleanup(run, "rm", "-f", tag)
+        run("tag", "alpine:3", f"{tag}:1")
+        run("volume", "create", tag)
+        run("create", "--name", tag, "-v", f"{tag}:/x", f"{tag}:1")
+        mine = lambda: [m for m in media.collect([host])[0] if m.id in (tag, f"{tag}:1")]
+        self.assertEqual([tag in m.used_by for m in mine()], [True, True])
+        self.assertEqual(len(media.delete([host], mine())), 2)
+        self.assertEqual(len(mine()), 2)
+        run("rm", tag)
+        self.assertEqual(media.delete([host], mine()), [])
+        self.assertEqual(mine(), [])
+        self.assertTrue(host.image_details("alpine:3"))  # solo se quitó la etiqueta mía
+
+    def test_pull(self):
+        host, image = ContainerHost(DOCKER), "hello-world:linux"
+        if host.image_details(image):
+            self.skipTest("la imagen ya estaba")
+        self.addCleanup(subprocess.run, ["docker", "rmi", image], capture_output=True)
+        with self.assertRaises(Cancelled):
+            host.pull(image, cancelled=lambda: True)
+        seen = []
+        host.pull(image, seen.append)
+        self.assertTrue(host.image_details(image))
+        with self.assertRaisesRegex(BackendError, "No existe|denied|not exist"):
+            host.pull("boxemu-no-existe/nada:1")
 
 
 if __name__ == "__main__":

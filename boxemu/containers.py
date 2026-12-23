@@ -15,6 +15,8 @@ from dataclasses import dataclass
 from urllib.parse import quote, urlencode
 
 from .backend import OFF, PAUSED, RUNNING, BackendError
+from .importer import Cancelled
+from .recipes import NewContainer, split_image
 
 DOCKER, PODMAN = "docker:///system", "podman:///session"
 API = "/v1.41"  # la admiten Docker 20.10 o posterior y Podman 4 o posterior
@@ -50,6 +52,7 @@ class Container:
     mounts: tuple[tuple[str, str], ...]  # (destino, origen)
 
     is_container, is_qemu, has_forwards = True, False, False
+    can = frozenset(("start", "show", "pause", "reset", "shutdown", "poweroff", "delete"))
     snapshots = 0
 
     @property
@@ -109,6 +112,10 @@ def decode_log(raw: bytes) -> str:
     return re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]|\r(?=\n)", "", text)  # colores de terminal
 
 
+class NotFound(BackendError):
+    pass
+
+
 class _UnixConnection(http.client.HTTPConnection):
     def __init__(self, path, timeout):
         super().__init__("localhost", timeout=timeout)
@@ -121,19 +128,25 @@ class _UnixConnection(http.client.HTTPConnection):
 
 
 class ContainerHost:
-    can_create = can_import = session = False
+    can_create = can_import = session = False  # las máquinas virtuales tienen su propio asistente
     local = True
+    limits = None
 
     def __init__(self, uri: str):
         self.uri = uri
         self.path = socket_path(uri)
         self.scheme = uri.partition(":")[0]
 
-    def _call(self, method, path, timeout=20, **query) -> bytes:
+    def _call(self, method, path, timeout=20, body=None, on_line=None, **query) -> bytes:
+        """on_line recibe cada línea de una respuesta larga en cuanto llega."""
         conn = _UnixConnection(self.path, timeout)
         try:
-            conn.request(method, f"{API}{path}" + (f"?{urlencode(query)}" if query else ""))
+            conn.request(method, f"{API}{path}" + (f"?{urlencode(query)}" if query else ""),
+                         None if body is None else json.dumps(body), {"Content-Type": "application/json"})
             answer = conn.getresponse()
+            if on_line and answer.status < 400:
+                for line in answer:
+                    on_line(line)
             body = answer.read()
         except PermissionError:
             raise BackendError(f"Sin permiso para usar {self.scheme.capitalize()}. Consulta "
@@ -149,7 +162,7 @@ class ContainerHost:
                 message = json.loads(body)["message"]
             except (ValueError, KeyError, TypeError):
                 message = body.decode(errors="replace")[:300]
-            raise BackendError(message or f"Error {answer.status}")
+            raise (NotFound if answer.status == 404 else BackendError)(message or f"Error {answer.status}")
         return body
 
     def _post(self, uuid, action, **query):
@@ -182,6 +195,94 @@ class ContainerHost:
         cache = (memory.get("stats") or {}).get("inactive_file", 0)  # como «docker stats»
         return (f"Procesador: {percent:.1f} %\n"
                 f"Memoria: {max(0, memory.get('usage', 0) - cache) / 2**20:.0f} MB")
+
+    def images(self) -> list[str]:
+        found = json.loads(self._call("GET", "/images/json"))
+        return sorted({t for i in found for t in i.get("RepoTags") or [] if "<none>" not in t})
+
+    def volumes(self) -> set[str]:
+        return {v["Name"] for v in json.loads(self._call("GET", "/volumes")).get("Volumes") or []}
+
+    def image_details(self, image) -> dict | None:
+        """None si la imagen no está descargada."""
+        try:
+            return json.loads(self._call("GET", f"/images/{quote(image)}/json"))
+        except NotFound:
+            return None
+
+    def media(self) -> list:
+        """Imágenes (una por etiqueta) y volúmenes, con los contenedores que los usan."""
+        from .media import IMAGE, VOLUME, Medium
+        images, volumes = {}, {}
+        for c in json.loads(self._call("GET", "/containers/json", all=1)):
+            name = (c.get("Names") or [c["Id"][:12]])[0].lstrip("/")
+            images.setdefault(c.get("ImageID"), set()).add(name)
+            for m in c.get("Mounts") or []:
+                if m.get("Type") == "volume":
+                    volumes.setdefault(m.get("Name"), set()).add(name)
+        data, found, place = json.loads(self._call("GET", "/system/df", 60)), [], self.scheme.capitalize()
+        for i in data.get("Images") or []:
+            tags = [t for t in i.get("RepoTags") or [] if "<none>" not in t]
+            for tag in tags or [i["Id"]]:
+                found.append(Medium(IMAGE, self.uri, tag, tag if tags else f"Sin etiqueta ({i['Id'][-12:]})",
+                                    place, i.get("Size", -1), used_by=tuple(sorted(images.get(i["Id"], ())))))
+        for v in data.get("Volumes") or []:
+            found.append(Medium(VOLUME, self.uri, v["Name"], v["Name"], place,
+                                (v.get("UsageData") or {}).get("Size", -1),
+                                used_by=tuple(sorted(volumes.get(v["Name"], ())))))
+        return found
+
+    def delete_medium(self, kind, name):
+        """Sin forzar: el servicio se niega si algo lo usa."""
+        self._call("DELETE", f"/{'volumes' if kind == 'volume' else 'images'}/{quote(name)}", 60)
+
+    def search(self, term) -> list:
+        from .hub import parse_search
+        return parse_search(json.loads(self._call("GET", "/images/search", 30, term=term, limit=50)))
+
+    # --- Crear ----------------------------------------------------------------------------
+    def pull(self, image, progress=None, cancelled=None):
+        """Descarga una imagen pública. progress recibe un porcentaje."""
+        name, tag = split_image(image)
+        layers: dict[str, tuple[int, int]] = {}
+
+        def on_line(line):
+            if cancelled and cancelled():
+                raise Cancelled
+            if not line.strip():
+                return
+            event = json.loads(line)
+            if event.get("error"):
+                raise BackendError(event["error"])
+            detail = event.get("progressDetail") or {}
+            if detail.get("total") and event.get("status") == "Downloading":
+                layers[event.get("id", "")] = detail["current"], detail["total"]
+            elif event.get("status") in ("Download complete", "Pull complete"):
+                size = layers.get(event.get("id", ""), (1, 1))[1]
+                layers[event.get("id", "")] = size, size
+            if progress and layers:
+                progress(100 * sum(a for a, _ in layers.values()) / sum(b for _, b in layers.values()))
+        try:
+            self._call("POST", "/images/create", 120, on_line=on_line, fromImage=name, tag=tag or "latest")
+        except NotFound:
+            raise BackendError(f"No existe la imagen «{image}», o es privada.") from None
+
+    def create(self, spec: NewContainer, progress=None, cancelled=None) -> str:
+        """Crea el contenedor y, si se pidió, lo inicia. Si no arranca, no deja restos."""
+        if problem := spec.problem():
+            raise BackendError(problem)
+        if self.image_details(spec.image) is None:
+            self.pull(spec.image, progress, cancelled)
+        if cancelled and cancelled():
+            raise Cancelled
+        uuid = json.loads(self._call("POST", "/containers/create", 60, spec.to_api(), name=spec.name))["Id"]
+        if spec.start:
+            try:
+                self.start(uuid)
+            except BackendError:
+                self.delete(uuid, True)
+                raise
+        return uuid
 
     # --- Operaciones ----------------------------------------------------------------------
     def start(self, uuid) -> list[str]:

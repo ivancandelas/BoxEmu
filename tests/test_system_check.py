@@ -36,6 +36,9 @@ class FakeProbe(sc.Probe):
     def has_module(self, name):
         return name not in self.gone
 
+    def osinfo(self):
+        return "osinfo" not in self.gone
+
     def spice_gtk(self):
         return "spice-gtk" not in self.gone
 

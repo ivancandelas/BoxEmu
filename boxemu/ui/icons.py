@@ -37,6 +37,7 @@ _SVG = {
     "preview": _line(BLUE, '<path d="M3 24q21-28 42 0-21 28-42 0z"/><circle cx="24" cy="24" r="6"/>'),
     "notes": _line(ORANGE, '<path d="M10 5h20l8 8v30H10zM17 20h14M17 28h14M17 36h8"/>'),
     "cd": f'<circle cx="24" cy="24" r="19" fill="{GRAY}"/><circle cx="24" cy="24" r="6" fill="#fff"/>',
+    "tip": _line(ORANGE, '<path d="M17 34c0-6-7-8-7-17a14 14 0 0 1 28 0c0 9-7 11-7 17zM18 40h12M21 45h6"/>'),
     "clone": _line(BLUE, '<rect x="5" y="5" width="26" height="26" rx="3"/><rect x="17" y="17" width="26" height="26" rx="3"/>'),
     "home": f'<path d="M4 25L24 6l20 19" fill="none" stroke="{BLUE}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 25v17h10V30h8v12h10V25L24 12z" fill="{BLUE}"/>',
     "current": f'<circle cx="24" cy="24" r="12" fill="{GREEN}"/>',
@@ -99,7 +100,7 @@ def item_icon(vm) -> QIcon:
     # LXC también son contenedores, aunque los administre libvirt.
     if vm.is_container or vm.kind == "lxc":
         return container_icon(vm.kind)
-    return os_icon(vm.config.os_id)
+    return os_icon(vm.os_id)
 
 
 @lru_cache(None)
@@ -108,7 +109,7 @@ def engine_icon(uri) -> QIcon:
     scheme = uri.partition(":")[0].partition("+")[0]
     if scheme in ("docker", "podman", "lxc"):
         return container_icon(scheme)
-    color = kind_label("kvm" if scheme == "qemu" else scheme)[1]
+    color = kind_label("kvm" if scheme in ("qemu", "process") else scheme)[1]
     return QIcon(_render(_line(color, '<rect x="5" y="8" width="38" height="27" rx="3"/>'
                                       '<path d="M16 42h16M24 35v7"/>'), 96))
 

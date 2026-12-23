@@ -1,7 +1,8 @@
 # BoxEmu
 
-Interfaz de escritorio al estilo VirtualBox / VMware Player para los hipervisores
-de **libvirt**: QEMU, KVM y, para administrar lo existente, LXC, Xen o bhyve.
+Interfaz de escritorio al estilo VirtualBox / VMware Player para controlar lo que corre en tu
+equipo: máquinas QEMU/KVM con **libvirt**, contenedores de **Docker** y **Podman**, máquinas de
+**VirtualBox** y procesos de QEMU sueltos. También administra LXC, Xen o bhyve si ya los usas.
 Es una prueba de concepto y no está afiliada a Oracle ni a VMware.
 
 ## Uso
@@ -24,6 +25,18 @@ Compose: iniciar, detener, pausar, reiniciar, terminal, registro y consumo. Cada
 contenedor lleva una etiqueta de color con su tipo (KVM, QEMU, Docker, LXC…). Docker exige
 que tu usuario tenga permiso; Podman, activar `podman.socket`.
 
+Las máquinas de VirtualBox se inician, pausan, guardan y apagan desde BoxEmu; su configuración
+se cambia en VirtualBox. Un QEMU iniciado a mano también aparece: siempre se puede terminar, y
+con `-qmp unix:control.sock,server,nowait` también pausar, reiniciar y apagar.
+
+Al crear, un panel «Recomendado» explica qué conviene. Para máquinas reconoce la ISO con
+`osinfo-db` (`gir1.2-libosinfo-1.0`) y se ajusta a tu equipo; para contenedores propone puertos,
+volúmenes y límites según la imagen, que puedes buscar en Docker Hub.
+
+Windows 11 se puede instalar sin responder preguntas: el asistente lo ofrece al elegir su ISO
+(necesita `xorriso`). En Archivo → «Discos e imágenes» se ven, agrandan y eliminan discos, ISO,
+imágenes y volúmenes; lo que está en uso no se puede borrar.
+
 Con el botón derecho puedes mover una máquina a un grupo, e iniciar o apagar todo el grupo.
 En pantalla completa, lleva el ratón al borde superior para ver la barra con los menús.
 
@@ -38,7 +51,11 @@ VMware (`.vmx`, `.ova`, `.ovf`). La original no se modifica.
 
 - `boxemu/domxml.py`: crea y edita el XML, conservando lo que no reconoce.
 - `boxemu/backend.py`: operaciones de libvirt, sin Qt.
-- `boxemu/containers.py`: Docker y Podman por su API local.
+- `boxemu/containers.py`: Docker y Podman por su API local; `hub.py` busca en Docker Hub.
+- `boxemu/external.py`: VirtualBox y QEMU suelto.
+- `boxemu/osinfo.py`, `advice.py` y `recipes.py`: reconocer sistemas y recomendar.
+- `boxemu/unattended.py`: respuestas para instalar Windows 11.
+- `boxemu/media.py`: discos e imágenes de todas las conexiones.
 - `boxemu/importer.py`: lectura de máquinas de VirtualBox y VMware.
 - `boxemu/system_check.py`: verificación del equipo y diferencias entre sistemas.
 - `boxemu/viewer.py`: ventana de la máquina (GTK y spice-gtk), en un proceso aparte.
@@ -52,12 +69,14 @@ VMware (`.vmx`, `.ova`, `.ovf`). La original no se modifica.
 
 ## Limitaciones
 
+- No enciendas a la vez máquinas de VirtualBox y de KVM: pueden congelarse. BoxEmu avisa antes.
 - La ventana propia es para máquinas SPICE locales. Sin spice-gtk, con VNC o en
   servidores remotos se usa `virt-viewer`; sin gráficos, `virsh console`.
 - El reenvío de puertos lo activa BoxEmu: con la máquina iniciada desde otra herramienta,
   se aplica al abrir BoxEmu.
-- Crear máquinas solo funciona en conexiones QEMU/KVM. No adopta procesos QEMU
-  lanzados a mano, fuera de libvirt.
+- Crear máquinas solo funciona en conexiones QEMU/KVM.
+- La instalación automática es solo para Windows 11, en la conexión de usuario.
+- De Docker Hub solo se descargan imágenes públicas.
 - Con carpetas compartidas conectadas no se puede guardar el estado ni tomar
   instantáneas encendida; en el invitado escribe el usuario 1000, no root.
 - Con UEFI, las instantáneas exigen la máquina apagada y no incluyen la NVRAM.
