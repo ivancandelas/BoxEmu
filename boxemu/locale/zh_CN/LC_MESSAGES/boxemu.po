@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 14:07-0600\n"
+"POT-Creation-Date: 2026-12-23 14:18-0600\n"
 "Language: zh_CN\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -122,6 +122,34 @@ msgstr "网卡：使用 VirtIO 会更快。"
 msgid "It is emulated in software. KVM would be much faster."
 msgstr "它用软件模拟运行。使用 KVM 会快得多。"
 
+msgid "The libcrypt library, needed to protect the password, is missing."
+msgstr "缺少保护密码所需的 libcrypt 库。"
+
+msgid "The password could not be protected."
+msgstr "无法保护密码。"
+
+msgid "The Linux user name starts with a lowercase letter and allows only lowercase letters without accents, numbers, “-” and “_”."
+msgstr "Linux 用户名以小写字母开头，只能包含不带重音的小写字母、数字、“-”和“_”。"
+
+msgid "Linux reserves that user name. Choose another one."
+msgstr "该用户名由 Linux 保留。请选择其他名称。"
+
+msgid "Type a password for the user."
+msgstr "请输入用户密码。"
+
+msgid "Write the language and region like “es_MX” or “en_US”."
+msgstr "请按“es_MX”或“en_US”的格式填写语言和地区。"
+
+msgid "Write the keyboard like “us”, “es” or “latam”."
+msgstr "请按“us”、“es”或“latam”的格式填写键盘。"
+
+#, python-brace-format
+msgid "{path} already exists."
+msgstr "{path} 已存在。"
+
+msgid "The installer could not be read from the ISO image."
+msgstr "无法从 ISO 映像读取安装程序。"
+
 msgid "Running"
 msgstr "正在运行"
 
@@ -210,8 +238,8 @@ msgstr "名为“{name}”的虚拟机已存在。"
 msgid "The ISO image does not exist: {iso}"
 msgstr "ISO 镜像不存在：{iso}"
 
-msgid "Unattended installation needs Windows 11, its ISO, a new disk and the user connection."
-msgstr "无人值守安装需要 Windows 11、其 ISO、一个新磁盘以及用户连接。"
+msgid "Unattended installation needs Windows 11 or Ubuntu, its ISO, a new disk and the user connection."
+msgstr "无人值守安装需要 Windows 11 或 Ubuntu、其 ISO、新磁盘和用户连接。"
 
 msgid "You can only import into this computer's user connection."
 msgstr "只能导入到本机的用户连接。"
@@ -1534,8 +1562,8 @@ msgstr "只能根据文件名猜测系统。"
 msgid "Unattended installation (xorriso)"
 msgstr "无人值守安装（xorriso）"
 
-msgid "Installs Windows 11 without you answering its screens."
-msgstr "安装 Windows 11，无需您回答安装界面的问题。"
+msgid "Installs Windows 11 and Ubuntu without you answering their screens."
+msgstr "安装 Windows 11 和 Ubuntu，无需回答其界面上的问题。"
 
 msgid "The installer has to be answered by hand."
 msgstr "必须手动完成安装程序的各项设置。"
@@ -2416,6 +2444,13 @@ msgstr "{uri}（已断开）"
 #, python-brace-format
 msgid "Trash ({count})"
 msgstr "回收站（{count}）"
+
+#, python-brace-format
+msgid "“{name}” could not be installed"
+msgstr "无法安装“{name}”"
+
+msgid "The installer stopped with an error; its screen says why. Check that the machine has Internet and enough disk. To try again from the beginning, power it off and start it."
+msgstr "安装程序因错误而停止，其屏幕上会显示原因。请检查虚拟机能否访问互联网以及磁盘空间是否足够。要从头重试，请关闭电源后重新启动。"
 
 #, python-brace-format
 msgid "“{name}” is now installed; its answer disk was deleted."
@@ -3444,12 +3479,6 @@ msgstr "安装附加组件（显示、剪贴板、网络）"
 msgid "I accept the Windows license terms"
 msgstr "我接受 Windows 许可条款"
 
-msgid "The password is stored in a file only you can read and is deleted when finished. Windows is installed unactivated; you need your own license."
-msgstr "密码保存在仅您可读的文件中，安装完成后删除。Windows 安装后处于未激活状态；您需要自备许可证。"
-
-msgid " For the add-ons, first download virtio-win.iso to your downloads folder."
-msgstr " 要安装附加组件，请先将 virtio-win.iso 下载到下载文件夹。"
-
 msgid "User:"
 msgstr "用户名："
 
@@ -3459,8 +3488,26 @@ msgstr "密码："
 msgid "Edition:"
 msgstr "版本："
 
+msgid "Language and region:"
+msgstr "语言和地区："
+
+msgid "Keyboard:"
+msgstr "键盘："
+
+msgid "Install Ubuntu without questions"
+msgstr "无提示安装 Ubuntu"
+
 msgid "Keyboard and region:"
 msgstr "键盘和区域："
+
+msgid "The password is stored in a file only you can read and is deleted when finished. Windows is installed unactivated; you need your own license."
+msgstr "密码保存在仅您可读的文件中，安装完成后删除。Windows 安装后处于未激活状态；您需要自备许可证。"
+
+msgid " For the add-ons, first download virtio-win.iso to your downloads folder."
+msgstr " 要安装附加组件，请先将 virtio-win.iso 下载到下载文件夹。"
+
+msgid "It uses the whole virtual disk and takes a while. The machine turns off when finished, and BoxEmu starts it again, ready to use."
+msgstr "将使用整个虚拟磁盘，需要一些时间。完成后虚拟机会关机，BoxEmu 会重新启动它，即可使用。"
 
 msgid "Type a name for the machine."
 msgstr "请输入虚拟机名称。"
@@ -3547,10 +3594,6 @@ msgstr "要无人值守安装，必须接受 Windows 许可条款。"
 
 msgid "A program to create ISO images, such as xorriso, is missing."
 msgstr "缺少用于创建 ISO 镜像的程序，例如 xorriso。"
-
-#, python-brace-format
-msgid "{path} already exists."
-msgstr "{path} 已存在。"
 
 #, python-brace-format
 msgid "Could not create the answer disk: {error}"

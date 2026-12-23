@@ -16,7 +16,7 @@ from urllib.parse import urlsplit
 import libvirt
 import libvirt_qemu
 
-from . import firmware, importer, networks, versions
+from . import autoinstall, firmware, importer, networks, versions
 from .advice import Machine
 from .domxml import ARCHES, PRESETS, Disk, DomainConfig, Nic, SharedFolder, new_domain
 from .i18n import tr
@@ -119,7 +119,7 @@ class NewVM:
     virt: str = "kvm"  # kvm | qemu (emulación pura)
     arch: str = "x86_64"
     osinfo: str = ""  # identificador de osinfo-db, si se reconoció la ISO
-    answers: Answers | None = None  # instalación desatendida
+    answers: Answers | autoinstall.LinuxAnswers | None = None  # instalación desatendida
 
 
 @dataclass(frozen=True)
@@ -438,16 +438,24 @@ class Host:
             dom.resume()
             return []
         cfg = DomainConfig(dom.XMLDesc(libvirt.VIR_DOMAIN_XML_INACTIVE))
+        media = self._installer(cfg)
+
+        def create(flags=0):
+            if media:  # solo este arranque lleva el núcleo del instalador; la máquina guardada no cambia
+                cfg.boot_installer(*map(str, (media.kernel, media.initrd, media.log)), autoinstall.CHANNEL)
+                self.conn.createXML(cfg.to_xml(), flags)
+            else:
+                dom.createWithFlags(flags)
         if self.cpus and cfg.root.get("type") == "kvm":
             # En pausa, para que no llegue a ejecutar nada en los núcleos de VirtualBox.
-            dom.createWithFlags(libvirt.VIR_DOMAIN_START_PAUSED)
+            create(libvirt.VIR_DOMAIN_START_PAUSED)
             try:
                 self.pin_cpus(uuid, self.cpus["kvm"])
             finally:
                 dom.resume()
         else:
-            dom.create()
-        if cfg.answers and not self._installed_size(cfg):
+            create()
+        if cfg.answers and not media and not self._installed_size(cfg):
             threading.Thread(target=self._press_key, args=(uuid,), daemon=True).start()
         return self.sync_forwards(uuid)
 
@@ -761,22 +769,29 @@ class Host:
             return self.conn.defineXML(cfg.to_xml()).UUIDString()
         except Exception:
             self._delete_volumes(created)
+            if cfg.answers:
+                self._forget_answers(cfg.answers)
             raise
 
     def _add_answers(self, cfg, spec, created):
         if problem := spec.answers.problem():
             raise BackendError(problem)
-        if spec.os_id != "win11" or not spec.iso or not spec.disk_gib or not self.can_import:
-            raise BackendError(tr("Unattended installation needs Windows 11, its ISO, a new disk and the user "
+        linux = isinstance(spec.answers, autoinstall.LinuxAnswers)
+        if spec.os_id != ("linux" if linux else "win11") or not spec.iso or not spec.disk_gib or not self.can_import:
+            raise BackendError(tr("Unattended installation needs Windows 11 or Ubuntu, its ISO, a new disk and the user "
                                   "connection."))
         path = SESSION_DIR / f"{spec.name}-respuestas.iso"
         try:
-            build_iso(replace(spec.answers, computer=spec.name), path)
+            answers = replace(spec.answers, computer=spec.name)
+            if linux:
+                autoinstall.Media(path).build(answers, spec.iso)
+            else:
+                build_iso(answers, path)
         except RuntimeError as exc:
             raise BackendError(str(exc)) from None
         created.append(str(path))
         cfg.add_disk(str(path), "sata", "cdrom")
-        if spec.answers.tools and (tools := self.find_virtio_win()):
+        if not linux and spec.answers.tools and (tools := self.find_virtio_win()):
             cfg.add_disk(tools, "sata", "cdrom")
         cfg.answers = str(path)
 
@@ -790,15 +805,16 @@ class Host:
                 return  # se apagó
 
     def finish_unattended(self, uuid) -> bool:
-        """Borra el disco de respuestas, que lleva la contraseña, cuando Windows ya está instalado."""
+        """Borra el disco de respuestas, que lleva la contraseña, cuando el sistema ya está instalado."""
         dom = self._dom(uuid)
         cfg = DomainConfig(dom.XMLDesc(libvirt.VIR_DOMAIN_XML_INACTIVE))
         if not cfg.answers or not self._installed(dom, cfg):
             return False
         path = Path(cfg.answers)
-        drive = next((d for d in cfg.disks if d.source == cfg.answers), None)
-        if drive:
-            self.change_media(uuid, drive.target, "")
+        for drive in cfg.disks:
+            # La ISO de Ubuntu volvería a arrancar el instalador; la de Windows pide pulsar una tecla.
+            if drive.device == "cdrom" and drive.source and (drive.source == cfg.answers or self._installer(cfg)):
+                self.change_media(uuid, drive.target, "")
         cfg = DomainConfig(dom.XMLDesc(libvirt.VIR_DOMAIN_XML_INACTIVE))
         cfg.answers = ""
         self.conn.defineXML(cfg.to_xml())
@@ -810,9 +826,21 @@ class Host:
         # La ruta viene de los metadatos: solo se borra si es uno de los nuestros.
         path = Path(path)
         if path.parent == SESSION_DIR and path.name.endswith("-respuestas.iso"):
-            path.unlink(missing_ok=True)
+            autoinstall.Media(path).remove()
+
+    @staticmethod
+    def _installer(cfg) -> autoinstall.Media | None:
+        """Lo que falta para instalar Ubuntu; None si no es el caso."""
+        media = autoinstall.Media(cfg.answers) if cfg.answers else None
+        return media if media and media.ready else None
+
+    def install_failed(self, uuid) -> bool:
+        media = self._installer(DomainConfig(self._dom(uuid).XMLDesc(libvirt.VIR_DOMAIN_XML_INACTIVE)))
+        return bool(media) and media.state == autoinstall.FAILED
 
     def _installed(self, dom, cfg) -> bool:
+        if media := self._installer(cfg):
+            return not dom.isActive() and media.state == autoinstall.DONE
         if dom.isActive():
             return self.guest_tools(dom.UUIDString()).agent
         # Apagada: con el sistema ya copiado, las respuestas no vuelven a hacer falta.

@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 14:07-0600\n"
+"POT-Creation-Date: 2026-12-23 14:18-0600\n"
 "Language: pt_BR\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -122,6 +122,34 @@ msgstr "Adaptador de rede: com VirtIO seria mais rápido."
 msgid "It is emulated in software. KVM would be much faster."
 msgstr "É emulada por software. Com KVM seria muito mais rápida."
 
+msgid "The libcrypt library, needed to protect the password, is missing."
+msgstr "Falta a biblioteca libcrypt, necessária para proteger a senha."
+
+msgid "The password could not be protected."
+msgstr "Não foi possível proteger a senha."
+
+msgid "The Linux user name starts with a lowercase letter and allows only lowercase letters without accents, numbers, “-” and “_”."
+msgstr "O nome de usuário do Linux começa com letra minúscula e aceita apenas minúsculas sem acento, números, “-” e “_”."
+
+msgid "Linux reserves that user name. Choose another one."
+msgstr "O Linux reserva esse nome de usuário. Escolha outro."
+
+msgid "Type a password for the user."
+msgstr "Digite uma senha para o usuário."
+
+msgid "Write the language and region like “es_MX” or “en_US”."
+msgstr "Escreva o idioma e a região como “es_MX” ou “en_US”."
+
+msgid "Write the keyboard like “us”, “es” or “latam”."
+msgstr "Escreva o teclado como “us”, “es” ou “latam”."
+
+#, python-brace-format
+msgid "{path} already exists."
+msgstr "{path} já existe."
+
+msgid "The installer could not be read from the ISO image."
+msgstr "Não foi possível ler o instalador da imagem ISO."
+
 msgid "Running"
 msgstr "Em execução"
 
@@ -210,8 +238,8 @@ msgstr "Já existe uma máquina chamada “{name}”."
 msgid "The ISO image does not exist: {iso}"
 msgstr "A imagem ISO não existe: {iso}"
 
-msgid "Unattended installation needs Windows 11, its ISO, a new disk and the user connection."
-msgstr "A instalação autônoma precisa do Windows 11, da ISO dele, de um disco novo e da conexão do usuário."
+msgid "Unattended installation needs Windows 11 or Ubuntu, its ISO, a new disk and the user connection."
+msgstr "A instalação automática precisa do Windows 11 ou do Ubuntu, sua ISO, um disco novo e a conexão de usuário."
 
 msgid "You can only import into this computer's user connection."
 msgstr "Só é possível importar para a conexão do usuário deste computador."
@@ -1535,8 +1563,8 @@ msgstr "O sistema é apenas deduzido pelo nome do arquivo."
 msgid "Unattended installation (xorriso)"
 msgstr "Instalação autônoma (xorriso)"
 
-msgid "Installs Windows 11 without you answering its screens."
-msgstr "Instala o Windows 11 sem que você precise responder às telas."
+msgid "Installs Windows 11 and Ubuntu without you answering their screens."
+msgstr "Instala o Windows 11 e o Ubuntu sem que você responda às telas."
 
 msgid "The installer has to be answered by hand."
 msgstr "É preciso responder ao instalador manualmente."
@@ -2417,6 +2445,13 @@ msgstr "{uri} (desconectada)"
 #, python-brace-format
 msgid "Trash ({count})"
 msgstr "Lixeira ({count})"
+
+#, python-brace-format
+msgid "“{name}” could not be installed"
+msgstr "Não foi possível instalar “{name}”"
+
+msgid "The installer stopped with an error; its screen says why. Check that the machine has Internet and enough disk. To try again from the beginning, power it off and start it."
+msgstr "O instalador parou com um erro; a tela dele diz o motivo. Verifique se a máquina tem Internet e disco suficiente. Para tentar de novo desde o início, desligue-a e inicie-a."
 
 #, python-brace-format
 msgid "“{name}” is now installed; its answer disk was deleted."
@@ -3451,12 +3486,6 @@ msgstr "Instalar os complementos (tela, área de transferência, rede)"
 msgid "I accept the Windows license terms"
 msgstr "Aceito os termos de licença do Windows"
 
-msgid "The password is stored in a file only you can read and is deleted when finished. Windows is installed unactivated; you need your own license."
-msgstr "A senha é guardada em um arquivo que só você pode ler e é excluído ao terminar. O Windows é instalado sem ativação; você precisa da sua própria licença."
-
-msgid " For the add-ons, first download virtio-win.iso to your downloads folder."
-msgstr " Para os complementos, antes baixe o virtio-win.iso para a sua pasta de downloads."
-
 msgid "User:"
 msgstr "Usuário:"
 
@@ -3466,8 +3495,26 @@ msgstr "Senha:"
 msgid "Edition:"
 msgstr "Edição:"
 
+msgid "Language and region:"
+msgstr "Idioma e região:"
+
+msgid "Keyboard:"
+msgstr "Teclado:"
+
+msgid "Install Ubuntu without questions"
+msgstr "Instalar o Ubuntu sem perguntas"
+
 msgid "Keyboard and region:"
 msgstr "Teclado e região:"
+
+msgid "The password is stored in a file only you can read and is deleted when finished. Windows is installed unactivated; you need your own license."
+msgstr "A senha é guardada em um arquivo que só você pode ler e é excluído ao terminar. O Windows é instalado sem ativação; você precisa da sua própria licença."
+
+msgid " For the add-ons, first download virtio-win.iso to your downloads folder."
+msgstr " Para os complementos, antes baixe o virtio-win.iso para a sua pasta de downloads."
+
+msgid "It uses the whole virtual disk and takes a while. The machine turns off when finished, and BoxEmu starts it again, ready to use."
+msgstr "Usa todo o disco virtual e demora um pouco. Ao terminar, a máquina desliga e o BoxEmu a inicia de novo, pronta para uso."
 
 msgid "Type a name for the machine."
 msgstr "Digite um nome para a máquina."
@@ -3554,10 +3601,6 @@ msgstr "Para instalar sem perguntas, é preciso aceitar os termos de licença do
 
 msgid "A program to create ISO images, such as xorriso, is missing."
 msgstr "Falta um programa para criar imagens ISO, como o xorriso."
-
-#, python-brace-format
-msgid "{path} already exists."
-msgstr "{path} já existe."
 
 #, python-brace-format
 msgid "Could not create the answer disk: {error}"

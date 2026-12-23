@@ -437,6 +437,27 @@ class GuiTest(unittest.TestCase):
         self.assertEqual(log[-1], "otro")
         window.hosts = {}
 
+    def test_unattended_install_restarts_or_explains(self):
+        window = MainWindow([])
+        self.addCleanup(window.close)
+        window.timer.stop()
+        started, told = [], []
+        window._guard = lambda vms, start: start()
+        window._start_vm = lambda vm, console, paused: started.append(vm.name)
+        window.banner.tell = lambda title, text, *_: told.append(title)
+        vm = SimpleNamespace(name="ubuntu", key=("h", "u"), active=True)
+        window._installed(vm, (True, False, False))
+        self.assertEqual(started, [])  # no se vio instalar en esta sesión: no se enciende sola
+        window._installing.add(vm.key)
+        window._installed(vm, (False, False, False))
+        self.assertEqual((started, told), ([], []))
+        for _ in range(2):
+            window._installed(vm, (False, False, True))
+        self.assertEqual(len(told), 1)
+        window._installed(vm, (True, False, False))
+        self.assertEqual(started, ["ubuntu"])
+        self.assertNotIn(vm.key, window._installing)
+
     def test_windows_share_help(self):
         cfg = new_domain("w", "win11", 4096, 2)
         cfg.set_shares([SharedFolder("datos", "/tmp")])

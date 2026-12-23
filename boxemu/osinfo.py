@@ -12,7 +12,7 @@ import sys
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-from . import launcher
+from . import autoinstall, launcher
 
 
 @dataclass(frozen=True)
@@ -28,6 +28,7 @@ class OSInfo:
     memory: int = 0  # recomendados
     cpus: int = 0
     disk: int = 0
+    auto: bool = False  # Ubuntu con un instalador que admite respuestas
     language: str = ""  # el de la ISO de Windows, p. ej. es-MX
 
     @property
@@ -90,6 +91,13 @@ def _read(path) -> OSInfo | None:
     media = Libosinfo.Media.create_from_location(path, None)
     db.identify_media(media)
     os_ = media.get_os()
+    ubuntu = autoinstall.release(path) if not os_ or os_.get_distro() == "ubuntu" else None
+    if not os_ and ubuntu:
+        name, version, arch = ubuntu
+        source = max((o for o in db.get_os_list().get_elements() if o.get_distro() == "ubuntu" and _version(o)
+                      and _resources(o, arch)), key=_version, default=None)
+        return OSInfo(f"http://ubuntu.com/ubuntu/{version}", name, "linux", arch, auto=arch == autoinstall.ARCH,
+                      **_resources(source, arch) if source else {})
     if not os_:
         return None
     arch = media.get_architecture() or ""
@@ -101,6 +109,7 @@ def _read(path) -> OSInfo | None:
         source = max(same, key=_version, default=os_)
     return OSInfo(os_.get_id(), os_.get_name(), os_.get_family() or "", "" if arch == "all" else arch,
                   os_.get_eol_date_string() or "", **_resources(source, arch),
+                  auto=bool(ubuntu) and ubuntu[2] == autoinstall.ARCH,
                   language=media_language(media.get_volume_id() or ""))
 
 

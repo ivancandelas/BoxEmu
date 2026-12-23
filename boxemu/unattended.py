@@ -118,19 +118,25 @@ def iso_tool() -> list[str] | None:
     return [name, "-as", "mkisofs"] if name == "xorriso" else [name] if name else None
 
 
-def build_iso(answers: Answers, path: Path):
-    """La contraseña va en claro, como exige Windows: el archivo solo lo lee su dueño."""
+def write_iso(path: Path, label: str, files: dict[str, str]):
+    """Disco con esos archivos. Puede llevar contraseñas: solo lo lee su dueño."""
     tool = iso_tool()
     if not tool:
         raise RuntimeError(tr("A program to create ISO images, such as xorriso, is missing."))
     if path.exists():
         raise RuntimeError(tr("{path} already exists.", path=path))
     with tempfile.TemporaryDirectory() as folder:
-        (Path(folder) / "autounattend.xml").write_text(answer_file(answers), encoding="utf-8")
+        for name, text in files.items():
+            (Path(folder) / name).write_text(text, encoding="utf-8")
         os.close(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
-        done = subprocess.run([*tool, "-quiet", "-J", "-r", "-V", "RESPUESTAS", "-o", str(path), folder],
+        done = subprocess.run([*tool, "-quiet", "-J", "-r", "-V", label, "-o", str(path), folder],
                               capture_output=True, text=True, errors="replace")
     if done.returncode:
         path.unlink(missing_ok=True)
         raise RuntimeError(tr("Could not create the answer disk: {error}", error=done.stderr.strip()[-300:]))
     path.chmod(0o600)
+
+
+def build_iso(answers: Answers, path: Path):
+    """La contraseña va en claro, como exige Windows."""
+    write_iso(path, "RESPUESTAS", {"autounattend.xml": answer_file(answers)})

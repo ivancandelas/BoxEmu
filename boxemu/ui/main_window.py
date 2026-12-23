@@ -118,6 +118,8 @@ class MainWindow(QMainWindow):
         self._shot_busy = self._log_busy = False
         self._snap_token = None
         self._ticks, self._guarding, self._clash_told = 0, False, []
+        self._install_told = set()
+        self._installing = set()  # instalaciones desatendidas que se han visto en marcha
         self.coexist = Coexist()
         self.coexist.reserve = self.settings.value("reserve_cpus", True, bool)
         self.meter, self.loads, self._measuring, self._equipment = Meter(), {}, set(), None
@@ -712,16 +714,35 @@ class MainWindow(QMainWindow):
                 # También cubre máquinas iniciadas fuera de BoxEmu.
                 run_async(partial(self.hosts[uri].sync_forwards, vm.uuid), self._warn)
             if vm.can is None and vm.config.answers and self._ticks % 5 == 0 and vm.key not in self._busy:
-                run_async(partial(self.hosts[uri].finish_unattended, vm.uuid), partial(self._installed, vm.name),
+                if vm.active:
+                    self._installing.add(vm.key)
+                run_async(partial(self._check_install, self.hosts[uri], vm.uuid), partial(self._installed, vm),
                           lambda exc: self.statusBar().showMessage(str(exc), 8000))
             if old != vm:
                 item.setData(0, VM_ROLE, vm)
                 item.setIcon(0, item_icon(vm))
 
-    def _installed(self, name, finished):
+    @staticmethod
+    def _check_install(host, uuid):
+        """(terminó, sigue encendida, falló)"""
+        done = host.finish_unattended(uuid)
+        return done, done and host.get(uuid).active, not done and host.install_failed(uuid)
+
+    def _installed(self, vm, state):
+        finished, active, failed = state
+        if not failed:
+            self._install_told.discard(vm.key)
+        elif vm.key not in self._install_told:  # una vez, no en cada sondeo
+            self._install_told.add(vm.key)
+            self.banner.tell(tr("“{name}” could not be installed", name=vm.name), tr(
+                "The installer stopped with an error; its screen says why. Check that the machine has Internet and "
+                "enough disk. To try again from the beginning, power it off and start it."))
         if finished:
-            self.statusBar().showMessage(tr("“{name}” is now installed; its answer disk was deleted.", name=name),
+            self.statusBar().showMessage(tr("“{name}” is now installed; its answer disk was deleted.", name=vm.name),
                                          15000)
+            if not active and vm.key in self._installing:  # Ubuntu se apaga al terminar; se vio instalarse ahora
+                self._guard([vm], lambda: self._start_vm(vm, True, False))
+            self._installing.discard(vm.key)
 
     def _arrange(self, uri, vms):
         """Coloca las máquinas: primero los grupos y luego las sueltas."""

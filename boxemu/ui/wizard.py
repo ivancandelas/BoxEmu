@@ -8,6 +8,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, 
                                QFormLayout, QFrame, QHBoxLayout, QLabel, QLineEdit, QPushButton, QScrollArea,
                                QSizePolicy, QSlider, QSpinBox, QVBoxLayout, QWidget)
 
+from .. import autoinstall
 from ..advice import Machine, recommend, size, warnings
 from ..backend import Host, NewVM
 from ..containers import DOCKER, PODMAN
@@ -251,11 +252,11 @@ class NewVMDialog(QDialog):
 
     def _build_unattended(self) -> QWidget:
         self.auto = QCheckBox(tr("Install Windows without questions"))
-        self.user = QLineEdit(system_user(), maxLength=20)
+        self.user = QLineEdit(maxLength=32)
         self.password, self.edition = QLineEdit(echoMode=QLineEdit.Password), QComboBox()
         for key, (label, _) in EDITIONS.items():
             self.edition.addItem(label, key)
-        self.keyboard = QLineEdit(system_locale())
+        self.keyboard, self.language = QLineEdit(), QLineEdit(autoinstall.host_language())
         tools = Host.find_virtio_win()
         self.tools = QCheckBox(tr("Install the add-ons (display, clipboard, network)"), checked=bool(tools),
                                enabled=bool(tools))
@@ -263,15 +264,13 @@ class NewVMDialog(QDialog):
         questions = QWidget()
         form = QFormLayout(questions)
         form.setContentsMargins(18, 0, 0, 0)
-        note = tr("The password is stored in a file only you can read and is deleted when finished. Windows is "
-                  "installed unactivated; you need your own license.")
-        if not tools:
-            note += tr(" For the add-ons, first download virtio-win.iso to your downloads folder.")
+        self.auto_note = QLabel(wordWrap=True, objectName="dim")
         for label, widget in ((tr("User:"), self.user), (tr("Password:"), self.password), (tr("Edition:"),
                                                                                            self.edition),
-                              (tr("Keyboard and region:"), self.keyboard), ("", self.tools), ("", self.license),
-                              ("", QLabel(note, wordWrap=True, objectName="dim"))):
+                              (tr("Language and region:"), self.language), (tr("Keyboard:"), self.keyboard),
+                              ("", self.tools), ("", self.license), ("", self.auto_note)):
             form.addRow(label, widget)
+        self._auto_form, self._auto_system = form, ""
         questions.hide()
         self.auto.toggled.connect(questions.setVisible)
         self.auto.toggled.connect(lambda _: self._fit())
@@ -283,14 +282,48 @@ class NewVMDialog(QDialog):
         self.unattended.hide()
         return self.unattended
 
-    def _can_automate(self) -> bool:
+    def _can_automate(self) -> str:
+        """El sistema que se puede instalar solo: «windows», «ubuntu» o vacío."""
         info, host = self._known(), self._hosts[self.host.currentIndex()][0]
-        return bool(info and info.preset == "win11" and info.arch == "x86_64" and info.language and iso_tool()
-                    and host.can_import and self.with_disk.isChecked())
+        if not (info and host.can_import and self.with_disk.isChecked()):
+            return ""
+        if info.auto:
+            return "ubuntu"
+        return "windows" if info.preset == "win11" and info.arch == "x86_64" and info.language and iso_tool() else ""
 
-    def answers(self) -> Answers | None:
-        if not (self._can_automate() and self.auto.isChecked()):
+    def _show_unattended(self, system):
+        """Cada sistema pregunta lo suyo."""
+        self.unattended.setVisible(bool(system))
+        if system and system != self._auto_system:
+            self._auto_system, windows = system, system == "windows"
+            self.auto.setChecked(False)
+            self.auto.setText(tr("Install Windows without questions") if windows else
+                              tr("Install Ubuntu without questions"))
+            for widget in (self.edition, self.tools, self.license):
+                self._auto_form.setRowVisible(widget, windows)
+            self._auto_form.setRowVisible(self.language, not windows)
+            self._auto_form.labelForField(self.keyboard).setText(tr("Keyboard and region:") if windows else tr("Keyboard:"))
+            self.user.setText(system_user() if windows else autoinstall.suggest_user(system_user()))
+            self.keyboard.setText(system_locale() if windows else autoinstall.host_keyboard())
+            if windows:
+                note = tr("The password is stored in a file only you can read and is deleted when finished. Windows is "
+                          "installed unactivated; you need your own license.")
+                if not self.tools.isEnabled():
+                    note += tr(" For the add-ons, first download virtio-win.iso to your downloads folder.")
+            else:
+                note = tr("It uses the whole virtual disk and takes a while. The machine turns off when finished, and "
+                          "BoxEmu starts it again, ready to use.")
+            self.auto_note.setText(note)
+        self._fit()
+
+    def answers(self) -> Answers | autoinstall.LinuxAnswers | None:
+        system = self._can_automate()
+        if not (system and self.auto.isChecked()):
             return None
+        if system == "ubuntu":
+            return autoinstall.LinuxAnswers(self.user.text().strip(), self.password.text(), "",
+                                            self.language.text().strip(), self.keyboard.text().strip(),
+                                            autoinstall.host_timezone())
         return Answers(self.user.text().strip(), self.password.text(), "", self.edition.currentData(),
                        self._known().language, self.keyboard.text().strip(), self.tools.isChecked(),
                        self.license.isChecked())
@@ -420,9 +453,9 @@ class NewVMDialog(QDialog):
         named = bool(self.name.text().strip())
         for button in (self.ok, self.create_only):
             button.setEnabled(named)
-        if self.unattended.isHidden() == self._can_automate():
-            self.unattended.setVisible(self._can_automate())
-            self._fit()
+        system = self._can_automate()
+        if self.unattended.isHidden() == bool(system) or system and system != self._auto_system:
+            self._show_unattended(system)
 
     def _host_changed(self, *_):
         host, _, guests, pools, machine = self._hosts[self.host.currentIndex()]
