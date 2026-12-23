@@ -39,6 +39,8 @@ class Shade(QObject):
         parent = dialog.parentWidget() and dialog.parentWidget().window()
         if parent and parent.isVisible():
             self.covers[dialog] = _Cover(parent)
+            if frame := getattr(parent, "frame", None):
+                frame.raise_rim()  # las esquinas siguen recortadas
             dialog.installEventFilter(self)
 
     def eventFilter(self, dialog, event):

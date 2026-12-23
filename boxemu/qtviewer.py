@@ -25,6 +25,7 @@ from .clipboard import Clipboard
 from .domxml import PRESETS, WINDOWS_SHARE_COMMAND, SharedFolder, suggest_share_name
 from .ui import theme
 from .ui.about import AboutDialog
+from .ui.frame import Frame, remember, wanted
 from .ui.icons import icon
 from .ui.spice_screen import Spice, SpiceScreen, on_signal
 from .ui.tasks import run_async
@@ -58,12 +59,16 @@ class VMWindow(QMainWindow):
         self.notice = self._build_notice()
         body = QWidget()
         column = QVBoxLayout(body, spacing=0, contentsMargins=self.contentsMargins())
+        self.bar = QFrame(objectName="topBar")
+        self.bar.hide()
+        column.addWidget(self.bar)
         column.addWidget(self.notice)
         column.addWidget(self.area, 1)
         self.setCentralWidget(body)
         self._build_menus()
         self._build_status()
         self._build_minibar()
+        self._build_bar()
         self.resize(1024, 768)
         self._refresh()
         self.screen.setFocus()
@@ -148,6 +153,7 @@ class VMWindow(QMainWindow):
         self.full_act = item(view, "Pantalla completa", self.set_fullscreen, Qt.Key_F, "F", False)
         item(view, "Modo escalado", self.set_scaling, Qt.Key_C, "C", True)
         item(view, "Ajustar la resolución de la máquina a la ventana", self.set_fit, Qt.Key_G, "G", True)
+        self.integrated = item(view, "Barra integrada", self.set_integrated, check=False)
         view.addSeparator()
         item(view, "Ajustar ventana al tamaño de la máquina", self.fit_window, Qt.Key_A, "A")
         item(view, "Capturar pantalla…", self.screenshot, Qt.Key_E, "E")
@@ -217,6 +223,24 @@ class VMWindow(QMainWindow):
             self.statusBar().addPermanentWidget(button)
         self.capture = QLabel(HOST_NAME, toolTip="Púlsala para soltar el teclado, o con otra tecla para usar un atajo")
         self.statusBar().addPermanentWidget(self.capture)
+
+    def _build_bar(self):
+        row = QHBoxLayout(self.bar)
+        row.setContentsMargins(10, 5, 10, 5)
+        full = QToolButton(text="Pantalla completa", toolTip=f"{HOST_NAME}+F", focusPolicy=Qt.NoFocus,
+                           clicked=lambda: self.full_act.setChecked(True))
+        full.setProperty("button", True)
+        row.addWidget(full)
+        row.addStretch()
+        self.frame = Frame(self, self.bar, row, 2, shortcuts=False)
+        self.integrated.setChecked(wanted())
+        self.integrated.toggled.connect(remember)
+
+    def set_integrated(self, on):
+        self._release()  # la ventana se vuelve a crear
+        self.frame.set_on(on)
+        self.bar.setVisible(on and not self.full_act.isChecked())
+        self.screen.setFocus()
 
     def _build_minibar(self):
         self.minibar = QFrame(self.area, objectName="toast")
@@ -374,7 +398,8 @@ class VMWindow(QMainWindow):
             self._do("Apagando", "power_off")
 
     def set_fullscreen(self, on):
-        self.menuBar().setVisible(not on)
+        self.menuBar().setVisible(not on and not self.frame.on)
+        self.bar.setVisible(not on and self.frame.on)
         self.statusBar().setVisible(not on)
         self.showFullScreen() if on else self.showNormal()
         if on:

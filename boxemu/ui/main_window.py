@@ -23,7 +23,7 @@ from ..importer import Cancelled
 from ..system_check import own_viewer_available
 from ..trash import Trash, default_path
 from ..usage import Meter
-from . import theme
+from . import frame, theme
 from .about import AboutDialog
 from .check_dialog import CheckDialog
 from .command_dialog import CommandDialog, plain
@@ -214,6 +214,9 @@ class MainWindow(QMainWindow):
         choices(((theme.SYSTEM, "Tema del sistema", None), (theme.LIGHT, "Tema claro", None),
                  (theme.DARK, "Tema oscuro", None)), self.settings.value("theme", theme.SYSTEM), self.set_theme)
         menu.addSeparator()
+        self.integrated = QAction("Barra integrada", self, checkable=True)
+        self.integrated.toggled.connect(self.set_integrated)
+        menu.addAction(self.integrated)
         self.new_viewer = QAction("Usar el visor nuevo (en pruebas)", self, checkable=True)
         self.new_viewer.setChecked(self.settings.value("new_viewer", False, bool))
         self.new_viewer.setToolTip("Se aplica a las ventanas que abras a partir de ahora")
@@ -223,6 +226,11 @@ class MainWindow(QMainWindow):
     def set_theme(self, mode):
         self.settings.setValue("theme", mode)
         theme.setup(mode)
+
+    def set_integrated(self, on):
+        self.frame.set_on(on)
+        if self._persist:
+            frame.remember(on)
 
     def set_view(self, view):
         view = TABLE if view == TABLE else LIST
@@ -270,6 +278,7 @@ class MainWindow(QMainWindow):
         self.view_buttons[LIST].setChecked(True)
         row.addSpacing(10)
         row.addWidget(tool("Buscar acción  Ctrl+K", slot=self.search_command))
+        self.top_bar, self.top_row = top, row
         return top
 
     def _build_ui(self):
@@ -390,6 +399,8 @@ class MainWindow(QMainWindow):
         self.toast = Toast(self.pages)
         self.tree.currentItemChanged.connect(lambda *_: self._sync())
         self.statusBar()
+        self.frame = frame.Frame(self, self.top_bar, self.top_row, 4, "BoxEmu")
+        self.integrated.setChecked(self._persist and frame.wanted())
 
     def _build_place(self):
         """Página de un grupo o de una conexión."""

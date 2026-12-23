@@ -28,6 +28,8 @@ QToolButton[primary="true"]:hover, QPushButton[primary="true"]:hover {{ backgrou
 QLineEdit {{ background: {base}; border: 1px solid {line}; border-radius: 6px; padding: 5px 8px; }}
 QLineEdit:focus {{ border-color: {accent}; }}
 #topBar, #strip {{ background: {window}; border-bottom: 1px solid {line}; }}
+#barTitle {{ font-weight: bold; }}
+QToolButton[bare="true"]::menu-indicator {{ image: none; }}
 #banner {{ background: {warn}; border-bottom: 1px solid {line}; }}
 #bannerTitle, #sectionTitle, #tableName {{ font-weight: bold; }}
 #title {{ font-size: 16pt; font-weight: bold; }}
