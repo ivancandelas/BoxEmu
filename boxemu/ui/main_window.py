@@ -24,6 +24,7 @@ from ..system_check import own_viewer_available
 from ..trash import Trash, default_path
 from ..usage import Meter
 from . import theme
+from .about import AboutDialog
 from .check_dialog import CheckDialog
 from .command_dialog import CommandDialog, plain
 from .container_dialog import ContainerDialog
@@ -212,6 +213,12 @@ class MainWindow(QMainWindow):
         menu.addSeparator()
         choices(((theme.SYSTEM, "Tema del sistema", None), (theme.LIGHT, "Tema claro", None),
                  (theme.DARK, "Tema oscuro", None)), self.settings.value("theme", theme.SYSTEM), self.set_theme)
+        menu.addSeparator()
+        self.new_viewer = QAction("Usar el visor nuevo (en pruebas)", self, checkable=True)
+        self.new_viewer.setChecked(self.settings.value("new_viewer", False, bool))
+        self.new_viewer.setToolTip("Se aplica a las ventanas que abras a partir de ahora")
+        self.new_viewer.toggled.connect(lambda on: self.settings.setValue("new_viewer", on))
+        menu.addAction(self.new_viewer)
 
     def set_theme(self, mode):
         self.settings.setValue("theme", mode)
@@ -1214,7 +1221,7 @@ class MainWindow(QMainWindow):
             command = lambda: self.hosts[vm.uri].window_command(vm.uuid)
             return self._run("Ver pantalla", command, vm.key, lambda c: QProcess.startDetached(c[0], c[1:]))
         elif vm.config.graphics == "spice" and self.hosts[vm.uri].local and own_viewer_available():
-            program, args = sys.executable, ["-m", "boxemu.viewer", "-c", vm.uri, vm.uuid]
+            program, args = sys.executable, ["-m", "boxemu.qtviewer" if self.new_viewer.isChecked() else "boxemu.viewer", "-c", vm.uri, vm.uuid]
             folder = str(Path(__file__).parents[2])
         elif vm.config.graphics:  # VNC, servidores remotos o sin spice-gtk
             if vm.config.graphics == "spice" and not own_viewer_available():
@@ -1308,6 +1315,4 @@ class MainWindow(QMainWindow):
         CheckDialog(self).open()
 
     def about(self):
-        QMessageBox.about(self, "BoxEmu", "BoxEmu 0.1 — prueba de concepto\n\nControla las máquinas virtuales y los "
-                          "contenedores de este equipo.\n"
-                          "No está afiliado a Oracle ni a VirtualBox.")
+        AboutDialog(self).open()

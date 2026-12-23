@@ -3,7 +3,9 @@
 Interfaz de escritorio al estilo VirtualBox / VMware Player para controlar lo que corre en tu
 equipo: máquinas QEMU/KVM con **libvirt**, contenedores de **Docker** y **Podman**, máquinas de
 **VirtualBox** y procesos de QEMU sueltos. También administra LXC, Xen o bhyve si ya los usas.
-Es una prueba de concepto y no está afiliada a Oracle ni a VMware.
+No está afiliada a Oracle, VMware ni Docker.
+
+Autor: Ivan Candelas. Sponsored by Nexus Core.
 
 ## Uso
 
@@ -71,6 +73,8 @@ VMware (`.vmx`, `.ova`, `.ovf`). La original no se modifica.
 - `boxemu/importer.py`: lectura de máquinas de VirtualBox y VMware.
 - `boxemu/system_check.py`: verificación del equipo y diferencias entre sistemas.
 - `boxemu/viewer.py`: ventana de la máquina (GTK y spice-gtk), en un proceso aparte.
+- `boxemu/qtviewer.py`: visor nuevo en Qt, sin GTK, en pruebas (Ver → Usar el visor nuevo). La pantalla está en
+  `ui/spice_screen.py`, el teclado en `keycodes.py` y `ui/wayland_keys.py`, y el portapapeles en `clipboard.py`.
 - `boxemu/ui/`: ventana principal, creación, configuración e instantáneas (PySide6).
 
 ## Pruebas
