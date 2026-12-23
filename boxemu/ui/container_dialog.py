@@ -2,7 +2,7 @@
 import threading
 from dataclasses import replace
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout,
                                QHBoxLayout, QHeaderView, QLabel, QLineEdit, QProgressBar, QPushButton,
                                QSpinBox, QTableWidget, QTabWidget, QVBoxLayout, QWidget)
@@ -14,7 +14,8 @@ from ..recipes import RESTART, Mount, NewContainer, Port
 from .hub_dialog import HubDialog
 from .icons import engine_icon, icon
 from .tasks import on_ui, run_async
-from .wizard import Recommended, warning_label
+from .widgets import Expander
+from .wizard import Recommended, mode_switch, warning_label
 
 
 class RowTable(QWidget):
@@ -88,9 +89,11 @@ def _mount_row(m):
 class ContainerDialog(QDialog):
     """hosts: [(ContainerHost, etiqueta, imágenes, contenedores, volúmenes)] ya consultados."""
 
-    def __init__(self, parent, hosts, image=""):
-        super().__init__(parent, windowTitle="Crear contenedor")
-        self.resize(700, 640)
+    switched = Signal()
+
+    def __init__(self, parent, hosts, image="", machines=False):
+        super().__init__(parent, windowTitle="Nuevo contenedor")
+        self.resize(700, 440)
         self.hosts, self.uuid = hosts, None
         self._cancel, self._working, self._setting = threading.Event(), False, False
         self._touched: set[str] = set()  # apartados que cambió la persona
@@ -145,13 +148,21 @@ class ContainerDialog(QDialog):
         self.status, self.bar = QLabel(wordWrap=True, textFormat=Qt.PlainText), QProgressBar(visible=False)
         self.box = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         self.ok = self.box.button(QDialogButtonBox.Ok)
-        self.ok.setText("Crear")
+        self.ok.setProperty("primary", True)
+        self.start.toggled.connect(lambda on: self.ok.setText("Crear e iniciar" if on else "Crear"))
+        self.ok.setText("Crear e iniciar")
+        self.more = Expander("Cambiar puertos, volúmenes, variables y más", self.tabs)
+        self.more.toggled.connect(lambda on: self.resize(self.width(), max(self.height(), 680) if on else 440))
         self.box.accepted.connect(self._create)
         self.box.rejected.connect(self.reject)
         layout = QVBoxLayout(self)
+        self.mode = mode_switch(self, "container", machines)
+        layout.addWidget(self.mode)
         layout.addLayout(top)
         layout.addWidget(self.panel)
+        layout.addWidget(self.more)
         layout.addWidget(self.tabs, 1)
+        layout.addStretch()
         for widget in (self.warning, self.status, self.bar, self.box):
             layout.addWidget(widget)
 
@@ -261,7 +272,7 @@ class ContainerDialog(QDialog):
 
     def _check(self):
         spec = self.spec()
-        self.panel.apply.setEnabled(replace(self.tips, start=spec.start) != spec)
+        self.panel.apply.setVisible(replace(self.tips, start=spec.start) != spec)
         self.ok.setEnabled(bool(spec.image and spec.name) and not self._working)
         texts = recipes.warnings(spec, self._taken_ports(), {c.name for c in self._entry()[3]},
                                  self._entry()[4], self._details) if spec.image else []
@@ -271,6 +282,7 @@ class ContainerDialog(QDialog):
     # --- Crear -------------------------------------------------------------------------------
     def _create(self):
         spec, host = self.spec(), self._entry()[0]
+        self.spec_host = host
         if problem := spec.problem():
             self.status.setText(problem)
             return
@@ -285,7 +297,7 @@ class ContainerDialog(QDialog):
         self._cancel.clear()
         self.bar.setValue(0)
         self.bar.setVisible(on)
-        for widget in (self.host, self.picker, self.name, self.panel, self.tabs, self.ok):
+        for widget in (self.mode, self.host, self.picker, self.name, self.panel, self.tabs, self.ok):
             widget.setEnabled(not on)
 
     def _done(self, uuid):

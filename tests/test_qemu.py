@@ -15,6 +15,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from boxemu import backend, importer, media
+from boxemu.importer import Cancelled
 from boxemu.backend import SESSION, BackendError, Host, NewVM
 from boxemu.domxml import Forward, Nic, SharedFolder
 from tests.test_importer import MARKS, make_ova
@@ -145,6 +146,17 @@ class QemuTest(unittest.TestCase):
         h.power_off(c)
         self.assertEqual(h.delete(c, with_disks=True), [])
         self.assertEqual(len(self.files()), 2)
+
+    def test_clone_progress_and_cancel(self):
+        h, u = self.host, self.new()
+        before, seen = self.files(), []
+        c = h.clone(u, self.tag + "-c", seen.append, lambda: False)
+        self.assertEqual(seen[-1], 100)
+        self.assertEqual(h.delete(c, with_disks=True), [])
+        with self.assertRaises(Cancelled):
+            h.clone(u, self.tag + "-d", None, lambda: True)
+        self.assertEqual(self.files(), before)  # sin restos
+        self.assertNotIn(self.tag + "-d", [v.name for v in h.list_vms()])
 
     def test_port_forwarding(self):
         h, u = self.host, self.new()

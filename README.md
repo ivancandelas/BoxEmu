@@ -33,7 +33,10 @@ Al crear, un panel «Recomendado» explica qué conviene. Para máquinas reconoc
 `osinfo-db` (`gir1.2-libosinfo-1.0`) y se ajusta a tu equipo; para contenedores propone puertos,
 volúmenes y límites según la imagen, que puedes buscar en Docker Hub.
 
-Windows 11 se puede instalar sin responder preguntas: el asistente lo ofrece al elegir su ISO
+Al eliminar, la máquina o el contenedor va a la papelera: se oculta, sigue intacto y se recupera al
+instante. Solo se borra desde ahí. Los clones muestran su avance y se pueden cancelar.
+
+Windows 11 se puede instalar sin responder preguntas: BoxEmu lo ofrece al elegir su ISO
 (necesita `xorriso`). La ventana tiene dos vistas: lista con detalle (Ctrl+1) y tabla para actuar sobre varias a la vez
 (Ctrl+2). El inicio resume qué corre y cuánto consume, Ctrl+K busca cualquier acción y en «Ver» se
 elige tema claro, oscuro o el del sistema.
@@ -63,11 +66,12 @@ VMware (`.vmx`, `.ova`, `.ovf`). La original no se modifica.
 - `boxemu/unattended.py`: respuestas para instalar Windows 11.
 - `boxemu/media.py`: discos e imágenes de todas las conexiones.
 - `boxemu/networks.py`: redes de libvirt y Docker.
+- `boxemu/trash.py`: papelera.
 - `boxemu/usage.py`: consumo del equipo, las máquinas y los contenedores.
 - `boxemu/importer.py`: lectura de máquinas de VirtualBox y VMware.
 - `boxemu/system_check.py`: verificación del equipo y diferencias entre sistemas.
 - `boxemu/viewer.py`: ventana de la máquina (GTK y spice-gtk), en un proceso aparte.
-- `boxemu/ui/`: ventana principal, asistente, configuración e instantáneas (PySide6).
+- `boxemu/ui/`: ventana principal, creación, configuración e instantáneas (PySide6).
 
 ## Pruebas
 
@@ -88,6 +92,7 @@ VMware (`.vmx`, `.ova`, `.ovf`). La original no se modifica.
 - La instalación automática es solo para Windows 11, en la conexión de usuario.
 - Las redes de Docker no se editan: Docker no lo permite. Las de VirtualBox todavía no aparecen.
 - De VMware solo se importan máquinas; todavía no se listan ni se controlan.
+- En la conexión del sistema, cancelar un clon espera a que termine el disco en curso.
 - De Docker Hub solo se descargan imágenes públicas.
 - Con carpetas compartidas conectadas no se puede guardar el estado ni tomar
   instantáneas encendida; en el invitado escribe el usuario 1000, no root.

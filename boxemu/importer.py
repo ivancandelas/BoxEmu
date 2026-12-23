@@ -419,10 +419,15 @@ def check_disk(disk: SourceDisk) -> int:
 
 def convert_disk(disk: SourceDisk, target: Path, progress=None, cancelled=None):
     """Copia el disco a un qcow2 nuevo; progress recibe de 0 a 100."""
+    copy_disk([disk.spec], disk.name, target, "qcow2", progress, cancelled)
+
+
+def copy_disk(source: list[str], label, target: Path, fmt, progress=None, cancelled=None):
+    """source: argumentos de qemu-img que indican el origen."""
     with open(target, "xb"):  # nunca sobrescribe un archivo existente
         pass
     try:
-        process = subprocess.Popen(["qemu-img", "convert", "-p", "-O", "qcow2", disk.spec, str(target)],
+        process = subprocess.Popen(["qemu-img", "convert", "-p", "-O", fmt, *source, str(target)],
                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         text = b""
         try:
@@ -440,7 +445,7 @@ def convert_disk(disk: SourceDisk, target: Path, progress=None, cancelled=None):
             code = process.wait()
         if code:
             message = re.sub(r"\s*\(\d+\.\d+/100%\)\s*", " ", text.decode(errors="replace")).strip()
-            raise ApplianceError(f"No se pudo convertir {disk.name}: {message[-500:]}")
+            raise ApplianceError(f"No se pudo copiar {label}: {message[-500:]}")
     except BaseException:
         target.unlink(missing_ok=True)
         raise

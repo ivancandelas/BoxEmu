@@ -1026,25 +1026,38 @@ class Host:
             self._forget_answers(answers)
         return self._delete_volumes(disks)
 
-    def clone(self, uuid, name) -> str:
+    def clone(self, uuid, name, progress=None, cancelled=None) -> str:
         """Clon completo: copia los discos y genera UUID y MAC nuevos."""
         self._check_name(name)
         if self._dom(uuid).isActive():
             raise BackendError("Apaga la máquina antes de clonarla.")
         cfg = self.editable_config(uuid)
+        disks = [d for d in cfg.disks if d.device == "disk" and d.source]
         mapping = {}
         try:
-            for disk in cfg.disks:
-                if disk.device != "disk" or not disk.source:
-                    continue
+            for i, disk in enumerate(disks):
                 src = self._find_volume(disk.source)
-                pool = src.storagePoolLookupByVolume()
-                xml = self._volume_xml(pool, name, src.info()[1], disk.format or "qcow2")
-                mapping[disk.source] = pool.createXMLFrom(xml, src).path()
+                report = (lambda p, i=i: progress((i * 100 + p) / len(disks))) if progress else None
+                mapping[disk.source] = self._copy_volume(src, name, disk.format or "qcow2", report, cancelled)
+                if cancelled and cancelled():
+                    raise importer.Cancelled
             return self.conn.defineXML(cfg.make_clone(name, mapping).to_xml()).UUIDString()
-        except Exception:
+        except BaseException:
             self._delete_volumes(mapping.values())
             raise
+
+    def _copy_volume(self, src, name, fmt, progress, cancelled) -> str:
+        pool = src.storagePoolLookupByVolume()
+        xml = self._volume_xml(pool, name, src.info()[1], fmt)
+        folder = ET.fromstring(pool.XMLDesc()).findtext("target/path")
+        if not (self.can_import and folder and os.access(folder, os.W_OK) and shutil.which("qemu-img")):
+            # libvirt hace la copia: ni informa del avance ni se puede interrumpir a la mitad.
+            return pool.createXMLFrom(xml, src).path()
+        target = Path(folder, ET.fromstring(xml).findtext("name"))
+        importer.require_space(Path(folder), src.info()[2])
+        importer.copy_disk(["-f", fmt, src.path()], src.name(), target, fmt, progress, cancelled)
+        self._refresh(pool)
+        return str(target)
 
     # --- Instantáneas -------------------------------------------------------------
     def snapshots(self, uuid) -> list[Snapshot]:

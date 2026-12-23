@@ -1,13 +1,12 @@
-"""Asistente «Nueva máquina virtual» y diálogo de conexiones."""
+"""Diálogos «Nueva máquina virtual» y «Añadir conexión»."""
 from dataclasses import replace
 from functools import partial
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import QStandardPaths, Qt, QTimer, Signal
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog,
-                               QFormLayout, QFrame, QHBoxLayout, QLabel, QLineEdit, QPushButton,
-                               QSizePolicy, QSlider, QSpinBox, QVBoxLayout, QWidget, QWizard,
-                               QWizardPage)
+                               QFormLayout, QFrame, QHBoxLayout, QLabel, QLineEdit, QPushButton, QScrollArea,
+                               QSizePolicy, QSlider, QSpinBox, QVBoxLayout, QWidget)
 
 from ..advice import Machine, recommend, size, warnings
 from ..backend import Host, NewVM
@@ -19,6 +18,7 @@ from ..osinfo import OSInfo, identify
 from ..unattended import EDITIONS, Answers, iso_tool, system_locale, system_user
 from .icons import icon, os_icon
 from .tasks import run_async
+from .widgets import Expander, tool
 
 
 class SliderSpin(QWidget):
@@ -63,11 +63,56 @@ class FilePicker(QWidget):
             self.edit.setText(path)
 
 
+def nearby_isos() -> list[str]:
+    """Imágenes ISO de la carpeta de descargas, la más reciente primero."""
+    folder = Path(QStandardPaths.writableLocation(QStandardPaths.DownloadLocation))
+    try:
+        return [str(p) for p in sorted(folder.glob("*.iso"), key=lambda p: -p.stat().st_mtime)]
+    except OSError:
+        return []
+
+
+class IsoPicker(FilePicker):
+    """Ofrece las ISO de Descargas; también se puede buscar o escribir otra."""
+
+    def __init__(self):
+        super().__init__("Elegir imagen ISO", ISO_FILTER)
+        self.combo = QComboBox(editable=True)
+        self.combo.setInsertPolicy(QComboBox.NoInsert)
+        self.combo.addItems(["", *nearby_isos()])
+        self.combo.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+        self.combo.setMinimumContentsLength(20)
+        self.combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.layout().replaceWidget(self.edit, self.combo)
+        self.edit.deleteLater()
+        self.edit = self.combo.lineEdit()
+        self.edit.setPlaceholderText("Elige una imagen de instalación, o déjalo vacío")
+
+
+def mode_switch(dialog, current, available) -> QWidget:
+    """Arriba de los dos diálogos de creación: pasa de máquina a contenedor y viceversa."""
+    bar = QWidget()
+    row = QHBoxLayout(bar)
+    row.setContentsMargins(0, 0, 0, 0)
+    for key, text in (("vm", "Máquina virtual"), ("container", "Contenedor")):
+        button = tool(text)
+        button.setCheckable(True)
+        button.setChecked(key == current)
+        button.setEnabled(key == current or available)
+        if key == current:
+            button.clicked.connect(lambda _=False, b=button: b.setChecked(True))
+        else:
+            button.clicked.connect(lambda: (dialog.reject(), dialog.switched.emit()))
+        row.addWidget(button)
+    row.addStretch()
+    return bar
+
+
 ISO_FILTER = "Imágenes de disco óptico (*.iso);;Todos los archivos (*)"
 
 
 class Recommended(QFrame):
-    """Panel con lo que se sugiere y por qué; solo cambia algo al pulsar «Aplicar»."""
+    """Panel con lo que se sugiere y por qué; el botón solo sale si se cambió algo."""
 
     def __init__(self, units):
         super().__init__(frameShape=QFrame.StyledPanel)
@@ -77,7 +122,7 @@ class Recommended(QFrame):
         font = self.title.font()
         font.setBold(True)
         self.title.setFont(font)
-        self.apply = QPushButton("Aplicar")
+        self.apply = QPushButton("Volver a lo recomendado")
         picture = QLabel()
         picture.setPixmap(icon("tip").pixmap(24, 24))
         head = QHBoxLayout()
@@ -101,26 +146,25 @@ def warning_label():
     return label
 
 
-class NewVMWizard(QWizard):
-    """hosts: [(Host, etiqueta, guests, {pool: GiB libres}, Machine)] ya consultados."""
+class NewVMDialog(QDialog):
+    """hosts: [(Host, etiqueta, guests, {pool: GiB libres}, Machine)] ya consultados.
 
-    def __init__(self, parent, hosts):
-        super().__init__(parent, windowTitle="Crear máquina virtual")
-        self.setWizardStyle(QWizard.ModernStyle)
-        self.resize(680, 520)
-        self._hosts = hosts
-        self._os_touched = self._guest_touched = self._setting = False
+    names: {uri: {nombre: está en la papelera}}, para no repetirlos.
+    """
+    switched = Signal()
+
+    def __init__(self, parent, hosts, names=None, containers=False):
+        super().__init__(parent, windowTitle="Nueva máquina virtual")
+        self._hosts, self._names = hosts, names or {}
+        self._os_touched = self._guest_touched = self._setting = self._name_touched = False
         self._touched = set()  # valores que cambió la persona: ya no se tocan solos
         self.info: OSInfo | None = None  # sistema reconocido en la ISO
-        self._build_identity()
-        self._build_hardware()
-        self._build_disk()
-        self._build_unattended()
+        self.start_now = True
+        self._build(containers)
         self._fields = {"memory": self.memory, "cpus": self.cpus, "disk": self.disk}
         for name, widget in self._fields.items():
             widget.spin.valueChanged.connect(partial(self._edited, name))
-        self.hardware_tips.apply.clicked.connect(lambda: self._apply_tips("memory", "cpus"))
-        self.disk_tips.apply.clicked.connect(lambda: self._apply_tips("disk"))
+        self.panel.apply.clicked.connect(self._apply_tips)
         self.host.currentIndexChanged.connect(self._host_changed)
         self.guest.currentIndexChanged.connect(self._guest_changed)
         self.pool.currentIndexChanged.connect(self._recommend)
@@ -130,75 +174,81 @@ class NewVMWizard(QWizard):
         self._iso_timer.timeout.connect(self._identify)
         self._host_changed()
         self._apply_preset()
+        self._fit()
 
-    def _page(self, title, subtitle):
-        page = QWizardPage()
-        page.setTitle(title)
-        page.setSubTitle(subtitle)
-        self.addPage(page)
-        form = QFormLayout()
-        QVBoxLayout(page).addLayout(form)
-        return page, form
-
-    @staticmethod
-    def _panels(page, *widgets):
-        for widget in widgets:
-            page.layout().addWidget(widget)
-        page.layout().addStretch()
-
-    def _build_identity(self):
-        page, form = self._page("Nombre y sistema operativo",
-                                "Elige un nombre y, si quieres, la imagen ISO de instalación.")
-        self.name, self.iso = QLineEdit(), FilePicker("Elegir imagen ISO", ISO_FILTER)
+    # --- Construcción -----------------------------------------------------------------
+    def _build(self, containers):
+        self.iso, self.name = IsoPicker(), QLineEdit(placeholderText="Se propone al elegir la imagen")
         self.host, self.os, self.guest = QComboBox(), QComboBox(), QComboBox()
-        self.found = QLabel(wordWrap=True, textFormat=Qt.PlainText)
-        self.general_warning = warning_label()
+        self.found = QLabel(wordWrap=True, textFormat=Qt.PlainText, objectName="dim")
         for entry in self._hosts:
             self.host.addItem(entry[1])
         for p in PRESETS.values():
             self.os.addItem(os_icon(p.id), p.label, p.id)
-        for label, widget in (("Nombre:", self.name), ("Conexión:", self.host),
-                              ("Imagen ISO:", self.iso), ("", self.found), ("Tipo de sistema:", self.os),
-                              ("Virtualización:", self.guest)):
-            form.addRow(label, widget)
-        self._panels(page, self.general_warning)
-        page.registerField("name*", self.name)
-        self.os.activated.connect(lambda _: setattr(self, "_os_touched", True))
-        self.guest.activated.connect(lambda _: setattr(self, "_guest_touched", True))
-        self.name.textEdited.connect(self._guess)
-        self.iso.edit.textChanged.connect(self._iso_changed)
+        top = QFormLayout()
+        for label, widget in (("Imagen ISO:", self.iso), ("", self.found), ("Sistema:", self.os),
+                              ("Nombre:", self.name)):
+            top.addRow(label, widget)
+        self.panel = Recommended({"memory": ("Memoria", size), "cpus": ("Procesadores", str),
+                                  "disk": ("Disco", lambda n: f"{n} GB")})
 
-    def _build_hardware(self):
-        page, form = self._page("Hardware", "Memoria, procesadores y firmware de la máquina.")
         self.memory = SliderSpin(128, 128, " MB", 128)  # el máximo lo pone _host_changed
         self.cpus = SliderSpin(1, 1)
-        self.efi = QCheckBox("Habilitar UEFI")
-        self.efi_note = QLabel("Con UEFI, las instantáneas solo se pueden tomar con la máquina apagada.",
-                               wordWrap=True)
-        self.hardware_tips = Recommended({"memory": ("Memoria", size), "cpus": ("Procesadores", str)})
-        self.hardware_warning = warning_label()
-        form.addRow("Memoria base:", self.memory)
-        form.addRow("Procesadores:", self.cpus)
-        form.addRow("", self.efi)
-        form.addRow("", self.efi_note)
-        self._panels(page, self.hardware_tips, self.hardware_warning)
-
-    def _build_disk(self):
-        page, form = self._page("Disco duro virtual",
-                             "El archivo qcow2 crece según se usa, hasta el tamaño máximo.")
         self.with_disk = QCheckBox("Crear un disco duro virtual", checked=True)
         self.disk, self.pool = SliderSpin(1, 2048, " GB"), QComboBox()
-        self.with_disk.toggled.connect(self.disk.setEnabled)
-        self.with_disk.toggled.connect(self.pool.setEnabled)
-        self.disk_tips = Recommended({"disk": ("Disco", lambda n: f"{n} GB")})
-        self.disk_warning = warning_label()
-        form.addRow("", self.with_disk)
-        form.addRow("Tamaño:", self.disk)
-        form.addRow("Guardar en el pool:", self.pool)
-        self._panels(page, self.disk_tips, self.disk_warning)
+        for widget in (self.disk, self.pool):
+            self.with_disk.toggled.connect(widget.setEnabled)
+        self.efi = QCheckBox("Habilitar UEFI")
+        self.efi.setToolTip("Con UEFI, las instantáneas solo se pueden tomar con la máquina apagada.")
+        options = QWidget()
+        form = QFormLayout(options)
+        form.setContentsMargins(18, 0, 0, 0)
+        for label, widget in (("Memoria:", self.memory), ("Procesadores:", self.cpus), ("", self.with_disk),
+                              ("Tamaño del disco:", self.disk), ("Guardar en el pool:", self.pool),
+                              ("Conexión:", self.host), ("Virtualización:", self.guest), ("", self.efi)):
+            form.addRow(label, widget)
+        self.more = Expander("Cambiar memoria, disco, conexión y más", options)
+        self.more.toggled.connect(lambda _: self._fit())
+        self.general_warning, self.hardware_warning, self.disk_warning, self.problem = (
+            warning_label() for _ in range(4))
 
-    def _build_unattended(self):
-        page, form = self._page("Instalación automática", "BoxEmu puede responder el instalador de Windows por ti.")
+        content = QWidget()
+        column = QVBoxLayout(content)
+        column.setSpacing(12)
+        column.addWidget(mode_switch(self, "vm", containers))
+        column.addLayout(top)
+        for widget in (self.panel, self._build_unattended(), self.more, options, self.general_warning,
+                       self.hardware_warning, self.disk_warning):
+            column.addWidget(widget)
+        column.addStretch()
+        self.area = QScrollArea(widgetResizable=True)
+        self.area.setWidget(content)
+
+        self.box = QDialogButtonBox(QDialogButtonBox.Cancel)
+        self.create_only = self.box.addButton("Solo crear", QDialogButtonBox.ActionRole)
+        self.ok = self.box.addButton("Crear e iniciar", QDialogButtonBox.AcceptRole)
+        self.ok.setProperty("primary", True)
+        self.ok.setDefault(True)
+        self.create_only.clicked.connect(lambda: self._finish(False))
+        self.box.accepted.connect(lambda: self._finish(True))
+        self.box.rejected.connect(self.reject)
+        layout = QVBoxLayout(self)
+        layout.addWidget(self.area, 1)
+        layout.addWidget(self.problem)
+        layout.addWidget(self.box)
+        self.os.activated.connect(lambda _: setattr(self, "_os_touched", True))
+        self.guest.activated.connect(lambda _: setattr(self, "_guest_touched", True))
+        self.name.textEdited.connect(self._name_edited)
+        self.name.textChanged.connect(self._check)
+        self.iso.edit.textChanged.connect(self._iso_changed)
+
+    def _fit(self):
+        """Tan alto como haga falta, sin salirse de la pantalla."""
+        self.area.widget().layout().activate()
+        wanted = self.area.widget().sizeHint().height() + self.box.sizeHint().height() + 70
+        self.resize(max(self.width(), 700), min(max(wanted, 430), int(self.screen().availableSize().height() * 0.88)))
+
+    def _build_unattended(self) -> QWidget:
         self.auto = QCheckBox("Instalar Windows sin preguntas")
         self.user = QLineEdit(system_user(), maxLength=20)
         self.password, self.edition = QLineEdit(echoMode=QLineEdit.Password), QComboBox()
@@ -208,35 +258,33 @@ class NewVMWizard(QWizard):
         tools = Host.find_virtio_win()
         self.tools = QCheckBox("Instalar los complementos (pantalla, portapapeles, red)", checked=bool(tools),
                                enabled=bool(tools))
-        self.tools_note = QLabel("" if tools else "Para los complementos, descarga antes virtio-win.iso en tu "
-                                 "carpeta de descargas.", wordWrap=True)
         self.license = QCheckBox("Acepto los términos de licencia de Windows")
-        self.auto_problem = warning_label()
-        form.addRow(self.auto)
-        self._auto_fields = (self.user, self.password, self.edition, self.keyboard, self.license)
-        for label, widget in (("Usuario:", self.user), ("Contraseña:", self.password),
-                              ("Edición:", self.edition), ("Teclado y región:", self.keyboard),
-                              ("", self.tools), ("", self.tools_note), ("", self.license)):
+        questions = QWidget()
+        form = QFormLayout(questions)
+        form.setContentsMargins(18, 0, 0, 0)
+        note = "La contraseña se guarda en un archivo que solo tú puedes leer y se borra al terminar. Windows " \
+               "se instala sin activar; necesitas tu propia licencia."
+        if not tools:
+            note += " Para los complementos, descarga antes virtio-win.iso en tu carpeta de descargas."
+        for label, widget in (("Usuario:", self.user), ("Contraseña:", self.password), ("Edición:", self.edition),
+                              ("Teclado y región:", self.keyboard), ("", self.tools), ("", self.license),
+                              ("", QLabel(note, wordWrap=True, objectName="dim"))):
             form.addRow(label, widget)
-        note = QLabel("La contraseña se guarda en un archivo que solo tú puedes leer y se borra al terminar. "
-                      "Windows se instala sin activar; necesitas tu propia licencia.", wordWrap=True)
-        self._panels(page, note, self.auto_problem)
-
-        def toggle(on):
-            for widget in self._auto_fields:
-                widget.setEnabled(on)
-            self.tools.setEnabled(on and bool(tools))
-        self.auto.toggled.connect(toggle)
-        toggle(False)
+        questions.hide()
+        self.auto.toggled.connect(questions.setVisible)
+        self.auto.toggled.connect(lambda _: self._fit())
+        self.unattended = QWidget()
+        column = QVBoxLayout(self.unattended)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.addWidget(self.auto)
+        column.addWidget(questions)
+        self.unattended.hide()
+        return self.unattended
 
     def _can_automate(self) -> bool:
         info, host = self._known(), self._hosts[self.host.currentIndex()][0]
         return bool(info and info.preset == "win11" and info.arch == "x86_64" and info.language and iso_tool()
                     and host.can_import and self.with_disk.isChecked())
-
-    def nextId(self):
-        following = super().nextId()
-        return -1 if following == self.pageIds()[-1] and not self._can_automate() else following
 
     def answers(self) -> Answers | None:
         if not (self._can_automate() and self.auto.isChecked()):
@@ -245,17 +293,45 @@ class NewVMWizard(QWizard):
                        self._known().language, self.keyboard.text().strip(), self.tools.isChecked(),
                        self.license.isChecked())
 
-    def validateCurrentPage(self):
-        answers = self.answers() if self.currentId() == self.pageIds()[-1] else None
-        problem = answers.problem() if answers else ""
-        self.auto_problem.setText(problem)
-        self.auto_problem.setVisible(bool(problem))
-        return not problem and super().validateCurrentPage()
+    def _finish(self, start):
+        """Crea la máquina si no falta nada; si falta, dice qué."""
+        answers = self.answers()
+        problem = self._name_problem() or (answers.problem() if answers else "")
+        self.problem.setText(problem)
+        self.problem.setVisible(bool(problem))
+        if not problem:
+            self.start_now = start
+            self.accept()
+
+    def _name_problem(self) -> str:
+        name, taken = self.name.text().strip(), self._names.get(self._hosts[self.host.currentIndex()][0].uri, {})
+        if not name:
+            return "Escribe un nombre para la máquina."
+        if name in taken:
+            return f"Ya existe «{name}»" + (", está en la papelera. Recupérala, elimínala para siempre o usa otro "
+                                             "nombre." if taken[name] else ". Usa otro nombre.")
+        return ""
+
+    def _name_edited(self, text):
+        self._name_touched = bool(text)
+        self._guess()
+
+    def _suggest_name(self):
+        path = self.iso.edit.text().strip()
+        if self._name_touched or not path:
+            return
+        base = self.info.name if self.info else Path(path).stem
+        taken = self._names.get(self._hosts[self.host.currentIndex()][0].uri, {})
+        name, n = base.replace("/", "-"), 2
+        while name in taken:
+            name, n = f"{base} {n}", n + 1
+        self.name.setText(name)
 
     # --- Reconocer el sistema ---------------------------------------------------------
     def _iso_changed(self, *_):
         self.info = None
         self.found.setText("")
+        self._suggest_name()
         self._guess()
         self._recommend()
         self._iso_timer.start()
@@ -274,6 +350,7 @@ class NewVMWizard(QWizard):
             self.found.setText(f"Se reconoció: {info.name}" if info else
                                "No se reconoció el sistema de esta imagen. Elígelo abajo."
                                if Path(path).is_file() else "No existe ese archivo.")
+            self._suggest_name()
             self._guess()
             guest = next((i for i in range(self.guest.count())
                           if info and self.guest.itemData(i)[0] == info.arch), -1)
@@ -307,8 +384,8 @@ class NewVMWizard(QWizard):
         self._fields[name].setValue(self.tips[name].value)
         self._setting = False
 
-    def _apply_tips(self, *names):
-        for name in names:
+    def _apply_tips(self):
+        for name in self._fields:
             self._touched.discard(name)
             self._set(name)
         self._check()
@@ -317,8 +394,7 @@ class NewVMWizard(QWizard):
         info = self._known()
         self.tips = recommend(self.os.currentData(), info, self._machine())
         name = info.name if info else PRESETS[self.os.currentData()].label
-        for panel in (self.hardware_tips, self.disk_tips):
-            panel.show_tips(name, self.tips)
+        self.panel.show_tips(name, self.tips)
         for field in self._fields:
             if field not in self._touched:
                 self._set(field)
@@ -335,8 +411,15 @@ class NewVMWizard(QWizard):
             label.setText("\n".join(texts))
             label.setVisible(bool(texts))
         differs = {n for n, w in self._fields.items() if w.value() != self.tips[n].value}
-        self.hardware_tips.apply.setEnabled(bool(differs & {"memory", "cpus"}))
-        self.disk_tips.apply.setEnabled("disk" in differs and self.with_disk.isChecked())
+        if not self.with_disk.isChecked():
+            differs.discard("disk")
+        self.panel.apply.setVisible(bool(differs))
+        named = bool(self.name.text().strip())
+        for button in (self.ok, self.create_only):
+            button.setEnabled(named)
+        if self.unattended.isHidden() == self._can_automate():
+            self.unattended.setVisible(self._can_automate())
+            self._fit()
 
     def _host_changed(self, *_):
         host, _, guests, pools, machine = self._hosts[self.host.currentIndex()]

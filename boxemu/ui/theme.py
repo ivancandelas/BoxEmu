@@ -36,6 +36,10 @@ QLineEdit:focus {{ border-color: {accent}; }}
 #sectionTitle {{ border: none; }}
 #preview {{ background: #22302d; color: #cfe3dc; border-radius: 7px; padding: 6px; }}
 #preview[mono="true"] {{ font-family: "{mono}"; font-size: 8pt; }}
+#toast {{ background: {ink}; border-radius: 8px; }}
+#toast QLabel {{ color: {base}; }}
+#toast QPushButton {{ background: transparent; color: {base}; border-color: {base}; }}
+#tasks {{ background: {soft}; border-top: 1px solid {line}; }}
 #inspector {{ background: {window}; border-top: 1px solid {line}; }}
 #side {{ background: {window}; }}
 #side QTreeWidget {{ background: {window}; border: none; }}
@@ -54,6 +58,10 @@ _mode = None
 
 def color(name) -> str:
     return _COLORS[_current][name]
+
+
+def is_dark() -> bool:
+    return _current == DARK
 
 
 def _apply():
@@ -85,6 +93,8 @@ def setup(mode=SYSTEM):
         return
     _mode = mode
     if first:
+        from .shade import Shade
+        app.shade = Shade(app)
         app.setStyle("Fusion")
         app.styleHints().colorSchemeChanged.connect(lambda *_: _mode == SYSTEM and _apply())
     app.styleHints().setColorScheme({LIGHT: Qt.ColorScheme.Light, DARK: Qt.ColorScheme.Dark,

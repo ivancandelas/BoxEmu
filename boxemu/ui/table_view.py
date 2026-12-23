@@ -109,7 +109,8 @@ class TableView(QWidget):
     def _bulk_widgets(self):
         self.count = QLabel(objectName="tableName")
         self.bulk_buttons = {k: tool(text, slot=lambda key=k: self.bulk.emit(key), primary=k == "start")
-                             for k, text in (("start", "Iniciar"), ("shutdown", "Apagar"), ("group", "Mover a un grupo"))}
+                             for k, text in (("start", "Iniciar"), ("shutdown", "Apagar"), ("group", "Mover a un grupo"),
+                                             ("trash", "Mover a la papelera"))}
         return self.count, *self.bulk_buttons.values(), tool("Quitar selección", slot=self.clear_checks)
 
     # --- Filas --------------------------------------------------------------------------------
@@ -174,6 +175,8 @@ class TableView(QWidget):
             self.bulk_buttons["start"].setEnabled(any(not v.active for v in vms))
             self.bulk_buttons["shutdown"].setEnabled(any(v.state == "running" for v in vms))
             self.bulk_buttons["group"].setEnabled(all(v.can is None for v in vms) and len({v.uri for v in vms}) == 1)
+            self.bulk_buttons["trash"].setEnabled(all(not v.active and (v.can is None or "delete" in v.can) for v in vms))
+            self.bulk_buttons["trash"].setToolTip("Solo lo que está apagado")
             self.bulk_buttons["group"].setToolTip("Solo para máquinas de QEMU/KVM de una misma conexión")
 
     # --- Resumen ---------------------------------------------------------------------------------

@@ -9,7 +9,7 @@ from types import SimpleNamespace
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QDialog, QWidget
 
 from boxemu import importer
 from boxemu.backend import Host
@@ -23,7 +23,7 @@ from boxemu.ui.command_dialog import CommandDialog
 from boxemu.ui.import_dialog import ImportDialog
 from boxemu.ui.main_window import VM_ROLE, MainWindow
 from boxemu.ui.settings import ForwardsDialog, SettingsDialog
-from boxemu.ui.wizard import NewVMWizard
+from boxemu.ui.wizard import NewVMDialog
 from tests.test_containers import FakeDocker, fake_host
 from tests.test_importer import VMX
 from tests.test_system_check import UBUNTU, FakeProbe
@@ -216,6 +216,78 @@ class GuiTest(unittest.TestCase):
         self.assertTrue(window.banner.isHidden())
         self.assertIs(window.tabs.currentWidget(), window.log)
 
+    def test_trash_and_undo(self):
+        window = MainWindow(["test:///default"])
+        self.addCleanup(window.close)
+        self.addCleanup(window.timer.stop)
+        self.assertTrue(wait_for(lambda: window.items))
+        key = next(iter(window.items))
+        host = window.hosts[key[0]]
+        host.power_off(key[1])
+        self.addCleanup(lambda: host.get(key[1]).active or host.start(key[1]))
+        window.refresh()
+        self.assertTrue(wait_for(lambda: window.items[key].data(0, VM_ROLE).state == "off"))
+        window.tree.setCurrentItem(window.items[key])
+        window.actions_["delete"].trigger()
+        self.assertNotIn(key, window.items)
+        self.assertEqual(window.trash_button.text(), "Papelera (1)")
+        self.assertEqual(host.get(key[1]).name, "test")  # sigue intacta
+        window.refresh()
+        self.assertFalse(wait_for(lambda: key in window.items, 0.5))
+        window.toast.button.click()
+        self.assertEqual(window.current_vm().key, key)
+        window.actions_["delete"].trigger()
+        host.start(key[1])  # la encendió otro programa: no debe quedar escondida
+        window.refresh()
+        self.assertTrue(wait_for(lambda: key in window.items))
+        self.assertEqual(window.trash.items, {})
+
+    def test_tasks_can_be_cancelled(self):
+        window = MainWindow([])
+        self.addCleanup(window.timer.stop)
+        window.show()
+        done = []
+
+        def work(progress, cancelled):
+            progress(40)
+            while not cancelled():
+                time.sleep(0.01)
+            raise importer.Cancelled
+        window._run_task("Clonando", work, done.append)
+        row = next(iter(window._tasks.values()))[0]
+        self.assertTrue(wait_for(lambda: row.bar.value() == 40))
+        window._confirm = lambda *_: True
+        window.close()  # primero cancela y limpia; luego se cierra sola
+        self.assertTrue(window.isVisible())
+        self.assertTrue(wait_for(lambda: not window.isVisible()))
+        self.assertEqual((done, window._tasks), ([], {}))
+
+    def test_new_vm_names(self):
+        uri = "qemu:///session"
+        dialog = NewVMDialog(None, [(Host(uri), "A", [("x86_64", "kvm")], {"p": 500}, Machine(65536, 32))],
+                             {uri: {"debian-13": False, "vieja": True}})
+        self.assertFalse(dialog.ok.isEnabled())
+        dialog.iso.edit.setText("/no/debian-13.iso")
+        self.assertEqual(dialog.name.text(), "debian-13 2")
+        dialog.name.setText("vieja")
+        dialog.ok.click()
+        self.assertIn("papelera", dialog.problem.text())
+        dialog.name.setText("nueva")
+        dialog.create_only.click()
+        self.assertEqual((dialog.result(), dialog.start_now), (1, False))
+
+    def test_dialogs_shade_the_window(self):
+        parent = QWidget()
+        parent.show()
+        theme.setup(theme.LIGHT)
+        dialog = QDialog(parent)
+        dialog.resize(300, 200)
+        dialog.open()
+        app.shade.cover(dialog)
+        self.assertEqual(app.shade.covers[dialog].size(), parent.size())
+        dialog.close()
+        self.assertEqual(app.shade.covers, {})
+
     def test_themes(self):
         theme.setup(theme.DARK)
         self.addCleanup(theme.setup, theme.LIGHT)
@@ -258,9 +330,9 @@ class GuiTest(unittest.TestCase):
         dialog._save()
         self.assertEqual(dialog.forwards, (rule,))
 
-    def test_wizard_limits_follow_the_selected_host(self):
+    def test_new_vm_limits_follow_the_selected_host(self):
         guests = [("x86_64", "kvm")]
-        wizard = NewVMWizard(None, [(Host("qemu:///session"), "A", guests, {"p": 500}, Machine(65536, 32)),
+        wizard = NewVMDialog(None, [(Host("qemu:///session"), "A", guests, {"p": 500}, Machine(65536, 32)),
                                     (Host("qemu:///system"), "B", guests, {"p": 50}, Machine(2048, 2))])
         wizard.os.setCurrentIndex(wizard.os.findData("win11"))
         self.assertEqual(wizard.memory.value(), 8192)
@@ -270,9 +342,9 @@ class GuiTest(unittest.TestCase):
         wizard.memory.setValue(512)  # lo elegido a mano se respeta hasta pulsar «Aplicar»
         wizard.os.setCurrentIndex(wizard.os.findData("linux"))
         self.assertEqual(wizard.memory.value(), 512)
-        wizard.hardware_tips.apply.click()
+        wizard.panel.apply.click()
         self.assertEqual(wizard.memory.value(), 1024)
-        self.assertFalse(wizard.hardware_tips.apply.isEnabled())
+        self.assertTrue(wizard.panel.apply.isHidden())
 
 
 if __name__ == "__main__":

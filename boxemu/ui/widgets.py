@@ -1,5 +1,5 @@
 """Controles compartidos por las vistas de la ventana principal."""
-from PySide6.QtCore import QSize, Qt, Signal
+from PySide6.QtCore import QEvent, QSize, Qt, QTimer, Signal
 from PySide6.QtWidgets import (QButtonGroup, QFrame, QHBoxLayout, QLabel, QLineEdit, QMenu, QProgressBar,
                                QPushButton, QSizePolicy, QToolButton, QVBoxLayout, QWidget)
 
@@ -83,6 +83,84 @@ class Banner(QFrame):
         self.text.setText(text)
         self.text.setVisible(bool(text))
         self.show()
+
+
+class Toast(QFrame):
+    """Mensaje breve abajo, con una acción opcional como «Deshacer»."""
+
+    def __init__(self, parent):
+        super().__init__(parent, objectName="toast")
+        self.text, self.button = QLabel(textFormat=Qt.PlainText), QPushButton()
+        row = QHBoxLayout(self)
+        row.setContentsMargins(16, 8, 10, 8)
+        row.setSpacing(16)
+        row.addWidget(self.text)
+        row.addWidget(self.button)
+        self._slot = None
+        self.button.clicked.connect(lambda: (self.hide(), self._slot()))
+        self.timer = QTimer(self, singleShot=True, interval=10000)
+        self.timer.timeout.connect(self.hide)
+        parent.installEventFilter(self)
+        self.hide()
+
+    def tell(self, text, action="", slot=None):
+        self.text.setText(text)
+        self.button.setText(action)
+        self.button.setVisible(bool(action))
+        self._slot = slot
+        self._place()
+        self.show()
+        self.raise_()
+        self.timer.start()
+
+    def _place(self):
+        self.adjustSize()
+        self.move((self.parent().width() - self.width()) // 2, self.parent().height() - self.height() - 16)
+
+    def eventFilter(self, _, event):
+        if event.type() == QEvent.Resize:
+            self._place()
+        return False
+
+
+class TaskRow(QFrame):
+    """Trabajo largo en curso: no bloquea la ventana y se puede cancelar."""
+
+    def __init__(self, title, on_cancel):
+        super().__init__(objectName="tasks")
+        self.title, self.bar = QLabel(title, textFormat=Qt.PlainText), QProgressBar(maximum=0)
+        self.cancel = QPushButton("Cancelar")
+        self.cancel.clicked.connect(on_cancel)
+        self.bar.setFixedWidth(260)
+        row = QHBoxLayout(self)
+        row.setContentsMargins(14, 6, 14, 6)
+        row.addWidget(self.title, 1)
+        row.addWidget(self.bar)
+        row.addWidget(self.cancel)
+
+    def show_progress(self, percent):
+        self.bar.setMaximum(100)
+        self.bar.setValue(int(percent))
+
+    def stopping(self):
+        self.title.setText("Cancelando y borrando lo que estaba a medias…")
+        self.cancel.setEnabled(False)
+
+
+class Expander(QToolButton):
+    """Muestra u oculta las opciones que casi nadie necesita."""
+
+    def __init__(self, text, content):
+        super().__init__(text=text, checkable=True, autoRaise=True, arrowType=Qt.RightArrow,
+                         focusPolicy=Qt.StrongFocus)
+        self.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
+        self.content = content
+        content.hide()
+        self.toggled.connect(self._toggle)
+
+    def _toggle(self, on):
+        self.setArrowType(Qt.DownArrow if on else Qt.RightArrow)
+        self.content.setVisible(on)
 
 
 class FilterBar(QWidget):

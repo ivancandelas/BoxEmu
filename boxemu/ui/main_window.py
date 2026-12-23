@@ -2,12 +2,13 @@
 import re
 import shutil
 import sys
+import threading
 from functools import partial
 from pathlib import Path
 
 from PySide6.QtCore import QProcess, QSettings, QSize, Qt, QTimer, QUrl
 from PySide6.QtGui import QAction, QActionGroup, QColor, QDesktopServices, QFontDatabase, QIcon, QPainter, QPen
-from PySide6.QtWidgets import (QCheckBox, QFileDialog, QFrame, QHBoxLayout, QInputDialog, QLabel, QMainWindow,
+from PySide6.QtWidgets import (QFileDialog, QFrame, QHBoxLayout, QInputDialog, QLabel, QMainWindow,
                                QMenu, QMessageBox, QPlainTextEdit, QSplitter, QStackedWidget, QStyle,
                                QStyledItemDelegate, QTabWidget, QToolButton, QTreeWidget, QTreeWidgetItem,
                                QVBoxLayout, QWidget)
@@ -18,7 +19,9 @@ from ..coexist import RIVALS, Coexist
 from ..containers import DOCKER, PODMAN, is_container_uri, web_url
 from ..external import LOOSE, VBOX
 from ..hosts import detected, open_host
+from ..importer import Cancelled
 from ..system_check import own_viewer_available
+from ..trash import Trash, default_path
 from ..usage import Meter
 from . import theme
 from .check_dialog import CheckDialog
@@ -34,9 +37,11 @@ from .network_dialog import NetworkDialog
 from .settings import SettingsDialog
 from .snapshots import SnapshotsView
 from .table_view import TableView, public_ports, show_load
-from .tasks import run_async
-from .widgets import ALL, CONTAINERS, MACHINES, ON, ActionBar, Banner, FilterBar, Gauge, tool
-from .wizard import ISO_FILTER, ConnectionDialog, NewVMWizard
+from .tasks import on_ui, run_async
+from .trash_dialog import TrashDialog
+from .widgets import (ALL, CONTAINERS, MACHINES, ON, ActionBar, Banner, FilterBar, Gauge, TaskRow, Toast,
+                      tool)
+from .wizard import ISO_FILTER, ConnectionDialog, NewVMDialog
 
 HOST_LABELS = {SESSION: "QEMU/KVM — usuario", SYSTEM: "QEMU/KVM — sistema",
                DOCKER: "Docker", PODMAN: "Podman — usuario",
@@ -113,6 +118,10 @@ class MainWindow(QMainWindow):
         self.coexist = Coexist()
         self.meter, self.loads, self._measuring, self._equipment = Meter(), {}, set(), None
 
+        self.trash = Trash(default_path() if self._persist else None)
+        self._found: dict[str, list] = {}  # lo último consultado, con lo que está en la papelera
+        self._tasks, self._closing, self._want = {}, False, None
+
         self._build_actions()
         self._build_ui()
         if uris is None:
@@ -151,7 +160,8 @@ class MainWindow(QMainWindow):
         a("import", "Importar máquina…", self.import_vm, "storage", "Ctrl+I")
         a("settings", "Configuración", self.edit_vm, "settings", "Ctrl+S")
         a("clone", "Clonar…", self.clone_vm, "clone", "Ctrl+O")
-        a("delete", "Eliminar…", self.delete_vm, "delete", "Ctrl+R")
+        a("delete", "Mover a la papelera", self.delete_vm, "delete", "Ctrl+R")
+        a("trash", "Papelera…", self.show_trash, "delete")
         a("start", "Iniciar", self.start_vm, "start")
         a("headless", "Iniciar sin pantalla", partial(self.start_vm, False), "start")
         a("show", "Ver pantalla", self.open_console, "show")
@@ -176,7 +186,7 @@ class MainWindow(QMainWindow):
             for key in keys:
                 m.addSeparator() if key is None else m.addAction(self.actions_[key])
             return m
-        menu("&Archivo", ["commands", None, "import", "media_manager", "networks", "hub", None, "connect", "disconnect", None, "quit"])
+        menu("&Archivo", ["commands", None, "import", "media_manager", "networks", "hub", "trash", None, "connect", "disconnect", None, "quit"])
         self.vm_menu = menu("&Máquina", [
             "new", "new_container", "settings", "clone", "delete", "group", "ungroup", None, "start", "headless", "show", "browse", None,
             "pause", "reset", "media", None, "save", "shutdown", "poweroff", "discard"])
@@ -217,6 +227,14 @@ class MainWindow(QMainWindow):
         self._sync()
 
     def closeEvent(self, event):
+        if self._tasks:  # cerrar ahora dejaría archivos a medias
+            event.ignore()
+            if not self._closing and self._confirm("Salir", "Hay copias en curso. ¿Cancelarlas y salir?"):
+                self._closing = True
+                for row, stop in list(self._tasks.values()):
+                    stop.set()
+                    row.stopping()
+            return
         if self._persist:
             self.settings.setValue("geometry", self.saveGeometry())
         super().closeEvent(event)
@@ -324,6 +342,8 @@ class MainWindow(QMainWindow):
         self.no_match.hide()
         column.addWidget(self.no_match)
         column.addWidget(self.tree)
+        self.trash_button = tool(slot=self.show_trash)
+        column.addWidget(self.trash_button)
         split = QSplitter()
         split.addWidget(side)
         split.addWidget(self.right)
@@ -357,7 +377,10 @@ class MainWindow(QMainWindow):
         for widget in (self._build_top(), self.banner):
             column.addWidget(widget)
         column.addWidget(self.pages, 1)
+        self.task_box = QVBoxLayout()
+        column.addLayout(self.task_box)
         self.setCentralWidget(center)
+        self.toast = Toast(self.pages)
         self.tree.currentItemChanged.connect(lambda *_: self._sync())
         self.statusBar()
 
@@ -442,7 +465,7 @@ class MainWindow(QMainWindow):
     def search_command(self):
         """Todo lo que se puede hacer ahora, con su nombre."""
         commands = []
-        for key in ("new_container", "import", "media_manager", "networks", "hub", "connect", "check", "quit"):
+        for key in ("new_container", "import", "media_manager", "networks", "hub", "trash", "connect", "check", "quit"):
             action = self.actions_[key]
             commands.append((action.text().rstrip("…"), action.icon(), action.trigger))
         commands.insert(0, ("Nueva máquina virtual", self.actions_["new"].icon(), lambda: self.new_vm()))
@@ -568,11 +591,18 @@ class MainWindow(QMainWindow):
         if uri in self.groups:
             self.groups[uri].setText(0, host_label(uri))
             self.groups[uri].setToolTip(0, uri)
-            self._update_group(uri, vms)
+            self._found[uri] = vms
+            self._update_group(uri, self.trash.visible(uri, vms))
             self._check_coexist()
             self._refreshed()
 
     def _refreshed(self):
+        if self._want in self.items:
+            self._want, key = None, self._want
+            self.go_to(key)
+        count = len(self.trash.items)
+        self.trash_button.setText(f"Papelera ({count})")
+        self.trash_button.setVisible(bool(count))
         self._apply_filter()
         self._update_table()
         self._sync()
@@ -788,6 +818,34 @@ class MainWindow(QMainWindow):
             self._tell_failure(title, exc, key)
         run_async(work, done, failed)
 
+    def _run_task(self, title, work, on_done):
+        """Trabajo largo: work(progreso, cancelado). No bloquea la ventana ni la máquina."""
+        stop, token = threading.Event(), object()
+        row = TaskRow(title, lambda: (stop.set(), row.stopping()))
+        self.task_box.addWidget(row)
+        self._tasks[token] = (row, stop)
+
+        def finish():
+            del self._tasks[token]
+            row.hide()
+            row.deleteLater()
+            if self._closing and not self._tasks:
+                self.close()
+            self.refresh()
+
+        def done(result):
+            finish()
+            on_done(result)
+
+        def failed(exc):
+            finish()
+            if isinstance(exc, Cancelled):
+                self.toast.tell("Se canceló y se borró lo que estaba a medias.")
+            else:
+                self.banner.tell(f"{title}: no se pudo", explain(exc))
+        run_async(lambda: work(lambda percent: on_ui(lambda: token in self._tasks and row.show_progress(percent)),
+                               stop.is_set), done, failed)
+
     def _tell_failure(self, title, exc, key):
         """Explica el fallo dentro de la ventana, con la solución a un clic cuando se conoce."""
         vm = self.items[key].data(0, VM_ROLE) if key in self.items else None
@@ -864,8 +922,14 @@ class MainWindow(QMainWindow):
             return ready
 
         def show(ready):
-            dialog = ContainerDialog(self, ready, image)
-            dialog.finished.connect(lambda _: self.refresh())
+            dialog = ContainerDialog(self, ready, image, any(h.can_create for h in self.hosts.values()))
+            dialog.switched.connect(self.new_vm)
+
+            def finished(_):
+                if dialog.uuid:
+                    self._want = (dialog.spec_host.uri, dialog.uuid)
+                self.refresh()
+            dialog.finished.connect(finished)
             dialog.open()
         self._run("Consultando los contenedores", probe, on_done=show)
 
@@ -890,12 +954,23 @@ class MainWindow(QMainWindow):
             if not ready:
                 QMessageBox.warning(self, "Nueva máquina", "No hay ninguna conexión QEMU disponible.")
                 return
-            wizard = NewVMWizard(self, ready)
+            names = {uri: {v.name: v.key in self.trash.items for v in vms} for uri, vms in self._found.items()}
+            dialog = NewVMDialog(self, ready, names, any(is_container_uri(u) for u in self.hosts))
+            dialog.switched.connect(self.new_container)
             if iso:
-                wizard.iso.edit.setText(iso)
-            if wizard.exec():
-                host, spec = wizard.result_spec()
-                self._run("Crear máquina", lambda: host.create(spec))
+                dialog.iso.edit.setText(iso)
+
+            def create():
+                host, spec = dialog.result_spec()
+
+                def created(vm):
+                    self._want = vm.key
+                    self.refresh()
+                    if dialog.start_now:
+                        self._guard([vm], lambda: self._start_vm(vm, True, False))
+                self._run("Crear máquina", lambda: host.get(host.create(spec)), on_done=created)
+            dialog.accepted.connect(create)
+            dialog.open()
         self._run("Consultando conexiones", probe, on_done=show)
 
     def import_vm(self):
@@ -937,52 +1012,42 @@ class MainWindow(QMainWindow):
         self._run("Abrir configuración", load, vm.key, show)
 
     def clone_vm(self):
-        vm = self.current_vm()
+        vm, host = self.current_vm(), self.current_host()
         name, ok = QInputDialog.getText(self, "Clonar máquina", "Nombre del clon completo:",
                                         text=f"{vm.name} clon")
         if ok and name.strip():
-            self._simple("Clonar", "clone", name.strip())
-
-    def _delete_container(self, vm, host):
-        box = QMessageBox(QMessageBox.Warning, "Eliminar contenedor",
-                          f"¿Eliminar el contenedor «{vm.name}» de {host_label(vm.uri)}?", parent=self)
-        text = "Se pierde lo que haya guardado fuera de sus volúmenes. La imagen no se borra."
-        if vm.group:
-            text += f"\n\nEs del proyecto «{vm.group}»: Compose puede volver a crearlo."
-        box.setInformativeText(text)
-        check = QCheckBox("Borrar también sus volúmenes sin nombre (no se puede deshacer)")
-        box.setCheckBox(check)
-        remove = box.addButton("Eliminar", QMessageBox.DestructiveRole)
-        box.setDefaultButton(box.addButton("Cancelar", QMessageBox.RejectRole))
-        box.exec()
-        if box.clickedButton() is remove:
-            volumes = check.isChecked()
-            self._run("Eliminar", lambda: host.delete(vm.uuid, volumes), vm.key)
+            def cloned(uuid):
+                self._want = (vm.uri, uuid)
+                self.toast.tell(f"«{name.strip()}» está lista.")
+            self._run_task(f"Clonando «{vm.name}»", lambda progress, cancelled: host.clone(
+                vm.uuid, name.strip(), progress, cancelled), cloned)
 
     def delete_vm(self):
-        vm, host = self.current_vm(), self.current_host()
-        if vm.is_container:
-            return self._delete_container(vm, host)
+        self._to_trash([self.current_vm()])
 
-        def ask(disks):
-            box = QMessageBox(QMessageBox.Warning, "Eliminar máquina",
-                              f"¿Eliminar «{vm.name}» de {host_label(vm.uri)}?", parent=self)
-            check = QCheckBox("Borrar también sus discos (no se puede deshacer)")
-            if disks:
-                box.setInformativeText("Discos:\n" + "\n".join(disks))
-                box.setCheckBox(check)
-            remove = box.addButton("Eliminar", QMessageBox.DestructiveRole)
-            box.setDefaultButton(box.addButton("Cancelar", QMessageBox.RejectRole))
-            box.exec()
-            if box.clickedButton() is remove:
-                with_disks = check.isChecked()
-                self._run("Eliminar", lambda: host.delete(vm.uuid, with_disks), vm.key, leftovers)
+    def _to_trash(self, vms):
+        """Se oculta y queda intacta: se recupera al instante desde el aviso o la papelera."""
+        self.trash.put(vms)
+        self._trash_changed()
+        keys = [v.key for v in vms]
 
-        def leftovers(paths):
-            if paths:
-                QMessageBox.warning(self, "Eliminar máquina",
-                                    "No se pudieron borrar estos discos:\n" + "\n".join(paths))
-        self._run("Consultar discos", lambda: host.removable_disks(vm.uuid), vm.key, ask)
+        def undo():
+            self.trash.restore(keys)
+            self._trash_changed()
+            self.go_to(keys[0])
+        self.toast.tell(f"«{vms[0].name}» está en la papelera" if len(vms) == 1 else
+                        f"{len(vms)} elementos están en la papelera", "Deshacer", undo)
+
+    def _trash_changed(self):
+        for uri in self.groups:
+            if uri in self._found:
+                self._update_group(uri, self.trash.visible(uri, self._found[uri]))
+        self._refreshed()
+
+    def show_trash(self):
+        dialog = TrashDialog(self, self.trash, self.hosts, host_label)
+        dialog.changed.connect(lambda: (self._trash_changed(), self.refresh()))
+        dialog.open()
 
     def _vms(self) -> list:
         return [v for i in self.items.values() if (v := i.data(0, VM_ROLE))]
@@ -1118,6 +1183,9 @@ class MainWindow(QMainWindow):
                         lambda: self._each("Iniciar", vms, (OFF, SAVED, CRASHED), "start"))
         elif what == "shutdown":
             self._each("Apagar", [v for v in vms if v.can is None or "shutdown" in v.can], (RUNNING,), "shutdown")
+        elif what == "trash":
+            self.table.clear_checks()
+            self._to_trash([v for v in vms if self._allowed(v)["delete"]])
         else:
             self._ask_group(vms)
 

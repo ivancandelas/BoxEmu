@@ -198,7 +198,7 @@ def recommend(image: str, name: str, details: dict | None = None, taken_ports=()
     env = ()
     if recipe and recipe.secret:
         env = (*recipe.env, (recipe.secret, secrets.token_urlsafe(12)))
-        why.append(f"{recipe.secret}: la imagen la exige; se generó una al azar. Guárdala.")
+        why.append(f"{recipe.secret}: la imagen la exige; se generó una al azar. Cópiala de Variables, abajo.")
     command = ""
     if recipe and recipe.keep_alive:
         command = KEEP_ALIVE
