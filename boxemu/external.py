@@ -325,10 +325,12 @@ def describe_qemu(uri, uuid, exe, args, cwd, state=RUNNING) -> External:
     disks += [("Disco", _value(d, "filename")) for d in o.get("blockdev", []) if _value(d, "filename")]
     disks += [("Disco", p) for k in ("hda", "hdb", "hdc", "hdd") for p in o.get(k, [])]
     disks += [("Disco óptico", p) for p in o.get("cdrom", [])]
+    name = first("name").split(",")[0].removeprefix("guest=") or (f"Android {first('avd')}" if first("avd") else "")
+    name = name or next((Path(p).stem for _, p in disks), "")
     if first("kernel"):
         disks.append(("Kernel", first("kernel")))
-    name = first("name").split(",")[0].removeprefix("guest=") or (f"Android {first('avd')}" if first("avd") else "")
-    name = name or next((Path(p).stem for _, p in disks), "") or "QEMU"
+    # Sin nombre ni discos, la carpeta orienta más que «vmlinuz», que es igual en todas.
+    name = name or (f"QEMU en {Path(cwd).name}" if Path(cwd).name else "QEMU")
     kvm = "enable-kvm" in o or any("kvm" in v for k in ("accel", "machine", "M") for v in o.get(k, []))
     memory = first("m")
     memory = (_value(memory, "size") or memory.split(",")[0]) or "128"

@@ -312,7 +312,7 @@ class GuiTest(unittest.TestCase):
         window._guard([vm("vbox", False)], lambda: log.append("no debe"))
         self.assertTrue(wait_for(lambda: told))
         self.assertIn("un solo procesador", told[0][0][0])
-        self.assertEqual((told[0][1], log[-1]), (["kvm"], "inicia"))
+        self.assertEqual((told[0][1], log[-1]), (["kvm (h)"], "inicia"))
         window._guard([vm("docker", False)], lambda: log.append("otro"))
         self.assertEqual(log[-1], "otro")
         window.hosts = {}

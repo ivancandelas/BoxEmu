@@ -1062,10 +1062,14 @@ class MainWindow(QMainWindow):
         def ready(problems):
             if not problems:
                 self.statusBar().showMessage(SPLIT_TEXT, 15000)
-            if not problems or self._explain_clash(problems, [v.name for v in vms if v.active and v.kind in RIVALS],
-                                                   ask=True):
+            if not problems or self._explain_clash(problems, self._rivals(vms), ask=True):
                 start()
         self._run("Repartiendo procesadores", lambda: self.coexist.protect(hosts, vms), on_done=ready)
+
+    @staticmethod
+    def _rivals(vms) -> list[str]:
+        """Las encendidas que pueden chocar, con el programa al que pertenece cada una."""
+        return [f"{v.name} ({host_label(v.uri)})" for v in vms if v.active and v.kind in RIVALS]
 
     def _explain_clash(self, problems, running, ask=False) -> bool:
         """Cuando no hay forma de separarlos: qué pasa, por qué y qué se puede hacer."""
@@ -1075,7 +1079,7 @@ class MainWindow(QMainWindow):
             "Los dos usan la misma función del procesador. Si coinciden en un núcleo, una máquina puede "
             "congelarse y perder lo que no haya guardado.\n\nBoxEmu les asigna núcleos distintos, pero esta "
             "vez no fue posible:\n• " + "\n• ".join(problems) + "\n\nQué puedes hacer:\n"
-            "• Apagar antes las máquinas de uno de los dos programas. Encendidas: " + ", ".join(running) + ".\n"
+            "• Apagar antes las máquinas de uno de los dos programas. Encendidas ahora:\n    – " + "\n    – ".join(running) + "\n"
             "• Usar solo uno: Archivo → Importar máquina copia las de VirtualBox a KVM.")
         if not ask:
             box.addButton("Entendido", QMessageBox.AcceptRole)
@@ -1099,7 +1103,7 @@ class MainWindow(QMainWindow):
             if problems == []:
                 self.statusBar().showMessage(SPLIT_TEXT, 15000)
             elif problems and problems != self._clash_told:  # se explica una vez, no en cada sondeo
-                self._explain_clash(problems, [v.name for v in vms if v.active and v.kind in RIVALS])
+                self._explain_clash(problems, self._rivals(vms))
             if problems is not None:
                 self._clash_told = problems
         run_async(lambda: self.coexist.check(hosts, vms), done, lambda exc: done([str(exc)]))

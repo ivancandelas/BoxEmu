@@ -84,6 +84,8 @@ class ExternalTest(unittest.TestCase):
         text = str(vm.blocks)
         for part in ("'4'", "aarch64", "VNC :3", "2G"):
             self.assertIn(part, text)
+        vm = describe_qemu(LOOSE, "1-2", "qemu", ["qemu", "-kernel", "k/vmlinuz-7.0"], "/tmp/pruebas")
+        self.assertEqual(vm.name, "QEMU en pruebas")  # «vmlinuz» no diría nada
         vm = describe_qemu(LOOSE, "1-2", "qemu-system-x86_64", ["qemu-system-x86_64", "disco.img"], "/")
         self.assertEqual((vm.name, vm.kind, vm.can), ("disco", "qemu", frozenset({"poweroff"})))
 

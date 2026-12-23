@@ -29,6 +29,9 @@ from .backend import (CRASHED, OFF, PAUSED, RUNNING, SAVED, STATE_TEXT, STOPPING
 from .domxml import (PRESETS, WINDOWS_SHARE_COMMAND, SharedFolder,  # noqa: E402
                      suggest_share_name)
 
+# SPICE no dice el motivo: cierra al primer visor cuando se conecta otro.
+LOST_TEXT = ("Se perdió la imagen. Lo más probable es que la máquina se haya abierto en otra ventana: "
+             "solo se puede ver en una a la vez.")
 HOST_KEY, HOST_NAME = Gdk.KEY_Control_R, "Ctrl derecho"
 CTRL_ALT = [Gdk.KEY_Control_L, Gdk.KEY_Alt_L]
 
@@ -89,8 +92,10 @@ class VMWindow(Gtk.ApplicationWindow):
         self.overlay.add(self.scroll)
         self.minibar = self._build_minibar()
         self.overlay.add_overlay(self.minibar)
+        self.notice = self._build_notice()
         self.box = box
         box.pack_start(self.menubar, False, False, 0)
+        box.pack_start(self.notice, False, False, 0)
         box.pack_start(self.overlay, True, True, 0)
         box.pack_start(self.statusbar, False, False, 0)
         self.add(box)
@@ -366,6 +371,16 @@ class VMWindow(Gtk.ApplicationWindow):
         self.minibar.set_reveal_child(False)
         return False
 
+    def _build_notice(self):
+        """Franja que explica por qué se detuvo la imagen."""
+        bar = Gtk.InfoBar(message_type=Gtk.MessageType.WARNING, no_show_all=True)
+        label = Gtk.Label(label=LOST_TEXT, xalign=0, wrap=True)
+        label.show()
+        bar.get_content_area().add(label)
+        bar.add_button("Verla aquí", Gtk.ResponseType.OK)
+        bar.connect("response", lambda *_: self._reconnect())
+        return bar
+
     def _message(self, text):
         self.status.set_text(text)
 
@@ -374,8 +389,8 @@ class VMWindow(Gtk.ApplicationWindow):
         self.minititle.set_text(vm.name)
         self.set_title(f"{vm.name} [{STATE_TEXT[vm.state]}] — BoxEmu")
         if not self._busy:
-            self._message("Pantalla desconectada. Para recuperarla: Ver → Volver a conectar la pantalla."
-                          if self._lost and vm.active else STATE_TEXT[vm.state])
+            self._message(STATE_TEXT[vm.state])
+        self.notice.set_visible(self._lost and vm.active)
         self._syncing = True
         self.pause_item.set_active(vm.state == PAUSED)
         self._syncing = False
