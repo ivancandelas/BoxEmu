@@ -1,5 +1,7 @@
 name: Release
-# Subir una etiqueta v1.2.3 publica esa versión. A mano, solo construye y prueba los paquetes.
+# Subir una etiqueta v1.2.3 publica esa versión, con el mensaje de la etiqueta como notas:
+#   git tag -a v1.2.3 --cleanup=verbatim -F notas.md && git push origin v1.2.3
+# A mano, solo construye y prueba los paquetes.
 on:
   push:
     tags: ["v*"]
@@ -7,20 +9,36 @@ on:
 permissions:
   contents: read
 jobs:
+  notes:
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: La etiqueta coincide con la versión del programa
+        run: grep -qxF "__version__ = \"${GITHUB_REF_NAME#v}\"" boxemu/__init__.py
+      - name: La etiqueta trae notas
+        run: |
+          read -r kind sha < <(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$GITHUB_REF_NAME" --jq '.object | .type + " " + .sha')
+          test "$kind" = tag || { echo "::error::Falta el mensaje: crea la etiqueta con git tag -a"; exit 1; }
+          gh api "repos/$GITHUB_REPOSITORY/git/tags/$sha" --jq .message > notes.md
+          cat notes.md
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: notes
+          path: notes.md
   tests:
     uses: ./.github/workflows/tests.yml
   build:
     runs-on: ubuntu-24.04
     container: ubuntu:22.04  # el más antiguo en el que debe funcionar lo que se incluye en la AppImage
     steps:
-      - uses: actions/checkout@v4
-      - name: La etiqueta coincide con la versión del programa
-        if: github.ref_type == 'tag'
-        run: grep -qxF "__version__ = \"${GITHUB_REF_NAME#v}\"" boxemu/__init__.py
+      - uses: actions/checkout@v7
       - run: apt-get update && apt-get install -y python3-pip dpkg-dev squashfs-tools binutils libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 libxcb-util1 libxcb-xkb1
       - run: /usr/bin/python3 packaging/build.py
       - run: cd dist && sha256sum * > SHA256SUMS && cat SHA256SUMS
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: packages
           path: dist/
@@ -36,8 +54,8 @@ jobs:
           - {system: "ubuntu:24.04", package: "*.AppImage"}
           - {system: "fedora:43", package: "*.AppImage"}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           name: packages
           path: dist/
@@ -47,15 +65,18 @@ jobs:
           PACKAGE: ${{ matrix.package }}
   publish:
     if: github.ref_type == 'tag'
-    needs: [tests, smoke]
+    needs: [notes, tests, smoke]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: packages
           path: dist/
-      - run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "BoxEmu ${GITHUB_REF_NAME#v}" --generate-notes
+      - uses: actions/download-artifact@v8
+        with:
+          name: notes
+      - run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "BoxEmu ${GITHUB_REF_NAME#v}" --notes-file notes.md
         env:
           GH_TOKEN: ${{ github.token }}
