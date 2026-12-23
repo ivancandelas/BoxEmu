@@ -114,6 +114,15 @@ class SystemCheckTest(unittest.TestCase):
         self.assertEqual(check("virtiofs", version=9_000_000).status, sc.WARNING)
         self.assertEqual(check("disk", "disk").status, sc.WARNING)
 
+    def test_containers(self):
+        sock = "w:/var/run/docker.sock"
+        self.assertIn("control total", check("docker", sock).fix)
+        self.assertFalse(check("docker", sock).command)
+        self.assertEqual(check("docker", sock, "docker").fix, "sudo apt install docker.io")
+        self.assertIn("systemctl", check("docker", sock, "/var/run/docker.sock").fix)
+        podman = f"w:/run/user/{os.getuid()}/podman/podman.sock"
+        self.assertIn("--user", check("podman", podman).fix)
+
     def test_only_usable_architectures_count(self):
         self.assertEqual(check("arches", "riscv64").status, sc.OK)  # Ubuntu no puede tenerla
         self.assertEqual(check("arches", "aarch64").fix, "sudo apt install qemu-system-arm qemu-efi-aarch64")

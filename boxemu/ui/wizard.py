@@ -5,7 +5,9 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, 
                                QSizePolicy, QSpinBox, QWidget, QWizard, QWizardPage)
 
 from ..backend import Host, NewVM
+from ..containers import DOCKER, PODMAN
 from ..domxml import PRESETS, guess_os
+from ..hosts import open_host
 from .icons import os_icon
 from .tasks import run_async
 
@@ -175,6 +177,8 @@ CONNECTIONS = [
     ("QEMU/KVM — usuario", "qemu:///session"),
     ("QEMU/KVM — sistema", "qemu:///system"),
     ("QEMU/KVM — remoto por SSH", "qemu+ssh://usuario@servidor/system?no_tty=1"),
+    ("Docker (contenedores)", DOCKER),
+    ("Podman (contenedores del usuario)", PODMAN),
     ("LXC (contenedores)", "lxc:///system"),
     ("Xen", "xen:///system"),
     ("bhyve (FreeBSD)", "bhyve+ssh://usuario@servidor/system?no_tty=1"),
@@ -214,4 +218,4 @@ class ConnectionDialog(QDialog):
         def failed(exc):
             ok.setEnabled(True)
             self.status.setText(f"No se pudo conectar: {exc}")
-        run_async(lambda: Host(uri).list_vms(), lambda _: self.accept(), failed)
+        run_async(lambda: open_host(uri).list_vms(), lambda _: self.accept(), failed)

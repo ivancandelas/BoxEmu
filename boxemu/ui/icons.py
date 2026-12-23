@@ -1,8 +1,8 @@
 """Iconos SVG propios, dibujados en código."""
 from functools import lru_cache
 
-from PySide6.QtCore import QByteArray, Qt
-from PySide6.QtGui import QIcon, QPainter, QPixmap
+from PySide6.QtCore import QByteArray, QRect, Qt
+from PySide6.QtGui import QColor, QIcon, QPainter, QPixmap
 from PySide6.QtSvg import QSvgRenderer
 
 _S = 'fill="none" stroke="{}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"'
@@ -47,6 +47,16 @@ STATE_COLORS = {"running": GREEN, "paused": ORANGE, "saved": BLUE, "stopping": O
                 "crashed": RED, "off": GRAY}
 
 
+# Tipo -> (etiqueta, color). Colores bien separados y con contraste sobre texto blanco.
+KINDS = {"kvm": ("KVM", "#c2540a"), "qemu": ("QEMU", "#8a5a00"), "docker": ("Docker", "#1766c2"),
+         "podman": ("Podman", "#7d3aa8"), "lxc": ("LXC", "#1f7a43"), "xen": ("Xen", "#0f7680"),
+         "bhyve": ("bhyve", "#b02a37"), "vbox": ("VirtualBox", "#34499e")}
+
+
+def kind_label(kind) -> tuple[str, str]:
+    return KINDS.get(kind, (kind.upper() or "Otro", "#5c6773"))
+
+
 def _render(body, size) -> QPixmap:
     pix = QPixmap(size, size)
     pix.fill(Qt.transparent)
@@ -73,3 +83,51 @@ def os_icon(os_id) -> QIcon:
         f'<rect x="3" y="3" width="42" height="42" rx="9" fill="{color}"/>'
         f'<text x="24" y="33" font-family="sans-serif" font-weight="bold" font-size="25" '
         f'fill="#fff" text-anchor="middle">{text}</text>', 96))
+
+
+@lru_cache(None)
+def container_icon(kind) -> QIcon:
+    """Contenedor de carga: se distingue por la forma, no solo por el color."""
+    color = kind_label(kind)[1]
+    ribs = "".join(f'<path d="M{x} 16v19" stroke="#fff" stroke-opacity=".75" stroke-width="2.500"/>'
+                   for x in (12, 18, 24, 30, 36))
+    return QIcon(_render(f'<rect x="3" y="10" width="42" height="31" rx="3" fill="{color}"/>{ribs}'
+                         f'<path d="M14 10l10-7 10 7" fill="none" stroke="{color}" stroke-width="3"/>', 96))
+
+
+def item_icon(vm) -> QIcon:
+    # LXC también son contenedores, aunque los administre libvirt.
+    if vm.is_container or vm.kind == "lxc":
+        return container_icon(vm.kind)
+    return os_icon(vm.config.os_id)
+
+
+@lru_cache(None)
+def engine_icon(uri) -> QIcon:
+    """Icono de una conexión en la lista."""
+    scheme = uri.partition(":")[0].partition("+")[0]
+    if scheme in ("docker", "podman", "lxc"):
+        return container_icon(scheme)
+    color = kind_label("kvm" if scheme == "qemu" else scheme)[1]
+    return QIcon(_render(_line(color, '<rect x="5" y="8" width="38" height="27" rx="3"/>'
+                                      '<path d="M16 42h16M24 35v7"/>'), 96))
+
+
+def draw_kind(painter: QPainter, kind, right, bottom) -> int:
+    """Etiqueta de tipo alineada abajo a la derecha; devuelve su borde izquierdo."""
+    label, color = kind_label(kind)
+    painter.save()
+    font = painter.font()
+    font.setBold(True)
+    font.setPointSizeF(max(6.5, font.pointSizeF() * 0.8))
+    painter.setFont(font)
+    metrics = painter.fontMetrics()
+    width, height = metrics.horizontalAdvance(label) + 14, metrics.height() + 2
+    box = QRect(right - width, bottom - height + 1, width, height)
+    painter.setPen(Qt.NoPen)
+    painter.setBrush(QColor(color))
+    painter.drawRoundedRect(box, height / 2, height / 2)
+    painter.setPen(QColor("#fff"))
+    painter.drawText(box, Qt.AlignCenter, label)
+    painter.restore()
+    return box.left()

@@ -31,6 +31,10 @@ _STATES = {
 }
 
 
+STATE_TEXT = {RUNNING: "Corriendo", PAUSED: "Pausada", OFF: "Apagada", SAVED: "Guardada",
+              STOPPING: "Apagándose", CRASHED: "Abortada"}
+
+
 class BackendError(Exception):
     pass
 
@@ -51,6 +55,29 @@ class VM:
     @property
     def active(self):
         return self.state in (RUNNING, PAUSED, STOPPING)
+
+    is_container = False
+
+    @property
+    def text(self) -> str:
+        return STATE_TEXT[self.state]
+
+    @property
+    def kind(self) -> str:
+        """kvm | qemu | lxc | xen | bhyve…"""
+        return self.config.root.get("type", "")
+
+    @property
+    def group(self) -> str:
+        return self.config.group
+
+    @property
+    def is_qemu(self) -> bool:
+        return self.config.is_qemu
+
+    @property
+    def has_forwards(self) -> bool:
+        return any(n.forwards for n in self.config.nics)
 
     @property
     def config(self):
@@ -216,6 +243,15 @@ class Host:
         return Path("/var/log/libvirt") / self.scheme / f"{name}.log"
 
     # --- Energía ---------------------------------------------------------------
+    def log_text(self, vm) -> str:
+        path = self.log_path(vm.name)
+        if not path:
+            return "El registro no está disponible para esta conexión."
+        try:
+            return path.read_text(errors="replace")[-200_000:]
+        except OSError as exc:
+            return f"No se pudo leer {path}: {exc.strerror}"
+
     def start(self, uuid) -> list[str]:
         """Inicia o reanuda. Devuelve avisos que no impiden usar la máquina."""
         dom = self._dom(uuid)

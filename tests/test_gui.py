@@ -11,12 +11,14 @@ from PySide6.QtWidgets import QApplication
 
 from boxemu import importer
 from boxemu.backend import Host
+from boxemu.containers import DOCKER
 from boxemu.domxml import DomainConfig, Forward, Nic, SharedFolder, new_domain
 from boxemu.ui.check_dialog import CheckDialog
 from boxemu.ui.import_dialog import ImportDialog
 from boxemu.ui.main_window import MainWindow
 from boxemu.ui.settings import ForwardsDialog, SettingsDialog
 from boxemu.ui.wizard import NewVMWizard
+from tests.test_containers import FakeDocker, fake_host
 from tests.test_importer import VMX
 from tests.test_system_check import UBUNTU, FakeProbe
 
@@ -135,6 +137,25 @@ class GuiTest(unittest.TestCase):
             self.assertTrue(wait_for(lambda: done == [0]))
             dialog.file.edit.setText(folder + "/no-existe.ova")
             self.assertFalse(dialog.ok.isEnabled())
+
+    def test_containers_in_main_window(self):
+        window = MainWindow([])
+        self.addCleanup(window.close)
+        self.addCleanup(window.timer.stop)
+        window._add_host(DOCKER)
+        window.hosts[DOCKER] = fake_host(self)
+        window.refresh()
+        self.assertTrue(wait_for(lambda: window.items))
+        item = next(iter(window.items.values()))
+        self.assertEqual(item.parent().text(0), "tienda")
+        window.tree.setCurrentItem(item)
+        on = {k for k, a in window.actions_.items() if a.isEnabled()}
+        self.assertLessEqual({"show", "pause", "reset", "shutdown", "poweroff"}, on)
+        self.assertFalse({"settings", "clone", "media", "save", "group", "headless", "delete", "start"} & on)
+        self.assertEqual(window.actions_["show"].text(), "Terminal")
+        self.assertFalse(window.grab().isNull())  # dibuja la etiqueta de tipo
+        window._simple("Detener", "shutdown")
+        self.assertTrue(wait_for(lambda: ("POST", f"/containers/{'a' * 64}/stop") in FakeDocker.calls))
 
     def test_windows_share_help(self):
         cfg = new_domain("w", "win11", 4096, 2)

@@ -47,6 +47,8 @@ PACKAGES = {
                  ARCH: "virtiofsd shadow", SUSE: "virtiofsd shadow"},
     "qemu-img": {DEBIAN: "qemu-utils", FEDORA: "qemu-img", ARCH: "qemu-img", SUSE: "qemu-img"},
     # En Debian y Ubuntu, el firmware de RISC-V no trae lo que libvirt necesita.
+    "docker": {DEBIAN: "docker.io", FEDORA: "moby-engine", ARCH: "docker", SUSE: "docker"},
+    "podman": dict.fromkeys(INSTALL, "podman"),
     "arches": {DEBIAN: "qemu-system-arm qemu-efi-aarch64",
                FEDORA: "qemu-system-aarch64 edk2-aarch64 qemu-system-riscv edk2-riscv64",
                ARCH: "qemu-system-aarch64 edk2-aarch64 qemu-system-riscv edk2-riscv64",
@@ -138,6 +140,9 @@ class Probe:
 
     def writable(self, path) -> bool:
         return os.access(path, os.R_OK | os.W_OK)
+
+    def user_id(self) -> int:
+        return os.getuid()
 
     def machine(self) -> str:
         return {"AMD64": "x86_64", "arm64": "aarch64"}.get(platform.machine(), platform.machine())
@@ -325,6 +330,25 @@ def run_checks(system: System | None = None, probe: Probe | None = None) -> list
     add("arches", "Otras arquitecturas", False, "Emula equipos ARM y RISC-V." if "riscv64" in others
         else "Emula equipos ARM.", "Solo se ofrecen máquinas de la arquitectura de este equipo.",
         usable.issuperset(others), ", ".join(a for a in others if a in usable))
+
+    # --- Contenedores ---
+    purpose, impact = "Ver y controlar los contenedores de {}.", "No aparecen los contenedores de {}."
+    if not probe.which("docker"):
+        fix = {}
+    elif not probe.exists("/var/run/docker.sock"):
+        fix = {"fix": "sudo systemctl enable --now docker", "command": True}
+    elif probe.group_state("docker") == "pending":
+        fix = {"fix": RELOGIN}
+    else:  # ese grupo equivale a ser administrador: hay que decirlo antes de copiar la orden
+        fix = {"fix": "Añade tu usuario al grupo «docker» con «sudo usermod -aG docker $USER». Ese grupo "
+                      "da control total del equipo."}
+    add("docker", "Docker", False, purpose.format("Docker"), impact.format("Docker"),
+        probe.writable("/var/run/docker.sock"), **fix)
+    socket = f"/run/user/{probe.user_id()}/podman/podman.sock"
+    add("podman", "Podman", False, purpose.format("Podman"), impact.format("Podman"),
+        probe.writable(socket), "" if not probe.which("podman") or probe.writable(socket)
+        else "El servicio no está activo", **({"fix": "systemctl --user enable --now podman.socket",
+                                               "command": True} if probe.which("podman") else {}))
 
     # --- Recursos ---
     disk, ram = probe.free_disk_gib(), probe.total_ram_gib()

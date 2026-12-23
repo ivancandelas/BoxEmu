@@ -8,7 +8,7 @@ from PySide6.QtWidgets import (QFormLayout, QFrame, QHBoxLayout, QLabel, QScroll
 
 from ..backend import RUNNING, VM
 from ..domxml import PRESETS
-from .icons import icon
+from .icons import icon, kind_label
 
 NIC_KINDS = {"user": "NAT", "network": "Red virtual", "bridge": "Adaptador puente"}
 PREVIEW = (240, 160)
@@ -24,13 +24,32 @@ def nic_text(nic) -> str:
     return text + ("" if nic.connected else ", desconectado")
 
 
+def container_sections(vm):
+    rows = [("Nombre", vm.name), ("Tipo", f"Contenedor de {kind_label(vm.kind)[0]}"),
+            ("Estado", vm.text)]
+    if vm.group:
+        rows.append(("Proyecto", vm.group))
+    if vm.service:
+        rows.append(("Servicio", vm.service))
+    yield "", "general", "General", rows
+    yield "", "system", "Imagen", [("Imagen", vm.image), ("Identificador", vm.uuid[:12])]
+    yield "", "network", "Red", (
+        [("Puerto", p) for p in vm.ports] + [(name, ip or "sin dirección") for name, ip in vm.networks]
+        or [("", "Sin red")])
+    yield "", "storage", "Almacenamiento", list(vm.mounts) or [
+        ("", "Sin volúmenes: lo que se guarde dentro se pierde al eliminar el contenedor.")]
+
+
 def sections(vm: VM):
     """(página de configuración, icono, título, filas) de cada bloque."""
+    if vm.is_container:
+        yield from container_sections(vm)
+        return
     cfg = vm.config
     # LXC y otros controladores no tienen perfiles de sistema de BoxEmu.
     kind = cfg.root.get("type", "")
     yield "general", "general", "General", [
-        ("Nombre", vm.name), ("Sistema operativo", PRESETS[cfg.os_id].label), ("Conexión", vm.uri)]
+        ("Nombre", vm.name), ("Tipo", kind_label(vm.kind)[0]), ("Sistema operativo", PRESETS[cfg.os_id].label), ("Conexión", vm.uri)]
     accel = {"kvm": "KVM", "qemu": "Emulación por software (TCG)"}.get(kind, kind.upper())
     arch_el = cfg.root.find("os/type")
     rows = [("Memoria base", f"{cfg.memory} MB"), ("Procesadores", str(cfg.cpus)),
@@ -92,7 +111,8 @@ class DetailsView(QScrollArea):
         outer = QVBoxLayout(page)
         blocks = []
         for target, icon_name, title, rows in sections(vm):
-            block = Section(icon_name, title, lambda _=False, t=target: self.edit_requested.emit(t))
+            block = Section(icon_name, title, (lambda _=False, t=target: self.edit_requested.emit(t))
+                            if target else None)
             form = QFormLayout()
             form.setContentsMargins(26, 0, 0, 0)
             form.setHorizontalSpacing(18)
@@ -102,7 +122,7 @@ class DetailsView(QScrollArea):
                 form.addRow(QLabel(f"{key}:"), label) if key else form.addRow(label)
             block.body.addLayout(form)
             blocks.append(block)
-        side = Section("preview", "Vista previa")
+        side = Section("preview", "Actividad" if vm.is_container else "Vista previa")
         side.body.addWidget(self.preview)
         side.body.addStretch()
         top, left = QHBoxLayout(), QVBoxLayout()
@@ -119,9 +139,14 @@ class DetailsView(QScrollArea):
         self.verticalScrollBar().setValue(scroll)
         if not same or vm.state != RUNNING:
             self.preview.setPixmap(QPixmap())
-            self.preview.setText(vm.name)
+            self.preview.setText(vm.name if not vm.is_container else
+                                 "Midiendo…" if vm.state == RUNNING else vm.text)
 
     def set_preview(self, key, data: bytes):
         pix = QPixmap()
         if self._vm and self._vm.key == key and self._vm.state == RUNNING and pix.loadFromData(data):
             self.preview.setPixmap(pix.scaled(*PREVIEW, Qt.KeepAspectRatio, Qt.SmoothTransformation))
+
+    def set_usage(self, key, text):
+        if self._vm and self._vm.key == key and self._vm.state == RUNNING:
+            self.preview.setText(text)

@@ -19,6 +19,11 @@ sistema. Después está en el menú Ayuda.
 Las máquinas de `qemu:///session` guardan sus discos en `~/BoxEmu VMs` (pool `boxemu`,
 que se crea con la primera máquina). En `qemu:///system` se usa un pool existente.
 
+Los contenedores de Docker y Podman aparecen en la misma lista, agrupados por proyecto de
+Compose: iniciar, detener, pausar, reiniciar, terminal, registro y consumo. Cada máquina o
+contenedor lleva una etiqueta de color con su tipo (KVM, QEMU, Docker, LXC…). Docker exige
+que tu usuario tenga permiso; Podman, activar `podman.socket`.
+
 Con el botón derecho puedes mover una máquina a un grupo, e iniciar o apagar todo el grupo.
 En pantalla completa, lleva el ratón al borde superior para ver la barra con los menús.
 
@@ -33,6 +38,7 @@ VMware (`.vmx`, `.ova`, `.ovf`). La original no se modifica.
 
 - `boxemu/domxml.py`: crea y edita el XML, conservando lo que no reconoce.
 - `boxemu/backend.py`: operaciones de libvirt, sin Qt.
+- `boxemu/containers.py`: Docker y Podman por su API local.
 - `boxemu/importer.py`: lectura de máquinas de VirtualBox y VMware.
 - `boxemu/system_check.py`: verificación del equipo y diferencias entre sistemas.
 - `boxemu/viewer.py`: ventana de la máquina (GTK y spice-gtk), en un proceso aparte.
@@ -42,6 +48,7 @@ VMware (`.vmx`, `.ova`, `.ovf`). La original no se modifica.
 
     python3 -m unittest                       # rápidas
     BOXEMU_QEMU_TESTS=1 python3 -m unittest   # con máquinas QEMU desechables
+    BOXEMU_DOCKER_TESTS=1 python3 -m unittest tests.test_containers
 
 ## Limitaciones
 

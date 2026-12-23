@@ -24,14 +24,12 @@ from gi.repository import Gdk, Gio, GLib, GObject, Gtk, SpiceClientGLib, SpiceCl
 
 import libvirt  # noqa: E402
 
-from .backend import (CRASHED, OFF, PAUSED, RUNNING, SAVED, STOPPING, TOOLS_COMMANDS,  # noqa: E402
-                      VIRTIO_WIN_URL, Host, explain)
+from .backend import (CRASHED, OFF, PAUSED, RUNNING, SAVED, STATE_TEXT, STOPPING,  # noqa: E402
+                      TOOLS_COMMANDS, VIRTIO_WIN_URL, Host, explain)
 from .domxml import (PRESETS, WINDOWS_SHARE_COMMAND, SharedFolder,  # noqa: E402
                      suggest_share_name)
 
 HOST_KEY, HOST_NAME = Gdk.KEY_Control_R, "Ctrl derecho"
-STATE_TEXT = {RUNNING: "Corriendo", PAUSED: "Pausada", OFF: "Apagada", SAVED: "Guardada",
-              STOPPING: "Apagándose", CRASHED: "Abortada"}
 CTRL_ALT = [Gdk.KEY_Control_L, Gdk.KEY_Alt_L]
 
 
