@@ -251,7 +251,8 @@ class MainWindow(QMainWindow):
     def restart(self):
         """Solo esta ventana: las máquinas y sus visores siguen abiertos."""
         if self.close():
-            QProcess.startDetached(sys.executable, ["-m", "boxemu", *self._arguments], str(launcher.ICON.parent.parent))
+            program, *args = launcher.command("", *self._arguments, detached=True)
+            QProcess.startDetached(program, args, str(launcher.ROOT))
 
     def _show_launcher(self):
         self.actions_["launcher"].setText(tr("Remove from the applications menu") if launcher.installed() else
@@ -1390,10 +1391,9 @@ class MainWindow(QMainWindow):
             command = lambda: self.hosts[vm.uri].window_command(vm.uuid)
             return self._run(tr("View display"), command, vm.key, lambda c: QProcess.startDetached(c[0], c[1:]))
         elif vm.config.graphics == "spice" and self.hosts[vm.uri].local and own_viewer_available():
-            program, args = sys.executable, ["-m",
-                                             "boxemu.qtviewer" if self.new_viewer.isChecked() else "boxemu.viewer",
-                                             "-c", vm.uri, vm.uuid]
-            folder = str(Path(__file__).parents[2])
+            program, *args = launcher.command("qtviewer" if self.new_viewer.isChecked() else "viewer",
+                                              "-c", vm.uri, vm.uuid, detached=True)
+            folder = str(launcher.ROOT)
         elif vm.config.graphics:  # VNC, servidores remotos o sin spice-gtk
             if vm.config.graphics == "spice" and not own_viewer_available():
                 self.statusBar().showMessage(tr("virt-viewer is used. For BoxEmu's own window install "

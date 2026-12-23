@@ -12,6 +12,8 @@ import sys
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
+from . import launcher
+
 
 @dataclass(frozen=True)
 class OSInfo:
@@ -43,7 +45,7 @@ def identify(path: str) -> OSInfo | None:
     if not Path(path).is_file():
         return None
     try:
-        out = subprocess.run([sys.executable, "-m", "boxemu.osinfo", str(Path(path).resolve())],
+        out = subprocess.run(launcher.command("osinfo", str(Path(path).resolve())),
                              capture_output=True, text=True, timeout=20, check=True,
                              cwd=Path(__file__).parents[1]).stdout
         data = json.loads(out)

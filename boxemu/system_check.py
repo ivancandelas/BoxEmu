@@ -39,7 +39,7 @@ PACKAGES = {
               ARCH: "qemu-ui-spice-core qemu-chardev-spice qemu-audio-spice",
               SUSE: "qemu-spice"},
     "spice-gtk": {DEBIAN: "python3-gi gir1.2-spiceclientgtk-3.0",
-                  FEDORA: "python3-gobject spice-gtk3", ARCH: "python-gobject spice-gtk",
+                  FEDORA: "python3-gobject spice-gtk3 gobject-introspection", ARCH: "python-gobject spice-gtk",
                   SUSE: f"{_PY}-gobject typelib-1_0-SpiceClientGtk-3_0"},
     "virt-viewer": dict.fromkeys(INSTALL, "virt-viewer"),
     "uefi": {DEBIAN: "ovmf", FEDORA: "edk2-ovmf", ARCH: "edk2-ovmf", SUSE: "qemu-ovmf-x86_64"},
@@ -181,6 +181,7 @@ class Probe:
             import gi
             gi.require_version("Gtk", "3.0")
             gi.require_version("SpiceClientGtk", "3.0")
+            gi.require_version("cairo", "1.0")  # GTK la necesita y Fedora la trae en otro paquete
         except (ImportError, ValueError):
             return False
         return True

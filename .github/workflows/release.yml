@@ -1,0 +1,61 @@
+name: Release
+# Subir una etiqueta v1.2.3 publica esa versión. A mano, solo construye y prueba los paquetes.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tests:
+    uses: ./.github/workflows/tests.yml
+  build:
+    runs-on: ubuntu-24.04
+    container: ubuntu:22.04  # el más antiguo en el que debe funcionar lo que se incluye en la AppImage
+    steps:
+      - uses: actions/checkout@v4
+      - name: La etiqueta coincide con la versión del programa
+        if: github.ref_type == 'tag'
+        run: grep -qxF "__version__ = \"${GITHUB_REF_NAME#v}\"" boxemu/__init__.py
+      - run: apt-get update && apt-get install -y python3-pip dpkg-dev squashfs-tools binutils libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 libxcb-util1 libxcb-xkb1
+      - run: /usr/bin/python3 packaging/build.py
+      - run: cd dist && sha256sum * > SHA256SUMS && cat SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages
+          path: dist/
+  smoke:
+    needs: build
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {system: "ubuntu:24.04", package: "*.deb"}
+          - {system: "debian:13", package: "*.deb"}
+          - {system: "ubuntu:24.04", package: "*.AppImage"}
+          - {system: "fedora:43", package: "*.AppImage"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: packages
+          path: dist/
+      - run: chmod +x dist/*.AppImage && docker run --rm -v "$PWD:/w" -w /w "$SYSTEM" packaging/smoke.sh dist/$PACKAGE
+        env:
+          SYSTEM: ${{ matrix.system }}
+          PACKAGE: ${{ matrix.package }}
+  publish:
+    if: github.ref_type == 'tag'
+    needs: [tests, smoke]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: packages
+          path: dist/
+      - run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "BoxEmu ${GITHUB_REF_NAME#v}" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

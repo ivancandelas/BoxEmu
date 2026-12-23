@@ -102,7 +102,7 @@ class SystemCheckTest(unittest.TestCase):
         self.assertEqual(check("spice-gtk", "spice-gtk").fix,
                          "sudo apt install python3-gi gir1.2-spiceclientgtk-3.0")
         self.assertEqual(check("spice-gtk", "spice-gtk", on=system("ID=fedora")).fix,
-                         "sudo dnf install python3-gobject spice-gtk3")
+                         "sudo dnf install python3-gobject spice-gtk3 gobject-introspection")
         self.assertFalse(check("spice-gtk", "spice-gtk", on=system("ID=void")).command)
 
     def test_kvm_permission_and_pending_login(self):

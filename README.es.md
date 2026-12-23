@@ -11,7 +11,15 @@ Autor: Ivan Candelas. Sponsored by Nexus Core.
 
 ![Ventana principal de BoxEmu con máquinas virtuales y contenedores](assets/boxemu-es.png)
 
-## Uso
+## Instalar
+
+Descarga el paquete de [Releases](https://github.com/ivancandelas/BoxEmu/releases) (Linux, x86_64):
+
+- **Ubuntu 24.04 o posterior, Debian 13:** `sudo apt install ./boxemu_*_amd64.deb`
+- **Otras distribuciones:** `chmod +x BoxEmu-*.AppImage` y ábrelo. Usa Python 3.10 o posterior,
+  libvirt y QEMU de tu sistema; «Verificar equipo» indica qué falta.
+
+## Ejecutar desde el código
 
     sudo apt install python3-libvirt libvirt-daemon-system qemu-system-x86 swtpm ovmf
     sudo apt install python3-gi gir1.2-spiceclientgtk-3.0 virt-viewer   # ventana de la máquina
@@ -93,6 +101,12 @@ programa y añade el idioma a `NAMES` en `boxemu/i18n.py`.
   `ui/spice_screen.py`, el teclado en `keycodes.py` y `ui/wayland_keys.py`, y el portapapeles en `clipboard.py`.
 - `boxemu/i18n.py` y `locale/`: idioma y traducciones; `launcher.py`: menú de aplicaciones.
 - `boxemu/ui/`: ventana principal, creación, configuración e instantáneas (PySide6).
+
+## Paquetes
+
+    python3 packaging/build.py              # .deb y AppImage en dist/
+
+Al subir una etiqueta `v1.2.3` igual a `__version__` se construye, prueba y publica esa versión.
 
 ## Pruebas
 

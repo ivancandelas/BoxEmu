@@ -8,10 +8,33 @@ from pathlib import Path
 
 APP_ID = "boxemu"
 ICON = Path(__file__).with_name("boxemu.svg")
+ROOT = ICON.parent.parent  # el repositorio, o la carpeta con run.py dentro de un paquete
+
+
+def _appimage() -> str:
+    """El archivo AppImage, solo si este BoxEmu corre desde él y no desde una terminal que él abrió."""
+    image, folder = os.environ.get("APPIMAGE"), os.environ.get("APPDIR")
+    return image if image and folder and ROOT.is_relative_to(Path(folder).resolve()) else ""
+
+
+def command(module="", *args, detached=False) -> list[str]:
+    """Orden que abre BoxEmu, o uno de sus módulos, en otro proceso.
+
+    detached: sigue vivo al cerrar BoxEmu. En una AppImage necesita su propio montaje, porque el de este
+    proceso desaparece con él.
+    """
+    if detached and _appimage():
+        start = [_appimage()]
+    elif (ROOT / "run.py").exists():
+        start = [sys.executable, str(ROOT / "run.py")]
+    else:
+        return [sys.executable, "-m", f"boxemu.{module}" if module else "boxemu", *args]
+    return [*start, *(("--module", module) if module else ()), *args]
 
 
 def available() -> bool:
-    return sys.platform.startswith("linux")
+    """Un paquete del sistema ya trae su propia entrada en el menú."""
+    return sys.platform.startswith("linux") and not ROOT.is_relative_to("/usr")
 
 
 def _data() -> Path:
@@ -33,8 +56,10 @@ def _quoted(text: str) -> str:
     return '"' + text.replace("\\", "\\\\").replace("%", "%%") + '"'
 
 
-def content(python=sys.executable, folder=ICON.parent.parent) -> str:
-    folder = str(folder).replace("\\", "\\\\")
+def content(program="", python=sys.executable, folder=ROOT) -> str:
+    """program: la orden, si BoxEmu está empaquetado; si no, se ejecuta desde su carpeta."""
+    place = "" if program else "Path=" + str(folder).replace("\\", "\\\\") + "\n"
+    program = program or f"{_quoted(python)} -m boxemu"
     return f"""[Desktop Entry]
 Type=Application
 Name=BoxEmu
@@ -42,9 +67,8 @@ GenericName=Virtual machines and containers
 GenericName[es]=Máquinas virtuales y contenedores
 Comment=Manage virtual machines and containers
 Comment[es]=Administra máquinas virtuales y contenedores
-Exec={_quoted(python)} -m boxemu
-Path={folder}
-Icon={APP_ID}
+Exec={program}
+{place}Icon={APP_ID}
 Terminal=false
 Categories=System;Emulator;
 Keywords=virtual;machine;vm;qemu;kvm;libvirt;docker;podman;virtualbox;container;máquina;contenedor;
@@ -61,7 +85,7 @@ def install() -> Path:
     for path in (desktop_path(), icon_path()):
         path.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(ICON, icon_path())
-    desktop_path().write_text(content(), encoding="utf-8")
+    desktop_path().write_text(content(_quoted(_appimage()) if _appimage() else ""), encoding="utf-8")
     os.utime(_data() / "icons/hicolor")  # avisa a los escritorios de que hay un icono nuevo
     return desktop_path()
 
