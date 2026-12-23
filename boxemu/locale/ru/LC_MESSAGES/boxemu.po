@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 13:06-0600\n"
+"POT-Creation-Date: 2026-12-23 13:49-0600\n"
 "Language: ru\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -246,9 +246,6 @@ msgstr "Снимок %Y-%m-%d %H.%M.%S"
 
 msgid "take a snapshot while the machine is running"
 msgstr "сделать снимок работающей машины"
-
-msgid "UEFI machines only allow snapshots while powered off."
-msgstr "Для машин с UEFI снимки возможны только в выключенном состоянии."
 
 #, python-brace-format
 msgid "The UEFI boot configuration could not be saved: {exc}"
@@ -1157,9 +1154,6 @@ msgstr "Выполните команду в машине, чтобы увиде
 msgid "There are no shared folders yet."
 msgstr "Общих папок пока нет."
 
-msgid " While there are any, the state cannot be saved."
-msgstr " Пока они есть, сохранить состояние нельзя."
-
 msgid "Add folder…"
 msgstr "Добавить папку…"
 
@@ -1224,9 +1218,6 @@ msgstr "Закрытие «{name}»"
 
 msgid "What do you want to do?"
 msgstr "Что вы хотите сделать?"
-
-msgid "Saving the state is not available with shared folders."
-msgstr "При общих папках сохранение состояния недоступно."
 
 msgid "Save the machine state"
 msgstr "Сохранить состояние машины"
@@ -2312,8 +2303,8 @@ msgstr "BoxEmu добавлен в меню приложений."
 msgid "The applications menu could not be changed"
 msgstr "Не удалось изменить меню приложений"
 
-msgid "Copies are in progress. Cancel them and quit?"
-msgstr "Идёт копирование. Отменить и выйти?"
+msgid "There is work in progress. Cancel it, or wait for what cannot be cancelled, and quit?"
+msgstr "Выполняются операции. Отменить их или дождаться тех, что нельзя отменить, и выйти?"
 
 msgid "Virtual machine…"
 msgstr "Виртуальная машина…"
@@ -2332,6 +2323,10 @@ msgstr "Поиск действий  Ctrl+K"
 
 msgid "Home"
 msgstr "Главная"
+
+#, python-brace-format
+msgid "Restoring “{name}”"
+msgstr "Восстановление «{name}»"
 
 msgid "Delete"
 msgstr "Удалить"
@@ -2441,10 +2436,6 @@ msgid "It was cancelled and the unfinished work was deleted."
 msgstr "Операция отменена, незавершённое удалено."
 
 #, python-brace-format
-msgid "{title}: could not be done"
-msgstr "{title}: не удалось выполнить"
-
-#, python-brace-format
 msgid "Start the network “{network}” and retry"
 msgstr "Запустить сеть «{network}» и повторить"
 
@@ -2458,8 +2449,24 @@ msgid "View log"
 msgstr "Открыть журнал"
 
 #, python-brace-format
+msgid "{title}: could not be done"
+msgstr "{title}: не удалось выполнить"
+
+#, python-brace-format
 msgid " with “{name}”"
 msgstr " для «{name}»"
+
+#, python-brace-format
+msgid "Saving the state of “{name}”"
+msgstr "Сохранение состояния «{name}»"
+
+#, python-brace-format
+msgid "Taking a snapshot of “{name}”: it stops responding until it finishes"
+msgstr "Создание снимка «{name}»: машина не отвечает до завершения"
+
+#, python-brace-format
+msgid "Taking a snapshot of “{name}”"
+msgstr "Создание снимка «{name}»"
 
 msgid "Whatever uses them will stop responding in the meantime."
 msgstr "Всё, что их использует, на это время перестанет отвечать."
@@ -3210,9 +3217,6 @@ msgstr "Путь"
 msgid "Add…"
 msgstr "Добавить…"
 
-msgid "While folders are connected, the machine's state cannot be saved."
-msgstr "Пока подключены общие папки, состояние машины сохранить нельзя."
-
 #, python-brace-format
 msgid ""
 "Install WinFsp and the virtio-win tools. Then, just once, in PowerShell as administrator:\n"
@@ -3559,6 +3563,23 @@ msgstr "{path} уже существует."
 #, python-brace-format
 msgid "Could not create the answer disk: {error}"
 msgstr "Не удалось создать диск с ответами установщика: {error}"
+
+msgid "While shared folders are connected, the state cannot be saved, and snapshots cannot be taken with the machine running."
+msgstr "Пока подключены общие папки, нельзя сохранить состояние и делать снимки работающей машины."
+
+#, python-brace-format
+msgid "It is possible with libvirt {libvirt} and virtiofsd {virtiofsd} or later; here you have {libvirt2} and {virtiofsd2}."
+msgstr "Это возможно начиная с libvirt {libvirt} и virtiofsd {virtiofsd}; здесь установлены {libvirt2} и {virtiofsd2}."
+
+msgid "UEFI machines only allow snapshots while powered off."
+msgstr "Для машин с UEFI снимки возможны только в выключенном состоянии."
+
+msgid "To take them while running, its firmware settings would have to be in qcow2 format."
+msgstr "Чтобы делать их на работающей машине, настройки прошивки должны быть в формате qcow2."
+
+#, python-brace-format
+msgid "With libvirt {need} or later they can be taken while running, if the firmware settings are in qcow2 format; here you have {have}."
+msgstr "Начиная с libvirt {need} их можно делать на работающей машине, если настройки прошивки в формате qcow2; здесь установлена {have}."
 
 msgid "Automatically fit the guest resolution"
 msgstr "Автоматически подгонять разрешение гостевой системы"

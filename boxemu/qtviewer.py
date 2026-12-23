@@ -33,7 +33,7 @@ from .ui.about import AboutDialog
 from .ui.frame import Frame, remember, wanted
 from .ui.icons import app_icon
 from .ui.spice_screen import GObject, Spice, SpiceScreen, on_signal
-from .ui.tasks import run_async
+from .ui.tasks import on_ui, run_async
 from .ui.wayland import ShortcutInhibitor
 from .ui.widgets import confirm
 
@@ -492,6 +492,8 @@ class VMWindow(QMainWindow):
         def failed(exc):
             done()
             QMessageBox.critical(self, title, explain(exc))
+        if method == "save_state":  # la única que informa del avance
+            args = (lambda percent: on_ui(lambda: self._busy and self.status.setText(f"{title}… {percent:.0f} %")),)
         run_async(lambda: getattr(self.host, method)(self.uuid, *args), done, failed)
 
     def _confirm(self, title, text):
@@ -747,7 +749,7 @@ class VMWindow(QMainWindow):
                    "administrator. Windows shows a single folder, as drive Z:.") if windows else
                 tr("Run the command in the machine to see the folder in /mnt."))
         column.addWidget(QLabel((text if shares else tr("There are no shared folders yet."))
-                                + tr(" While there are any, the state cannot be saved."), wordWrap=True))
+                                + " " + self.host.shares_limit(), wordWrap=True))
         column.addWidget(QPushButton(tr("Add folder…"), clicked=lambda: self._add_share(shares, apply)), 0,
                          Qt.AlignLeft)
         dialog.open()
@@ -826,9 +828,9 @@ class VMWindow(QMainWindow):
         dialog = QDialog(self, windowTitle=tr("Close “{name}”", name=self.vm.name))
         column = QVBoxLayout(dialog)
         column.addWidget(QLabel(tr("What do you want to do?")))
-        shared = bool(self.vm.config.shares)
+        shared = self.host.shares_limit() if self.vm.config.shares else ""
         if shared:
-            column.addWidget(QLabel(tr("Saving the state is not available with shared folders.")))
+            column.addWidget(QLabel(shared, wordWrap=True))
         options = []
         for text, method in ((tr("Save the machine state"), "save_state"), (tr("Send the shutdown signal"), "shutdown"),
                              (tr("Power off the machine"), "power_off"), (tr("Keep running in the background"), None)):

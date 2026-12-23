@@ -30,6 +30,9 @@ class FakeProbe(sc.Probe):
     def machine(self):
         return "x86_64"
 
+    def virtiofsd_version(self):
+        return 1, 10
+
     def group_state(self, group):
         return self.groups
 
@@ -72,6 +75,15 @@ def check(key, *gone, on=UBUNTU, **kw):
 
 
 class SystemCheckTest(unittest.TestCase):
+    def test_version_limits_are_not_problems(self):
+        checks = {c.key: c for c in sc.run_checks(UBUNTU, FakeProbe())}
+        for key, need in (("virtiofs", "11.3"), ("uefi", "10.10")):
+            self.assertEqual(checks[key].status, sc.OK)
+            self.assertIn(need, checks[key].limit)
+        recent = FakeProbe(version=11_003_000)
+        recent.virtiofsd_version = lambda: (1, 13)
+        self.assertFalse([c.key for c in sc.run_checks(UBUNTU, recent) if c.limit])
+
     def test_detects_systems(self):
         for text, family in (("ID=linuxmint\nID_LIKE='ubuntu debian'", sc.DEBIAN),
                              ("ID=fedora", sc.FEDORA), ('ID="rocky"\nID_LIKE="rhel centos fedora"', sc.FEDORA),

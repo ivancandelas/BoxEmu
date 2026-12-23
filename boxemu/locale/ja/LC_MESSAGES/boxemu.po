@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 13:06-0600\n"
+"POT-Creation-Date: 2026-12-23 13:49-0600\n"
 "Language: ja\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -246,9 +246,6 @@ msgstr "スナップショット %Y-%m-%d %H.%M.%S"
 
 msgid "take a snapshot while the machine is running"
 msgstr "実行中のマシンのスナップショットを作成"
-
-msgid "UEFI machines only allow snapshots while powered off."
-msgstr "UEFI マシンのスナップショットは、電源オフの状態でのみ作成できます。"
 
 #, python-brace-format
 msgid "The UEFI boot configuration could not be saved: {exc}"
@@ -1155,9 +1152,6 @@ msgstr "マシンでこのコマンドを実行すると、フォルダーが /m
 msgid "There are no shared folders yet."
 msgstr "共有フォルダーはまだありません。"
 
-msgid " While there are any, the state cannot be saved."
-msgstr " 共有フォルダーがある間は、状態を保存できません。"
-
 msgid "Add folder…"
 msgstr "フォルダーを追加…"
 
@@ -1222,9 +1216,6 @@ msgstr "「{name}」を閉じる"
 
 msgid "What do you want to do?"
 msgstr "どうしますか?"
-
-msgid "Saving the state is not available with shared folders."
-msgstr "共有フォルダーがあるため、状態は保存できません。"
 
 msgid "Save the machine state"
 msgstr "マシンの状態を保存"
@@ -2310,8 +2301,8 @@ msgstr "BoxEmu をアプリケーションメニューに追加しました。"
 msgid "The applications menu could not be changed"
 msgstr "アプリケーションメニューを変更できませんでした"
 
-msgid "Copies are in progress. Cancel them and quit?"
-msgstr "コピーを実行中です。キャンセルして終了しますか?"
+msgid "There is work in progress. Cancel it, or wait for what cannot be cancelled, and quit?"
+msgstr "実行中の処理があります。キャンセルするか、キャンセルできない処理の完了を待って終了しますか?"
 
 msgid "Virtual machine…"
 msgstr "仮想マシン…"
@@ -2330,6 +2321,10 @@ msgstr "操作を検索  Ctrl+K"
 
 msgid "Home"
 msgstr "ホーム"
+
+#, python-brace-format
+msgid "Restoring “{name}”"
+msgstr "「{name}」を復元中"
 
 msgid "Delete"
 msgstr "削除"
@@ -2439,10 +2434,6 @@ msgid "It was cancelled and the unfinished work was deleted."
 msgstr "キャンセルし、未完了の作業を削除しました。"
 
 #, python-brace-format
-msgid "{title}: could not be done"
-msgstr "{title}: 実行できませんでした"
-
-#, python-brace-format
 msgid "Start the network “{network}” and retry"
 msgstr "ネットワーク「{network}」を起動して再試行"
 
@@ -2456,8 +2447,24 @@ msgid "View log"
 msgstr "ログを表示"
 
 #, python-brace-format
+msgid "{title}: could not be done"
+msgstr "{title}: 実行できませんでした"
+
+#, python-brace-format
 msgid " with “{name}”"
 msgstr " (「{name}」)"
+
+#, python-brace-format
+msgid "Saving the state of “{name}”"
+msgstr "「{name}」の状態を保存中"
+
+#, python-brace-format
+msgid "Taking a snapshot of “{name}”: it stops responding until it finishes"
+msgstr "「{name}」のスナップショットを作成中: 完了するまで応答しません"
+
+#, python-brace-format
+msgid "Taking a snapshot of “{name}”"
+msgstr "「{name}」のスナップショットを作成中"
 
 msgid "Whatever uses them will stop responding in the meantime."
 msgstr "これらを使用しているものは、その間応答しなくなります。"
@@ -3198,9 +3205,6 @@ msgstr "パス"
 msgid "Add…"
 msgstr "追加…"
 
-msgid "While folders are connected, the machine's state cannot be saved."
-msgstr "フォルダーの接続中は、マシンの状態を保存できません。"
-
 #, python-brace-format
 msgid ""
 "Install WinFsp and the virtio-win tools. Then, just once, in PowerShell as administrator:\n"
@@ -3545,6 +3549,23 @@ msgstr "{path} はすでに存在します。"
 #, python-brace-format
 msgid "Could not create the answer disk: {error}"
 msgstr "応答ディスクを作成できませんでした: {error}"
+
+msgid "While shared folders are connected, the state cannot be saved, and snapshots cannot be taken with the machine running."
+msgstr "共有フォルダーの接続中は、状態の保存や、実行中のスナップショット作成ができません。"
+
+#, python-brace-format
+msgid "It is possible with libvirt {libvirt} and virtiofsd {virtiofsd} or later; here you have {libvirt2} and {virtiofsd2}."
+msgstr "libvirt {libvirt} と virtiofsd {virtiofsd} 以降で可能です。現在は {libvirt2} と {virtiofsd2} です。"
+
+msgid "UEFI machines only allow snapshots while powered off."
+msgstr "UEFI マシンのスナップショットは、電源オフの状態でのみ作成できます。"
+
+msgid "To take them while running, its firmware settings would have to be in qcow2 format."
+msgstr "実行中に作成するには、ファームウェア設定が qcow2 形式である必要があります。"
+
+#, python-brace-format
+msgid "With libvirt {need} or later they can be taken while running, if the firmware settings are in qcow2 format; here you have {have}."
+msgstr "libvirt {need} 以降では、ファームウェア設定が qcow2 形式なら実行中でも作成できます。現在は {have} です。"
 
 msgid "Automatically fit the guest resolution"
 msgstr "ゲストの解像度を自動的に合わせる"

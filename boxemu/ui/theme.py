@@ -41,6 +41,11 @@ QToolButton[bare="true"]::menu-indicator {{ image: none; }}
 #toast {{ background: {ink}; border-radius: 8px; }}
 #toast QLabel {{ color: {base}; }}
 #toast QPushButton {{ background: transparent; color: {base}; border-color: {base}; }}
+#tabs::pane {{ border: none; border-top: 1px solid {line}; }}
+#tabs QTabBar::tab {{ color: {dim}; padding: 7px 14px; border: none; border-bottom: 3px solid transparent; }}
+#tabs QTabBar::tab:hover {{ color: {ink}; background: {hover}; }}
+#tabs QTabBar::tab:selected {{ color: {ink}; border-bottom-color: {accent}; }}
+#tabs QTabBar::tab:focus {{ color: {accent}; }}
 #tasks {{ background: {soft}; border-top: 1px solid {line}; }}
 #inspector {{ background: {window}; border-top: 1px solid {line}; }}
 #side {{ background: {window}; }}

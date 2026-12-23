@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 13:06-0600\n"
+"POT-Creation-Date: 2026-12-23 13:49-0600\n"
 "Language: zh_CN\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -246,9 +246,6 @@ msgstr "快照 %Y-%m-%d %H.%M.%S"
 
 msgid "take a snapshot while the machine is running"
 msgstr "在虚拟机运行时生成快照"
-
-msgid "UEFI machines only allow snapshots while powered off."
-msgstr "UEFI 虚拟机只允许在关机状态下生成快照。"
 
 #, python-brace-format
 msgid "The UEFI boot configuration could not be saved: {exc}"
@@ -1155,9 +1152,6 @@ msgstr "在虚拟机中运行该命令，即可在 /mnt 中看到文件夹。"
 msgid "There are no shared folders yet."
 msgstr "还没有共享文件夹。"
 
-msgid " While there are any, the state cannot be saved."
-msgstr " 只要存在共享文件夹，就无法保存状态。"
-
 msgid "Add folder…"
 msgstr "添加文件夹…"
 
@@ -1222,9 +1216,6 @@ msgstr "关闭“{name}”"
 
 msgid "What do you want to do?"
 msgstr "您想要做什么？"
-
-msgid "Saving the state is not available with shared folders."
-msgstr "有共享文件夹时无法保存状态。"
 
 msgid "Save the machine state"
 msgstr "保存虚拟机状态"
@@ -2310,8 +2301,8 @@ msgstr "BoxEmu 现已添加到应用程序菜单。"
 msgid "The applications menu could not be changed"
 msgstr "无法更改应用程序菜单"
 
-msgid "Copies are in progress. Cancel them and quit?"
-msgstr "正在进行复制。要取消复制并退出吗？"
+msgid "There is work in progress. Cancel it, or wait for what cannot be cancelled, and quit?"
+msgstr "有任务正在进行。要取消它们（或等待无法取消的任务完成）并退出吗？"
 
 msgid "Virtual machine…"
 msgstr "虚拟机…"
@@ -2330,6 +2321,10 @@ msgstr "搜索操作  Ctrl+K"
 
 msgid "Home"
 msgstr "主页"
+
+#, python-brace-format
+msgid "Restoring “{name}”"
+msgstr "正在恢复“{name}”"
 
 msgid "Delete"
 msgstr "删除"
@@ -2439,10 +2434,6 @@ msgid "It was cancelled and the unfinished work was deleted."
 msgstr "操作已取消，未完成的内容已删除。"
 
 #, python-brace-format
-msgid "{title}: could not be done"
-msgstr "{title}：无法完成"
-
-#, python-brace-format
 msgid "Start the network “{network}” and retry"
 msgstr "启动网络“{network}”并重试"
 
@@ -2456,8 +2447,24 @@ msgid "View log"
 msgstr "查看日志"
 
 #, python-brace-format
+msgid "{title}: could not be done"
+msgstr "{title}：无法完成"
+
+#, python-brace-format
 msgid " with “{name}”"
 msgstr " （“{name}”）"
+
+#, python-brace-format
+msgid "Saving the state of “{name}”"
+msgstr "正在保存“{name}”的状态"
+
+#, python-brace-format
+msgid "Taking a snapshot of “{name}”: it stops responding until it finishes"
+msgstr "正在生成“{name}”的快照：完成前虚拟机不会响应"
+
+#, python-brace-format
+msgid "Taking a snapshot of “{name}”"
+msgstr "正在生成“{name}”的快照"
 
 msgid "Whatever uses them will stop responding in the meantime."
 msgstr "在此期间，使用它们的一切都将停止响应。"
@@ -3198,9 +3205,6 @@ msgstr "路径"
 msgid "Add…"
 msgstr "添加…"
 
-msgid "While folders are connected, the machine's state cannot be saved."
-msgstr "连接着文件夹时，无法保存虚拟机状态。"
-
 #, python-brace-format
 msgid ""
 "Install WinFsp and the virtio-win tools. Then, just once, in PowerShell as administrator:\n"
@@ -3545,6 +3549,23 @@ msgstr "{path} 已存在。"
 #, python-brace-format
 msgid "Could not create the answer disk: {error}"
 msgstr "无法创建应答磁盘：{error}"
+
+msgid "While shared folders are connected, the state cannot be saved, and snapshots cannot be taken with the machine running."
+msgstr "连接共享文件夹时，无法保存状态，也无法在虚拟机运行时生成快照。"
+
+#, python-brace-format
+msgid "It is possible with libvirt {libvirt} and virtiofsd {virtiofsd} or later; here you have {libvirt2} and {virtiofsd2}."
+msgstr "libvirt {libvirt} 和 virtiofsd {virtiofsd} 或更高版本支持此操作；本机为 {libvirt2} 和 {virtiofsd2}。"
+
+msgid "UEFI machines only allow snapshots while powered off."
+msgstr "UEFI 虚拟机只允许在关机状态下生成快照。"
+
+msgid "To take them while running, its firmware settings would have to be in qcow2 format."
+msgstr "要在运行时生成快照，固件设置必须为 qcow2 格式。"
+
+#, python-brace-format
+msgid "With libvirt {need} or later they can be taken while running, if the firmware settings are in qcow2 format; here you have {have}."
+msgstr "使用 libvirt {need} 或更高版本时，如果固件设置为 qcow2 格式，则可在运行时生成快照；本机为 {have}。"
 
 msgid "Automatically fit the guest resolution"
 msgstr "自动调整客户机分辨率"

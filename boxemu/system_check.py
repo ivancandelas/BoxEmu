@@ -16,6 +16,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from . import versions
 from .i18n import tr
 
 OK, MISSING, WARNING, NOT_APPLICABLE = "ok", "missing", "warning", "na"
@@ -100,6 +101,7 @@ class Check:
     fix: str = ""
     command: bool = False  # fix es una orden que se puede copiar
     packages: str = ""
+    limit: str = ""  # funciona, pero con una versión más reciente haría más
 
 
 def parse_os_release(text: str) -> dict[str, str]:
@@ -201,6 +203,9 @@ class Probe:
         from .backend import SESSION, Host
         return {arch for arch, _ in Host(SESSION).guests()}
 
+    def virtiofsd_version(self) -> tuple[int, int]:
+        return versions.virtiofsd()
+
     def qemu_version(self, binary) -> str:
         try:
             out = subprocess.run([binary, "--version"], capture_output=True, text=True,
@@ -236,14 +241,14 @@ def run_checks(system: System | None = None, probe: Probe | None = None) -> list
     system, probe = system or detect_system(), probe or Probe()
     out: list[Check] = []
 
-    def add(key, name, required, purpose, impact, found, detail="", *, status=None, **fix):
+    def add(key, name, required, purpose, impact, found, detail="", *, status=None, limit="", **fix):
         if status is None:
             status = OK if found else MISSING
         if status == OK:
             fix = {}
         elif not fix:
             fix = _package_fix(system, key)
-        out.append(Check(key, name, required, purpose, impact, status, detail, **fix))
+        out.append(Check(key, name, required, purpose, impact, status, detail, limit=limit if status == OK else "", **fix))
 
     if not system.linux:
         return _other_systems(system, probe)
@@ -327,7 +332,8 @@ def run_checks(system: System | None = None, probe: Probe | None = None) -> list
         tr("UEFI and Windows 11 machines cannot be created."),
         bool(probe.exists("/usr/share/OVMF", "/usr/share/edk2/ovmf", "/usr/share/edk2/x64",
                           "/usr/share/edk2-ovmf", "/usr/share/qemu/ovmf-x86_64.bin",
-                          "/usr/share/AAVMF")))
+                          "/usr/share/AAVMF")),
+        limit=versions.uefi_limit(versions.of_libvirt(version), True) if version else "")
     add("tpm", tr("Virtual TPM (swtpm)"), False, tr("Emulates the TPM 2.0 chip that Windows 11 requires."),
         tr("Windows 11 cannot be installed."),
         bool(probe.which("swtpm") and probe.which("swtpm_setup")))
@@ -337,6 +343,7 @@ def run_checks(system: System | None = None, probe: Probe | None = None) -> list
         tr("Shared folders cannot be connected."),
         bool(daemon and probe.which("newuidmap")),
         tr("libvirt {version} is older than 10.0", version=text) if daemon and old else "",
+        limit=versions.shares_limit(versions.of_libvirt(version), probe.virtiofsd_version()) if version else "",
         status=WARNING if daemon and old else None,
         **({"fix": tr("Update to libvirt 10.0 or later to use them without being an administrator.")}
            if daemon and old else {}))

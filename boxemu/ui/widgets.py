@@ -162,13 +162,16 @@ class Toast(QFrame):
 
 
 class TaskRow(QFrame):
-    """Trabajo largo en curso: no bloquea la ventana y se puede cancelar."""
+    """Trabajo largo en curso: no bloquea la ventana. Sin on_cancel, no se puede interrumpir."""
 
-    def __init__(self, title, on_cancel):
+    def __init__(self, title, on_cancel=None):
         super().__init__(objectName="tasks")
         self.title, self.bar = QLabel(title, textFormat=Qt.PlainText), QProgressBar(maximum=0)
         self.cancel = QPushButton(tr("Cancel"))
-        self.cancel.clicked.connect(on_cancel)
+        self.can_cancel = on_cancel is not None
+        self.cancel.setVisible(self.can_cancel)
+        if on_cancel:
+            self.cancel.clicked.connect(on_cancel)
         self.bar.setFixedWidth(260)
         row = QHBoxLayout(self)
         row.setContentsMargins(14, 6, 14, 6)

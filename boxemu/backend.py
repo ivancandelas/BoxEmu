@@ -8,6 +8,7 @@ import shutil
 import threading
 import time
 import xml.etree.ElementTree as ET
+from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -15,7 +16,7 @@ from urllib.parse import urlsplit
 import libvirt
 import libvirt_qemu
 
-from . import firmware, importer, networks
+from . import firmware, importer, networks, versions
 from .advice import Machine
 from .domxml import ARCHES, PRESETS, Disk, DomainConfig, Nic, SharedFolder, new_domain
 from .i18n import tr
@@ -173,6 +174,26 @@ def _retry_if_gone(query):
                     raise
                 time.sleep(0.1)
     return wrapper
+
+
+@contextmanager
+def _watching(look):
+    """Llama a look() varias veces por segundo mientras libvirt está ocupado en otra llamada."""
+    end = threading.Event()
+
+    def loop():
+        while not end.wait(0.3):
+            try:
+                look()
+            except libvirt.libvirtError:
+                pass  # aún no empieza o ya terminó
+    thread = threading.Thread(target=loop, daemon=True)
+    thread.start()
+    try:
+        yield
+    finally:
+        end.set()
+        thread.join()
 
 
 class Host:
@@ -455,16 +476,36 @@ class Host:
     def power_off(self, uuid):
         self._dom(uuid).destroy()
 
-    @staticmethod
-    def _require_no_shares(dom, action):
-        if dom.isActive() and DomainConfig(dom.XMLDesc()).shares:
-            raise BackendError(tr("Cannot {action} while shared folders are connected. Remove them in Devices → Shared "
-                                  "folders, or shut down the machine.", action=action))
+    def _version(self) -> tuple[int, int]:
+        return versions.of_libvirt(self.conn.getLibVersion())
 
-    def save_state(self, uuid):
+    def shares_limit(self) -> str:
+        """Por qué no se guarda el estado con carpetas conectadas; vacío si se puede."""
+        return versions.shares_limit(self._version(), versions.virtiofsd() if self.local else (0, 0))
+
+    def _require_no_shares(self, dom, action):
+        if dom.isActive() and DomainConfig(dom.XMLDesc()).shares and (limit := self.shares_limit()):
+            raise BackendError(tr("Cannot {action} while shared folders are connected. Remove them in Devices → Shared "
+                                  "folders, or shut down the machine.", action=action) + "\n\n" + limit)
+
+    def save_state(self, uuid, progress=None, cancelled=None):
         dom = self._dom(uuid)
         self._require_no_shares(dom, tr("save the state"))
-        dom.managedSave()
+
+        def look():
+            if cancelled and cancelled():
+                dom.abortJob()  # la máquina sigue encendida
+            stats = dom.jobStats()
+            total = stats.get("data_total")
+            if progress and total and "data_remaining" in stats:
+                progress(100 * (total - stats["data_remaining"]) / total)
+        with _watching(look):
+            try:
+                dom.managedSave()
+            except libvirt.libvirtError:
+                if cancelled and cancelled() and dom.isActive():
+                    raise importer.Cancelled from None
+                raise
 
     def discard_state(self, uuid):
         self._dom(uuid).managedSaveRemove()
@@ -1056,8 +1097,14 @@ class Host:
         xml = self._volume_xml(pool, name, src.info()[1], fmt)
         folder = ET.fromstring(pool.XMLDesc()).findtext("target/path")
         if not (self.can_import and folder and os.access(folder, os.W_OK) and shutil.which("qemu-img")):
-            # libvirt hace la copia: ni informa del avance ni se puede interrumpir a la mitad.
-            return pool.createXMLFrom(xml, src).path()
+            # libvirt hace la copia y no se puede interrumpir a la mitad; el avance es lo que ya ocupa.
+            new, size = ET.fromstring(xml).findtext("name"), src.info()[2]
+
+            def look():
+                if progress and size and fmt != "raw":  # raw reserva todo el sitio al empezar
+                    progress(min(99, 100 * pool.storageVolLookupByName(new).info()[2] / size))
+            with _watching(look):
+                return pool.createXMLFrom(xml, src).path()
         target = Path(folder, ET.fromstring(xml).findtext("name"))
         importer.require_space(Path(folder), src.info()[2])
         importer.copy_disk(["-f", fmt, src.path()], src.name(), target, fmt, progress, cancelled)
@@ -1067,13 +1114,14 @@ class Host:
     # --- Instantáneas -------------------------------------------------------------
     def snapshots(self, uuid) -> list[Snapshot]:
         out = []
-        own = self.session and self.local
-        for snap in self._dom(uuid).listAllSnapshots():
+        own, dom = self.session and self.local, self._dom(uuid)
+        full = not self._uefi_limit(dom)
+        for snap in dom.listAllSnapshots():
             root = ET.fromstring(snap.getXMLDesc())
             out.append(Snapshot(
                 snap.getName(), root.findtext("parent/name", ""), root.findtext("description", ""),
                 int(root.findtext("creationTime", "0")), root.findtext("state", ""),
-                bool(snap.isCurrent()), own and firmware.has(uuid, snap)))
+                bool(snap.isCurrent()), full or own and firmware.has(uuid, snap)))
         # La fecha solo tiene resolución de segundos: a igualdad, el padre va primero.
         parents = {s.name: s.parent for s in out}
 
@@ -1091,19 +1139,26 @@ class Host:
         if description:
             ET.SubElement(root, "description").text = description
         self._require_no_shares(dom, tr("take a snapshot while the machine is running"))
+        nvram = None
         flags = libvirt.VIR_DOMAIN_SNAPSHOT_CREATE_ATOMIC
         if DomainConfig(dom.XMLDesc(libvirt.VIR_DOMAIN_XML_INACTIVE)).efi:
-            # libvirt no admite snapshots internos con firmware pflash.
-            if dom.isActive():
-                raise BackendError(tr("UEFI machines only allow snapshots while powered off."))
-            flags |= libvirt.VIR_DOMAIN_SNAPSHOT_CREATE_DISK_ONLY
-        snap, nvram = dom.snapshotCreateXML(ET.tostring(root, encoding="unicode"), flags), self._nvram(dom)
+            limit = self._uefi_limit(dom)
+            if limit and dom.isActive():
+                raise BackendError(limit)
+            if limit:
+                flags |= libvirt.VIR_DOMAIN_SNAPSHOT_CREATE_DISK_ONLY
+                nvram = self._nvram(dom)  # sin límite, libvirt ya la incluye
+        snap = dom.snapshotCreateXML(ET.tostring(root, encoding="unicode"), flags)
         if nvram:
             try:
                 firmware.keep(uuid, snap, nvram)
             except OSError as exc:  # mejor ninguna que una a la que no se pueda volver
                 snap.delete()
                 raise BackendError(tr("The UEFI boot configuration could not be saved: {exc}", exc=exc)) from None
+
+    def _uefi_limit(self, dom) -> str:
+        el = ET.fromstring(dom.XMLDesc(libvirt.VIR_DOMAIN_XML_INACTIVE)).find("os/nvram")
+        return versions.uefi_limit(self._version(), el is not None and el.get("format") == "qcow2")
 
     def _nvram(self, dom) -> Path | None:
         if not (self.session and self.local):

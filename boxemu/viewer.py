@@ -529,6 +529,9 @@ class VMWindow(Gtk.ApplicationWindow):
         def failed(exc):
             done()
             self._dialog(Gtk.MessageType.ERROR, title, explain(exc))
+        if method == "save_state":  # la única que informa del avance
+            args = (lambda percent: GLib.idle_add(
+                lambda: self._busy and self._message(f"{title}… {percent:.0f} %") and False),)
         run_async(lambda: getattr(self.host, method)(self.uuid, *args), done, failed)
 
     def _dialog(self, kind, title, text, buttons=Gtk.ButtonsType.OK):
@@ -686,7 +689,7 @@ class VMWindow(Gtk.ApplicationWindow):
                 if windows else
                 tr("Run the command in the guest to see the folder in /mnt."))
         area.add(Gtk.Label(label=(text if shares else tr("There are no shared folders yet."))
-                           + tr(" While there are any, the state cannot be saved."),
+                           + " " + self.host.shares_limit(),
                            xalign=0, wrap=True, max_width_chars=60))
         add = Gtk.Button(label=tr("Add folder…"), halign=Gtk.Align.START)
         add.connect("clicked", lambda _: self._add_share(shares, apply))
@@ -770,10 +773,9 @@ class VMWindow(Gtk.ApplicationWindow):
         area.set_spacing(8)
         area.add(Gtk.Label(label=tr("What do you want to do?"), xalign=0))
         group, options = None, []
-        shared = bool(self.vm.config.shares)
+        shared = self.host.shares_limit() if self.vm.config.shares else ""
         if shared:
-            area.add(Gtk.Label(label=tr("Saving the state is not available with shared folders."),
-                               xalign=0))
+            area.add(Gtk.Label(label=shared, xalign=0, wrap=True, max_width_chars=60))
         for text, method in ((tr("Save the machine state"), "save_state"),
                              (tr("Send the shutdown signal"), "shutdown"),
                              (tr("Power off the machine"), "power_off"),

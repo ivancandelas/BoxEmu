@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 13:06-0600\n"
+"POT-Creation-Date: 2026-12-23 13:49-0600\n"
 "Language: pl\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -246,9 +246,6 @@ msgstr "Migawka %Y-%m-%d %H.%M.%S"
 
 msgid "take a snapshot while the machine is running"
 msgstr "zrobić migawki działającej maszyny"
-
-msgid "UEFI machines only allow snapshots while powered off."
-msgstr "Maszyny z UEFI pozwalają robić migawki tylko po wyłączeniu."
 
 #, python-brace-format
 msgid "The UEFI boot configuration could not be saved: {exc}"
@@ -1157,9 +1154,6 @@ msgstr "Uruchom to polecenie w maszynie, aby zobaczyć folder w /mnt."
 msgid "There are no shared folders yet."
 msgstr "Nie ma jeszcze folderów współdzielonych."
 
-msgid " While there are any, the state cannot be saved."
-msgstr " Dopóki jakieś są, nie można zapisać stanu."
-
 msgid "Add folder…"
 msgstr "Dodaj folder…"
 
@@ -1224,9 +1218,6 @@ msgstr "Zamknij „{name}”"
 
 msgid "What do you want to do?"
 msgstr "Co chcesz zrobić?"
-
-msgid "Saving the state is not available with shared folders."
-msgstr "Nie można zapisać stanu, gdy są foldery współdzielone."
 
 msgid "Save the machine state"
 msgstr "Zapisz stan maszyny"
@@ -2312,8 +2303,8 @@ msgstr "BoxEmu jest teraz w menu programów."
 msgid "The applications menu could not be changed"
 msgstr "Nie można zmienić menu programów"
 
-msgid "Copies are in progress. Cancel them and quit?"
-msgstr "Trwa kopiowanie. Anulować je i zakończyć?"
+msgid "There is work in progress. Cancel it, or wait for what cannot be cancelled, and quit?"
+msgstr "Trwają operacje. Anulować je lub poczekać na te, których nie można anulować, i zakończyć?"
 
 msgid "Virtual machine…"
 msgstr "Maszyna wirtualna…"
@@ -2332,6 +2323,10 @@ msgstr "Wyszukaj działania  Ctrl+K"
 
 msgid "Home"
 msgstr "Start"
+
+#, python-brace-format
+msgid "Restoring “{name}”"
+msgstr "Przywracanie „{name}”"
 
 msgid "Delete"
 msgstr "Usuń"
@@ -2441,10 +2436,6 @@ msgid "It was cancelled and the unfinished work was deleted."
 msgstr "Anulowano i usunięto niedokończone dane."
 
 #, python-brace-format
-msgid "{title}: could not be done"
-msgstr "{title}: nie udało się"
-
-#, python-brace-format
 msgid "Start the network “{network}” and retry"
 msgstr "Uruchom sieć „{network}” i spróbuj ponownie"
 
@@ -2458,8 +2449,24 @@ msgid "View log"
 msgstr "Pokaż dziennik"
 
 #, python-brace-format
+msgid "{title}: could not be done"
+msgstr "{title}: nie udało się"
+
+#, python-brace-format
 msgid " with “{name}”"
 msgstr " dla „{name}”"
+
+#, python-brace-format
+msgid "Saving the state of “{name}”"
+msgstr "Zapisywanie stanu „{name}”"
+
+#, python-brace-format
+msgid "Taking a snapshot of “{name}”: it stops responding until it finishes"
+msgstr "Tworzenie migawki „{name}”: maszyna nie odpowiada do zakończenia"
+
+#, python-brace-format
+msgid "Taking a snapshot of “{name}”"
+msgstr "Tworzenie migawki „{name}”"
 
 msgid "Whatever uses them will stop responding in the meantime."
 msgstr "To, co z nich korzysta, przestanie w tym czasie odpowiadać."
@@ -3210,9 +3217,6 @@ msgstr "Ścieżka"
 msgid "Add…"
 msgstr "Dodaj…"
 
-msgid "While folders are connected, the machine's state cannot be saved."
-msgstr "Gdy foldery są podłączone, nie można zapisać stanu maszyny."
-
 #, python-brace-format
 msgid ""
 "Install WinFsp and the virtio-win tools. Then, just once, in PowerShell as administrator:\n"
@@ -3559,6 +3563,23 @@ msgstr "{path} już istnieje."
 #, python-brace-format
 msgid "Could not create the answer disk: {error}"
 msgstr "Nie można utworzyć dysku z odpowiedziami: {error}"
+
+msgid "While shared folders are connected, the state cannot be saved, and snapshots cannot be taken with the machine running."
+msgstr "Gdy podłączone są foldery współdzielone, nie można zapisać stanu ani tworzyć migawek przy włączonej maszynie."
+
+#, python-brace-format
+msgid "It is possible with libvirt {libvirt} and virtiofsd {virtiofsd} or later; here you have {libvirt2} and {virtiofsd2}."
+msgstr "Jest to możliwe od libvirt {libvirt} i virtiofsd {virtiofsd}; tutaj są {libvirt2} i {virtiofsd2}."
+
+msgid "UEFI machines only allow snapshots while powered off."
+msgstr "Maszyny z UEFI pozwalają robić migawki tylko po wyłączeniu."
+
+msgid "To take them while running, its firmware settings would have to be in qcow2 format."
+msgstr "Aby tworzyć je przy włączonej maszynie, ustawienia firmware’u musiałyby być w formacie qcow2."
+
+#, python-brace-format
+msgid "With libvirt {need} or later they can be taken while running, if the firmware settings are in qcow2 format; here you have {have}."
+msgstr "Od libvirt {need} można je tworzyć przy włączonej maszynie, jeśli ustawienia firmware’u są w formacie qcow2; tutaj jest {have}."
 
 msgid "Automatically fit the guest resolution"
 msgstr "Automatycznie dopasowuj rozdzielczość gościa"

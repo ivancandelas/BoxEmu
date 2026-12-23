@@ -171,7 +171,7 @@ class MainWindow(QMainWindow):
         a("browse", tr("Open in browser"), self.open_web, "show")
         a("pause", tr("Pause"), lambda: self._simple(tr("Pause"), "pause"), "pause", "Ctrl+P")
         a("reset", tr("Restart"), self.reset_vm, "restore", "Ctrl+T")
-        a("save", tr("Save state"), lambda: self._simple(tr("Save state"), "save_state"), "storage")
+        a("save", tr("Save state"), self.save_state, "storage")
         a("shutdown", tr("Shut down"), self.shut_down_vm, "stop", "Ctrl+H")
         a("poweroff", tr("Force shutdown"), self.power_off_vm, "delete", "Ctrl+F")
         a("discard", tr("Discard saved state"), self.discard_state, "discard", "Ctrl+J")
@@ -296,11 +296,11 @@ class MainWindow(QMainWindow):
     def closeEvent(self, event):
         if self._tasks:  # cerrar ahora dejaría archivos a medias
             event.ignore()
-            if not self._closing and self._confirm(tr("Quit"), tr("Copies are in progress. Cancel them and quit?")):
+            if not self._closing and self._confirm(tr("Quit"), tr("There is work in progress. Cancel it, or wait for what cannot be cancelled, and quit?")):
                 self._closing = True
                 for row, stop in list(self._tasks.values()):
                     stop.set()
-                    row.stopping()
+                    row.stopping() if row.can_cancel else None
             return
         if self._persist:
             self.settings.setValue("geometry", self.saveGeometry())
@@ -349,17 +349,17 @@ class MainWindow(QMainWindow):
         self.details = DetailsView()
         self.details.edit_requested.connect(self.edit_vm)
         self.snaps = SnapshotsView()
-        self.snaps.take.connect(lambda vm, name, desc: self._simple(
-            tr("Take snapshot"), "take_snapshot", name, desc, vm=vm))
+        self.snaps.take.connect(self.take_snapshot)
         self.snaps.restore.connect(
-            lambda vm, name: self._simple(tr("Restore"), "restore_snapshot", name, vm=vm))
+            lambda vm, name: self._long(tr("Restoring “{name}”", name=vm.name), vm, "restore_snapshot", name))
         self.snaps.delete.connect(lambda vm, name: self._simple(tr("Delete"), "delete_snapshot", name, vm=vm))
         self.log = QPlainTextEdit(readOnly=True, lineWrapMode=QPlainTextEdit.NoWrap)
         self.log.setFont(QFontDatabase.systemFont(QFontDatabase.FixedFont))
-        self.tabs = QTabWidget(documentMode=True)
+        self.tabs = QTabWidget(documentMode=True, objectName="tabs")
         self.tabs.addTab(self.details, icon("notes"), tr("Details"))
         self.tabs.addTab(self.snaps, icon("snapshot"), tr("Snapshots"))
         self.tabs.addTab(self.log, icon("general"), tr("Log"))
+        self.tabs.tabBar().setDrawBase(False)
         self.tabs.currentChanged.connect(lambda *_: self._load_tab(force=True))
 
         self.head_icon, self.head_name = QLabel(), QLabel(objectName="title", textFormat=Qt.PlainText)
@@ -899,10 +899,13 @@ class MainWindow(QMainWindow):
             self._tell_failure(title, exc, key)
         run_async(work, done, failed)
 
-    def _run_task(self, title, work, on_done):
-        """Trabajo largo: work(progreso, cancelado). No bloquea la ventana ni la máquina."""
+    def _run_task(self, title, work, on_done=None, key=None, can_cancel=True):
+        """Trabajo largo: work(progreso, cancelado). No bloquea la ventana; con key, tampoco deja tocar esa máquina."""
         stop, token = threading.Event(), object()
-        row = TaskRow(title, lambda: (stop.set(), row.stopping()))
+        row = TaskRow(title, (lambda: (stop.set(), row.stopping())) if can_cancel else None)
+        if key:
+            self._busy.add(key)
+            self._sync()
         self.task_box.addWidget(row)
         self._tasks[token] = (row, stop)
 
@@ -912,18 +915,23 @@ class MainWindow(QMainWindow):
             row.deleteLater()
             if self._closing and not self._tasks:
                 self.close()
+            if key:
+                self._busy.discard(key)
+                self._snap_token = None
+                self._sync()
             self.refresh()
 
         def done(result):
             finish()
-            on_done(result)
+            if on_done:
+                on_done(result)
 
         def failed(exc):
             finish()
             if isinstance(exc, Cancelled):
                 self.toast.tell(tr("It was cancelled and the unfinished work was deleted."))
             else:
-                self.banner.tell(tr("{title}: could not be done", title=title), explain(exc))
+                self._tell_failure(title, exc, key)
         run_async(lambda: work(lambda percent: on_ui(lambda: token in self._tasks and row.show_progress(percent)),
                                stop.is_set), done, failed)
 
@@ -948,6 +956,24 @@ class MainWindow(QMainWindow):
         self.banner.tell(tr("{title}: could not be done", title=title) + (tr(" with “{name}”",
                                                                              name=vm.name) if vm else ""), explain(exc),
                                                                              *actions)
+
+    def save_state(self):
+        vm = self.current_vm()
+        if vm.can is not None:  # VirtualBox no informa del avance
+            return self._simple(tr("Save state"), "save_state", vm=vm)
+        host = self.hosts[vm.uri]
+        self._run_task(tr("Saving the state of “{name}”", name=vm.name),
+                       lambda progress, cancelled: host.save_state(vm.uuid, progress, cancelled), key=vm.key)
+
+    def take_snapshot(self, vm, name, description):
+        title = tr("Taking a snapshot of “{name}”: it stops responding until it finishes", name=vm.name) if vm.active \
+            else tr("Taking a snapshot of “{name}”", name=vm.name)
+        self._long(title, vm, "take_snapshot", name, description)
+
+    def _long(self, title, vm, method, *args):
+        """Tarda, pero libvirt no dice cuánto falta ni deja cancelarlo."""
+        host = self.hosts[vm.uri]
+        self._run_task(title, lambda *_: getattr(host, method)(vm.uuid, *args), key=vm.key, can_cancel=False)
 
     def _simple(self, title, method, *args, vm=None, on_done=None):
         """vm: sobre cuál, si se preguntó antes: la selección pudo cambiar mientras tanto."""
@@ -1122,9 +1148,9 @@ class MainWindow(QMainWindow):
         def show(data):
             if self._dialog_open():
                 return
-            cfg, networks, limits = data
+            cfg, networks, limits, shares_limit = data
             dialog = SettingsDialog(self, cfg, networks, limits, session=host.session,
-                                    active=vm.active, page=page)
+                                    active=vm.active, page=page, shares_limit=shares_limit)
             if dialog.exec():
                 def save():
                     if cfg.is_qemu:
@@ -1138,7 +1164,7 @@ class MainWindow(QMainWindow):
                 networks = host.networks()
             except Exception:  # controlador sin soporte de redes
                 networks = []
-            return host.editable_config(vm.uuid), networks, host.host_limits()
+            return host.editable_config(vm.uuid), networks, host.host_limits(), host.shares_limit()
         self._run(tr("Open settings"), load, vm.key, show)
 
     def _edit_container(self, vm, host, page):

@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 13:06-0600\n"
+"POT-Creation-Date: 2026-12-23 13:49-0600\n"
 "Language: ko\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -246,9 +246,6 @@ msgstr "스냅샷 %Y-%m-%d %H.%M.%S"
 
 msgid "take a snapshot while the machine is running"
 msgstr "머신 실행 중에 스냅샷을 생성"
-
-msgid "UEFI machines only allow snapshots while powered off."
-msgstr "UEFI 머신은 전원이 꺼진 상태에서만 스냅샷을 만들 수 있습니다."
 
 #, python-brace-format
 msgid "The UEFI boot configuration could not be saved: {exc}"
@@ -1155,9 +1152,6 @@ msgstr "머신에서 명령을 실행하면 /mnt에서 폴더를 볼 수 있습�
 msgid "There are no shared folders yet."
 msgstr "아직 공유 폴더가 없습니다."
 
-msgid " While there are any, the state cannot be saved."
-msgstr " 공유 폴더가 있는 동안에는 상태를 저장할 수 없습니다."
-
 msgid "Add folder…"
 msgstr "폴더 추가…"
 
@@ -1222,9 +1216,6 @@ msgstr "“{name}” 닫기"
 
 msgid "What do you want to do?"
 msgstr "어떻게 하시겠습니까?"
-
-msgid "Saving the state is not available with shared folders."
-msgstr "공유 폴더가 있으면 상태를 저장할 수 없습니다."
 
 msgid "Save the machine state"
 msgstr "머신 상태 저장"
@@ -2310,8 +2301,8 @@ msgstr "BoxEmu를 프로그램 메뉴에 추가했습니다."
 msgid "The applications menu could not be changed"
 msgstr "프로그램 메뉴를 변경할 수 없습니다"
 
-msgid "Copies are in progress. Cancel them and quit?"
-msgstr "복사가 진행 중입니다. 취소하고 끝내시겠습니까?"
+msgid "There is work in progress. Cancel it, or wait for what cannot be cancelled, and quit?"
+msgstr "진행 중인 작업이 있습니다. 취소하거나 취소할 수 없는 작업이 끝나기를 기다린 후 종료하시겠습니까?"
 
 msgid "Virtual machine…"
 msgstr "가상 머신…"
@@ -2330,6 +2321,10 @@ msgstr "작업 검색  Ctrl+K"
 
 msgid "Home"
 msgstr "홈"
+
+#, python-brace-format
+msgid "Restoring “{name}”"
+msgstr "“{name}” 복원 중"
 
 msgid "Delete"
 msgstr "삭제"
@@ -2439,10 +2434,6 @@ msgid "It was cancelled and the unfinished work was deleted."
 msgstr "작업이 취소되었고 완료되지 않은 작업물은 삭제했습니다."
 
 #, python-brace-format
-msgid "{title}: could not be done"
-msgstr "{title}: 실패"
-
-#, python-brace-format
 msgid "Start the network “{network}” and retry"
 msgstr "“{network}” 네트워크를 시작하고 다시 시도"
 
@@ -2456,8 +2447,24 @@ msgid "View log"
 msgstr "로그 보기"
 
 #, python-brace-format
+msgid "{title}: could not be done"
+msgstr "{title}: 실패"
+
+#, python-brace-format
 msgid " with “{name}”"
 msgstr " (“{name}”)"
+
+#, python-brace-format
+msgid "Saving the state of “{name}”"
+msgstr "“{name}”의 상태 저장 중"
+
+#, python-brace-format
+msgid "Taking a snapshot of “{name}”: it stops responding until it finishes"
+msgstr "“{name}”의 스냅샷 생성 중: 끝날 때까지 응답하지 않습니다"
+
+#, python-brace-format
+msgid "Taking a snapshot of “{name}”"
+msgstr "“{name}”의 스냅샷 생성 중"
 
 msgid "Whatever uses them will stop responding in the meantime."
 msgstr "그동안 이를 사용하는 항목이 응답하지 않게 됩니다."
@@ -3198,9 +3205,6 @@ msgstr "경로"
 msgid "Add…"
 msgstr "추가…"
 
-msgid "While folders are connected, the machine's state cannot be saved."
-msgstr "폴더가 연결되어 있는 동안에는 머신 상태를 저장할 수 없습니다."
-
 #, python-brace-format
 msgid ""
 "Install WinFsp and the virtio-win tools. Then, just once, in PowerShell as administrator:\n"
@@ -3545,6 +3549,23 @@ msgstr "{path}이(가) 이미 있습니다."
 #, python-brace-format
 msgid "Could not create the answer disk: {error}"
 msgstr "응답 디스크를 만들 수 없습니다: {error}"
+
+msgid "While shared folders are connected, the state cannot be saved, and snapshots cannot be taken with the machine running."
+msgstr "공유 폴더가 연결되어 있는 동안에는 상태를 저장하거나 실행 중에 스냅샷을 만들 수 없습니다."
+
+#, python-brace-format
+msgid "It is possible with libvirt {libvirt} and virtiofsd {virtiofsd} or later; here you have {libvirt2} and {virtiofsd2}."
+msgstr "libvirt {libvirt} 및 virtiofsd {virtiofsd} 이상에서 가능합니다. 현재 버전은 {libvirt2} 및 {virtiofsd2}입니다."
+
+msgid "UEFI machines only allow snapshots while powered off."
+msgstr "UEFI 머신은 전원이 꺼진 상태에서만 스냅샷을 만들 수 있습니다."
+
+msgid "To take them while running, its firmware settings would have to be in qcow2 format."
+msgstr "실행 중에 만들려면 펌웨어 설정이 qcow2 형식이어야 합니다."
+
+#, python-brace-format
+msgid "With libvirt {need} or later they can be taken while running, if the firmware settings are in qcow2 format; here you have {have}."
+msgstr "libvirt {need} 이상에서는 펌웨어 설정이 qcow2 형식이면 실행 중에도 만들 수 있습니다. 현재 버전은 {have}입니다."
 
 msgid "Automatically fit the guest resolution"
 msgstr "게스트 해상도 자동 맞춤"

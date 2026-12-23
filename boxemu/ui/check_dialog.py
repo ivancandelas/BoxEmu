@@ -45,7 +45,7 @@ class CheckDialog(QDialog):
         for column, width in enumerate((205, 135, 230, 230)):
             self.table.setColumnWidth(column, width)
         header.setSectionResizeMode(len(COLUMNS) - 1, QHeaderView.Stretch)
-        header.sectionResized.connect(lambda *_: self.table.resizeRowsToContents())
+        header.sectionResized.connect(self._fit_rows)
 
         self.all_row = QWidget()
         row = QHBoxLayout(self.all_row)
@@ -113,15 +113,20 @@ class CheckDialog(QDialog):
                 if column == 1:
                     item.setForeground(QColor(COLORS[c.status]))
                 self.table.setItem(row, column, item)
-            self.table.setItem(row, 4, QTableWidgetItem("" if c.fix else tr("Nothing to do")))
+            self.table.setItem(row, 4, QTableWidgetItem("" if c.fix else c.limit or tr("Nothing to do")))
             if c.fix:
                 self.table.setCellWidget(row, 4, self._fix_cell(c))
-        self.table.resizeRowsToContents()
+        self._fit_rows()
 
         self.install_command = sc.install_all(self.system, checks)
         self.all_command.setText(tr("Install everything that is missing:\n{install_command}",
                                     install_command=self.install_command))
         self.all_row.setVisible(bool(self.install_command))
+
+    def _fit_rows(self, *_):
+        self.table.resizeRowsToContents()
+        for row in range(self.table.rowCount()):  # la marca ✔ viene de otra fuente, más alta de lo que Qt calcula
+            self.table.setRowHeight(row, self.table.rowHeight(row) + 8)
 
     @staticmethod
     def _fix_cell(check):

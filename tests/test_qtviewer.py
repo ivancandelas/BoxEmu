@@ -75,7 +75,8 @@ class Main:
 class ViewerTest(unittest.TestCase):
     def setUp(self):
         self.host = FakeHost()
-        self.window = qtviewer.VMWindow(self.host, "u")
+        with mock.patch.object(qtviewer.Spice.Audio, "get"):  # sin tocar el sonido ni el micrófono del equipo
+            self.window = qtviewer.VMWindow(self.host, "u")
         self.window.show()
 
     def tearDown(self):
@@ -83,7 +84,7 @@ class ViewerTest(unittest.TestCase):
 
     def test_host_key_runs_shortcuts(self):
         self.window._host_key(Qt.Key_S)
-        self.assertTrue(wait_for(lambda: ("save_state", "u") in self.host.calls))
+        self.assertTrue(wait_for(lambda: "save_state" in [c[0] for c in self.host.calls]))
         self.window._host_key(Qt.Key_P)
         self.assertTrue(wait_for(lambda: ("pause", "u") in self.host.calls))
         self.window._host_key(Qt.Key_Z)  # sin atajo: no pasa nada
@@ -105,7 +106,14 @@ class ViewerTest(unittest.TestCase):
                 dialog.reject()
         QTimer.singleShot(100, enter)
         self.window.close()
-        self.assertTrue(wait_for(lambda: ("save_state", "u") in self.host.calls))
+        self.assertTrue(wait_for(lambda: "save_state" in [c[0] for c in self.host.calls]))
+
+    def test_saving_shows_progress(self):
+        self.window._do("Guardando", "save_state")
+        self.assertTrue(wait_for(lambda: self.host.calls and not self.window._busy))
+        self.window._busy = True  # aún guardando
+        self.host.calls[-1][2](42.4)
+        self.assertTrue(wait_for(lambda: self.window.status.text() == "Guardando… 42 %"))
 
     def test_clipboard_choice_is_kept_per_machine(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -218,8 +226,8 @@ class ViewerTest(unittest.TestCase):
     def test_microphone_needs_permission(self):
         self.window.settings = mock.Mock()
         microphone, heard = self.window.microphone, []
-        channel = GObject.new(Spice.RecordChannel, **{"spice-session": self.window.session, "channel-id": 0,
-                                                      "channel-type": 6})
+        channel = Spice.Channel.new(self.window.session, 6, 0)  # de grabación; su dueña es la sesión
+        self.assertIsInstance(channel, Spice.RecordChannel)
         for name in ("record-start", "record-stop"):  # lo que haría Spice.Audio, que llega después
             GObject.Object.connect(channel, name, lambda *_, n=name: heard.append(n))
         self.assertFalse(microphone.allowed)

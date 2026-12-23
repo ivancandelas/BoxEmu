@@ -151,10 +151,11 @@ class NicPage(QWidget):
 class SettingsDialog(QDialog):
     """Edita cfg al aceptar; los discos nuevos quedan en new_disks como (GiB, bus)."""
 
-    def __init__(self, parent, cfg: DomainConfig, networks, limits, *, session, active, page="general"):
+    def __init__(self, parent, cfg: DomainConfig, networks, limits, *, session, active, page="general", shares_limit=""):
         super().__init__(parent, windowTitle=tr("{name} — Settings", name=cfg.name))
         self.resize(800, 540)
         self.cfg, self.networks, self.limits, self.session = cfg, networks, limits, session
+        self.shares_limit = shares_limit
         self.new_disks: list[tuple[int, str]] = []
         self.nav, self.stack = QListWidget(), QStackedWidget()
         self.nav.setFixedWidth(205)
@@ -395,13 +396,13 @@ class SettingsDialog(QDialog):
     def _share_selected(self, *_):
         row = self.share_list.indexOfTopLevelItem(self.share_list.currentItem()) \
             if self.share_list.currentItem() else -1
-        note = tr("While folders are connected, the machine's state cannot be saved.")
+        note = self.shares_limit
         if 0 <= row < len(self.shares):
             how = (tr("Install WinFsp and the virtio-win tools. Then, just once, in PowerShell as "
                       "administrator:\n{windows_share_command}\nWindows shows a single folder, as drive Z:.",
                       windows_share_command=WINDOWS_SHARE_COMMAND) if PRESETS[self.cfg.os_id].windows
                    else tr("To see it in the guest:\n{mount_command}", mount_command=self.shares[row].mount_command))
-            note = f"{how}\n\n{note}"
+            note = f"{how}\n\n{note}".strip()
         self.share_help.setText(note)
 
     def _add_share(self):
