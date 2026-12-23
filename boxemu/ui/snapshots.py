@@ -3,12 +3,13 @@ import time
 
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QFormLayout, QHBoxLayout, QLabel, QLineEdit,
-                               QMessageBox, QPlainTextEdit, QPushButton, QTreeWidget,
+                               QPlainTextEdit, QPushButton, QTreeWidget,
                                QTreeWidgetItem, QVBoxLayout, QWidget)
 
 from ..backend import VM
 from ..i18n import tr
 from .icons import icon
+from .widgets import confirm
 
 STATE = {"running": tr("running"), "paused": tr("paused"), "shutoff": tr("powered off"),
          "disk-snapshot": tr("powered off")}
@@ -34,9 +35,10 @@ class TakeDialog(QDialog):
 
 
 class SnapshotsView(QWidget):
-    take = Signal(str, str)
-    restore = Signal(str)
-    delete = Signal(str)
+    # La máquina va en la señal: la selección puede cambiar mientras se pregunta.
+    take = Signal(object, str, str)
+    restore = Signal(object, str)
+    delete = Signal(object, str)
 
     def __init__(self):
         super().__init__()
@@ -92,22 +94,22 @@ class SnapshotsView(QWidget):
         self._update_buttons()
 
     def _take(self):
-        dialog = TakeDialog(self, len(self._names), self._vm.config.efi)
+        vm = self._vm
+        dialog = TakeDialog(self, len(self._names), vm.config.efi)
         if dialog.exec():
-            self.take.emit(dialog.name.text().strip(), dialog.description.toPlainText().strip())
-
-    def _confirm(self, text):
-        return QMessageBox.question(self, tr("Snapshots"), text) == QMessageBox.Yes
+            self.take.emit(vm, dialog.name.text().strip(), dialog.description.toPlainText().strip())
 
     def _restore(self):
-        name = self._selected()
+        vm, name = self._vm, self._selected()
         note = (tr(" The UEFI boot configuration (NVRAM) stays as it is now.")
-                if self._vm.config.efi else "")
-        if self._confirm(tr("Restore “{name}”? The current state of “{name2}” will be lost unless you took another "
-                            "snapshot.{note}", name=name, name2=self._vm.name, note=note)):
-            self.restore.emit(name)
+                if vm.config.efi else "")
+        if confirm(self, tr("Restore"), tr(
+                "Restore “{name}”? The current state of “{name2}” will be lost unless you took another "
+                            "snapshot.{note}", name=name, name2=vm.name, note=note)):
+            self.restore.emit(vm, name)
 
     def _delete(self):
-        name = self._selected()
-        if self._confirm(tr("Delete the snapshot “{name}”? You will not be able to go back to that point.", name=name)):
-            self.delete.emit(name)
+        vm, name = self._vm, self._selected()
+        if confirm(self, tr("Delete"), tr(
+                "Delete the snapshot “{name}”? You will not be able to go back to that point.", name=name)):
+            self.delete.emit(vm, name)

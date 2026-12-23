@@ -32,6 +32,7 @@ from .ui.icons import app_icon
 from .ui.spice_screen import Spice, SpiceScreen, on_signal
 from .ui.tasks import run_async
 from .ui.wayland_keys import ShortcutInhibitor
+from .ui.widgets import confirm
 
 HOST_NAME = tr("Right Ctrl")
 CTRL_ALT = [K.CTRL, K.ALT]
@@ -149,7 +150,7 @@ class VMWindow(QMainWindow):
         item(machine, tr("Restart"), self.reset, Qt.Key_R, "R")
         machine.addSeparator()
         item(machine, tr("Save state"), partial(self._do, tr("Saving state"), "save_state"), Qt.Key_S, "S")
-        item(machine, tr("Shut down"), partial(self._do, tr("Sending shutdown"), "shutdown"), Qt.Key_H, "H")
+        item(machine, tr("Shut down"), self.shut_down, Qt.Key_H, "H")
         item(machine, tr("Force off"), self.power_off)
         view = menu(tr("View"))
         self.full_act = item(view, tr("Full screen"), self.set_fullscreen, Qt.Key_F, "F", False)
@@ -388,7 +389,7 @@ class VMWindow(QMainWindow):
 
     def _confirm(self, title, text):
         self._release()
-        return QMessageBox.question(self, title, text) == QMessageBox.Yes
+        return confirm(self, title, text)
 
     def set_paused(self, on):
         self._do(tr("Pausing") if on else tr("Resuming"), "pause" if on else "start")
@@ -396,6 +397,10 @@ class VMWindow(QMainWindow):
     def reset(self):
         if self._confirm(tr("Restart"), tr("Unsaved data will be lost. Restart?")):
             self._do(trc("machine", "Restarting"), "reset")
+
+    def shut_down(self):
+        if self._confirm(tr("Shut down"), tr("Shut down the machine “{name}”?", name=self.vm.name)):
+            self._do(tr("Sending shutdown"), "shutdown")
 
     def power_off(self):
         if self._confirm(tr("Force off"), tr("Unsaved data will be lost. Turn it off?")):

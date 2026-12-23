@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 22:31-0600\n"
+"POT-Creation-Date: 2026-12-22 22:39-0600\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
 "Language: es\n"
@@ -827,9 +827,6 @@ msgstr "Guardando estado"
 msgid "Shut down"
 msgstr "Apagar"
 
-msgid "Sending shutdown"
-msgstr "Enviando apagado"
-
 msgid "Force off"
 msgstr "Apagar de golpe"
 
@@ -985,6 +982,13 @@ msgstr "Se perderán los datos no guardados. ¿Reiniciar?"
 msgctxt "machine"
 msgid "Restarting"
 msgstr "Reiniciando"
+
+#, python-brace-format
+msgid "Shut down the machine “{name}”?"
+msgstr "¿Apagar la máquina «{name}»?"
+
+msgid "Sending shutdown"
+msgstr "Enviando apagado"
 
 msgid "Unsaved data will be lost. Turn it off?"
 msgstr "Se perderán los datos no guardados. ¿Apagar?"
@@ -2306,6 +2310,13 @@ msgid "Go to {name}"
 msgstr "Ir a {name}"
 
 #, python-brace-format
+msgid "Remove the connection “{name}”?"
+msgstr "¿Quitar la conexión «{name}»?"
+
+msgid "Its machines are not touched: they only stop appearing in BoxEmu."
+msgstr "Sus máquinas no se tocan: solo dejan de aparecer en BoxEmu."
+
+#, python-brace-format
 msgid "{uri} (disconnected)"
 msgstr "{uri} (sin conexión)"
 
@@ -2355,6 +2366,46 @@ msgstr "Ver registro"
 #, python-brace-format
 msgid " with “{name}”"
 msgstr " con «{name}»"
+
+msgid "Whatever uses them will stop responding in the meantime."
+msgstr "Lo que los use dejará de responder mientras tanto."
+
+msgid "Save your work in them first."
+msgstr "Guarda antes el trabajo que tengas abierto en ellas."
+
+#, python-brace-format
+msgid "Shut down the container “{name}”?"
+msgstr "¿Apagar el contenedor «{name}»?"
+
+#, python-brace-format
+msgid "Restart “{name}”?"
+msgstr "¿Reiniciar «{name}»?"
+
+msgid "Whatever uses it will stop responding in the meantime."
+msgstr "Lo que lo use dejará de responder mientras tanto."
+
+msgid "Save your work in it first."
+msgstr "Guarda antes el trabajo que tengas abierto en ella."
+
+#, python-brace-format
+msgid "Restart {count} item?"
+msgid_plural "Restart {count} items?"
+msgstr[0] "¿Reiniciar {count} elemento?"
+msgstr[1] "¿Reiniciar {count} elementos?"
+
+#, python-brace-format
+msgid "Shut down {count} item?"
+msgid_plural "Shut down {count} items?"
+msgstr[0] "¿Apagar {count} elemento?"
+msgstr[1] "¿Apagar {count} elementos?"
+
+#, python-brace-format
+msgid ""
+"\n"
+"… and {value} more"
+msgstr ""
+"\n"
+"… y {value} más"
 
 #, python-brace-format
 msgid "{image} was downloaded"
@@ -2422,6 +2473,23 @@ msgstr "«{name}» está lista."
 #, python-brace-format
 msgid "Cloning “{name}”"
 msgstr "Clonando «{name}»"
+
+#, python-brace-format
+msgid "Move {count} item to the trash?"
+msgid_plural "Move {count} items to the trash?"
+msgstr[0] "¿Mover {count} elemento a la papelera?"
+msgstr[1] "¿Mover {count} elementos a la papelera?"
+
+#, python-brace-format
+msgid "Move the container “{name}” to the trash?"
+msgstr "¿Mover el contenedor «{name}» a la papelera?"
+
+#, python-brace-format
+msgid "Move the machine “{name}” to the trash?"
+msgstr "¿Mover la máquina «{name}» a la papelera?"
+
+msgid "Nothing is erased: it can be recovered from the trash."
+msgstr "No se borra nada: se puede recuperar desde la papelera."
 
 #, python-brace-format
 msgid "“{name}” is in the trash"
@@ -2515,20 +2583,30 @@ msgstr "No se pudo abrir «{program}». ¿Está instalado?"
 msgid "Restart the container “{name}”?"
 msgstr "¿Reiniciar el contenedor «{name}»?"
 
-msgid "Force a restart? Unsaved data will be lost."
-msgstr "¿Reiniciar de golpe? Se perderán los datos no guardados."
+#, python-brace-format
+msgid "Force a restart of “{name}”?"
+msgstr "¿Reiniciar «{name}» de golpe?"
 
-msgid "Force the container to stop? Unsaved data will be lost."
-msgstr "¿Detener de golpe el contenedor? Se perderán los datos no guardados."
+msgid "Unsaved data will be lost."
+msgstr "Se perderán los datos no guardados."
 
-msgid "Cut the power? Unsaved data will be lost."
-msgstr "¿Cortar la energía? Se perderán los datos no guardados."
+#, python-brace-format
+msgid "Force the container “{name}” to stop?"
+msgstr "¿Detener de golpe el contenedor «{name}»?"
+
+#, python-brace-format
+msgid "Cut the power of “{name}”?"
+msgstr "¿Cortar la energía de «{name}»?"
 
 msgid "Discard"
 msgstr "Descartar"
 
-msgid "Discard the saved state? It is like cutting the power."
-msgstr "¿Descartar el estado guardado? Equivale a cortar la energía."
+#, python-brace-format
+msgid "Discard the saved state of “{name}”?"
+msgstr "¿Descartar el estado guardado de «{name}»?"
+
+msgid "It is like cutting the power: unsaved data will be lost."
+msgstr "Equivale a cortar la energía: se perderán los datos no guardados."
 
 msgid "This machine has no optical drive. Add one in Settings → Storage."
 msgstr "Esta máquina no tiene unidad óptica. Añádela en Configuración → Almacenamiento."
@@ -2644,14 +2722,6 @@ msgstr "Lo usa alguna máquina o contenedor."
 #, python-brace-format
 msgid "Selected: {chosen}, {total}"
 msgstr "Seleccionados: {chosen}, {total}"
-
-#, python-brace-format
-msgid ""
-"\n"
-"… and {value} more"
-msgstr ""
-"\n"
-"… y {value} más"
 
 #, python-brace-format
 msgid "Delete “{name}”?"

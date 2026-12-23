@@ -1,10 +1,8 @@
 """Ventana principal: lista con detalle o tabla, e inicio con el resumen del equipo."""
 import re
 import shutil
-import sys
 import threading
 from functools import partial
-from pathlib import Path
 
 from PySide6.QtCore import QProcess, QSettings, QSize, Qt, QTimer, QUrl
 from PySide6.QtGui import QAction, QActionGroup, QColor, QDesktopServices, QFontDatabase, QIcon, QPainter, QPen
@@ -44,7 +42,7 @@ from .table_view import TableView, public_ports, show_load
 from .tasks import on_ui, run_async
 from .trash_dialog import TrashDialog
 from .widgets import (ALL, CONTAINERS, MACHINES, ON, ActionBar, Banner, FilterBar, Gauge, TaskRow, Toast,
-                      tool)
+                      confirm, tool)
 from .wizard import ISO_FILTER, ConnectionDialog, NewVMDialog
 
 HOST_LABELS = {SESSION: tr("QEMU/KVM — user"), SYSTEM: tr("QEMU/KVM — system"),
@@ -165,7 +163,7 @@ class MainWindow(QMainWindow):
         a("import", tr("Import machine…"), self.import_vm, "storage", "Ctrl+I")
         a("settings", tr("Settings"), self.edit_vm, "settings", "Ctrl+S")
         a("clone", tr("Clone…"), self.clone_vm, "clone", "Ctrl+O")
-        a("delete", tr("Move to trash"), self.delete_vm, "delete", "Ctrl+R")
+        a("delete", tr("Move to trash"), self.delete_vm, "delete", "Del")
         a("trash", tr("Trash…"), self.show_trash, "delete")
         a("start", tr("Start"), self.start_vm, "start")
         a("headless", tr("Start without display"), partial(self.start_vm, False), "start")
@@ -174,7 +172,7 @@ class MainWindow(QMainWindow):
         a("pause", tr("Pause"), lambda: self._simple(tr("Pause"), "pause"), "pause", "Ctrl+P")
         a("reset", tr("Restart"), self.reset_vm, "restore", "Ctrl+T")
         a("save", tr("Save state"), lambda: self._simple(tr("Save state"), "save_state"), "storage")
-        a("shutdown", tr("Shut down"), lambda: self._simple(tr("Shut down"), "shutdown"), "stop", "Ctrl+H")
+        a("shutdown", tr("Shut down"), self.shut_down_vm, "stop", "Ctrl+H")
         a("poweroff", tr("Force shutdown"), self.power_off_vm, "delete", "Ctrl+F")
         a("discard", tr("Discard saved state"), self.discard_state, "discard", "Ctrl+J")
         a("media", tr("Change optical disc…"), self.change_media, "cd")
@@ -346,10 +344,11 @@ class MainWindow(QMainWindow):
         self.details = DetailsView()
         self.details.edit_requested.connect(self.edit_vm)
         self.snaps = SnapshotsView()
-        self.snaps.take.connect(lambda name, desc: self._simple(
-            tr("Take snapshot"), "take_snapshot", name, desc))
-        self.snaps.restore.connect(lambda name: self._simple(tr("Restore"), "restore_snapshot", name))
-        self.snaps.delete.connect(lambda name: self._simple(tr("Delete"), "delete_snapshot", name))
+        self.snaps.take.connect(lambda vm, name, desc: self._simple(
+            tr("Take snapshot"), "take_snapshot", name, desc, vm=vm))
+        self.snaps.restore.connect(
+            lambda vm, name: self._simple(tr("Restore"), "restore_snapshot", name, vm=vm))
+        self.snaps.delete.connect(lambda vm, name: self._simple(tr("Delete"), "delete_snapshot", name, vm=vm))
         self.log = QPlainTextEdit(readOnly=True, lineWrapMode=QPlainTextEdit.NoWrap)
         self.log.setFont(QFontDatabase.systemFont(QFontDatabase.FixedFont))
         self.tabs = QTabWidget(documentMode=True)
@@ -600,7 +599,11 @@ class MainWindow(QMainWindow):
     def remove_connection(self):
         item = self.tree.currentItem()
         uri = item.data(0, HOST_ROLE) if item else None
-        if not uri:
+        if not uri or not self._confirm(tr("Remove connection"),
+                                        tr("Remove the connection “{name}”?", name=host_label(uri)),
+                                        tr("Its machines are not touched: they only stop appearing in BoxEmu.")):
+            return
+        if uri not in self.hosts:
             return
         del self.hosts[uri]
         self.items = {k: v for k, v in self.items.items() if k[0] != uri}
@@ -941,16 +944,45 @@ class MainWindow(QMainWindow):
                                                                              name=vm.name) if vm else ""), explain(exc),
                                                                              *actions)
 
-    def _simple(self, title, method, *args, on_done=None):
-        vm, host = self.current_vm(), self.current_host()
+    def _simple(self, title, method, *args, vm=None, on_done=None):
+        """vm: sobre cuál, si se preguntó antes: la selección pudo cambiar mientras tanto."""
+        vm = vm or self.current_vm()
+        host = self.hosts[vm.uri]
         self._run(title, lambda: getattr(host, method)(vm.uuid, *args), vm.key, on_done)
 
     def _warn(self, warnings):
         if warnings:
             self.statusBar().showMessage(" ".join(warnings), 15000)
 
-    def _confirm(self, title, text):
-        return QMessageBox.question(self, title, text, defaultButton=QMessageBox.No) == QMessageBox.Yes
+    def _confirm(self, title, text, detail="", action=""):
+        return confirm(self, title, text, detail, action)
+
+    def _confirm_stop(self, vms, restart=False):
+        """Pregunta antes de apagar o reiniciar, con los nombres de lo que se verá afectado."""
+        title = tr("Restart") if restart else tr("Shut down")
+        boxes = all(v.is_container for v in vms)
+        detail = tr("Whatever uses them will stop responding in the meantime.") if boxes else \
+            tr("Save your work in them first.")
+        if len(vms) == 1:
+            text = tr("Shut down the container “{name}”?", name=vms[0].name) if boxes else \
+                tr("Shut down the machine “{name}”?", name=vms[0].name)
+            if restart:
+                text = tr("Restart “{name}”?", name=vms[0].name)
+            detail = tr("Whatever uses it will stop responding in the meantime.") if boxes else \
+                tr("Save your work in it first.")
+        elif restart:
+            text = trn("Restart {count} item?", "Restart {count} items?", len(vms))
+        else:
+            text = trn("Shut down {count} item?", "Shut down {count} items?", len(vms))
+        return self._confirm(title, text, self._names_of(vms) + detail)
+
+    @staticmethod
+    def _names_of(vms):
+        """Los nombres, uno por línea, cuando la pregunta es sobre varios."""
+        if len(vms) < 2:
+            return ""
+        more = tr("\n… and {value} more", value=len(vms) - 12) if len(vms) > 12 else ""
+        return "\n".join(v.name for v in vms[:12]) + more + "\n\n"
 
     # --- Acciones --------------------------------------------------------------------
     def new_item(self):
@@ -1145,7 +1177,22 @@ class MainWindow(QMainWindow):
                 vm.uuid, name.strip(), progress, cancelled), cloned)
 
     def delete_vm(self):
-        self._to_trash([self.current_vm()])
+        self._ask_trash([self.current_vm()])
+
+    def _ask_trash(self, vms):
+        if not vms:
+            return False
+        if len(vms) > 1:
+            text = trn("Move {count} item to the trash?", "Move {count} items to the trash?", len(vms))
+        elif vms[0].is_container:
+            text = tr("Move the container “{name}” to the trash?", name=vms[0].name)
+        else:
+            text = tr("Move the machine “{name}” to the trash?", name=vms[0].name)
+        ok = self._confirm(tr("Move to trash"), text, self._names_of(vms) + tr(
+            "Nothing is erased: it can be recovered from the trash."))
+        if ok:
+            self._to_trash(vms)
+        return ok
 
     def _to_trash(self, vms):
         """Se oculta y queda intacta: se recupera al instante desde el aviso o la papelera."""
@@ -1279,7 +1326,10 @@ class MainWindow(QMainWindow):
 
     def _each_in_group(self, title, group, states, method, on_done=None):
         """Aplica una operación a las máquinas del grupo; un fallo no detiene al resto."""
-        self._each(title, self.group_vms(group), states, method, on_done)
+        vms = [v for v in self.group_vms(group) if v.state in states]
+        if method in ("shutdown", "reset") and vms and not self._confirm_stop(vms, method == "reset"):
+            return
+        self._each(title, vms, states, method, on_done)
 
     def _each(self, title, vms, states, method, on_done=None):
         vms, hosts = [v for v in vms if v.state in states and v.key not in self._busy], dict(self.hosts)
@@ -1310,11 +1360,12 @@ class MainWindow(QMainWindow):
             self._guard([v for v in vms if not v.active],
                         lambda: self._each(tr("Start"), vms, (OFF, SAVED, CRASHED), "start"))
         elif what == "shutdown":
-            self._each(tr("Shut down"), [v for v in vms if v.can is None or "shutdown" in v.can], (RUNNING,),
-                       "shutdown")
+            vms = [v for v in vms if v.state == RUNNING and (v.can is None or "shutdown" in v.can)]
+            if vms and self._confirm_stop(vms):
+                self._each(tr("Shut down"), vms, (RUNNING,), "shutdown")
         elif what == "trash":
-            self.table.clear_checks()
-            self._to_trash([v for v in vms if self._allowed(v)["delete"]])
+            if self._ask_trash([v for v in vms if self._allowed(v)["delete"]]):
+                self.table.clear_checks()
         else:
             self._ask_group(vms)
 
@@ -1366,25 +1417,33 @@ class MainWindow(QMainWindow):
                 return
 
     def reset_vm(self):
-        question = (tr("Restart the container “{name}”?", name=self.current_vm().name)
-                    if self.current_vm().is_container else
-                    tr("Force a restart? Unsaved data will be lost."))
-        if self._confirm(tr("Restart"), question):
-            self._simple(tr("Restart"), "reset")
+        vm = self.current_vm()
+        text = tr("Restart the container “{name}”?", name=vm.name) if vm.is_container else \
+            tr("Force a restart of “{name}”?", name=vm.name)
+        if self._confirm(tr("Restart"), text, "" if vm.is_container else tr("Unsaved data will be lost.")):
+            self._simple(tr("Restart"), "reset", vm=vm)
+
+    def shut_down_vm(self):
+        vm = self.current_vm()
+        if self._confirm_stop([vm]):
+            self._simple(tr("Shut down"), "shutdown", vm=vm)
 
     def power_off_vm(self):
-        question = (tr("Force the container to stop? Unsaved data will be lost.")
-                    if self.current_vm().is_container else
-                    tr("Cut the power? Unsaved data will be lost."))
-        if self._confirm(tr("Shut down"), question):
-            self._simple(tr("Shut down"), "power_off")
+        vm = self.current_vm()
+        text = tr("Force the container “{name}” to stop?", name=vm.name) if vm.is_container else \
+            tr("Cut the power of “{name}”?", name=vm.name)
+        if self._confirm(tr("Force shutdown"), text, tr("Unsaved data will be lost.")):
+            self._simple(tr("Force shutdown"), "power_off", vm=vm)
 
     def discard_state(self):
-        if self._confirm(tr("Discard"), tr("Discard the saved state? It is like cutting the power.")):
-            self._simple(tr("Discard"), "discard_state")
+        vm = self.current_vm()
+        if self._confirm(tr("Discard"), tr("Discard the saved state of “{name}”?", name=vm.name),
+                         tr("It is like cutting the power: unsaved data will be lost.")):
+            self._simple(tr("Discard"), "discard_state", vm=vm)
 
     def change_media(self):
-        drives = [d for d in self.current_vm().config.disks if d.device == "cdrom"]
+        vm = self.current_vm()
+        drives = [d for d in vm.config.disks if d.device == "cdrom"]
         if not drives:
             QMessageBox.information(self, tr("Optical disc"), tr("This machine has no optical drive. Add one in "
                                                                  "Settings → Storage."))
@@ -1398,12 +1457,12 @@ class MainWindow(QMainWindow):
             box.addButton(tr("Cancel"), QMessageBox.RejectRole)
             box.exec()
             if box.clickedButton() is eject:
-                self._simple(tr("Eject disc"), "change_media", drive.target, "")
+                self._simple(tr("Eject disc"), "change_media", drive.target, "", vm=vm)
             if box.clickedButton() is not change:
                 return
         path = QFileDialog.getOpenFileName(self, tr("Choose ISO image"), "", ISO_FILTER)[0]
         if path:
-            self._simple(tr("Insert disc"), "change_media", drive.target, path)
+            self._simple(tr("Insert disc"), "change_media", drive.target, path, vm=vm)
 
     def _group_entries(self, group):
         each = lambda title, states, method: partial(self._each_in_group, title, group, states, method)

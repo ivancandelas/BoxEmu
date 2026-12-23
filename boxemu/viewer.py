@@ -190,7 +190,7 @@ class VMWindow(Gtk.ApplicationWindow):
         self._item(machine, tr("Restart"), self.reset, "R")
         line(machine)
         self._item(machine, tr("Save state"), lambda: self._do(tr("Saving state"), "save_state"), "S")
-        self._item(machine, tr("Shut down"), lambda: self._do(tr("Sending shutdown"), "shutdown"), "H")
+        self._item(machine, tr("Shut down"), self.shut_down, "H")
         self._item(machine, tr("Force off"), self.power_off)
 
         view = menu(tr("View"))
@@ -453,7 +453,7 @@ class VMWindow(Gtk.ApplicationWindow):
             "g": lambda: flip(self.resize_item), "p": lambda: flip(self.pause_item),
             "a": self.fit_window, "e": self.screenshot, "q": self.close, "r": self.reset,
             "s": lambda: self._do(tr("Saving state"), "save_state"),
-            "h": lambda: self._do(tr("Sending shutdown"), "shutdown"),
+            "h": self.shut_down,
             "t": lambda: self.take_snapshot() if self.snapshot_item.get_sensitive() else None,
             "delete": lambda: self.send([*CTRL_ALT, Gdk.KEY_Delete]),
             "backspace": lambda: self.send([*CTRL_ALT, Gdk.KEY_BackSpace])}
@@ -524,6 +524,8 @@ class VMWindow(Gtk.ApplicationWindow):
     def _dialog(self, kind, title, text, buttons=Gtk.ButtonsType.OK):
         dialog = Gtk.MessageDialog(transient_for=self, modal=True, message_type=kind,
                                    buttons=buttons, text=title, secondary_text=text)
+        if buttons == Gtk.ButtonsType.YES_NO:
+            dialog.set_default_response(Gtk.ResponseType.NO)
         answer = dialog.run()
         dialog.destroy()
         return answer == Gtk.ResponseType.YES
@@ -537,6 +539,10 @@ class VMWindow(Gtk.ApplicationWindow):
     def reset(self):
         if self._confirm(tr("Restart"), tr("Unsaved data will be lost. Restart?")):
             self._do(trc("machine", "Restarting"), "reset")
+
+    def shut_down(self):
+        if self._confirm(tr("Shut down"), tr("Shut down the machine “{name}”?", name=self.vm.name)):
+            self._do(tr("Sending shutdown"), "shutdown")
 
     def power_off(self):
         if self._confirm(tr("Force off"), tr("Unsaved data will be lost. Turn it off?")):

@@ -9,13 +9,14 @@ from types import SimpleNamespace
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtCore import Qt, QTimer
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QDialog, QWidget
 
 from boxemu import importer
 from boxemu.backend import Host
 from boxemu.advice import Machine
 from boxemu.coexist import Coexist
-from boxemu.containers import DOCKER
+from boxemu.containers import DOCKER, Container
 from boxemu.domxml import DomainConfig, Forward, Nic, SharedFolder, new_domain
 from boxemu.ui import theme
 from boxemu.ui.check_dialog import CheckDialog
@@ -24,11 +25,17 @@ from boxemu.ui.container_settings import ContainerSettingsDialog
 from boxemu.ui.import_dialog import ImportDialog
 from boxemu.ui.main_window import VM_ROLE, MainWindow
 from boxemu.ui.settings import ForwardsDialog, SettingsDialog
+from boxemu.ui.widgets import confirm
 from boxemu.ui.wizard import NewVMDialog
 from tests.test_container_config import current
 from tests.test_containers import FakeDocker, fake_host
 from tests.test_importer import VMX
 from tests.test_system_check import UBUNTU, FakeProbe
+
+def parse_box(**values):
+    data = {"id": "c" * 64, "name": "web", **values}
+    return Container(DOCKER, data["id"], data["name"], "running", "Encendido", "nginx", "", "", (), (), ())
+
 
 app = QApplication.instance() or QApplication([])
 
@@ -262,6 +269,7 @@ class GuiTest(unittest.TestCase):
         window.refresh()
         self.assertTrue(wait_for(lambda: window.items[key].data(0, VM_ROLE).state == "off"))
         window.tree.setCurrentItem(window.items[key])
+        window._confirm = lambda *_: True
         window.actions_["delete"].trigger()
         self.assertNotIn(key, window.items)
         self.assertEqual(window.trash_button.text(), "Papelera (1)")
@@ -275,6 +283,74 @@ class GuiTest(unittest.TestCase):
         window.refresh()
         self.assertTrue(wait_for(lambda: key in window.items))
         self.assertEqual(window.trash.items, {})
+
+    def test_destructive_actions_ask_first(self):
+        """Con «Cancelar» no se toca nada; al aceptar, solo aquello por lo que se preguntó."""
+        window = MainWindow(["test:///default"])
+        self.addCleanup(window.close)
+        self.addCleanup(window.timer.stop)
+        self.assertTrue(wait_for(lambda: window.items))
+        window.timer.stop()
+        vm = next(v for v in window._vms())
+        window.tree.setCurrentItem(window.items[vm.key])
+        asked, done, answer = [], [], [False]
+        window._confirm = lambda title, text, *_: (asked.append(text), answer[0])[1]
+        window._run = lambda title, work, *_, **__: done.append(title)
+        window._to_trash = lambda vms: done.append("papelera")
+        box = parse_box(name="web")
+        both = [vm, box]
+        window._vms = lambda: both
+        window._allowed = lambda v: {"delete": True}
+        window.table.checked = lambda: [v.key for v in both]
+        window.table.clear_checks = lambda: None
+        window.group_vms = lambda group: both
+        doors = {"reset": window.reset_vm, "shutdown": window.actions_["shutdown"].trigger,
+                 "poweroff": window.power_off_vm, "discard": window.discard_state, "delete": window.delete_vm,
+                 "varias": lambda: window._bulk("shutdown"), "varias a la papelera": lambda: window._bulk("trash"),
+                 "apagar grupo": lambda: window._each_in_group("Apagar grupo", "g", ("running",), "shutdown"),
+                 "reiniciar grupo": lambda: window._each_in_group("Reiniciar grupo", "g", ("running",), "reset")}
+        for name, act in doors.items():
+            for answer[0] in (False, True):
+                asked.clear(), done.clear()
+                act()
+                self.assertEqual((len(asked), len(done)), (1, int(answer[0])), name)
+        answer[0] = False
+        window.tree.setCurrentItem(window.groups["test:///default"])
+        window.remove_connection()
+        self.assertIn("test:///default", window.hosts)
+
+    def test_action_keeps_its_machine(self):
+        """Si la selección cambia con la pregunta abierta, la acción sigue siendo sobre la que se preguntó."""
+        window = MainWindow([])
+        self.addCleanup(window.close)
+        self.addCleanup(window.timer.stop)
+        now, called = [parse_box(name="a", id="a" * 64)], []
+        other = parse_box(name="b", id="b" * 64)
+
+        class Recorder:
+            def shutdown(self, uuid):
+                called.append(uuid)
+        window.hosts = {now[0].uri: Recorder()}
+        window.current_vm = lambda: now[0]
+        window._run = lambda title, work, *_, **__: work()
+
+        def answer(*_):
+            now[0] = other
+            return True
+        window._confirm = answer
+        window.shut_down_vm()
+        self.assertEqual(called, ["a" * 64])
+
+    def test_confirmation_cancels_by_default(self):
+        found = []
+
+        def look():
+            box = app.activeModalWidget()
+            found.append((box.defaultButton().text(), box.escapeButton().text(), box.buttons()[0].text()))
+            QTest.keyClick(box, Qt.Key_Return)
+        QTimer.singleShot(50, look)
+        self.assertFalse(confirm(None, "Mover a la papelera", "¿Mover?"))
+        self.assertEqual(found[0][:2], ("Cancelar", "Cancelar"))
 
     def test_tasks_can_be_cancelled(self):
         window = MainWindow([])

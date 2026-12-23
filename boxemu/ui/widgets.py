@@ -1,7 +1,7 @@
 """Controles compartidos por las vistas de la ventana principal."""
 from PySide6.QtCore import QEvent, QSize, Qt, QTimer, Signal
 from PySide6.QtWidgets import (QButtonGroup, QFrame, QHBoxLayout, QLabel, QLineEdit, QMenu, QProgressBar,
-                               QPushButton, QSizePolicy, QToolButton, QVBoxLayout, QWidget)
+                               QMessageBox, QPushButton, QSizePolicy, QToolButton, QVBoxLayout, QWidget)
 
 from ..i18n import tr, trc
 from .icons import icon
@@ -268,3 +268,15 @@ class ActionBar(QWidget):
         first = next((k for k in self.MAIN if get(k).isEnabled()), None)
         for key in self.MAIN:
             restyle(self.buttons[key], "primary", key == first)
+
+
+def confirm(parent, title, text, detail="", action="") -> bool:
+    """Pregunta antes de algo que puede perderse. El botón dice lo que hará; Intro y Escape cancelan."""
+    box = QMessageBox(QMessageBox.Warning, title, text, parent=parent)
+    box.setInformativeText(detail)
+    accept = box.addButton(action or title, QMessageBox.DestructiveRole)
+    cancel = box.addButton(tr("Cancel"), QMessageBox.RejectRole)
+    box.setDefaultButton(cancel)
+    box.setEscapeButton(cancel)
+    box.exec()
+    return box.clickedButton() is accept
