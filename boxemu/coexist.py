@@ -54,6 +54,7 @@ class Coexist:
     def __init__(self, parts=None):
         self.parts = parts if parts is not None else split_cpus() if hasattr(os, "sched_getaffinity") else None
         self.active = False
+        self.reserve = True  # si no, VirtualBox usa todos hasta que haya una KVM encendida
         self._pinned: set[tuple] = set()
         self._calm = 0
         self._lock = threading.Lock()
@@ -63,9 +64,14 @@ class Coexist:
         return [v for v in vms if v.kind in RIVALS and v.uri in hosts and hosts[v.uri].local]
 
     def clash(self, hosts, vms, starting=()) -> bool:
-        """¿Coincidirían, o ya coinciden, máquinas de los dos tipos en este equipo?"""
+        """¿Coincidirían, o ya coinciden, máquinas de los dos tipos en este equipo?
+
+        Con la ventana de VirtualBox abierta se da por hecho: si KVM esperara con todos los núcleos, se
+        congelaría en cuanto naciera la otra, sin tiempo de separarlas.
+        """
         kinds = {v.kind for v in self._local(hosts, vms) if v.active}
         kinds |= {v.kind for v in self._local(hosts, starting)}
+        kinds |= {"vbox" for h in hosts.values() if getattr(h, "window_open", False)}
         return len(kinds) == 2
 
     def prepare(self, hosts, vms):
@@ -73,7 +79,7 @@ class Coexist:
 
         Después ya no se les podría cambiar, y KVM no tendría dónde correr sin chocar.
         """
-        both = any(v.kind == "kvm" for v in self._local(hosts, vms))
+        both = self.reserve and any(v.kind == "kvm" for v in self._local(hosts, vms))
         for host in hosts.values():
             if hasattr(host, "start_cpus"):
                 host.start_cpus = self.parts["vbox"] if both and self.parts else None

@@ -13,6 +13,7 @@ import signal
 import socket
 import subprocess
 import tempfile
+import threading
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -142,12 +143,15 @@ def active_window(session: str) -> bool:
 
 class VirtualBoxHost(ExternalHost):
     start_cpus: frozenset | None = None  # reparto preventivo; ver Coexist.prepare
+    window_open = False  # el programa de VirtualBox: desde ahí puede iniciarse una en cualquier momento
     can_preview = True
     interval = 2  # sondeos de la ventana entre consultas: cada una cuesta más que en libvirt
 
     def __init__(self, uri=VBOX):
         self.uri = uri
         self._cache: dict[str, tuple] = {}
+        self._held: dict[int, set[int]] = {}  # servicios limitados y los núcleos que tenían
+        self._hold_lock = threading.Lock()
 
     def _run(self, *args, timeout=60) -> str:
         env = {**os.environ, "LC_ALL": "C.UTF-8", "LANGUAGE": "C"}
@@ -179,6 +183,8 @@ class VirtualBoxHost(ExternalHost):
 
     def list_vms(self) -> list[External]:
         running, found = set(self._uuids("runningvms")), {}
+        self.hold_service()
+        self.window_open = any(self._processes("VirtualBox"))
         for uuid in self._uuids("vms"):
             old, active = self._cache.get(uuid), uuid in running
             # Solo se vuelve a leer lo que pudo cambiar.
@@ -214,26 +220,47 @@ class VirtualBoxHost(ExternalHost):
             self._start(uuid, window)
         return []
 
+    def _wanted(self) -> frozenset | None:
+        return self.cpus["vbox"] if self.cpus else self.start_cpus
+
+    def hold_service(self, release=False):
+        """Las máquinas heredan los núcleos del servicio de VirtualBox, también las que inicie su propio programa.
+
+        Hay que hacerlo antes: una vez encendida, el sistema ya no deja cambiárselos.
+        """
+        if not hasattr(os, "sched_setaffinity"):
+            return
+        with self._hold_lock:
+            cpus = None if release else self._wanted()
+            if not cpus and not self._held:
+                return
+            alive = [pid for pid, _ in self._processes("VBoxSVC")]
+            self._held = {pid: old for pid, old in self._held.items() if pid in alive}
+            for pid in alive:
+                try:
+                    now = os.sched_getaffinity(pid)
+                    if cpus and now != cpus:
+                        self._held.setdefault(pid, now)
+                        pin_process(pid, cpus)
+                    elif not cpus and pid in self._held:
+                        pin_process(pid, self._held.pop(pid))
+                except OSError:
+                    pass  # terminó mientras tanto
+
     def _start(self, uuid, window):
         args = ("startvm", uuid, "--type", "gui" if window else "headless")
-        cpus = self.cpus["vbox"] if self.cpus else self.start_cpus
+        cpus = self._wanted()
         if not cpus:
+            self.hold_service()
             return self._run(*args, timeout=120)
-        # La máquina hereda los núcleos del servicio de VirtualBox, o de esta orden si no corría.
-        # Hay que hacerlo ahora: una vez encendida, el sistema ya no deja cambiárselos.
         before = os.sched_getaffinity(0)
         self._run("list", "vms")  # así el servicio ya corre
-        service = {pid: os.sched_getaffinity(pid) for pid, _ in self._processes("VBoxSVC")}
-        os.sched_setaffinity(0, cpus)  # en Linux, solo este hilo
+        self.hold_service()
+        os.sched_setaffinity(0, cpus)  # solo este hilo; por si el servicio se reinicia al llamarlo
         try:
-            for pid in service:
-                pin_process(pid, cpus)
             self._run(*args, timeout=120)
         finally:
             os.sched_setaffinity(0, before)
-            for pid, old in service.items():
-                if Path(f"/proc/{pid}").exists():
-                    pin_process(pid, old)
         if self.cpus:
             self.pin_cpus(uuid, cpus)
 

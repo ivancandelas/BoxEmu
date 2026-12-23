@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 13:49-0600\n"
+"POT-Creation-Date: 2026-12-23 14:07-0600\n"
 "Language: zh_CN\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -2269,6 +2269,12 @@ msgstr "使用新查看器（测试中）"
 
 msgid "It applies to the windows you open from now on"
 msgstr "对此后打开的窗口生效"
+
+msgid "Reserve processors for KVM"
+msgstr "为 KVM 保留处理器"
+
+msgid "VirtualBox machines start with half of the processors, so that KVM ones can be started later without clashing"
+msgstr "VirtualBox 虚拟机启动时只使用一半处理器，以便之后启动 KVM 虚拟机时不会冲突"
 
 msgid "Language"
 msgstr "语言"

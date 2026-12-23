@@ -15,7 +15,7 @@ from ..backend import (CRASHED, OFF, PAUSED, RUNNING, SAVED, SESSION, STOPPING, 
                        explain)
 from ..coexist import RIVALS, Coexist
 from ..containers import DOCKER, PODMAN, is_container_uri, web_url
-from ..external import LOOSE, VBOX
+from ..external import LOOSE, VBOX, available
 from ..hosts import detected, open_host
 from ..i18n import LANGUAGE, tr, trc, trn
 from ..importer import Cancelled
@@ -119,6 +119,7 @@ class MainWindow(QMainWindow):
         self._snap_token = None
         self._ticks, self._guarding, self._clash_told = 0, False, []
         self.coexist = Coexist()
+        self.coexist.reserve = self.settings.value("reserve_cpus", True, bool)
         self.meter, self.loads, self._measuring, self._equipment = Meter(), {}, set(), None
 
         self.trash = Trash(default_path() if self._persist else None)
@@ -230,6 +231,14 @@ class MainWindow(QMainWindow):
         self.new_viewer.setToolTip(tr("It applies to the windows you open from now on"))
         self.new_viewer.toggled.connect(lambda on: self.settings.setValue("new_viewer", on))
         menu.addAction(self.new_viewer)
+        self.reserve = QAction(tr("Reserve processors for KVM"), self, checkable=True,
+                               visible=VBOX in available())
+        self.reserve.setToolTip(tr("VirtualBox machines start with half of the processors, so that KVM ones can be "
+                                   "started later without clashing"))
+        self.reserve.setChecked(self.coexist.reserve)
+        self.reserve.toggled.connect(self.set_reserve)
+        menu.addAction(self.reserve)
+        menu.setToolTipsVisible(True)
 
     def _language_menu(self):
         # «Language» siempre a la vista, para encontrarlo aunque no se entienda el idioma actual.
@@ -284,6 +293,11 @@ class MainWindow(QMainWindow):
         if self._persist:
             frame.remember(on)
 
+    def set_reserve(self, on):
+        self.coexist.reserve = on
+        if self._persist:
+            self.settings.setValue("reserve_cpus", on)
+
     def set_view(self, view):
         view = TABLE if view == TABLE else LIST
         self.pages.setCurrentIndex(view)
@@ -304,6 +318,10 @@ class MainWindow(QMainWindow):
             return
         if self._persist:
             self.settings.setValue("geometry", self.saveGeometry())
+        if not self.coexist.active:  # si hay de los dos tipos encendidas, siguen separadas
+            for host in self.hosts.values():
+                if hasattr(host, "hold_service"):
+                    host.hold_service(release=True)
         super().closeEvent(event)
 
     def _build_top(self):
@@ -1262,10 +1280,14 @@ class MainWindow(QMainWindow):
 
         def ready(problems):
             if not problems:
-                self.statusBar().showMessage(SPLIT_TEXT, 15000)
+                self._say_split([*(v for v in vms if v.active), *starting])
             if not problems or self._explain_clash(problems, self._rivals(vms), ask=True):
                 start()
         self._run(tr("Sharing out processors"), lambda: self.coexist.protect(hosts, vms), on_done=ready)
+
+    def _say_split(self, running):
+        if RIVALS.keys() <= {v.kind for v in running}:  # si solo está abierta la ventana de VirtualBox, aún no es cierto
+            self.statusBar().showMessage(SPLIT_TEXT, 15000)
 
     @staticmethod
     def _rivals(vms) -> list[str]:
@@ -1295,6 +1317,7 @@ class MainWindow(QMainWindow):
 
     def _check_coexist(self):
         vms = self._vms()
+        self.coexist.prepare(self.hosts, vms)
         if self._guarding or any(v.key in self._busy for v in vms) or \
                 not (self.coexist.active or self.coexist.clash(self.hosts, vms)):
             return
@@ -1303,7 +1326,7 @@ class MainWindow(QMainWindow):
         def done(problems):
             self._guarding = False
             if problems == []:
-                self.statusBar().showMessage(SPLIT_TEXT, 15000)
+                self._say_split([v for v in vms if v.active])
             elif problems and problems != self._clash_told:  # se explica una vez, no en cada sondeo
                 self._explain_clash(problems, self._rivals(vms))
             if problems is not None:

@@ -122,8 +122,11 @@ Pushing a `v1.2.3` tag that matches `__version__` builds, tests and publishes th
 ## Limitations
 
 - VirtualBox and KVM can freeze a machine if they meet on a processor core. BoxEmu shares the cores
-  between them, so each uses half while they run together. Start VirtualBox machines from BoxEmu: if
-  they were already running it is not possible, and it tells you why.
+  between them, so each uses half while they run together. If you have KVM machines, VirtualBox ones
+  start with half of the processors, even from VirtualBox itself, as long as BoxEmu is open; View →
+  “Reserve processors for KVM” turns that off. With the VirtualBox window open, running KVM machines
+  keep to the other half. Starting one with `VBoxManage` while KVM runs is not covered. If one was already running with all of them it cannot be
+  changed, and BoxEmu tells you why.
 - The built-in window is for local SPICE machines. Without spice-gtk, with VNC or on remote servers
   `virt-viewer` is used; without graphics, `virsh console`.
 - Port forwarding is enabled by BoxEmu: if the machine was started from another tool, it applies when

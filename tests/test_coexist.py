@@ -2,8 +2,11 @@ import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest import mock
 
+from boxemu import external
 from boxemu.coexist import CALM, Coexist, split_cpus
+from boxemu.external import VirtualBoxHost
 
 
 def vm(kind, active=True, uri="h"):
@@ -39,6 +42,13 @@ class CoexistTest(unittest.TestCase):
         for other in (vm("vbox", False), vm("kvm"), vm("docker"), vm("qemu"), vm("vbox", uri="r")):
             self.assertFalse(c.clash(hosts, [vm("kvm"), other]))
 
+    def test_open_virtualbox_window_separates_kvm_beforehand(self):
+        c, host = Coexist({"kvm": {0}, "vbox": {1}}), Host()
+        host.window_open = True
+        self.assertIsNone(c.check({"h": host}, [vm("kvm", False)]))
+        self.assertEqual(c.check({"h": host}, [vm("kvm")]), [])
+        self.assertEqual(host.pins, [("kvm", {0})])
+
     def test_protects_once_and_releases_calmly(self):
         c, host = Coexist({"kvm": {0}, "vbox": {1}}), Host()
         both, hosts = [vm("kvm"), vm("vbox")], {"h": host}
@@ -59,6 +69,30 @@ class CoexistTest(unittest.TestCase):
         self.assertEqual(host.start_cpus, {1})
         c.prepare({"h": host}, [vm("vbox", False)])
         self.assertIsNone(host.start_cpus)
+        c.reserve = False
+        c.prepare({"h": host}, [vm("kvm", False), vm("vbox", False)])
+        self.assertIsNone(host.start_cpus)
+
+    def test_virtualbox_service_is_held_and_released(self):
+        cpus, half = {"svc": {0, 1, 2, 3}}, frozenset({2, 3})
+        host = VirtualBoxHost()
+        host._processes = lambda *_names: [("svc", [])]
+        with mock.patch.object(external.os, "sched_getaffinity", cpus.get), \
+                mock.patch.object(external, "pin_process", cpus.__setitem__):
+            host.hold_service()
+            self.assertEqual(cpus["svc"], {0, 1, 2, 3})  # nada que proteger
+            host.start_cpus = half
+            host.hold_service()
+            host.hold_service()
+            self.assertEqual(cpus["svc"], half)
+            host.start_cpus = None
+            host.hold_service()
+            self.assertEqual(cpus["svc"], {0, 1, 2, 3})
+            host.cpus = {"kvm": {0, 1}, "vbox": half}
+            host.hold_service()
+            self.assertEqual(cpus["svc"], half)
+            host.hold_service(release=True)
+            self.assertEqual(cpus["svc"], {0, 1, 2, 3})
 
     def test_problems(self):
         self.assertIn("sin permiso", Coexist({"kvm": {0}, "vbox": {1}}).protect({"h": Host(fail=True)}, [vm("kvm")])[0])
