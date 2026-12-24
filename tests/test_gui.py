@@ -824,6 +824,10 @@ class GuiTest(unittest.TestCase):
         spec = dialog.result_spec()[1]
         self.assertEqual((spec.os_id, spec.memory, spec.cpus, spec.disk_gib, spec.efi), ("dos", 64, 1, 2, False))
         self.assertFalse(dialog.efi.isEnabled() or dialog.panel.apply.isVisibleTo(dialog))
+        self.assertFalse("KVM" in dialog.guest.itemText(0) or dialog.general_warning.text())  # siempre emulada
+        dialog.os.setCurrentIndex(dialog.os.findData("linux"))
+        self.assertIn("KVM", dialog.guest.itemText(0))
+        dialog.os.setCurrentIndex(dialog.os.findData("dos"))
         dialog.guest.setCurrentIndex(1)
         self.assertEqual((dialog.os.currentData(), dialog.efi.isChecked()), ("linux", True))
 

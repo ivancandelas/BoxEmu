@@ -115,6 +115,6 @@ def review(cfg: DomainConfig, host: Machine | None = None) -> list[tuple[str, st
                                         "make a copy before changing it.", names=", ".join(slow))))
         if any(n.model in ("e1000", "e1000e", "rtl8139") for n in cfg.nics):
             found.append(("network", tr("Network adapter: VirtIO would be faster.")))
-    if not p.windows and cfg.root.get("type") == "qemu" and arch == "x86_64":
+    if not (p.windows or p.dos) and cfg.root.get("type") == "qemu" and arch == "x86_64":
         found.append(("system", tr("It is emulated in software. KVM would be much faster.")))
     return found

@@ -144,6 +144,12 @@ class Recommended(QFrame):
                                     for field, (label, text) in self._units.items() if field in tips))
 
 
+def _guest_label(arch, virt, dos=False) -> str:
+    """dos: esas máquinas se emulan siempre."""
+    mode = tr("KVM, hardware accelerated") if virt == "kvm" and not dos else tr("QEMU, software emulation")
+    return f"{arch} — {mode}"
+
+
 def warning_label():
     label = QLabel(wordWrap=True, textFormat=Qt.PlainText, objectName="warning")
     label.setStyleSheet("#warning { background: #fff3cd; color: #664d03; border-radius: 4px; padding: 6px; }")
@@ -613,8 +619,11 @@ class NewVMDialog(QDialog):
 
     def _check(self, *_):
         arch, virt = self.guest.currentData() or ("x86_64", "kvm")
+        dos = PRESETS[self.os.currentData()].dos
+        for i in range(self.guest.count()):
+            self.guest.setItemText(i, _guest_label(*self.guest.itemData(i), dos))
         found = warnings(self._known(), self._machine(), memory=self.memory.value(),
-                         cpus=self.cpus.value(), arch=arch, virt=virt,
+                         cpus=self.cpus.value(), arch=arch, virt="" if dos else virt,
                          disk=self.disk.value() if self.disk.isEnabled() else 0)
         for label, texts in ((self.general_warning, found["general"]),
                              (self.hardware_warning, found["hardware"]),
@@ -641,8 +650,7 @@ class NewVMDialog(QDialog):
         self.guest.blockSignals(True)
         self.guest.clear()
         for arch, virt in guests:
-            mode = tr("KVM, hardware accelerated") if virt == "kvm" else tr("QEMU, software emulation")
-            self.guest.addItem(f"{arch} — {mode}", (arch, virt))
+            self.guest.addItem(_guest_label(arch, virt), (arch, virt))
         self.guest.blockSignals(False)
         self.pool.blockSignals(True)
         self.pool.clear()

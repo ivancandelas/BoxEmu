@@ -788,6 +788,10 @@ def new_domain(name, os_id, memory, cpus, *, virt="kvm", arch="x86_64", efi=None
     p, x86 = PRESETS[os_id], arch == "x86_64"
     if not x86 and (p.windows or p.dos):
         raise ValueError(tr("{name} is only available for x86_64.", name=p.label))
+    if p.dos:
+        # Los juegos dibujan escribiendo punto a punto en la memoria de la VGA. Con KVM, Doom daba 5 cuadros por
+        # segundo y, emulado, 19. KVM además lo congelaba al reprogramar el juego el reloj.
+        virt = "qemu"
     # Las placas «virt» no tienen BIOS clásico; DOS solo arranca con él.
     efi = not x86 or not p.dos and (p.efi if efi is None else efi)
     root = ET.Element("domain", type=virt)
@@ -822,9 +826,6 @@ def new_domain(name, os_id, memory, cpus, *, virt="kvm", arch="x86_64", efi=None
             _sub(hv, tag, state="on")
         _sub(hv, "spinlocks", state="on", retries=8191)
         _sub(clock, "timer", name="hypervclock", present="yes")
-    if p.dos and virt == "kvm":
-        # Con «delay», el valor por omisión, KVM deja de dar pulsos si un juego reprograma el reloj: Doom se congela.
-        _sub(clock, "timer", name="pit", tickpolicy="discard")
     _sub(root, "on_poweroff", "destroy")
     _sub(root, "on_reboot", "restart")
     _sub(root, "on_crash", "destroy")

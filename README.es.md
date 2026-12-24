@@ -60,7 +60,8 @@ volúmenes y límites según la imagen, que puedes buscar en Docker Hub.
 El sistema «DOS / FreeDOS» crea una máquina como las de los noventa: disco IDE, disquetera, Sound Blaster 16 y red AMD
 PCnet. Se instala desde una ISO, que se reconoce si es de FreeDOS, o desde una imagen de disquete; si son varios
 disquetes, se cambian en la ventana de la máquina (Dispositivos → Unidades ópticas). Después de instalar desde un CD,
-expúlsalo o la máquina volverá a arrancar de él.
+expúlsalo o la máquina volverá a arrancar de él. Se emula sin KVM, porque así los juegos se ven más fluidos; a cambio,
+tarda más en arrancar.
 
 También se puede crear una máquina con un disco que ya tienes (qcow2, raw, VDI, VMDK o VHD), como una
 imagen de nube. BoxEmu lee qué es, activa UEFI si el disco lo necesita y trabaja con una copia o con el

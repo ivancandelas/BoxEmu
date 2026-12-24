@@ -118,7 +118,7 @@ class QemuTest(unittest.TestCase):
         u = h.create(NewVM(self.tag, "dos", 64, 1, 1, iso=str(folder / "a.img")))
         found = {d.device: (d.bus, d.source) for d in h.get(u).config.disks}
         self.assertEqual((found["cdrom"], found["floppy"]), (("ide", ""), ("fdc", str(folder / "a.img"))))
-        self.assertEqual(found["disk"][0], "ide")
+        self.assertEqual((found["disk"][0], h.get(u).config.root.get("type")), ("ide", "qemu"))
         with self.assertRaisesRegex(BackendError, "DOS"):
             h.set_shares(u, [SharedFolder("uno", self.tmp.name)])
         h.start(u)

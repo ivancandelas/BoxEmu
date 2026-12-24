@@ -60,7 +60,8 @@ volumes and limits based on the image, which you can search for on Docker Hub.
 The “DOS / FreeDOS” system creates a machine like those of the nineties: IDE disk, floppy drive, Sound Blaster 16 and AMD
 PCnet network. It installs from an ISO, which is recognized if it is FreeDOS, or from a floppy image; with several
 floppies, change them in the machine's window (Devices → Optical drives). After installing from a CD, eject it, or the
-machine will start from it again.
+machine will start from it again. It is emulated without KVM, because that way games draw more smoothly; in exchange it
+takes longer to start.
 
 A machine can also be created from a disk you already have (qcow2, raw, VDI, VMDK or VHD), such as a
 cloud image. BoxEmu reads what it is, turns on UEFI if the disk needs it, and works on a copy or on the

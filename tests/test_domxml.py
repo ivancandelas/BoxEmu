@@ -4,6 +4,7 @@ import xml.etree.ElementTree as ET
 
 from dataclasses import replace
 
+from boxemu.advice import review
 from boxemu.domxml import PRESETS, DomainConfig, Forward, Nic, SharedFolder, guess_os, new_domain, suggest_share_name
 
 
@@ -131,8 +132,9 @@ class DomXmlTest(unittest.TestCase):
         self.assertEqual((cfg.machine, cfg.efi, cfg.sound, cfg.nics[0].model, cfg.usb_slots),
                          ("pc", False, "sb16", "pcnet", 0))
         self.assertNotIn("virtio", cfg.to_xml())
-        self.assertEqual(cfg.root.find("clock/timer").attrib, {"name": "pit", "tickpolicy": "discard"})
-        self.assertIsNone(self.make("dos", virt="qemu").root.find("clock/timer"))  # solo es de KVM
+        self.assertEqual((cfg.root.get("type"), cfg.root.find("cpu"), cfg.root.find("clock/timer")),
+                         ("qemu", None, None))  # emulada aunque haya KVM
+        self.assertEqual(review(cfg), [])
         models = lambda: [el.get("model") for el in cfg.root.findall("devices/sound")]
         self.assertEqual(models(), ["sb16", "pcspk"])
         cfg.sound = "ac97"
