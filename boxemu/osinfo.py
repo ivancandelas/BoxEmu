@@ -28,7 +28,8 @@ class OSInfo:
     memory: int = 0  # recomendados
     cpus: int = 0
     disk: int = 0
-    auto: str = ""  # «ubuntu» o «debian», si su instalador admite respuestas
+    auto: str = ""  # «ubuntu», «debian» o «fedora», si su instalador admite respuestas
+    live: bool = False  # Debian o Fedora «en vivo»: ese instalador no admite respuestas
     language: str = ""  # el de la ISO de Windows, p. ej. es-MX
 
     @property
@@ -97,21 +98,22 @@ def _read(path) -> OSInfo | None:
         system, name, version, arch = known
         source = max((o for o in db.get_os_list().get_elements() if o.get_distro() == system and _version(o)
                       and _resources(o, arch)), key=_version, default=None)
-        return OSInfo(f"http://{system}.{'com' if system == autoinstall.UBUNTU else 'org'}/{system}/{version}", name, "linux", arch, auto=auto,
+        return OSInfo(f"http://{autoinstall.DOMAINS[system]}/{system}/{version}", name, "linux", arch, auto=auto,
                       **_resources(source, arch) if source else {})
     if not os_:
         return None
     arch = media.get_architecture() or ""
-    source = os_
+    source, name = os_, os_.get_name()
     if not _version(os_):
         # Versión más nueva que la base de datos: sirven los requisitos de la última conocida.
         same = [o for o in db.get_os_list().get_elements()
                 if o.get_distro() == os_.get_distro() and _version(o) and _resources(o, arch)]
         source = max(same, key=_version, default=os_)
-    return OSInfo(os_.get_id(), os_.get_name(), os_.get_family() or "", "" if arch == "all" else arch,
+        name = known[1] if known else name
+    return OSInfo(os_.get_id(), name, os_.get_family() or "", "" if arch == "all" else arch,
                   os_.get_eol_date_string() or "", **_resources(source, arch),
-                  auto=auto,
-                  language=media_language(media.get_volume_id() or ""))
+                  auto=auto, live=media.get_live() and not auto and os_.get_distro() in (
+                      autoinstall.DEBIAN, autoinstall.FEDORA), language=media_language(media.get_volume_id() or ""))
 
 
 if __name__ == "__main__":

@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 18:23-0600\n"
+"POT-Creation-Date: 2026-12-23 19:36-0600\n"
 "Language: ru\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -238,8 +238,8 @@ msgstr "Машина с именем «{name}» уже существует."
 msgid "The ISO image does not exist: {iso}"
 msgstr "ISO-образ не существует: {iso}"
 
-msgid "Unattended installation needs Windows 11, Ubuntu or Debian, its ISO, a new disk and the user connection."
-msgstr "Для автоматической установки нужны Windows 11, Ubuntu или Debian, её ISO, новый диск и пользовательское подключение."
+msgid "Unattended installation needs Windows 11, Ubuntu, Debian or Fedora, its ISO, a new disk and the user connection."
+msgstr "Для автоматической установки нужны Windows 11, Ubuntu, Debian или Fedora, её ISO, новый диск и пользовательское подключение."
 
 msgid "You can only import into this computer's user connection."
 msgstr "Импорт возможен только в пользовательское подключение этого компьютера."
@@ -1564,8 +1564,8 @@ msgstr "Система только угадывается по имени фа�
 msgid "Unattended installation (xorriso)"
 msgstr "Автоматическая установка (xorriso)"
 
-msgid "Installs Windows 11, Ubuntu and Debian without you answering their screens."
-msgstr "Устанавливает Windows 11, Ubuntu и Debian без ответов на вопросы установщика."
+msgid "Installs Windows 11, Ubuntu, Debian and Fedora without you answering their screens."
+msgstr "Устанавливает Windows 11, Ubuntu, Debian и Fedora без ответов на вопросы установщика."
 
 msgid "The installer has to be answered by hand."
 msgstr "На вопросы установщика придётся отвечать вручную."
@@ -3554,6 +3554,9 @@ msgstr "Система в этом образе не распознана. Вы�
 
 msgid "That file does not exist."
 msgstr "Такого файла не существует."
+
+msgid ". It is a live image: to install without questions, use the “netinst” one."
+msgstr ". Это live-образ: для установки без вопросов используйте образ «netinst»."
 
 msgid "KVM, hardware accelerated"
 msgstr "KVM, аппаратное ускорение"

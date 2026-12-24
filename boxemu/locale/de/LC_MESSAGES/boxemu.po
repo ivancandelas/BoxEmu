@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 18:23-0600\n"
+"POT-Creation-Date: 2026-12-23 19:36-0600\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -238,8 +238,8 @@ msgstr "Eine Maschine namens „{name}“ existiert bereits."
 msgid "The ISO image does not exist: {iso}"
 msgstr "Das ISO-Image existiert nicht: {iso}"
 
-msgid "Unattended installation needs Windows 11, Ubuntu or Debian, its ISO, a new disk and the user connection."
-msgstr "Die unbeaufsichtigte Installation benötigt Windows 11, Ubuntu oder Debian, dessen ISO, eine neue Festplatte und die Benutzerverbindung."
+msgid "Unattended installation needs Windows 11, Ubuntu, Debian or Fedora, its ISO, a new disk and the user connection."
+msgstr "Die unbeaufsichtigte Installation benötigt Windows 11, Ubuntu, Debian oder Fedora, dessen ISO, eine neue Festplatte und die Benutzerverbindung."
 
 msgid "You can only import into this computer's user connection."
 msgstr "Der Import ist nur in die Benutzerverbindung dieses Computers möglich."
@@ -1563,8 +1563,8 @@ msgstr "Das System wird nur anhand des Dateinamens erraten."
 msgid "Unattended installation (xorriso)"
 msgstr "Unbeaufsichtigte Installation (xorriso)"
 
-msgid "Installs Windows 11, Ubuntu and Debian without you answering their screens."
-msgstr "Installiert Windows 11, Ubuntu und Debian, ohne dass Sie deren Fragen beantworten."
+msgid "Installs Windows 11, Ubuntu, Debian and Fedora without you answering their screens."
+msgstr "Installiert Windows 11, Ubuntu, Debian und Fedora, ohne dass Sie deren Fragen beantworten."
 
 msgid "The installer has to be answered by hand."
 msgstr "Die Fragen des Installationsprogramms müssen von Hand beantwortet werden."
@@ -3547,6 +3547,9 @@ msgstr "Das System in diesem Image wurde nicht erkannt. Wählen Sie es unten aus
 
 msgid "That file does not exist."
 msgstr "Diese Datei existiert nicht."
+
+msgid ". It is a live image: to install without questions, use the “netinst” one."
+msgstr ". Es ist ein Live-Abbild: Für die Installation ohne Rückfragen das „netinst“-Abbild verwenden."
 
 msgid "KVM, hardware accelerated"
 msgstr "KVM, hardwarebeschleunigt"

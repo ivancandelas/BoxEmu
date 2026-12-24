@@ -807,7 +807,7 @@ class Host:
             raise BackendError(problem)
         linux = isinstance(spec.answers, autoinstall.LinuxAnswers)
         if spec.os_id != ("linux" if linux else "win11") or not spec.iso or not spec.disk_gib or not self.can_import:
-            raise BackendError(tr("Unattended installation needs Windows 11, Ubuntu or Debian, its ISO, a new disk and the user "
+            raise BackendError(tr("Unattended installation needs Windows 11, Ubuntu, Debian or Fedora, its ISO, a new disk and the user "
                                   "connection."))
         path = SESSION_DIR / f"{spec.name}-respuestas.iso"
         try:
@@ -819,7 +819,7 @@ class Host:
         except RuntimeError as exc:
             raise BackendError(str(exc)) from None
         cfg.answers = str(path)
-        if path.exists():  # Debian no usa disco de respuestas
+        if path.exists():  # Debian y Fedora no usan disco de respuestas
             created.append(str(path))
             cfg.add_disk(str(path), "sata", "cdrom")
         if not linux and spec.answers.tools and (tools := self.find_virtio_win()):
@@ -860,7 +860,7 @@ class Host:
 
     @staticmethod
     def _installer(cfg) -> autoinstall.Media | None:
-        """Lo que falta para instalar Ubuntu o Debian; None si no es el caso."""
+        """Lo que falta para instalar Ubuntu, Debian o Fedora; None si no es el caso."""
         media = autoinstall.Media(cfg.answers) if cfg.answers else None
         return media if media and media.ready else None
 

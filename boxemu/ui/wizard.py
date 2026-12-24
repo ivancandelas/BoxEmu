@@ -286,7 +286,7 @@ class NewVMDialog(QDialog):
         return self.unattended
 
     def _can_automate(self) -> str:
-        """El sistema que se puede instalar solo: «windows», «ubuntu», «debian» o vacío."""
+        """El sistema que se puede instalar solo: «windows», «ubuntu», «debian», «fedora» o vacío."""
         info, host = self._known(), self._hosts[self.host.currentIndex()][0]
         if not (info and host.can_import and self.with_disk.isChecked()):
             return ""
@@ -305,7 +305,7 @@ class NewVMDialog(QDialog):
             for widget in (self.edition, self.tools, self.license):
                 self._auto_form.setRowVisible(widget, windows)
             self._auto_form.setRowVisible(self.language, not windows)
-            self._auto_form.setRowVisible(self.desktop, system == autoinstall.DEBIAN)
+            self._auto_form.setRowVisible(self.desktop, system in (autoinstall.DEBIAN, autoinstall.FEDORA))
             self._auto_form.labelForField(self.keyboard).setText(tr("Keyboard and region:") if windows else tr("Keyboard:"))
             self.user.setText(system_user() if windows else autoinstall.suggest_user(system_user()))
             self.keyboard.setText(system_locale() if windows else autoinstall.host_keyboard())
@@ -317,7 +317,7 @@ class NewVMDialog(QDialog):
             else:
                 note = tr("It uses the whole virtual disk and takes a while. The machine turns off when finished, and "
                           "BoxEmu starts it again, ready to use.")
-                if system == autoinstall.DEBIAN:
+                if system != autoinstall.UBUNTU:
                     note += tr(" It downloads what the image does not include, so it needs Internet.")
             self.auto_note.setText(note)
         self._fit()
@@ -392,6 +392,9 @@ class NewVMDialog(QDialog):
             self.found.setText(tr("Recognized: {name}", name=info.name) if info else
                                tr("The system in this image was not recognized. Choose it below.")
                                if Path(path).is_file() else tr("That file does not exist."))
+            if info and info.live:
+                self.found.setText(self.found.text() + tr(
+                    ". It is a live image: to install without questions, use the “netinst” one."))
             self._suggest_name()
             self._guess()
             guest = next((i for i in range(self.guest.count())

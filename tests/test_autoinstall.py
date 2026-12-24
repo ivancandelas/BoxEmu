@@ -1,4 +1,4 @@
-"""Respuestas de la instalación desatendida de Ubuntu y Debian."""
+"""Respuestas de la instalación desatendida de Ubuntu, Debian y Fedora."""
 import json
 import shutil
 import subprocess
@@ -8,8 +8,8 @@ from dataclasses import replace
 from pathlib import Path
 
 from boxemu import autoinstall
-from boxemu.autoinstall import (DEBIAN, DONE, ERROR, FAILED, INFO, INSTALLERS, UBUNTU, LinuxAnswers, Media, cpio,
-                                debian_files, preseed, release, suggest_user, user_data)
+from boxemu.autoinstall import (DEBIAN, DONE, ERROR, FAILED, FEDORA, INSTALLERS, UBUNTU, LinuxAnswers, Media, cpio,
+                                debian_files, kickstart, preseed, release, suggest_user, user_data)
 from boxemu.domxml import new_domain
 
 GOOD = LinuxAnswers("ana", 'cla:ve "ñ"', "Mi máquina 1", "es_MX", "us+intl", "America/Mexico_City")
@@ -57,6 +57,20 @@ class AutoinstallTest(unittest.TestCase):
         self.assertRegex("main-menu[240]: WARNING **: Configuring 'x' failed with error code 1", ERROR)
         self.assertNotIn("gnome", preseed(replace(GOOD, system=DEBIAN, desktop=False)))
 
+    def test_kickstart(self):
+        text = kickstart(replace(GOOD, system=FEDORA))
+        self.assertNotIn("cla:ve", text)
+        for name in ("45", "Fedora 45"):  # netinst y DVD
+            self.assertRegex(f"1793218763.409609\n{name}\nx86_64\n1\n", INSTALLERS[FEDORA].pattern)
+        for line in ("cmdline", "lang es_MX.UTF-8", "keyboard --xlayouts='us (intl)'", "@^workstation-product-environment",
+                     "spice-vdagent", "poweroff"):
+            self.assertIn(line, text.splitlines())
+        self.assertEqual(text.count("\n%end"), text.count("\n%p") + text.count("\n%onerror"))
+        self.assertIn(FAILED, text.split("%onerror")[1])
+        server = kickstart(replace(GOOD, system=FEDORA, desktop=False))
+        self.assertNotIn("workstation", server)
+        self.assertIn("--grow", server)
+
     def test_debian_watches_for_errors(self):
         mode, script = debian_files(replace(GOOD, system=DEBIAN))["lib/debian-installer-startup.d/S99boxemu"]
         self.assertEqual(mode, 0o755)
@@ -77,29 +91,31 @@ class AutoinstallTest(unittest.TestCase):
     @unittest.skipUnless(shutil.which("xorriso"), "falta xorriso")
     def test_media(self):
         infos = {UBUNTU: 'Ubuntu-Server 26.04.1 LTS "Resolute Raccoon" - Release amd64 (20260806)',
-                 DEBIAN: 'Debian GNU/Linux 13.8.0 "Trixie" - Official amd64 NETINST with firmware 20261205-10:20'}
-        names = {UBUNTU: ("Ubuntu 26.04 LTS", "26.04"), DEBIAN: ("Debian 13", "13")}
+                 DEBIAN: 'Debian GNU/Linux 13.8.0 "Trixie" - Official amd64 NETINST with firmware 20261205-10:20',
+                 FEDORA: "1793216704.378361\n45\nx86_64\n"}
+        names = {UBUNTU: ("Ubuntu 26.04 LTS", "26.04"), DEBIAN: ("Debian 13", "13"), FEDORA: ("Fedora 45", "45")}
         for system, installer in INSTALLERS.items():
             with self.subTest(system), tempfile.TemporaryDirectory() as tmp:
                 self._try_media(Path(tmp), system, installer, infos[system], names[system])
 
     def _try_media(self, tmp, system, installer, info, names):
-        for name in {installer.kernel, installer.initrd, installer.mark, INFO}:
+        for name in {installer.kernel, installer.initrd, installer.mark, installer.info}:
             path = tmp / "iso" / name[1:]
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(info if name == INFO else name)
+            path.write_text(info if name == installer.info else name)
         iso, old = tmp / "nueva.iso", tmp / "otra.iso"
         for target, folder in ((iso, tmp / "iso"), (old, tmp / "iso" / installer.kernel.split("/")[1])):
-            subprocess.run(["xorriso", "-as", "mkisofs", "-quiet", "-r", "-o", target, folder], check=True,
+            subprocess.run(["xorriso", "-as", "mkisofs", "-quiet", "-r", "-V", "ETIQUETA-1", "-o", target, folder], check=True,
                            capture_output=True)
         self.assertEqual([release(p) for p in (iso, old, tmp / "no.iso")], [(system, *names, "x86_64"), None, None])
         answers, media = replace(GOOD, system=system), Media(tmp / "m-respuestas.iso")
         self.assertFalse(media.ready)
         media.build(answers, iso)
         self.assertTrue(media.ready)
-        self.assertEqual((media.kernel.read_text(), media.options), (installer.kernel, installer.options))
+        self.assertEqual((media.kernel.read_text(), media.options), (installer.kernel, installer.options.format(label="ETIQUETA-1")))
         self.assertEqual(media.iso.exists(), system == UBUNTU)
-        self.assertEqual(b"preseed.cfg" in media.initrd.read_bytes(), system == DEBIAN)
+        added = {DEBIAN: b"preseed.cfg", FEDORA: b"ks.cfg"}
+        self.assertEqual([word in media.initrd.read_bytes() for word in added.values()], [s == system for s in added])
         for path in (media.initrd, *([media.iso] if system == UBUNTU else [])):
             self.assertEqual(path.stat().st_mode & 0o777, 0o600)
         self.assertEqual(media.state, "")

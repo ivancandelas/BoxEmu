@@ -1,8 +1,8 @@
-"""Instalación desatendida de Ubuntu y Debian: respuestas y núcleo del instalador. Sin Qt ni libvirt.
+"""Instalación desatendida de Ubuntu, Debian y Fedora: respuestas y núcleo del instalador. Sin Qt ni libvirt.
 
 En vez de rehacer la ISO, se saca de ella el núcleo y la máquina arranca con él mientras instala; por un canal avisa
 si terminó o falló. Ubuntu lee las respuestas de un disco y solo se salta la confirmación si el núcleo recibe
-«autoinstall». Debian las busca en su disco inicial (initrd), así que se le añaden ahí.
+«autoinstall». Debian y Fedora las toman de su disco inicial (initrd), así que se les añaden ahí.
 """
 from __future__ import annotations
 
@@ -22,25 +22,33 @@ from .unattended import computer_name, write_iso
 
 ARCH = "x86_64"  # la única comprobada
 CHANNEL = "org.boxemu.install.0"
-INFO = "/.disk/info"
-UBUNTU, DEBIAN = "ubuntu", "debian"
+UBUNTU, DEBIAN, FEDORA = "ubuntu", "debian", "fedora"
+DOMAINS = {UBUNTU: "ubuntu.com", DEBIAN: "debian.org", FEDORA: "fedoraproject.org"}  # como en osinfo-db
 
 
 @dataclass(frozen=True)
 class Installer:
     """Dónde está cada cosa en la ISO. `mark` solo lo traen aquellas cuyo instalador admite respuestas."""
-    pattern: str  # cómo se presenta en INFO: nombre, versión, LTS y arquitectura
+    info: str  # archivo que la identifica
+    pattern: str  # lo que dice: versión, arquitectura y, en Ubuntu, si es LTS
     kernel: str
     initrd: str
     mark: str
-    options: str
+    options: str  # {label}: nombre del volumen
 
 
 INSTALLERS = {
-    UBUNTU: Installer(r"(Ubuntu)(?:-Server)? (\d+\.\d+)[\d.]*( LTS)?\b.* (amd64|arm64)\b", "/casper/vmlinuz",
-                      "/casper/initrd", "/casper/install-sources.yaml", "autoinstall quiet splash"),
-    DEBIAN: Installer(r"(Debian) GNU/Linux (\d+)[\d.]*() .* (amd64|arm64) (?:NETINST|DVD|CD)\b", "/install.amd/vmlinuz",
-                      "/install.amd/initrd.gz", "/install.amd/initrd.gz", "auto=true priority=critical vga=788 quiet"),
+    UBUNTU: Installer("/.disk/info",
+                      r"Ubuntu(?:-Server)? (?P<version>\d+\.\d+)[\d.]*(?P<lts> LTS)?\b.* (?P<arch>amd64|arm64)\b",
+                      "/casper/vmlinuz", "/casper/initrd", "/casper/install-sources.yaml", "autoinstall quiet splash"),
+    DEBIAN: Installer("/.disk/info",
+                      r"Debian GNU/Linux (?P<version>\d+)[\d.]* .* (?P<arch>amd64|arm64) (?:NETINST|DVD|CD)\b",
+                      "/install.amd/vmlinuz", "/install.amd/initrd.gz", "/install.amd/initrd.gz",
+                      "auto=true priority=critical vga=788 quiet"),
+    # No dice de quién es: otras de la familia traen el mismo archivo, pero no el aviso legal de Fedora.
+    FEDORA: Installer("/.discinfo", r"[\d.]+\n(?:Fedora )?(?P<version>\d+)\n(?P<arch>x86_64|aarch64)\b",
+                      "/images/pxeboot/vmlinuz", "/images/pxeboot/initrd.img", "/Fedora-Legal-README.txt",
+                      "inst.stage2=hd:LABEL={label} inst.ks=file:/ks.cfg quiet"),
 }
 DONE, FAILED = "boxemu-done", "boxemu-error"
 RESERVED = {"root", "admin", "adm", "daemon", "bin", "sys", "sync", "games", "man", "lp", "mail", "news", "uucp", "proxy",
@@ -108,7 +116,7 @@ class LinuxAnswers:
     keyboard: str = "us"  # distribución o distribución+variante
     timezone: str = "Etc/UTC"
     system: str = UBUNTU
-    desktop: bool = True  # solo Debian: Ubuntu trae una ISO para cada caso
+    desktop: bool = True  # Debian y Fedora: Ubuntu trae una ISO para cada caso
 
     def problem(self) -> str:
         if not re.fullmatch(r"[a-z][a-z0-9_-]{0,31}", self.user):
@@ -250,6 +258,52 @@ def preseed(a: LinuxAnswers) -> str:
         f"tasksel tasksel/first multiselect {chosen}\npopularity-contest popularity-contest/participate boolean false\n")
 
 
+def kickstart(a: LinuxAnswers) -> str:
+    """Respuestas del instalador de Fedora."""
+    layout, _, variant = a.keyboard.partition("+")
+    keyboard = f"{layout} ({variant})" if variant else layout
+    tell = f"echo {{}} > /dev/virtio-ports/{CHANNEL}"
+    # El reparto automático de Server no pasa de 15 GB, sea cual sea el disco.
+    disk, chosen = ("autopart --type=btrfs", "workstation") if a.desktop else (
+        "reqpart --add-boot\npart / --fstype=xfs --size=4096 --grow", "server")
+    # «cmdline»: si algo falta, termina con error en vez de quedarse preguntando.
+    return f"""cmdline
+url --metalink=https://mirrors.fedoraproject.org/metalink?repo=fedora-$releasever&arch=$basearch
+lang {a.language}.UTF-8
+keyboard --xlayouts='{keyboard}'
+timezone {a.timezone} --utc
+network --bootproto=dhcp --device=link --activate --hostname={computer_name(a.computer).lower()}
+rootpw --lock
+user --name={a.user} --gecos="{a.user}" --groups=wheel --iscrypted --password={hash_password(a.password)}
+zerombr
+clearpart --all --initlabel
+{disk}
+bootloader
+firstboot --disable
+poweroff
+%packages
+@^{chosen}-product-environment
+qemu-guest-agent
+{"spice-vdagent" if a.desktop else ""}
+%end
+%post
+systemctl set-default {"graphical" if a.desktop else "multi-user"}.target
+%end
+%post --nochroot
+{tell.format(DONE)}
+%end
+%onerror
+{tell.format(FAILED)}
+%end
+"""
+
+
+def _label(iso) -> str:
+    with open(iso, "rb") as f:
+        f.seek(16 * 2048 + 40)  # descriptor principal de ISO 9660
+        return f.read(32).decode("ascii", "replace").strip()
+
+
 def release(iso) -> tuple[str, str, str, str] | None:
     """(sistema, nombre, versión, arquitectura) si el instalador de la ISO admite respuestas; None si no.
 
@@ -258,15 +312,16 @@ def release(iso) -> tuple[str, str, str, str] | None:
     if not shutil.which("xorriso"):
         return None
     with tempfile.TemporaryDirectory() as tmp:
-        info = Path(tmp, "info")
-        if not _extract(iso, [(INFO, info)]):
-            return None
-        text = info.read_text(errors="replace")
+        texts = {}
+        for number, name in enumerate(dict.fromkeys(i.info for i in INSTALLERS.values())):
+            path = Path(tmp, str(number))
+            texts[name] = path.read_text(errors="replace") if _extract(iso, [(name, path)]) else ""
         for system, installer in INSTALLERS.items():
-            found = re.match(installer.pattern, text)  # Kubuntu, Debian Live… sin probar
-            if found and _extract(iso, [(installer.mark, Path(tmp, "m"))]):
-                return (system, f"{found[1]} {found[2]}{found[3] or ''}", found[2],
-                        {"amd64": "x86_64", "arm64": "aarch64"}[found[4]])
+            found = re.match(installer.pattern, texts[installer.info])  # Kubuntu, Debian Live… sin probar
+            if found and _extract(iso, [(installer.mark, Path(tmp, "m")), (installer.kernel, Path(tmp, "k"))]):
+                about = found.groupdict()
+                return (system, f"{system.title()} {about['version']}{about.get('lts') or ''}", about["version"],
+                        {"amd64": "x86_64", "arm64": "aarch64"}.get(about["arch"], about["arch"]))
     return None
 
 
@@ -292,10 +347,12 @@ class Media:
                 raise RuntimeError(tr("The installer could not be read from the ISO image."))
             for _, path in files:
                 path.chmod(0o600)
-            self._options.write_text(installer.options)
-            if answers.system == DEBIAN:
+            self._options.write_text(installer.options.format(label=_label(iso)))
+            if answers.system != UBUNTU:
+                added = debian_files(answers) if answers.system == DEBIAN else {
+                    "ks.cfg": (0o600, kickstart(answers))}
                 with self.initrd.open("ab") as out:  # el núcleo une los discos iniciales que van seguidos
-                    out.write(b"\0" * (-out.tell() % 4) + cpio(debian_files(answers)))
+                    out.write(b"\0" * (-out.tell() % 4) + cpio(added))
         except BaseException:
             self.remove()
             raise
