@@ -1,4 +1,4 @@
-"""Respuestas de la instalación desatendida de Ubuntu, Debian y Fedora."""
+"""Respuestas de la instalación desatendida de Ubuntu, Debian, Fedora y FreeBSD."""
 import json
 import shutil
 import subprocess
@@ -6,10 +6,11 @@ import tempfile
 import unittest
 from dataclasses import replace
 from pathlib import Path
+from unittest.mock import patch
 
 from boxemu import autoinstall
-from boxemu.autoinstall import (DEBIAN, DONE, ERROR, FAILED, FEDORA, INSTALLERS, UBUNTU, LinuxAnswers, Media, cpio,
-                                debian_files, kickstart, preseed, release, suggest_user, user_data)
+from boxemu.autoinstall import (DEBIAN, DONE, ERROR, FAILED, FEDORA, FREEBSD, INSTALLERS, UBUNTU, LinuxAnswers, Media,
+                                cpio, debian_files, installerconfig, kickstart, preseed, release, suggest_user, user_data)
 from boxemu.domxml import new_domain
 
 GOOD = LinuxAnswers("ana", 'cla:ve "ñ"', "Mi máquina 1", "es_MX", "us+intl", "America/Mexico_City")
@@ -70,6 +71,63 @@ class AutoinstallTest(unittest.TestCase):
         server = kickstart(replace(GOOD, system=FEDORA, desktop=False))
         self.assertNotIn("workstation", server)
         self.assertIn("--grow", server)
+
+    def _bsd_iso(self, path, maker, label):
+        path.write_bytes(bytes(16 * 2048 + 8) + maker.ljust(32).encode() + label.ljust(32).encode() + bytes(2048))
+        return path
+
+    def test_bsd_images(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for maker, label, known, auto in (
+                    ("FreeBSD", "15_2_RELEASE_AMD64_CD", ("freebsd", "FreeBSD 15.2", "15.2", "x86_64"), True),
+                    ("FreeBSD", "15_2_RELEASE_AMD64_BO", ("freebsd", "FreeBSD 15.2", "15.2", "x86_64"), False),
+                    ("OpenBSD", "OpenBSD/amd64   8.0 Install CD", ("openbsd", "OpenBSD 8.0", "8.0", "x86_64"), False)):
+                iso = self._bsd_iso(Path(tmp, "x.iso"), maker, label)
+                self.assertEqual(release(iso), known)
+                self.assertEqual(autoinstall.can_install(iso, known[0]), auto and bool(shutil.which("xorriso")))
+
+    def test_installerconfig(self):
+        self.assertIn("FreeBSD", replace(GOOD, system=FREEBSD, user="toor").problem())
+        self.assertFalse(replace(GOOD, system=FREEBSD, user="docker").problem())
+        text = installerconfig(replace(GOOD, system=FREEBSD))
+        self.assertNotIn("cla:ve", text)
+        before, _, inside = text.partition("\n#!/bin/sh")  # el instalador lo parte ahí
+        for part in (before, inside):
+            subprocess.run(["sh", "-n"], input=part, text=True, check=True)
+        self.assertIn(FAILED, before)
+        out = subprocess.run(["sh"], input=next(x for x in inside.splitlines() if x.startswith("printf")).split(" > ")[0],
+                             text=True, capture_output=True).stdout
+        self.assertEqual(out, "me:\\\n\t:charset=UTF-8:\\\n\t:lang=es_MX.UTF-8:\n")
+        self.assertIn("keymap=us.intl.acc.kbd", inside)
+        self.assertTrue(inside.rstrip().endswith(autoinstall.CHANNEL))
+        self.assertIn("keymap=latinamerican.kbd", installerconfig(replace(GOOD, keyboard="latam")))
+
+    @unittest.skipUnless(shutil.which("xorriso"), "falta xorriso")
+    def test_freebsd_disc(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, "cd").mkdir()
+            Path(tmp, "cd", "COPYRIGHT").write_text("c")
+            iso, media, out = Path(tmp, "f.iso"), Media(Path(tmp, "m-respuestas.iso")), Path(tmp, "salida")
+            subprocess.run(["xorriso", "-as", "mkisofs", "-quiet", "-r", "-o", iso, Path(tmp, "cd")], check=True,
+                           capture_output=True)
+            media.build(replace(GOOD, system=FREEBSD), iso)
+            self.assertTrue(media.ready)
+            self.assertFalse(media.iso.exists())
+            self.assertEqual(media.disc.stat().st_mode & 0o777, 0o600)
+            subprocess.run(["xorriso", "-osirrox", "on", "-indev", media.disc, "-extract", "/etc/installerconfig", out],
+                           check=True, capture_output=True)
+            self.assertIn("PARTITIONS=DEFAULT", out.read_text())
+            cfg = new_domain("m", "bsd", 2048, 2)
+            cfg.add_disk(str(iso), "sata", "cdrom")
+            cfg.boot_disc(str(media.disc), str(media.log), autoinstall.CHANNEL)
+            self.assertEqual([d.source for d in cfg.disks], [str(media.disc)])
+            self.assertEqual(cfg.root.findtext("on_reboot"), "destroy")
+            media.remove()
+            self.assertFalse(media.folder.exists())
+            with patch("boxemu.autoinstall.shutil.copyfile", side_effect=OSError(28, "No space left")), \
+                    self.assertRaisesRegex(RuntimeError, "No space left"):
+                media.build(replace(GOOD, system=FREEBSD), iso)
+            self.assertFalse(media.folder.exists())
 
     def test_debian_watches_for_errors(self):
         mode, script = debian_files(replace(GOOD, system=DEBIAN))["lib/debian-installer-startup.d/S99boxemu"]

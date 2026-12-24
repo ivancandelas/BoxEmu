@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 19:36-0600\n"
+"POT-Creation-Date: 2026-12-23 21:31-0600\n"
 "Language: it\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -128,11 +128,12 @@ msgstr "Manca la libreria libcrypt, necessaria per proteggere la password."
 msgid "The password could not be protected."
 msgstr "Impossibile proteggere la password."
 
-msgid "The Linux user name starts with a lowercase letter and allows only lowercase letters without accents, numbers, “-” and “_”."
-msgstr "Il nome utente Linux inizia con una lettera minuscola e ammette solo minuscole senza accenti, numeri, «-» e «_»."
+msgid "The user name starts with a lowercase letter and allows only lowercase letters without accents, numbers, “-” and “_”."
+msgstr "Il nome utente inizia con una lettera minuscola e ammette solo minuscole senza accenti, numeri, «-» e «_»."
 
-msgid "Linux reserves that user name. Choose another one."
-msgstr "Linux riserva questo nome utente. Scegline un altro."
+#, python-brace-format
+msgid "{system} reserves that user name. Choose another one."
+msgstr "{system} riserva questo nome utente. Scegline un altro."
 
 msgid "Type a password for the user."
 msgstr "Digita una password per l'utente."
@@ -149,6 +150,10 @@ msgstr "{path} esiste già."
 
 msgid "The installer could not be read from the ISO image."
 msgstr "Impossibile leggere il programma di installazione dall'immagine ISO."
+
+#, python-brace-format
+msgid "Could not read {path}: {error}"
+msgstr "Impossibile leggere {path}: {error}"
 
 msgid "Running"
 msgstr "In esecuzione"
@@ -196,10 +201,6 @@ msgid "The log is not available for this connection."
 msgstr "Il registro non è disponibile per questa connessione."
 
 #, python-brace-format
-msgid "Could not read {path}: {error}"
-msgstr "Impossibile leggere {path}: {error}"
-
-#, python-brace-format
 msgid "Cannot {action} while shared folders are connected. Remove them in Devices → Shared folders, or shut down the machine."
 msgstr "Impossibile {action} mentre sono collegate cartelle condivise. Rimuovile in Dispositivi → Cartelle condivise oppure spegni la macchina."
 
@@ -238,8 +239,8 @@ msgstr "Esiste già una macchina chiamata «{name}»."
 msgid "The ISO image does not exist: {iso}"
 msgstr "L'immagine ISO non esiste: {iso}"
 
-msgid "Unattended installation needs Windows 11, Ubuntu, Debian or Fedora, its ISO, a new disk and the user connection."
-msgstr "L’installazione automatica richiede Windows 11, Ubuntu, Debian o Fedora, la relativa ISO, un disco nuovo e la connessione utente."
+msgid "Unattended installation needs Windows 11, Ubuntu, Debian, Fedora or FreeBSD, its ISO, a new disk and the user connection."
+msgstr "L’installazione automatica richiede Windows 11, Ubuntu, Debian, Fedora o FreeBSD, la relativa ISO, un disco nuovo e la connessione utente."
 
 msgid "You can only import into this computer's user connection."
 msgstr "È possibile importare solo nella connessione utente di questo computer."
@@ -1563,8 +1564,8 @@ msgstr "Il sistema viene dedotto solo dal nome del file."
 msgid "Unattended installation (xorriso)"
 msgstr "Installazione automatica (xorriso)"
 
-msgid "Installs Windows 11, Ubuntu, Debian and Fedora without you answering their screens."
-msgstr "Installa Windows 11, Ubuntu, Debian e Fedora senza che tu risponda alle loro schermate."
+msgid "Installs Windows 11, Ubuntu, Debian, Fedora and FreeBSD without you answering their screens."
+msgstr "Installa Windows 11, Ubuntu, Debian, Fedora e FreeBSD senza che tu risponda alle loro schermate."
 
 msgid "The installer has to be answered by hand."
 msgstr "Bisogna rispondere manualmente al programma di installazione."
@@ -3520,6 +3521,9 @@ msgstr " Per i componenti aggiuntivi, scarica prima virtio-win.iso nella cartell
 
 msgid "It uses the whole virtual disk and takes a while. The machine turns off when finished, and BoxEmu starts it again, ready to use."
 msgstr "Usa tutto il disco virtuale e richiede un po' di tempo. Al termine la macchina si spegne e BoxEmu la riavvia, pronta all'uso."
+
+msgid " The password is also that of root. While it installs, a copy of the image is kept."
+msgstr " La password è anche quella di root. Durante l’installazione viene conservata una copia dell’immagine."
 
 msgid " It downloads what the image does not include, so it needs Internet."
 msgstr " Scarica ciò che l’immagine non include, quindi serve Internet."

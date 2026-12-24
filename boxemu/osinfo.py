@@ -28,7 +28,7 @@ class OSInfo:
     memory: int = 0  # recomendados
     cpus: int = 0
     disk: int = 0
-    auto: str = ""  # «ubuntu», «debian» o «fedora», si su instalador admite respuestas
+    auto: str = ""  # «ubuntu», «debian», «fedora» o «freebsd», si su instalador admite respuestas
     live: bool = False  # Debian o Fedora «en vivo»: ese instalador no admite respuestas
     language: str = ""  # el de la ISO de Windows, p. ej. es-MX
 
@@ -92,10 +92,13 @@ def _read(path) -> OSInfo | None:
     media = Libosinfo.Media.create_from_location(path, None)
     db.identify_media(media)
     os_ = media.get_os()
-    known = autoinstall.release(path) if not os_ or os_.get_distro() in autoinstall.INSTALLERS else None
-    auto = known[0] if known and known[3] == autoinstall.ARCH else ""
+    known = autoinstall.release(path) if not os_ or os_.get_distro() in autoinstall.INSTALLERS | autoinstall.BSD else None
+    auto = known[0] if known and known[3] == autoinstall.ARCH and autoinstall.can_install(
+        path, known[0]) else ""
     if not os_ and known:
         system, name, version, arch = known
+        if system in autoinstall.BSD:  # osinfo-db solo conoce versiones viejas: sus requisitos no sirven
+            return OSInfo(f"http://{autoinstall.DOMAINS[system]}/{system}/{version}", name, system, arch, auto=auto)
         source = max((o for o in db.get_os_list().get_elements() if o.get_distro() == system and _version(o)
                       and _resources(o, arch)), key=_version, default=None)
         return OSInfo(f"http://{autoinstall.DOMAINS[system]}/{system}/{version}", name, "linux", arch, auto=auto,

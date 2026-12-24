@@ -443,8 +443,12 @@ class Host:
         media = self._installer(cfg)
 
         def create(flags=0):
-            if media:  # solo este arranque lleva el núcleo del instalador; la máquina guardada no cambia
-                cfg.boot_installer(*map(str, (media.kernel, media.initrd, media.log, media.options)), autoinstall.CHANNEL)
+            if media:  # solo este arranque lleva el instalador preparado; la máquina guardada no cambia
+                if media.disc.is_file():
+                    cfg.boot_disc(str(media.disc), str(media.log), autoinstall.CHANNEL)
+                else:
+                    cfg.boot_installer(*map(str, (media.kernel, media.initrd, media.log, media.options)),
+                                       autoinstall.CHANNEL)
                 self.conn.createXML(cfg.to_xml(), flags)
             else:
                 dom.createWithFlags(flags)
@@ -806,9 +810,10 @@ class Host:
         if problem := spec.answers.problem():
             raise BackendError(problem)
         linux = isinstance(spec.answers, autoinstall.LinuxAnswers)
-        if spec.os_id != ("linux" if linux else "win11") or not spec.iso or not spec.disk_gib or not self.can_import:
-            raise BackendError(tr("Unattended installation needs Windows 11, Ubuntu, Debian or Fedora, its ISO, a new disk and the user "
-                                  "connection."))
+        wanted = "win11" if not linux else "bsd" if spec.answers.system == autoinstall.FREEBSD else "linux"
+        if spec.os_id != wanted or not spec.iso or not spec.disk_gib or not self.can_import:
+            raise BackendError(tr("Unattended installation needs Windows 11, Ubuntu, Debian, Fedora or FreeBSD, its ISO, a new "
+                                  "disk and the user connection."))
         path = SESSION_DIR / f"{spec.name}-respuestas.iso"
         try:
             answers = replace(spec.answers, computer=spec.name)
@@ -819,7 +824,7 @@ class Host:
         except RuntimeError as exc:
             raise BackendError(str(exc)) from None
         cfg.answers = str(path)
-        if path.exists():  # Debian y Fedora no usan disco de respuestas
+        if path.exists():  # solo lo hay en Ubuntu y Windows
             created.append(str(path))
             cfg.add_disk(str(path), "sata", "cdrom")
         if not linux and spec.answers.tools and (tools := self.find_virtio_win()):
@@ -860,7 +865,7 @@ class Host:
 
     @staticmethod
     def _installer(cfg) -> autoinstall.Media | None:
-        """Lo que falta para instalar Ubuntu, Debian o Fedora; None si no es el caso."""
+        """Lo que falta para instalar Ubuntu, Debian, Fedora o FreeBSD; None si no es el caso."""
         media = autoinstall.Media(cfg.answers) if cfg.answers else None
         return media if media and media.ready else None
 

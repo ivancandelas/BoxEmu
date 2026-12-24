@@ -286,7 +286,7 @@ class NewVMDialog(QDialog):
         return self.unattended
 
     def _can_automate(self) -> str:
-        """El sistema que se puede instalar solo: «windows», «ubuntu», «debian», «fedora» o vacío."""
+        """El sistema que se puede instalar solo: «windows», «ubuntu», «debian», «fedora», «freebsd» o vacío."""
         info, host = self._known(), self._hosts[self.host.currentIndex()][0]
         if not (info and host.can_import and self.with_disk.isChecked()):
             return ""
@@ -301,7 +301,7 @@ class NewVMDialog(QDialog):
             self._auto_system, windows = system, system == "windows"
             self.auto.setChecked(False)
             self.auto.setText(tr("Install Windows without questions") if windows else
-                              tr("Install {system} without questions", system=system.title()))
+                              tr("Install {system} without questions", system=autoinstall.BSD.get(system, system.title())))
             for widget in (self.edition, self.tools, self.license):
                 self._auto_form.setRowVisible(widget, windows)
             self._auto_form.setRowVisible(self.language, not windows)
@@ -317,7 +317,9 @@ class NewVMDialog(QDialog):
             else:
                 note = tr("It uses the whole virtual disk and takes a while. The machine turns off when finished, and "
                           "BoxEmu starts it again, ready to use.")
-                if system != autoinstall.UBUNTU:
+                if system == autoinstall.FREEBSD:
+                    note += tr(" The password is also that of root. While it installs, a copy of the image is kept.")
+                elif system != autoinstall.UBUNTU:
                     note += tr(" It downloads what the image does not include, so it needs Internet.")
             self.auto_note.setText(note)
         self._fit()

@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 19:36-0600\n"
+"POT-Creation-Date: 2026-12-23 21:31-0600\n"
 "Language: zh_CN\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -128,11 +128,12 @@ msgstr "缺少保护密码所需的 libcrypt 库。"
 msgid "The password could not be protected."
 msgstr "无法保护密码。"
 
-msgid "The Linux user name starts with a lowercase letter and allows only lowercase letters without accents, numbers, “-” and “_”."
-msgstr "Linux 用户名以小写字母开头，只能包含不带重音的小写字母、数字、“-”和“_”。"
+msgid "The user name starts with a lowercase letter and allows only lowercase letters without accents, numbers, “-” and “_”."
+msgstr "用户名以小写字母开头，只能包含不带重音的小写字母、数字、“-”和“_”。"
 
-msgid "Linux reserves that user name. Choose another one."
-msgstr "该用户名由 Linux 保留。请选择其他名称。"
+#, python-brace-format
+msgid "{system} reserves that user name. Choose another one."
+msgstr "该用户名由 {system} 保留。请选择其他名称。"
 
 msgid "Type a password for the user."
 msgstr "请输入用户密码。"
@@ -149,6 +150,10 @@ msgstr "{path} 已存在。"
 
 msgid "The installer could not be read from the ISO image."
 msgstr "无法从 ISO 映像读取安装程序。"
+
+#, python-brace-format
+msgid "Could not read {path}: {error}"
+msgstr "无法读取 {path}：{error}"
 
 msgid "Running"
 msgstr "正在运行"
@@ -196,10 +201,6 @@ msgid "The log is not available for this connection."
 msgstr "此连接无法提供日志。"
 
 #, python-brace-format
-msgid "Could not read {path}: {error}"
-msgstr "无法读取 {path}：{error}"
-
-#, python-brace-format
 msgid "Cannot {action} while shared folders are connected. Remove them in Devices → Shared folders, or shut down the machine."
 msgstr "连接着共享文件夹时无法{action}。请在“设备 → 共享文件夹”中移除它们，或关闭虚拟机。"
 
@@ -238,8 +239,8 @@ msgstr "名为“{name}”的虚拟机已存在。"
 msgid "The ISO image does not exist: {iso}"
 msgstr "ISO 镜像不存在：{iso}"
 
-msgid "Unattended installation needs Windows 11, Ubuntu, Debian or Fedora, its ISO, a new disk and the user connection."
-msgstr "无人值守安装需要 Windows 11、Ubuntu、Debian 或 Fedora 及其 ISO、一块新磁盘和用户连接。"
+msgid "Unattended installation needs Windows 11, Ubuntu, Debian, Fedora or FreeBSD, its ISO, a new disk and the user connection."
+msgstr "无人值守安装需要 Windows 11、Ubuntu、Debian、Fedora 或 FreeBSD 及其 ISO、一块新磁盘和用户连接。"
 
 msgid "You can only import into this computer's user connection."
 msgstr "只能导入到本机的用户连接。"
@@ -1562,8 +1563,8 @@ msgstr "只能根据文件名猜测系统。"
 msgid "Unattended installation (xorriso)"
 msgstr "无人值守安装（xorriso）"
 
-msgid "Installs Windows 11, Ubuntu, Debian and Fedora without you answering their screens."
-msgstr "安装 Windows 11、Ubuntu、Debian 和 Fedora 时无需回答安装界面的问题。"
+msgid "Installs Windows 11, Ubuntu, Debian, Fedora and FreeBSD without you answering their screens."
+msgstr "安装 Windows 11、Ubuntu、Debian、Fedora 和 FreeBSD 时无需回答安装界面的问题。"
 
 msgid "The installer has to be answered by hand."
 msgstr "必须手动完成安装程序的各项设置。"
@@ -3513,6 +3514,9 @@ msgstr " 要安装附加组件，请先将 virtio-win.iso 下载到下载文件�
 
 msgid "It uses the whole virtual disk and takes a while. The machine turns off when finished, and BoxEmu starts it again, ready to use."
 msgstr "将使用整个虚拟磁盘，需要一些时间。完成后虚拟机会关机，BoxEmu 会重新启动它，即可使用。"
+
+msgid " The password is also that of root. While it installs, a copy of the image is kept."
+msgstr " 该密码也是 root 的密码。安装期间会保留一份映像副本。"
 
 msgid " It downloads what the image does not include, so it needs Internet."
 msgstr " 映像中没有的内容需要下载，因此需要互联网连接。"

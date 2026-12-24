@@ -91,7 +91,8 @@ its file, run the program again and add the language to `NAMES` in `boxemu/i18n.
 - `boxemu/external.py`: VirtualBox and standalone QEMU.
 - `boxemu/coexist.py`: shares cores between VirtualBox and KVM.
 - `boxemu/osinfo.py`, `advice.py` and `recipes.py`: recognize systems and recommend.
-- `boxemu/unattended.py`, `boxemu/autoinstall.py`: answers to install Windows 11, Ubuntu, Debian and Fedora.
+- `boxemu/unattended.py`, `boxemu/autoinstall.py`: answers to install Windows 11, Ubuntu, Debian,
+  Fedora and FreeBSD.
 - `boxemu/media.py`: disks and images of all connections.
 - `boxemu/networks.py`: libvirt and Docker networks.
 - `boxemu/firmware.py`: UEFI boot configuration of each snapshot.
@@ -133,8 +134,10 @@ Pushing a `v1.2.3` tag that matches `__version__` builds, tests and publishes th
   BoxEmu opens.
 - Machines can only be created on QEMU/KVM connections.
 - Unattended installation is only for Windows 11, Ubuntu (Server, and Desktop 24.04 or later), Debian (tried with 12
-  and 13) and Fedora (tried with 44 and 45), on the user connection. All but Windows need `xorriso`. Debian and Fedora
-  need Internet and their “netinst” or DVD image, not the live one.
+  and 13), Fedora (tried with 44 and 45) and FreeBSD (tried with 15.2), on the user connection. All but Windows need
+  `xorriso`. Debian and Fedora need Internet and their “netinst” or DVD image, not the live one. FreeBSD needs its
+  “disc1” or DVD image and, while it installs, room for a copy of it; it has no desktop.
+- OpenBSD is recognized, but its installer has to be answered by hand.
 - Docker networks cannot be edited: Docker does not allow it. VirtualBox networks do not appear yet.
 - VMware machines can only be imported; they are not listed or controlled yet.
 - On the system connection, cancelling a clone waits for the current disk to finish.

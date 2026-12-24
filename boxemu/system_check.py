@@ -353,7 +353,7 @@ def run_checks(system: System | None = None, probe: Probe | None = None) -> list
                                                                  "processors and disk."),
                                                                  tr("The system is only guessed from the file name."),
                                                                  probe.osinfo())
-    add("xorriso", tr("Unattended installation (xorriso)"), False, tr("Installs Windows 11, Ubuntu, Debian and Fedora "
+    add("xorriso", tr("Unattended installation (xorriso)"), False, tr("Installs Windows 11, Ubuntu, Debian, Fedora and FreeBSD "
                                                                       "without you answering their screens."), tr("The installer has to be "
                                                                                       "answered by hand."),
         bool(probe.which("xorriso", "genisoimage", "mkisofs")))

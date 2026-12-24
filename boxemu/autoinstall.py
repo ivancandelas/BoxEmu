@@ -1,8 +1,9 @@
-"""Instalación desatendida de Ubuntu, Debian y Fedora: respuestas y núcleo del instalador. Sin Qt ni libvirt.
+"""Instalación desatendida de Ubuntu, Debian, Fedora y FreeBSD: respuestas e instalador. Sin Qt ni libvirt.
 
 En vez de rehacer la ISO, se saca de ella el núcleo y la máquina arranca con él mientras instala; por un canal avisa
 si terminó o falló. Ubuntu lee las respuestas de un disco y solo se salta la confirmación si el núcleo recibe
-«autoinstall». Debian y Fedora las toman de su disco inicial (initrd), así que se les añaden ahí.
+«autoinstall». Debian y Fedora las toman de su disco inicial (initrd), así que se les añaden ahí. FreeBSD solo
+las lee de su disco: se usa una copia de la ISO con ellas, que se borra al terminar.
 """
 from __future__ import annotations
 
@@ -22,8 +23,10 @@ from .unattended import computer_name, write_iso
 
 ARCH = "x86_64"  # la única comprobada
 CHANNEL = "org.boxemu.install.0"
-UBUNTU, DEBIAN, FEDORA = "ubuntu", "debian", "fedora"
-DOMAINS = {UBUNTU: "ubuntu.com", DEBIAN: "debian.org", FEDORA: "fedoraproject.org"}  # como en osinfo-db
+UBUNTU, DEBIAN, FEDORA, FREEBSD, OPENBSD = "ubuntu", "debian", "fedora", "freebsd", "openbsd"
+BSD = {FREEBSD: "FreeBSD", OPENBSD: "OpenBSD"}
+DOMAINS = {UBUNTU: "ubuntu.com", DEBIAN: "debian.org", FEDORA: "fedoraproject.org",
+           FREEBSD: "freebsd.org", OPENBSD: "openbsd.org"}  # como en osinfo-db
 
 
 @dataclass(frozen=True)
@@ -54,6 +57,8 @@ DONE, FAILED = "boxemu-done", "boxemu-error"
 RESERVED = {"root", "admin", "adm", "daemon", "bin", "sys", "sync", "games", "man", "lp", "mail", "news", "uucp", "proxy",
             "backup", "list", "irc", "nobody", "sudo", "staff", "users", "operator", "plugdev", "netdev", "systemd-network",
             "sshd", "gdm", "messagebus", "syslog", "audio", "video", "disk", "kvm", "lxd", "docker"}
+BSD_RESERVED = set("root toor daemon operator bin tty kmem games news man sshd smmsp mailnull bind unbound proxy uucp pop "
+                   "auditdistd www ntpd hast tests nobody wheel".split())
 
 
 def host_language() -> str:
@@ -120,10 +125,10 @@ class LinuxAnswers:
 
     def problem(self) -> str:
         if not re.fullmatch(r"[a-z][a-z0-9_-]{0,31}", self.user):
-            return tr("The Linux user name starts with a lowercase letter and allows only lowercase letters without "
+            return tr("The user name starts with a lowercase letter and allows only lowercase letters without "
                       "accents, numbers, “-” and “_”.")
-        if self.user in RESERVED:
-            return tr("Linux reserves that user name. Choose another one.")
+        if self.user in (BSD_RESERVED if self.system == FREEBSD else RESERVED):
+            return tr("{system} reserves that user name. Choose another one.", system=BSD.get(self.system, "Linux"))
         if not self.password or re.search(r"[\x00-\x1f]", self.password):
             return tr("Type a password for the user.")
         if not re.fullmatch(r"[a-z]{2,3}_[A-Z]{2}", self.language):
@@ -298,17 +303,86 @@ systemctl set-default {"graphical" if a.desktop else "multi-user"}.target
 """
 
 
-def _label(iso) -> str:
-    with open(iso, "rb") as f:
-        f.seek(16 * 2048 + 40)  # descriptor principal de ISO 9660
-        return f.read(32).decode("ascii", "replace").strip()
+# Distribución de teclado de X -> la de la consola de FreeBSD, si no se llaman igual.
+KEYMAPS = {"latam": "latinamerican", "gb": "uk", "hu": "hu.102", "us+intl": "us.intl.acc"} | {
+    k: k for k in re.findall("..", "bebrcachczdedkeeesfifrgrhrilisitjpltnlnoplptrusesisktruaus")}  # de dos en dos
+
+
+def installerconfig(a: LinuxAnswers) -> str:
+    """Respuestas del instalador de FreeBSD: una parte antes de instalar y otra ya dentro del sistema."""
+    layout = a.keyboard.partition("+")[0]
+    keymap = KEYMAPS.get(a.keyboard) or KEYMAPS.get(layout, "us")
+    secret, home = hash_password(a.password), f"/home/{a.user}"
+    # Los discos nuevos traen paquetes y los viejos, base.txz. Un «bsddialog» que siempre dice que no evita que
+    # el instalador se quede esperando una respuesta. No trae sudo: sin contraseña de root no se podría administrar.
+    # Si falla, espera con el motivo en pantalla. El agente no se instala sin red, pero el sistema sí.
+    return f"""kldload -n virtio_console || true
+error() {{
+    echo {FAILED} > /dev/vtcon/{CHANNEL}
+    while :; do sleep 60; done
+}}
+mkdir -p /tmp/boxemu
+printf '%s\\n' '#!/bin/sh' 'exit 1' > /tmp/boxemu/bsddialog
+chmod +x /tmp/boxemu/bsddialog
+export PATH=/tmp/boxemu:$PATH nonInteractive=YES PARTITIONS=DEFAULT
+if [ -d /usr/freebsd-packages/repos ]; then
+    export BSDINSTALL_PKG_REPOS_DIR=/usr/freebsd-packages/repos/ COMPONENTS=base
+else
+    export DISTRIBUTIONS="kernel.txz base.txz"
+fi
+dhclient vtnet0 || true
+#!/bin/sh
+sysrc hostname={computer_name(a.computer).lower()} ifconfig_DEFAULT=DHCP keymap={keymap}.kbd
+ln -sf /usr/share/zoneinfo/{a.timezone} /etc/localtime
+echo '{secret}' | pw useradd {a.user} -c {a.user} -m -d {home} -G wheel -s /bin/sh -H 0 || exit 1
+echo '{secret}' | pw usermod root -H 0 || exit 1
+printf 'me:\\\\\\n\\t:charset=UTF-8:\\\\\\n\\t:lang={a.language}.UTF-8:\\n' > {home}/.login_conf
+chown {a.user} {home}/.login_conf
+ASSUME_ALWAYS_YES=yes pkg install -y qemu-guest-agent && sysrc qemu_guest_agent_enable=YES
+echo {DONE} > /dev/vtcon/{CHANNEL}
+"""
+
+
+def _header(iso) -> tuple[str, str]:
+    """(sistema, nombre del volumen) según el descriptor principal de ISO 9660."""
+    try:
+        with open(iso, "rb") as f:
+            f.seek(16 * 2048 + 8)
+            data = f.read(64).decode("ascii", "replace")
+    except OSError:
+        return "", ""
+    return data[:32].strip(), data[32:].strip()
+
+
+def _bsd(iso) -> tuple[str, str, str, str] | None:
+    maker, label = _header(iso)
+    arches = {"AMD64": "x86_64", "ARM64": "aarch64", "AARCH64": "aarch64"}
+    if maker == "FreeBSD":  # 15_2_RELEASE_AMD64_CD
+        found = re.match(r"(\d+)_(\d+)_[A-Z0-9_]*?_(AMD64|AARCH64)_", label)
+        version = found and f"{found[1]}.{found[2]}"
+    else:  # OpenBSD/amd64   8.0 Install CD
+        found = re.match(r"OpenBSD/()(\S+)\s+(\d+\.\d+)", label) if maker == "OpenBSD" else None
+        version = found and found[3]
+    if not found:
+        return None
+    system = maker.lower()
+    return (system, f"{maker} {version}", version, arches.get((found[3] if system == FREEBSD else found[2]).upper(), ""))
+
+
+def can_install(iso, system: str) -> bool:
+    """Si esa ISO, que `release` reconoció, admite respuestas."""
+    if system == FREEBSD:
+        return bool(shutil.which("xorriso")) and _header(iso)[1].endswith(("_CD", "_DVD"))  # con «bootonly» no hay qué copiar
+    return system in INSTALLERS
 
 
 def release(iso) -> tuple[str, str, str, str] | None:
-    """(sistema, nombre, versión, arquitectura) si el instalador de la ISO admite respuestas; None si no.
+    """(sistema, nombre, versión, arquitectura) si es un BSD o su instalador admite respuestas; None si no.
 
     Lo dice el contenido de la ISO: osinfo-db tarda en conocer las versiones nuevas.
     """
+    if known := _bsd(iso):
+        return known
     if not shutil.which("xorriso"):
         return None
     with tempfile.TemporaryDirectory() as tmp:
@@ -326,17 +400,23 @@ def release(iso) -> tuple[str, str, str, str] | None:
 
 
 class Media:
-    """Archivos de una instalación en curso: el núcleo y, en Ubuntu, su disco de respuestas (`iso`)."""
+    """Archivos de una instalación en curso: el núcleo y, en Ubuntu, su disco de respuestas (`iso`).
+
+    En FreeBSD, en vez del núcleo, la copia de su disco con las respuestas (`disc`).
+    """
 
     def __init__(self, answers):
         self.iso = Path(answers)
         self.folder = self.iso.with_name(self.iso.name.removesuffix("-respuestas.iso") + "-instalador")
-        self.kernel, self.initrd, self.log, self._options = (
-            self.folder / n for n in ("vmlinuz", "initrd", "estado", "opciones"))
+        self.kernel, self.initrd, self.log, self._options, self.disc = (
+            self.folder / n for n in ("vmlinuz", "initrd", "estado", "opciones", "disco.iso"))
 
     def build(self, answers: LinuxAnswers, iso):
         if self.folder.exists():
             raise RuntimeError(tr("{path} already exists.", path=self.folder))
+        if answers.system == FREEBSD:
+            self._build_disc(answers, iso)
+            return
         installer = INSTALLERS[answers.system]
         if answers.system == UBUNTU:
             write_iso(self.iso, "cidata", {"user-data": user_data(answers), "meta-data": "instance-id: boxemu\n"})
@@ -347,7 +427,7 @@ class Media:
                 raise RuntimeError(tr("The installer could not be read from the ISO image."))
             for _, path in files:
                 path.chmod(0o600)
-            self._options.write_text(installer.options.format(label=_label(iso)))
+            self._options.write_text(installer.options.format(label=_header(iso)[1]))
             if answers.system != UBUNTU:
                 added = debian_files(answers) if answers.system == DEBIAN else {
                     "ks.cfg": (0o600, kickstart(answers))}
@@ -357,9 +437,29 @@ class Media:
             self.remove()
             raise
 
+    def _build_disc(self, answers, iso):
+        self.folder.mkdir(mode=0o700)
+        config = self.folder / "respuestas"
+        try:
+            config.write_text(installerconfig(answers))
+            config.chmod(0o600)
+            shutil.copyfile(iso, self.disc)
+            self.disc.chmod(0o600)
+            done = subprocess.run(["xorriso", "-dev", str(self.disc), "-boot_image", "any", "keep", "-map", str(config),
+                                   "/etc/installerconfig"], capture_output=True, timeout=300)
+            if done.returncode:
+                raise RuntimeError(tr("The installer could not be read from the ISO image."))
+        except BaseException as exc:
+            config.unlink(missing_ok=True)
+            self.remove()
+            if isinstance(exc, OSError):  # lo más probable: no cabe la copia
+                raise RuntimeError(tr("Could not read {path}: {error}", path=iso, error=exc.strerror)) from None
+            raise
+        config.unlink()
+
     @property
     def ready(self) -> bool:
-        return self.kernel.is_file() and self.initrd.is_file()
+        return self.disc.is_file() or self.kernel.is_file() and self.initrd.is_file()
 
     @property
     def options(self) -> str:
@@ -380,7 +480,7 @@ class Media:
 
     def remove(self):
         self.iso.unlink(missing_ok=True)
-        for path in (self.kernel, self.initrd, self.log, self._options):
+        for path in (self.kernel, self.initrd, self.log, self._options, self.disc):
             path.unlink(missing_ok=True)
         try:
             self.folder.rmdir()

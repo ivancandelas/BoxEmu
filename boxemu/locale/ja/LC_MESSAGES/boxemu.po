@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 19:36-0600\n"
+"POT-Creation-Date: 2026-12-23 21:31-0600\n"
 "Language: ja\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -128,11 +128,12 @@ msgstr "パスワードの保護に必要な libcrypt ライブラリがあり�
 msgid "The password could not be protected."
 msgstr "パスワードを保護できませんでした。"
 
-msgid "The Linux user name starts with a lowercase letter and allows only lowercase letters without accents, numbers, “-” and “_”."
-msgstr "Linux のユーザー名は小文字で始まり、アクセント記号のない小文字、数字、「-」、「_」のみ使用できます。"
+msgid "The user name starts with a lowercase letter and allows only lowercase letters without accents, numbers, “-” and “_”."
+msgstr "ユーザー名は小文字で始まり、アクセント記号のない小文字、数字、「-」、「_」のみ使用できます。"
 
-msgid "Linux reserves that user name. Choose another one."
-msgstr "そのユーザー名は Linux で予約されています。別の名前を選んでください。"
+#, python-brace-format
+msgid "{system} reserves that user name. Choose another one."
+msgstr "そのユーザー名は {system} で予約されています。別の名前を選んでください。"
 
 msgid "Type a password for the user."
 msgstr "ユーザーのパスワードを入力してください。"
@@ -149,6 +150,10 @@ msgstr "{path} はすでに存在します。"
 
 msgid "The installer could not be read from the ISO image."
 msgstr "ISO イメージからインストーラーを読み取れませんでした。"
+
+#, python-brace-format
+msgid "Could not read {path}: {error}"
+msgstr "{path} を読み取れませんでした: {error}"
 
 msgid "Running"
 msgstr "実行中"
@@ -196,10 +201,6 @@ msgid "The log is not available for this connection."
 msgstr "この接続ではログを利用できません。"
 
 #, python-brace-format
-msgid "Could not read {path}: {error}"
-msgstr "{path} を読み取れませんでした: {error}"
-
-#, python-brace-format
 msgid "Cannot {action} while shared folders are connected. Remove them in Devices → Shared folders, or shut down the machine."
 msgstr "共有フォルダーの接続中は{action}できません。「デバイス → 共有フォルダー」で削除するか、マシンをシャットダウンしてください。"
 
@@ -238,8 +239,8 @@ msgstr "「{name}」という名前のマシンはすでに存在します。"
 msgid "The ISO image does not exist: {iso}"
 msgstr "ISO イメージが存在しません: {iso}"
 
-msgid "Unattended installation needs Windows 11, Ubuntu, Debian or Fedora, its ISO, a new disk and the user connection."
-msgstr "無人インストールには、Windows 11、Ubuntu、Debian または Fedora とその ISO、新しいディスク、ユーザー接続が必要です。"
+msgid "Unattended installation needs Windows 11, Ubuntu, Debian, Fedora or FreeBSD, its ISO, a new disk and the user connection."
+msgstr "無人インストールには、Windows 11、Ubuntu、Debian、Fedora または FreeBSD とその ISO、新しいディスク、ユーザー接続が必要です。"
 
 msgid "You can only import into this computer's user connection."
 msgstr "インポート先にできるのは、このコンピューターのユーザー接続だけです。"
@@ -1562,8 +1563,8 @@ msgstr "システムはファイル名から推測するだけになります。
 msgid "Unattended installation (xorriso)"
 msgstr "無人インストール (xorriso)"
 
-msgid "Installs Windows 11, Ubuntu, Debian and Fedora without you answering their screens."
-msgstr "Windows 11、Ubuntu、Debian、Fedora を画面の質問に答えずにインストールします。"
+msgid "Installs Windows 11, Ubuntu, Debian, Fedora and FreeBSD without you answering their screens."
+msgstr "Windows 11、Ubuntu、Debian、Fedora、FreeBSD を画面の質問に答えずにインストールします。"
 
 msgid "The installer has to be answered by hand."
 msgstr "インストーラーには手動で答える必要があります。"
@@ -3513,6 +3514,9 @@ msgstr " アドオンを使うには、先に virtio-win.iso をダウンロー�
 
 msgid "It uses the whole virtual disk and takes a while. The machine turns off when finished, and BoxEmu starts it again, ready to use."
 msgstr "仮想ディスク全体を使用し、しばらく時間がかかります。完了するとマシンの電源が切れ、BoxEmu が使用可能な状態で再起動します。"
+
+msgid " The password is also that of root. While it installs, a copy of the image is kept."
+msgstr " このパスワードは root のパスワードにもなります。インストール中はイメージのコピーが保持されます。"
 
 msgid " It downloads what the image does not include, so it needs Internet."
 msgstr " イメージに含まれないものはダウンロードするため、インターネット接続が必要です。"
