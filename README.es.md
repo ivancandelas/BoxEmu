@@ -85,7 +85,8 @@ En «Discos e imágenes» se ven, agrandan y eliminan discos, ISO,
 imágenes y volúmenes; lo que está en uso no se puede borrar. En «Redes» se ven, crean,
 editan y eliminan las redes de libvirt y Docker, y se conectan contenedores.
 
-Con el botón derecho puedes mover una máquina a un grupo, e iniciar o apagar todo el grupo.
+Elige varias con Ctrl o Mayús para iniciarlas, apagarlas, agruparlas o mandarlas a la papelera a la vez, y arrastra
+máquinas a un grupo para moverlas. Con el botón derecho sobre un grupo, lo inicias o apagas entero.
 En pantalla completa, lleva el ratón al borde superior para ver la barra con los menús.
 
 Para emular ARM instala `qemu-system-arm` y `qemu-efi-aarch64`; aparecerá en

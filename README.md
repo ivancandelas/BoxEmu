@@ -85,7 +85,8 @@ and container has charts of its processor, memory, disk and network over the las
 cannot be deleted. “Networks” shows, creates, edits and deletes libvirt and Docker networks, and
 connects containers.
 
-Right-click to move a machine to a group, and to start or shut down the whole group. In full screen,
+Select several with Ctrl or Shift to start, shut down, group or trash them together, and drag machines onto a group to
+move them. Right-click a group to start or shut it down as a whole. In full screen,
 move the mouse to the top edge to see the bar with the menus.
 
 To emulate ARM install `qemu-system-arm` and `qemu-efi-aarch64`; it will appear under

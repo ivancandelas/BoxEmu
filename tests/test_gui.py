@@ -110,6 +110,85 @@ class GuiTest(unittest.TestCase):
         window._regroup((key[0], "Otro"), "")
         self.assertTrue(wait_for(lambda: item.parent() is window.groups[key[0]]))
 
+    def test_several_at_once(self):
+        window = MainWindow(["test:///default"])
+        self.addCleanup(window.close)
+        self.addCleanup(window.timer.stop)
+        window.show()
+        self.assertTrue(wait_for(lambda: window.items))
+        uri, tree = "test:///default", window.tree
+        host = window.hosts[uri]
+        for name in ("a1", "a2"):
+            dom = host.conn.defineXML(f"<domain type='test'><name>{name}</name><memory>1024</memory><vcpu>1</vcpu>"
+                                      "<os><type>hvm</type></os></domain>")
+            self.addCleanup(lambda d=dom: (d.isActive() and d.destroy(), d.undefine()))
+        window.refresh()
+        self.assertTrue(wait_for(lambda: len(window.items) == 3))
+
+        def item(name):
+            return next(i for i in window.items.values() if i.data(0, VM_ROLE).name == name)
+
+        def pick(*names):
+            tree.clearSelection()
+            for name in names:
+                item(name).setSelected(True)
+
+        def names():
+            return sorted(v.name for v in window._several())
+        pick("a1", "a2")
+        self.assertIsNone(window.current_vm())
+        self.assertEqual(names(), ["a1", "a2"])
+        self.assertFalse(any(window.actions_[k].isEnabled() for k in ("start", "delete", "settings", "shutdown")))
+        self.assertIn("a1\na2", window.home_text.text())
+        labels = [text for text, _ in window._several_entries(window._several())]
+        self.assertEqual(labels, ["Iniciar", "Mover a un grupo", "Mover a la papelera"])
+
+        window._drop(window._several(), "Pares")
+        self.assertTrue(wait_for(lambda: item("a1").parent().text(0) == item("a2").parent().text(0) == "Pares"))
+        self.assertEqual(names(), ["a1", "a2"])  # siguen elegidas al rehacerse la lista
+        self.assertIn("2 máquinas", window.toast.text.text())
+        group = item("a1").parent()
+
+        def at(place):
+            tree.scrollToItem(place)
+            return tree._place(tree.visualItemRect(place).center())
+        tree._dragged = window._several()
+        self.assertIsNone(at(group))  # ya están ahí
+        self.assertIsNone(at(tree.topLevelItem(0)))  # Inicio
+        self.assertEqual(at(window.groups[uri]), (window.groups[uri], ""))
+        tree._dragged = [item("test").data(0, VM_ROLE)]
+        self.assertEqual((at(group), at(item("a1"))), ((group, "Pares"),) * 2)
+        tree._dragged = [SimpleNamespace(uri="otra", group="")]
+        self.assertIsNone(at(group))
+        tree._dragged = []
+
+        tree.clearSelection()
+        group.setSelected(True)
+        self.assertEqual(window.current_group(), (uri, "Pares"))  # uno solo: la página del grupo, como siempre
+        item("test").setSelected(True)
+        self.assertEqual(names(), ["a1", "a2", "test"])
+        pick("a1", "a2", "test")
+        window.filters[0].text.setText("a1")
+        self.assertEqual((window.current_vm().name, names()), ("a1", []))  # lo que no se ve no se toca
+        self.assertEqual(window.head_name.text(), "a1")
+        window.filters[0].text.setText("nada")
+        self.assertFalse(window.actions_["start"].isEnabled())
+        window.filters[0].text.clear()
+        self.assertEqual(len(names()), 3)
+        window.set_view(1)
+        self.assertEqual(len(window.table.checked()), 3)
+        window.table.clear_checks()
+        window.set_view(0)
+
+        pick("a1", "a2")
+        window._bulk("start", window._several())
+        self.assertTrue(wait_for(lambda: all(v.active for v in window._several())))
+        self.assertIn("Apagar", [text for text, _ in window._several_entries(window._several())])
+        window._drop(window._several(), "")
+        self.assertTrue(wait_for(lambda: item("a1").parent() is window.groups[uri]))
+        window.toast.button.click()  # deshacer
+        self.assertTrue(wait_for(lambda: item("a1").parent().text(0) == item("a2").parent().text(0) == "Pares"))
+
     def test_settings_hide_qemu_pages_for_other_hypervisors(self):
         def visible(cfg):
             d = settings(cfg)
@@ -534,7 +613,7 @@ class GuiTest(unittest.TestCase):
         window.group_vms = lambda group: both
         doors = {"reset": window.reset_vm, "shutdown": window.actions_["shutdown"].trigger,
                  "poweroff": window.power_off_vm, "discard": window.discard_state, "delete": window.delete_vm,
-                 "varias": lambda: window._bulk("shutdown"), "varias a la papelera": lambda: window._bulk("trash"),
+                 "varias": lambda: window._bulk("shutdown", window._checked()), "varias a la papelera": lambda: window._bulk("trash", window._checked()),
                  "apagar grupo": lambda: window._each_in_group("Apagar grupo", "g", ("running",), "shutdown"),
                  "reiniciar grupo": lambda: window._each_in_group("Reiniciar grupo", "g", ("running",), "reset")}
         for name, act in doors.items():

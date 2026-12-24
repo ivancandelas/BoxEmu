@@ -6,11 +6,11 @@ import time
 from functools import partial
 from pathlib import Path
 
-from PySide6.QtCore import QProcess, QSettings, QSize, QStandardPaths, Qt, QTimer, QUrl
+from PySide6.QtCore import QItemSelectionModel, QProcess, QSettings, QSize, QStandardPaths, Qt, QTimer, QUrl
 from PySide6.QtGui import QAction, QActionGroup, QColor, QDesktopServices, QFontDatabase, QIcon, QPainter, QPen
 from PySide6.QtWidgets import (QApplication, QFileDialog, QFrame, QHBoxLayout, QInputDialog, QLabel, QMainWindow,
                                QMenu, QMessageBox, QPlainTextEdit, QSplitter, QStackedWidget, QStyle,
-                               QStyledItemDelegate, QTabWidget, QToolButton, QTreeWidget, QTreeWidgetItem,
+                               QStyledItemDelegate, QTabWidget, QToolButton, QTreeWidgetItem,
                                QVBoxLayout, QWidget)
 
 from ..backend import (CRASHED, OFF, PAUSED, RUNNING, SAVED, SESSION, STOPPING, SYSTEM, VM, Host,
@@ -37,6 +37,7 @@ from .icons import STATE_COLORS, draw_kind, engine_icon, icon, item_icon, kind_l
 from .home import HomeView, needs_attention
 from .hub_dialog import HubDialog
 from .import_dialog import ImportDialog
+from .machine_tree import GROUP_ROLE, HOST_ROLE, VM_ROLE, MachineTree
 from .media_dialog import MediaDialog
 from .network_dialog import NetworkDialog
 from .settings import SettingsDialog
@@ -52,7 +53,6 @@ from .wizard import ISO_FILTER, ConnectionDialog, NewVMDialog
 HOST_LABELS = {SESSION: tr("QEMU/KVM — user"), SYSTEM: tr("QEMU/KVM — system"),
                DOCKER: "Docker", PODMAN: tr("Podman — user"),
                VBOX: "VirtualBox", LOOSE: tr("QEMU outside BoxEmu")}
-VM_ROLE, HOST_ROLE, GROUP_ROLE = Qt.UserRole, Qt.UserRole + 1, Qt.UserRole + 2
 POLL_MS = 2000
 
 PREVIEW_LINES = 20
@@ -377,6 +377,8 @@ class MainWindow(QMainWindow):
 
     def set_view(self, view):
         view = TABLE if view == TABLE else LIST
+        if view == TABLE and self.pages.currentIndex() == LIST:
+            self.table.check(v.key for v in self._several())  # lo elegido en la lista sigue elegido
         self.pages.setCurrentIndex(view)
         self.view_actions[view].setChecked(True)
         self.view_buttons[view].setChecked(True)
@@ -430,7 +432,8 @@ class MainWindow(QMainWindow):
         return top
 
     def _build_ui(self):
-        self.tree = QTreeWidget(headerHidden=True, indentation=8, mouseTracking=True)
+        self.tree = MachineTree(self._movable)
+        self.tree.dropped.connect(self._drop)
         self.tree.setItemDelegate(VMDelegate(self.tree))
         self.tree.setContextMenuPolicy(Qt.CustomContextMenu)
         self.tree.customContextMenuRequested.connect(
@@ -438,7 +441,7 @@ class MainWindow(QMainWindow):
         home = QTreeWidgetItem([tr("Home")])
         home.setIcon(0, icon("home"))
         self.tree.addTopLevelItem(home)
-        self.tree.setCurrentItem(home)
+        self.tree.select(home)
         self.tree.itemDoubleClicked.connect(self._double_click)
 
         self.details = DetailsView()
@@ -520,10 +523,10 @@ class MainWindow(QMainWindow):
         split.setCollapsible(0, False)
 
         self.table = TableView(self.actions_)
-        self.table.chosen.connect(lambda key: self.tree.setCurrentItem(self.items[key]))
-        self.table.opened.connect(lambda: self._double_click(self.tree.currentItem(), 0))
+        self.table.chosen.connect(lambda key: self.tree.select(self.items[key]))
+        self.table.opened.connect(lambda: self._double_click(self.tree.only(), 0))
         self.table.menu_requested.connect(self._context_menu)
-        self.table.bulk.connect(self._bulk)
+        self.table.bulk.connect(lambda what: self._bulk(what, self._checked()))
         table = QWidget()
         column = QVBoxLayout(table)
         column.setContentsMargins(0, 0, 0, 0)
@@ -549,7 +552,7 @@ class MainWindow(QMainWindow):
         column.addLayout(self.task_box)
         self.setCentralWidget(center)
         self.toast = Toast(self.pages)
-        self.tree.currentItemChanged.connect(lambda *_: self._sync())
+        self.tree.itemSelectionChanged.connect(self._sync)
         self.statusBar()
         self.frame = frame.Frame(self, self.top_bar, self.top_row, 4, "BoxEmu")
         self.integrated.setChecked(self._persist and frame.wanted())
@@ -602,6 +605,7 @@ class MainWindow(QMainWindow):
             bar.set_value(wanted)
         self._apply_filter()
         self._update_table()
+        self._sync()  # lo que se oculta deja de estar elegido
 
     def _apply_filter(self):
         filtering, found = self.filters[LIST].value() != Filter(), False
@@ -633,7 +637,7 @@ class MainWindow(QMainWindow):
             return
         if self.items[key].isHidden():
             self._filter(Filter())
-        self.tree.setCurrentItem(self.items[key])
+        self.tree.select(self.items[key])
 
     def search_command(self):
         """Todo lo que se puede hacer ahora, con su nombre."""
@@ -702,7 +706,7 @@ class MainWindow(QMainWindow):
             self.refresh()
 
     def remove_connection(self):
-        item = self.tree.currentItem()
+        item = self.tree.only()
         uri = item.data(0, HOST_ROLE) if item else None
         if not uri or not self._confirm(tr("Remove connection"),
                                         tr("Remove the connection “{name}”?", name=host_label(uri)),
@@ -853,11 +857,15 @@ class MainWindow(QMainWindow):
         if layout == self._layouts.get(uri):
             return
         self._layouts[uri] = layout
-        root, current = self.groups[uri], self.tree.currentItem()
-        selected = (current.data(0, VM_ROLE).key if current and current.data(0, VM_ROLE)
-                    else current.data(0, GROUP_ROLE) if current else None)
+        root = self.groups[uri]
+
+        def name_of(item):
+            vm = item.data(0, VM_ROLE)
+            return vm.key if vm else item.data(0, GROUP_ROLE)
+        selected = {name_of(i) for i in self.tree.selectedItems()} - {None}
         closed = {root.child(i).data(0, GROUP_ROLE) for i in range(root.childCount())
                   if root.child(i).data(0, GROUP_ROLE) and not root.child(i).isExpanded()}
+        self.tree.aim(None)
         self.tree.blockSignals(True)
         for item in root.takeChildren():
             item.takeChildren()
@@ -875,14 +883,13 @@ class MainWindow(QMainWindow):
                     parent.setExpanded((uri, name) not in closed)
                 parent = folders[name]
             parent.addChild(self.items.setdefault(key, QTreeWidgetItem()))
-        target = self.items.get(selected) or next(
-            (f for f in folders.values() if f.data(0, GROUP_ROLE) == selected), None)
-        if target:
-            self.tree.setCurrentItem(target)
+        for name, item in [*((f.data(0, GROUP_ROLE), f) for f in folders.values()), *self.items.items()]:
+            if name in selected and name[0] == uri:
+                self.tree.setCurrentItem(item, 0, QItemSelectionModel.Select | QItemSelectionModel.Rows)
         self.tree.blockSignals(False)
 
     def current_group(self) -> tuple[str, str] | None:
-        item = self.tree.currentItem()
+        item = self.tree.only()
         return item.data(0, GROUP_ROLE) if item else None
 
     def group_vms(self, group) -> list[VM]:
@@ -891,8 +898,18 @@ class MainWindow(QMainWindow):
         return [vm for vm in vms if vm and vm.group == name]
 
     def current_vm(self) -> VM | None:
-        item = self.tree.currentItem()
+        """La máquina elegida; con varias, ninguna: lo que se hace con una sola no debe tocar a otra."""
+        item = self.tree.only()
         return item.data(0, VM_ROLE) if item else None
+
+    def _several(self) -> list[VM]:
+        """Las máquinas elegidas a la vez en la lista."""
+        return [] if self.tree.only() else self.tree.picked()
+
+    def _checked(self) -> list[VM]:
+        """Las filas marcadas en la tabla."""
+        keys = set(self.table.checked())
+        return [v for v in self._vms() if v.key in keys]
 
     def current_host(self) -> Host:
         return self.hosts[self.current_vm().uri]
@@ -933,7 +950,7 @@ class MainWindow(QMainWindow):
         if group:
             self.actions_["start"].setEnabled(
                 any(v.state in (OFF, SAVED, CRASHED) for v in self.group_vms(group)))
-        item = self.tree.currentItem()
+        item, several = self.tree.only(), self._several()
         self.actions_["disconnect"].setEnabled(bool(item and item.data(0, HOST_ROLE)))
         for button in self.snaps.buttons.values():
             button.setEnabled(state is not None)
@@ -950,6 +967,11 @@ class MainWindow(QMainWindow):
                 self._show_place(tr("Group “{group}”", group=group[1]), tr("Total: {count}  ·  ",
                                                                            count=len(vms)) + "  ·  ".join(
                     f"{s}: {states.count(s)}" for s in dict.fromkeys(states)), self._group_entries(group))
+            elif several:
+                states = [v.text for v in several]
+                self._show_place(trn("{count} selected", "{count} selected", len(several)), "  ·  ".join(
+                    f"{s}: {states.count(s)}" for s in dict.fromkeys(states)) + "\n\n" + self._names_of(several).strip(),
+                    self._several_entries(several))
             else:
                 self.right.setCurrentWidget(self.welcome)
                 self._show_home()
@@ -1161,7 +1183,7 @@ class MainWindow(QMainWindow):
     # --- Acciones --------------------------------------------------------------------
     def new_item(self):
         """«Nueva» crea lo mismo que lo seleccionado: máquina o contenedor."""
-        item = self.tree.currentItem()
+        item = self.tree.only()
         while item and item.parent():
             item = item.parent()
         uri = item.data(0, HOST_ROLE) if item else None
@@ -1569,10 +1591,47 @@ class MainWindow(QMainWindow):
                 self.banner.tell(tr("{title}: there were problems", title=title), "\n".join(problems))
         self._run(title, work, on_done=finished)
 
-    def _bulk(self, what):
-        """Acción sobre las filas marcadas en la tabla."""
-        keys = set(self.table.checked())
-        vms = [v for v in self._vms() if v.key in keys]
+    def _several_entries(self, vms):
+        """Lo que se puede hacer con todas. Se consulta otra vez al pulsar: pudieron cambiar."""
+        each = lambda what: lambda: self._bulk(what, self._several())
+        allowed = [self._allowed(v) for v in vms]
+        found = []
+        if any(v.state in (OFF, SAVED, CRASHED) and a["start"] for v, a in zip(vms, allowed)):
+            found.append((tr("Start"), each("start")))
+        if any(a["shutdown"] for a in allowed):
+            found.append((tr("Shut down"), each("shutdown")))
+        if self._movable(vms):
+            found.append((tr("Move to a group"), each("group")))
+            if any(v.group for v in vms):
+                found.append((tr("Remove from group"), lambda: self._drop(self._several(), "")))
+        if all(a["delete"] for a in allowed):
+            found.append((tr("Move to trash"), each("trash")))
+        return found
+
+    def _movable(self, vms) -> bool:
+        """Los grupos de contenedores los pone Compose, y una máquina no cambia de conexión."""
+        return bool(vms) and len({v.uri for v in vms}) == 1 and all(self._allowed(v)["group"] and v.can is None for v in vms)
+
+    def _drop(self, vms, name):
+        """Cambia de grupo sin preguntar, y ofrece deshacerlo."""
+        vms = [v for v in vms if v.group != name]
+        if not self._movable(vms):
+            return
+        host, before = self.hosts[vms[0].uri], {}
+        for vm in vms:
+            before.setdefault(vm.group, []).append(vm.uuid)
+
+        def undo():
+            self._run(tr("Move to a group"), lambda: [host.set_group(uuids, old) for old, uuids in before.items()])
+
+        def done(_):
+            what = vms[0].name if len(vms) == 1 else trn("{count} machine", "{count} machines", len(vms))
+            self.toast.tell(tr("{what}: moved to “{group}”", what=what, group=name) if name else
+                            tr("{what}: out of the group", what=what), tr("Undo"), undo)
+        self._run(tr("Move to a group"), lambda: host.set_group([v.uuid for v in vms], name), on_done=done)
+
+    def _bulk(self, what, vms):
+        """Acción sobre varias: las marcadas en la tabla o las elegidas en la lista."""
         if what == "start":
             self._guard([v for v in vms if not v.active],
                         lambda: self._each(tr("Start"), vms, (OFF, SAVED, CRASHED), "start"))
@@ -1583,7 +1642,7 @@ class MainWindow(QMainWindow):
         elif what == "trash":
             if self._ask_trash([v for v in vms if self._allowed(v)["delete"]]):
                 self.table.clear_checks()
-        else:
+        elif self._movable(vms):
             self._ask_group(vms)
 
     def start_group(self, group):
@@ -1701,6 +1760,9 @@ class MainWindow(QMainWindow):
         if group := self.current_group():
             for text, slot in self._group_entries(group):
                 menu.addAction(text, slot) if text else menu.addSeparator()
+        elif several := self._several():
+            for text, slot in self._several_entries(several):
+                menu.addAction(text, slot)
         elif self.current_vm():
             menu = self.vm_menu
         else:

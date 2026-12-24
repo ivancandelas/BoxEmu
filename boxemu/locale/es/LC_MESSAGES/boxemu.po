@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 11:37-0600\n"
+"POT-Creation-Date: 2026-12-24 12:00-0600\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
 "Language: es\n"
@@ -2321,6 +2321,12 @@ msgstr "Nada en particular."
 msgid "Converting disks… It may take several minutes."
 msgstr "Convirtiendo discos… Puede tardar varios minutos."
 
+#, python-brace-format
+msgid "{count} selected"
+msgid_plural "{count} selected"
+msgstr[0] "{count} elegida"
+msgstr[1] "{count} elegidas"
+
 msgid "QEMU/KVM — user"
 msgstr "QEMU/KVM — usuario"
 
@@ -2919,6 +2925,20 @@ msgstr "Actualizar grupo"
 #, python-brace-format
 msgid "{title}: there were problems"
 msgstr "{title}: hubo problemas"
+
+#, python-brace-format
+msgid "{count} machine"
+msgid_plural "{count} machines"
+msgstr[0] "{count} máquina"
+msgstr[1] "{count} máquinas"
+
+#, python-brace-format
+msgid "{what}: moved to “{group}”"
+msgstr "{what}: ahora en «{group}»"
+
+#, python-brace-format
+msgid "{what}: out of the group"
+msgstr "{what}: fuera del grupo"
 
 msgid "Start group"
 msgstr "Iniciar grupo"
@@ -3544,12 +3564,6 @@ msgstr "Parte de todos los procesadores del equipo"
 
 msgid "Clear selection"
 msgstr "Quitar selección"
-
-#, python-brace-format
-msgid "{count} selected"
-msgid_plural "{count} selected"
-msgstr[0] "{count} elegida"
-msgstr[1] "{count} elegidas"
 
 msgid "Only what is powered off"
 msgstr "Solo lo que está apagado"

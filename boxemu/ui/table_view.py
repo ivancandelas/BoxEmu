@@ -165,6 +165,11 @@ class TableView(QWidget):
     def checked(self) -> list[tuple]:
         return [k for k, r in self.rows.items() if r.checkState(NAME) == Qt.Checked]
 
+    def check(self, keys):
+        for key in keys:
+            if key in self.rows and not self.rows[key].isHidden():
+                self.rows[key].setCheckState(NAME, Qt.Checked)
+
     def clear_checks(self):
         for key in self.checked():
             self.rows[key].setCheckState(NAME, Qt.Unchecked)
