@@ -23,7 +23,7 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QDialog, QDialogButtonBo
 from . import keycodes as K
 from .backend import PAUSED, STATE_TEXT, TOOLS_COMMANDS, VIRTIO_WIN_URL, Host, explain
 from .clipboard import BOTH, OFF, TO_GUEST, TO_HOST, Clipboard
-from .domxml import PRESETS, WINDOWS_SHARE_COMMAND, SharedFolder, drive_text, suggest_share_name
+from .domxml import PRESETS, WINDOWS_SHARE_COMMAND, SharedFolder, automount_text, drive_text, suggest_share_name
 from .file_transfer import FileTransfers
 from .i18n import LANGUAGE, tr, trc
 from .launcher import APP_ID
@@ -751,6 +751,7 @@ class VMWindow(QMainWindow):
             self._command_row(column, WINDOWS_SHARE_COMMAND)
         text = (tr("Install WinFsp and the virtio-win tools. Then run the command once, in PowerShell as "
                    "administrator. Windows shows a single folder, as drive Z:.") if windows else
+                automount_text("…") if self.vm.config.can_automount and any(s.auto for s in shares) else
                 tr("Run the command in the machine to see the folder in /mnt."))
         column.addWidget(QLabel((text if shares else tr("There are no shared folders yet."))
                                 + " " + self.host.shares_limit(), wordWrap=True))

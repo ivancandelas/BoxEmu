@@ -258,7 +258,7 @@ def _vbox_hardware(vm: Appliance, machine):
     hw = machine.find("Hardware")
     if hw is None:
         return
-    firmware = hw.find(tr("Firmware"))
+    firmware = hw.find("Firmware")
     vm.efi = firmware is not None and firmware.get("type", "BIOS").upper().startswith("EFI")
     nics, others = [], False
     for adapter in hw.iterfind("Network/Adapter"):

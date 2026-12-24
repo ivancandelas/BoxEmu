@@ -1,3 +1,4 @@
+import base64
 import unittest
 import xml.etree.ElementTree as ET
 
@@ -81,6 +82,36 @@ class DomXmlTest(unittest.TestCase):
         self.assertEqual(again.make_clone("c", {}).nics[0].forwards, ())
         for bad in (("ssh", "tcp", "1.2.3.4 -x", 1, "", 1), ("s", "tcp", "", 0, "", 1), ("s", "x", "", 1, "", 1)):
             self.assertRaises(ValueError, Forward, *bad)
+
+    def test_automount(self):
+        cfg = self.make()
+        cfg.set_shares([SharedFolder("uno", "/a"), SharedFolder("dos", "/b", False), SharedFolder("..", "/c")])
+        again = DomainConfig(cfg.to_xml())
+        self.assertEqual([s.auto for s in again.shares], [True, False, False])
+        entry = again.root.findtext("sysinfo/oemStrings/entry")
+        self.assertEqual(base64.b64decode(entry.split("=", 1)[1]).decode(),
+                         "# BoxEmu\nuno /mnt/uno virtiofs nofail,x-gvfs-show 0 0\n")
+        self.assertEqual(again.root.find("os/smbios").get("mode"), "sysinfo")
+        again.set_shares([replace(s, auto=s.name == "dos") for s in again.shares])  # solo cambia la casilla
+        self.assertEqual([s.name for s in DomainConfig(again.to_xml()).shares if s.auto], ["dos"])
+        again.set_shares([])
+        self.assertNotIn("fstab", again.to_xml())
+        cfg.os_id = "win11"
+        cfg.set_shares(cfg.shares)
+        self.assertNotIn("fstab", cfg.to_xml())
+
+    def test_automount_keeps_what_is_not_ours(self):
+        own = "io.systemd.credential:fstab.extra=x /x tmpfs"
+        cfg = self.make()
+        info = ET.SubElement(cfg.root, "sysinfo", type="smbios")
+        ET.SubElement(ET.SubElement(info, "oemStrings"), "entry").text = own
+        ET.SubElement(cfg.root.find("os"), "smbios", mode="sysinfo")
+        cfg.set_shares([SharedFolder("uno", "/a")])
+        cfg.set_shares([])
+        self.assertEqual([e.text for e in cfg.root.iter("entry")], [own])
+        cfg.root.find("os/smbios").set("mode", "host")  # imita al equipo: no caben datos propios
+        cfg.set_shares([SharedFolder("uno", "/a")])
+        self.assertFalse(cfg.shares[0].auto)
 
     def test_shares(self):
         cfg, docs = self.make(), SharedFolder("docs", "/home/x/docs")

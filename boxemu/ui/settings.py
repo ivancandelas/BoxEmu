@@ -1,4 +1,5 @@
 """Diálogo «Configuración» de una máquina."""
+from dataclasses import replace
 from pathlib import Path
 
 from PySide6.QtCore import QSize, Qt
@@ -10,8 +11,8 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, 
                                QVBoxLayout, QWidget)
 
 from .. import disks
-from ..domxml import (MAX_MONITORS, MULTI_MONITOR, PRESETS, WINDOWS_SHARE_COMMAND, DomainConfig, Forward, Nic, SharedFolder,
-                      suggest_share_name)
+from ..domxml import (MAX_MONITORS, MULTI_MONITOR, PRESETS, WINDOWS_SHARE_COMMAND, DomainConfig, Forward, Nic,
+                      SharedFolder, automount_text, suggest_share_name)
 from ..i18n import tr, trc
 from ..importer import ApplianceError
 from .details import NIC_KINDS
@@ -383,8 +384,11 @@ class SettingsDialog(QDialog):
         for widget in (add, remove):
             bar.addWidget(widget)
         bar.addStretch()
+        self.share_auto = QCheckBox(tr("Mount it automatically when the machine starts"))
+        self.share_auto.clicked.connect(self._share_auto_changed)
         layout.addWidget(self.share_list)
         layout.addLayout(bar)
+        layout.addWidget(self.share_auto)
         layout.addWidget(self.share_help)
         self._reload_shares()
         return page
@@ -400,14 +404,23 @@ class SettingsDialog(QDialog):
     def _share_selected(self, *_):
         row = self.share_list.indexOfTopLevelItem(self.share_list.currentItem()) \
             if self.share_list.currentItem() else -1
-        note = self.shares_limit
-        if 0 <= row < len(self.shares):
+        note, chosen = self.shares_limit, 0 <= row < len(self.shares)
+        self.share_auto.setVisible(chosen and self.cfg.can_automount)
+        if chosen:
+            self.share_auto.setChecked(self.shares[row].auto)
             how = (tr("Install WinFsp and the virtio-win tools. Then, just once, in PowerShell as "
                       "administrator:\n{windows_share_command}\nWindows shows a single folder, as drive Z:.",
                       windows_share_command=WINDOWS_SHARE_COMMAND) if PRESETS[self.cfg.os_id].windows
                    else tr("To see it in the guest:\n{mount_command}", mount_command=self.shares[row].mount_command))
+            if self.cfg.can_automount and self.shares[row].auto:
+                how = automount_text(self.shares[row].name) + "\n\n" + how
             note = f"{how}\n\n{note}".strip()
         self.share_help.setText(note)
+
+    def _share_auto_changed(self, auto):
+        row = self.share_list.indexOfTopLevelItem(self.share_list.currentItem())
+        self.shares[row] = replace(self.shares[row], auto=auto)
+        self._share_selected()
 
     def _add_share(self):
         path = QFileDialog.getExistingDirectory(self, tr("Choose folder"))

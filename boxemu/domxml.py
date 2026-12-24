@@ -5,6 +5,7 @@ entiende (passthrough, qemu:commandline, etc.) se conserva intacto.
 """
 from __future__ import annotations
 
+import base64
 import copy
 import ipaddress
 import random
@@ -12,7 +13,7 @@ import re
 import unicodedata
 import xml.etree.ElementTree as ET
 from pathlib import Path
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 
 from .i18n import tr
 
@@ -109,10 +110,19 @@ class Nic:
     origin: int | None = None  # posición en el XML; None = adaptador nuevo
 
 
+FSTAB, FSTAB_MARK = "io.systemd.credential.binary:fstab.extra=", "# BoxEmu"
+
+
+def automount_text(name: str) -> str:
+    return tr("It appears in {folder} when the machine starts, if its system has systemd 254 or later (Ubuntu 24.04, "
+              "Debian 13, Fedora 39). Otherwise, or to see it now, use the command.", folder=f"/mnt/{name}")
+
+
 @dataclass(frozen=True)
 class SharedFolder:
     name: str  # etiqueta con la que se monta en el invitado
     path: str
+    auto: bool = field(default=True, compare=False)  # que la monte el invitado al arrancar
 
     def __post_init__(self):
         if not re.fullmatch(r"[A-Za-z0-9._-]{1,36}", self.name):
@@ -572,13 +582,14 @@ class DomainConfig:
     # --- Carpetas compartidas ------------------------------------------------------
     def share_elements(self) -> dict[SharedFolder, ET.Element]:
         """Carpetas virtiofs con nombre válido; otros sistemas de archivos no se tocan."""
-        out = {}
+        out, mounted = {}, self._automounts()
         for el in self.root.findall("devices/filesystem"):
             driver, src, target = el.find("driver"), el.find("source"), el.find("target")
             if driver is None or driver.get("type") != "virtiofs" or src is None or target is None:
                 continue
             try:
-                out[SharedFolder(target.get("dir", ""), src.get("dir", ""))] = el
+                name = target.get("dir", "")
+                out[SharedFolder(name, src.get("dir", ""), name in mounted)] = el
             except ValueError:
                 continue
         return out
@@ -586,6 +597,52 @@ class DomainConfig:
     @property
     def shares(self) -> list[SharedFolder]:
         return list(self.share_elements())
+
+    # systemd 254 o posterior lee del SMBIOS montajes que añadir a /etc/fstab: el invitado no necesita
+    # nada instalado, no se escribe nada en él y al quitar la carpeta no quedan restos.
+    @property
+    def can_automount(self) -> bool:
+        os_el = self.root.find("os")
+        mode = os_el.find("smbios") if os_el is not None else None
+        return (self.is_qemu and self.os_id == "linux" and self.root.findtext("os/type") == "hvm"
+                and self.root.find("os/type").get("arch", "x86_64") in ("x86_64", "i686", "aarch64")
+                and (mode is None or mode.get("mode") == "sysinfo"))
+
+    def _fstab_entry(self) -> ET.Element | None:
+        for el in self.root.findall("sysinfo[@type='smbios']/oemStrings/entry"):
+            if (el.text or "").startswith(FSTAB):
+                try:
+                    text = base64.b64decode(el.text[len(FSTAB):]).decode()
+                except ValueError:
+                    continue
+                if text.startswith(FSTAB_MARK):  # otra sería de la persona: no se toca
+                    return el
+        return None
+
+    def _automounts(self) -> set[str]:
+        el = self._fstab_entry()
+        text = base64.b64decode(el.text[len(FSTAB):]).decode() if el is not None else ""
+        return {line.split()[0] for line in text.splitlines() if not line.startswith("#")}
+
+    def _set_automounts(self, names):
+        el = self._fstab_entry()
+        if not names:
+            if el is not None:
+                strings = self.root.find("sysinfo[@type='smbios']/oemStrings")
+                strings.remove(el)
+                if not len(strings):
+                    self.root.find("sysinfo[@type='smbios']").remove(strings)
+            return
+        if el is None:
+            info = self.root.find("sysinfo[@type='smbios']")
+            if info is None:
+                info = _sub(self.root, "sysinfo", type="smbios")
+            strings = info.find("oemStrings")
+            el = _sub(strings if strings is not None else _sub(info, "oemStrings"), "entry")
+            if self.root.find("os/smbios") is None:
+                _sub(self.root.find("os"), "smbios", mode="sysinfo")
+        lines = [FSTAB_MARK, *(f"{n} /mnt/{n} virtiofs nofail,x-gvfs-show 0 0" for n in names)]
+        el.text = FSTAB + base64.b64encode(("\n".join(lines) + "\n").encode()).decode()
 
     def set_shares(self, shares: list[SharedFolder], idmap=()):
         """idmap: ternas (invitado, anfitrión, cantidad) para usuarios y grupos."""
@@ -605,6 +662,7 @@ class DomainConfig:
                 for tag in ("uid", "gid"):
                     for start, target, count in idmap:
                         _sub(ids, tag, start=start, target=target, count=count)
+        self._set_automounts([s.name for s in shares if s.auto and s.name.strip(".")] if self.can_automount else [])
         if shares:
             self.enable_shared_memory()
 

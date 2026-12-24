@@ -111,6 +111,26 @@ class QemuTest(unittest.TestCase):
         h.delete(direct, with_disks=True)
         self.assertTrue(mine["raw"].exists())  # está fuera de las carpetas de BoxEmu
 
+    def test_export_and_import(self):
+        h, target = self.host, Path(self.tmp.name) / "fuera" / "m.ova"
+        target.parent.mkdir()
+        u = h.create(NewVM(self.tag + "a", "linux", 512, 2, 1, efi=True))
+        h.set_shares(u, [SharedFolder("uno", self.tmp.name)])
+        notes = " ".join(h.export(u, target))
+        self.assertTrue("UEFI" in notes and "carpetas compartidas" in notes and "TPM" not in notes, notes)
+        vm = importer.read_appliance(target)
+        vm.name = self.tag + "b"
+        cfg = h.get(h.import_appliance(vm)).config
+        self.assertEqual((cfg.memory, cfg.cpus, cfg.efi, cfg.os_id, len(cfg.nics)), (512, 2, True, "linux", 1))
+        files = self.files()
+        with self.assertRaises(Cancelled):
+            h.export(u, target.with_name("n.ova"), None, lambda: True)
+        self.assertEqual(([p.name for p in target.parent.iterdir()], self.files()), (["m.ova"], files))
+        h.start(u)
+        with self.assertRaisesRegex(BackendError, "Apaga"):
+            h.export(u, target)
+        h.power_off(u)
+
     def test_import_ova(self):
         folder = Path(self.tmp.name) / "origen"
         folder.mkdir()

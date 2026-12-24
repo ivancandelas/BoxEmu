@@ -79,7 +79,8 @@ Para emular ARM instala `qemu-system-arm` y `qemu-efi-aarch64`; aparecerá en
 ofrecen completo.
 
 En Archivo → «Importar máquina» se copian máquinas de VirtualBox (`.ova`, `.ovf`, `.vbox`) y
-VMware (`.vmx`, `.ova`, `.ovf`). La original no se modifica.
+VMware (`.vmx`, `.ova`, `.ovf`). La original no se modifica. Máquina → «Exportar» hace lo contrario: guarda
+una máquina apagada en un `.ova` para VirtualBox, VMware u otro BoxEmu.
 
 ## Idiomas
 
@@ -105,6 +106,7 @@ su archivo, vuelve a ejecutar el programa y añade el idioma a `NAMES` en `boxem
 - `boxemu/firmware.py`: configuración de arranque UEFI de cada instantánea.
 - `boxemu/trash.py`: papelera.
 - `boxemu/usage.py`: consumo del equipo, las máquinas y los contenedores.
+- `boxemu/exporter.py`: guarda una máquina en `.ova`.
 - `boxemu/importer.py`: lectura de máquinas de VirtualBox y VMware.
 - `boxemu/system_check.py`: verificación del equipo y diferencias entre sistemas.
 - `boxemu/viewer.py`: ventana de la máquina (GTK y spice-gtk), en un proceso aparte.
@@ -156,7 +158,13 @@ Al subir una etiqueta `v1.2.3` igual a `__version__` se construye, prueba y publ
 - Con UEFI, las instantáneas exigen apagar la máquina; incluyen su configuración de arranque (NVRAM) solo en
   `qemu:///session`, y nunca el TPM.
 - Un clon UEFI estrena NVRAM y TPM; un Windows con BitLocker pedirá la clave.
-- Faltan: montaje automático de carpetas, filtros USB, exportar a OVA y clones enlazados.
+- Las carpetas compartidas se montan solas en `/mnt` al arrancar una máquina Linux, si su sistema tiene systemd 254 o
+  posterior (probado con Debian 13, Ubuntu 24.04 y Fedora 45). Una añadida en marcha aparece al momento solo si
+  `qemu-guest-agent` puede ejecutar órdenes, como en Debian y Ubuntu; en Fedora, en el siguiente arranque.
+- Exportar se probó con VirtualBox 7.2, no con VMware. Solo máquinas x86 de este equipo; no se incluyen las instantáneas,
+  el TPM, las carpetas compartidas ni el reenvío de puertos, y sus redes pasan a NAT. VirtualBox
+  no lee si usa UEFI: activa EFI ahí antes de iniciarla.
+- Faltan: filtros USB y clones enlazados.
 
 ## Licencia
 

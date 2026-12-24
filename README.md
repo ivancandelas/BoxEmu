@@ -79,7 +79,8 @@ To emulate ARM install `qemu-system-arm` and `qemu-efi-aarch64`; it will appear 
 provide.
 
 File → “Import machine” copies machines from VirtualBox (`.ova`, `.ovf`, `.vbox`) and VMware (`.vmx`,
-`.ova`, `.ovf`). The original is not modified.
+`.ova`, `.ovf`). The original is not modified. Machine → “Export” does the opposite: it saves a powered-off
+machine in an `.ova` for VirtualBox, VMware or another BoxEmu.
 
 ## Languages
 
@@ -106,6 +107,7 @@ its file, run the program again and add the language to `NAMES` in `boxemu/i18n.
 - `boxemu/firmware.py`: UEFI boot configuration of each snapshot.
 - `boxemu/trash.py`: trash.
 - `boxemu/usage.py`: usage of the computer, machines and containers.
+- `boxemu/exporter.py`: saves a machine as `.ova`.
 - `boxemu/importer.py`: reads VirtualBox and VMware machines.
 - `boxemu/system_check.py`: computer check and differences between systems.
 - `boxemu/viewer.py`: machine window (GTK and spice-gtk), in a separate process.
@@ -160,7 +162,13 @@ Pushing a `v1.2.3` tag that matches `__version__` builds, tests and publishes th
   machine was created in BoxEmu with it, on the user connection. Otherwise they
   include its boot configuration (NVRAM) only in `qemu:///session`, and never the TPM.
 - A UEFI clone gets a new NVRAM and TPM; a Windows with BitLocker will ask for the key.
-- Missing: automatic mounting of folders, USB filters, exporting to OVA and linked clones.
+- Shared folders mount by themselves in `/mnt` when a Linux machine starts, if its system has systemd 254 or later
+  (tried with Debian 13, Ubuntu 24.04 and Fedora 45). One added while it runs appears at once only if
+  `qemu-guest-agent` is allowed to run commands, as in Debian and Ubuntu; in Fedora, on the next start.
+- Exporting was tried with VirtualBox 7.2, not with VMware. Only x86 machines on this computer; snapshots, the TPM,
+  shared folders and port forwarding are not included, and its networks become NAT. VirtualBox does not read
+  whether it uses UEFI: turn on EFI there before starting it.
+- Missing: USB filters and linked clones.
 
 ## License
 

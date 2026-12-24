@@ -18,7 +18,7 @@ from urllib.parse import urlsplit
 import libvirt
 import libvirt_qemu
 
-from . import autoinstall, disks, firmware, importer, networks, versions
+from . import autoinstall, disks, exporter, firmware, importer, networks, versions
 from .advice import Machine
 from .domxml import ARCHES, PRESETS, Disk, DomainConfig, Nic, SharedFolder, new_domain
 from .i18n import tr
@@ -1052,6 +1052,17 @@ class Host:
                 raise BackendError(tr("The folder {path} does not exist", path=share.path))
         cfg.set_shares(shares, self.share_idmap(cfg.os_id))
 
+    @staticmethod
+    def _mount_now(dom, name):
+        """Conectada en marcha, solo el agente la puede montar; si no está o no se lo permiten, será al arrancar."""
+        script = (f"mkdir -p /mnt/{name}; for n in 1 2 3 4 5; do mountpoint -q /mnt/{name} && exit; "
+                  f"mount -t virtiofs -o x-gvfs-show {name} /mnt/{name} && exit; sleep 1; done")
+        order = {"execute": "guest-exec", "arguments": {"path": "/bin/sh", "arg": ["-c", script]}}
+        try:
+            libvirt_qemu.qemuAgentCommand(dom, json.dumps(order), 2, 0)
+        except libvirt.libvirtError:
+            pass
+
     def _sync_shares(self, uuid) -> list[str]:
         dom = self._dom(uuid)
         if not dom.isActive():
@@ -1078,6 +1089,8 @@ class Host:
             try:
                 dom.attachDeviceFlags(ET.tostring(el, encoding="unicode"),
                                       libvirt.VIR_DOMAIN_AFFECT_LIVE)
+                if share.auto:
+                    self._mount_now(dom, share.name)
             except libvirt.libvirtError as exc:
                 warnings.append(tr("“{name}” will be connected on the next start: {exc}", name=share.name, exc=exc))
         return warnings
@@ -1219,6 +1232,40 @@ class Host:
         except BaseException:
             self._delete_volumes(mapping.values())
             raise
+
+    def export(self, uuid, target, progress=None, cancelled=None) -> list[str]:
+        """Guarda la máquina en un .ova. Devuelve lo que no viaja o conviene saber."""
+        dom, cfg = self._dom(uuid), self.editable_config(uuid)
+        if dom.isActive() or dom.hasManagedSaveImage():
+            raise BackendError(tr("Shut down the machine before exporting it."))
+        if not self.local:
+            raise BackendError(tr("Only machines on this computer can be exported."))
+        if cfg.root.find("os/type").get("arch", "x86_64") not in ("x86_64", "i686"):
+            raise BackendError(tr("VirtualBox and VMware would not start it: only x86 machines are exported."))
+        own = [d for d in cfg.disks if d.device == "disk" and d.source]
+        for disk in own:
+            if not os.access(disk.source, os.R_OK):
+                raise BackendError(tr("Your user cannot read the disk {path}.", path=disk.source))
+        exporter.export(exporter.Machine(
+            cfg.name, cfg.os_id, cfg.memory, cfg.cpus, cfg.efi, cfg.description,
+            [importer.SourceDisk(Path(d.source), d.format or "raw", Path(d.source).name) for d in own],
+            len(cfg.nics)), target, progress, cancelled)
+        notes = []
+        if cfg.efi:
+            notes.append(tr("It uses UEFI. VirtualBox does not read that from the file: before starting it, turn on EFI in "
+                            "Settings → System."))
+        if cfg.tpm:
+            notes.append(tr("The TPM is not included: if the disk uses BitLocker, have the recovery key at hand."))
+        if any(d.bus == "virtio" for d in own) and PRESETS[cfg.os_id].windows:
+            notes.append(tr("The disk moves from virtio to SATA. If Windows does not boot, use safe mode once so that it "
+                            "enables that controller."))
+        if dom.snapshotNum():
+            notes.append(tr("Snapshots are not included, only the current state."))
+        if cfg.shares or any(n.forwards for n in cfg.nics):
+            notes.append(tr("Shared folders and port forwarding are not included."))
+        if any(n.kind != "user" for n in cfg.nics):
+            notes.append(tr("All its network adapters become NAT."))
+        return notes
 
     def _copy_volume(self, src, name, fmt, progress, cancelled) -> str:
         pool = src.storagePoolLookupByVolume()

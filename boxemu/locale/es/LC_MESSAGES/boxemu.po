@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 21:49-0600\n"
+"POT-Creation-Date: 2026-12-24 09:40-0600\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
 "Language: es\n"
@@ -287,6 +287,37 @@ msgstr "Apaga la máquina antes de eliminarla."
 msgid "Shut down the machine before cloning it."
 msgstr "Apaga la máquina antes de clonarla."
 
+msgid "Shut down the machine before exporting it."
+msgstr "Apaga la máquina antes de exportarla."
+
+msgid "Only machines on this computer can be exported."
+msgstr "Solo se pueden exportar máquinas de este equipo."
+
+msgid "VirtualBox and VMware would not start it: only x86 machines are exported."
+msgstr "VirtualBox y VMware no la iniciarían: solo se exportan máquinas x86."
+
+#, python-brace-format
+msgid "Your user cannot read the disk {path}."
+msgstr "Tu usuario no puede leer el disco {path}."
+
+msgid "It uses UEFI. VirtualBox does not read that from the file: before starting it, turn on EFI in Settings → System."
+msgstr "Usa UEFI. VirtualBox no lee ese dato del archivo: antes de iniciarla, activa EFI en Configuración → Sistema."
+
+msgid "The TPM is not included: if the disk uses BitLocker, have the recovery key at hand."
+msgstr "El TPM no se incluye: si el disco usa BitLocker, ten a mano la clave de recuperación."
+
+msgid "The disk moves from virtio to SATA. If Windows does not boot, use safe mode once so that it enables that controller."
+msgstr "El disco pasa de virtio a SATA. Si Windows no arranca, usa una vez el modo seguro para que active ese controlador."
+
+msgid "Snapshots are not included, only the current state."
+msgstr "Las instantáneas no se incluyen, solo el estado actual."
+
+msgid "Shared folders and port forwarding are not included."
+msgstr "Las carpetas compartidas y el reenvío de puertos no se incluyen."
+
+msgid "All its network adapters become NAT."
+msgstr "Todos sus adaptadores de red pasan a NAT."
+
 msgid "Snapshot %Y-%m-%d %H.%M.%S"
 msgstr "Instantánea %Y-%m-%d %H.%M.%S"
 
@@ -475,6 +506,10 @@ msgstr "Puerto fuera de rango: {port}"
 msgid "Invalid IPv4 address: {ip}"
 msgstr "Dirección IPv4 no válida: {ip}"
 
+#, python-brace-format
+msgid "It appears in {folder} when the machine starts, if its system has systemd 254 or later (Ubuntu 24.04, Debian 13, Fedora 39). Otherwise, or to see it now, use the command."
+msgstr "Aparece en {folder} cuando arranca la máquina, si su sistema tiene systemd 254 o posterior (Ubuntu 24.04, Debian 13, Fedora 39). Si no, o para verla ahora, usa el comando."
+
 msgid "The folder name allows up to 36 characters: unaccented letters, numbers, dots, hyphens and underscores."
 msgstr "El nombre de la carpeta admite hasta 36 letras sin acentos, números, punto, guion y guion bajo."
 
@@ -489,6 +524,16 @@ msgstr "compartida"
 
 msgid "Windows profiles are only available for x86_64."
 msgstr "Los perfiles de Windows solo están disponibles para x86_64."
+
+msgid "Virtual appliance (*.ova)"
+msgstr "Máquina virtual (*.ova)"
+
+msgid "The machine's notes are too long to export."
+msgstr "Las notas de la máquina son demasiado largas para exportarlas."
+
+#, python-brace-format
+msgid "Could not write {path}: {error}"
+msgstr "No se pudo escribir {path}: {error}"
 
 msgid "The machine no longer exists."
 msgstr "La máquina ya no existe."
@@ -2263,6 +2308,9 @@ msgstr "Importar máquina…"
 msgid "Clone…"
 msgstr "Clonar…"
 
+msgid "Export…"
+msgstr "Exportar…"
+
 msgid "Move to trash"
 msgstr "Mover a la papelera"
 
@@ -2663,6 +2711,17 @@ msgstr "«{name}» está lista."
 #, python-brace-format
 msgid "Cloning “{name}”"
 msgstr "Clonando «{name}»"
+
+msgid "Export machine"
+msgstr "Exportar máquina"
+
+#, python-brace-format
+msgid "“{name}” was exported to {path}."
+msgstr "«{name}» se exportó a {path}."
+
+#, python-brace-format
+msgid "Exporting “{name}”"
+msgstr "Exportando «{name}»"
 
 #, python-brace-format
 msgid "Move {count} item to the trash?"
@@ -3297,6 +3356,9 @@ msgstr "Ruta"
 
 msgid "Add…"
 msgstr "Añadir…"
+
+msgid "Mount it automatically when the machine starts"
+msgstr "Montarla sola al arrancar la máquina"
 
 #, python-brace-format
 msgid ""

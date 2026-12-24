@@ -319,7 +319,7 @@ class ActionBar(QWidget):
     """Solo los botones que sirven para lo seleccionado; el resto, y los que no caben, en «Más»."""
     MAIN = ("start", "show", "browse", "pause")
     STOP = ("shutdown", "save", "poweroff")
-    MORE = ("headless", "media", "reset", "clone", None, "group", "ungroup", None, "discard", "delete")
+    MORE = ("headless", "media", "reset", "clone", "export", None, "group", "ungroup", None, "discard", "delete")
 
     def __init__(self, actions):
         super().__init__()

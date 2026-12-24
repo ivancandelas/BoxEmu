@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 21:49-0600\n"
+"POT-Creation-Date: 2026-12-24 09:40-0600\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -280,6 +280,37 @@ msgstr "Éteignez la machine avant de la supprimer."
 msgid "Shut down the machine before cloning it."
 msgstr "Éteignez la machine avant de la cloner."
 
+msgid "Shut down the machine before exporting it."
+msgstr "Éteignez la machine avant de l’exporter."
+
+msgid "Only machines on this computer can be exported."
+msgstr "Seules les machines de cet ordinateur peuvent être exportées."
+
+msgid "VirtualBox and VMware would not start it: only x86 machines are exported."
+msgstr "VirtualBox et VMware ne la démarreraient pas : seules les machines x86 sont exportées."
+
+#, python-brace-format
+msgid "Your user cannot read the disk {path}."
+msgstr "Votre utilisateur ne peut pas lire le disque {path}."
+
+msgid "It uses UEFI. VirtualBox does not read that from the file: before starting it, turn on EFI in Settings → System."
+msgstr "Elle utilise UEFI. VirtualBox ne lit pas cette information dans le fichier : avant de la démarrer, activez EFI dans Configuration → Système."
+
+msgid "The TPM is not included: if the disk uses BitLocker, have the recovery key at hand."
+msgstr "Le TPM n’est pas inclus : si le disque utilise BitLocker, gardez la clé de récupération à portée de main."
+
+msgid "The disk moves from virtio to SATA. If Windows does not boot, use safe mode once so that it enables that controller."
+msgstr "Le disque passe de virtio à SATA. Si Windows ne démarre pas, utilisez une fois le mode sans échec pour qu’il active ce contrôleur."
+
+msgid "Snapshots are not included, only the current state."
+msgstr "Les instantanés ne sont pas inclus, seulement l’état actuel."
+
+msgid "Shared folders and port forwarding are not included."
+msgstr "Les dossiers partagés et la redirection de ports ne sont pas inclus."
+
+msgid "All its network adapters become NAT."
+msgstr "Toutes ses cartes réseau passent en NAT."
+
 msgid "Snapshot %Y-%m-%d %H.%M.%S"
 msgstr "Instantané %Y-%m-%d %H.%M.%S"
 
@@ -468,6 +499,10 @@ msgstr "Port hors limites : {port}"
 msgid "Invalid IPv4 address: {ip}"
 msgstr "Adresse IPv4 non valide : {ip}"
 
+#, python-brace-format
+msgid "It appears in {folder} when the machine starts, if its system has systemd 254 or later (Ubuntu 24.04, Debian 13, Fedora 39). Otherwise, or to see it now, use the command."
+msgstr "Il apparaît dans {folder} au démarrage de la machine, si son système a systemd 254 ou ultérieur (Ubuntu 24.04, Debian 13, Fedora 39). Sinon, ou pour le voir maintenant, utilisez la commande."
+
 msgid "The folder name allows up to 36 characters: unaccented letters, numbers, dots, hyphens and underscores."
 msgstr "Le nom du dossier accepte jusqu’à 36 caractères : lettres sans accents, chiffres, points, traits d’union et tirets bas."
 
@@ -482,6 +517,16 @@ msgstr "partagé"
 
 msgid "Windows profiles are only available for x86_64."
 msgstr "Les profils Windows ne sont disponibles que pour x86_64."
+
+msgid "Virtual appliance (*.ova)"
+msgstr "Appliance virtuelle (*.ova)"
+
+msgid "The machine's notes are too long to export."
+msgstr "Les notes de la machine sont trop longues pour être exportées."
+
+#, python-brace-format
+msgid "Could not write {path}: {error}"
+msgstr "Impossible d’écrire {path} : {error}"
 
 msgid "The machine no longer exists."
 msgstr "La machine n’existe plus."
@@ -2256,6 +2301,9 @@ msgstr "Importer une machine…"
 msgid "Clone…"
 msgstr "Cloner…"
 
+msgid "Export…"
+msgstr "Exporter…"
+
 msgid "Move to trash"
 msgstr "Mettre à la corbeille"
 
@@ -2656,6 +2704,17 @@ msgstr "« {name} » est prête."
 #, python-brace-format
 msgid "Cloning “{name}”"
 msgstr "Clonage de « {name} »"
+
+msgid "Export machine"
+msgstr "Exporter la machine"
+
+#, python-brace-format
+msgid "“{name}” was exported to {path}."
+msgstr "« {name} » a été exportée vers {path}."
+
+#, python-brace-format
+msgid "Exporting “{name}”"
+msgstr "Exportation de « {name} »"
 
 #, python-brace-format
 msgid "Move {count} item to the trash?"
@@ -3290,6 +3349,9 @@ msgstr "Chemin"
 
 msgid "Add…"
 msgstr "Ajouter…"
+
+msgid "Mount it automatically when the machine starts"
+msgstr "La monter automatiquement au démarrage de la machine"
 
 #, python-brace-format
 msgid ""

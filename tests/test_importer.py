@@ -6,6 +6,7 @@ import tarfile
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from boxemu import importer
 from boxemu.importer import ApplianceError, read_appliance
@@ -152,6 +153,11 @@ class ImporterTest(FolderTest):
             self.fails(self.write(name, "basura"), "dañado")
         self.fails(self.write("a.txt"), "Elige")
         self.fails(self.write("e.vmx", 'encryption.keySafe = "x"'), "cifrada")
+
+    def test_reading_does_not_depend_on_the_language(self):
+        make_ova(self.dir)
+        with patch.object(importer, "tr", lambda text, **_: "traducido"):
+            self.assertTrue(read_appliance(self.dir / "vm.ova").efi)
 
     def test_guest_systems(self):
         for text, os_id in (("Windows11_64", "win11"), ("windows11-64", "win11"), ("winNetStandard", "win10"),

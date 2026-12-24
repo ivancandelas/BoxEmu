@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 21:49-0600\n"
+"POT-Creation-Date: 2026-12-24 09:40-0600\n"
 "Language: ru\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -280,6 +280,37 @@ msgstr "Перед удалением машины завершите её ра�
 msgid "Shut down the machine before cloning it."
 msgstr "Перед клонированием машины завершите её работу."
 
+msgid "Shut down the machine before exporting it."
+msgstr "Выключите машину перед экспортом."
+
+msgid "Only machines on this computer can be exported."
+msgstr "Экспортировать можно только машины с этого компьютера."
+
+msgid "VirtualBox and VMware would not start it: only x86 machines are exported."
+msgstr "VirtualBox и VMware её не запустят: экспортируются только машины x86."
+
+#, python-brace-format
+msgid "Your user cannot read the disk {path}."
+msgstr "Ваш пользователь не может прочитать диск {path}."
+
+msgid "It uses UEFI. VirtualBox does not read that from the file: before starting it, turn on EFI in Settings → System."
+msgstr "Она использует UEFI. VirtualBox не читает это из файла: перед запуском включите EFI в «Настроить» → «Система»."
+
+msgid "The TPM is not included: if the disk uses BitLocker, have the recovery key at hand."
+msgstr "TPM не включается: если диск защищён BitLocker, держите под рукой ключ восстановления."
+
+msgid "The disk moves from virtio to SATA. If Windows does not boot, use safe mode once so that it enables that controller."
+msgstr "Диск переходит с virtio на SATA. Если Windows не загружается, один раз используйте безопасный режим, чтобы она включила этот контроллер."
+
+msgid "Snapshots are not included, only the current state."
+msgstr "Снимки не включаются, только текущее состояние."
+
+msgid "Shared folders and port forwarding are not included."
+msgstr "Общие папки и проброс портов не включаются."
+
+msgid "All its network adapters become NAT."
+msgstr "Все её сетевые адаптеры переключаются на NAT."
+
 msgid "Snapshot %Y-%m-%d %H.%M.%S"
 msgstr "Снимок %Y-%m-%d %H.%M.%S"
 
@@ -468,6 +499,10 @@ msgstr "Порт вне диапазона: {port}"
 msgid "Invalid IPv4 address: {ip}"
 msgstr "Недопустимый IPv4-адрес: {ip}"
 
+#, python-brace-format
+msgid "It appears in {folder} when the machine starts, if its system has systemd 254 or later (Ubuntu 24.04, Debian 13, Fedora 39). Otherwise, or to see it now, use the command."
+msgstr "Она появляется в {folder} при запуске машины, если в её системе systemd 254 или новее (Ubuntu 24.04, Debian 13, Fedora 39). Иначе, или чтобы увидеть её сейчас, используйте команду."
+
 msgid "The folder name allows up to 36 characters: unaccented letters, numbers, dots, hyphens and underscores."
 msgstr "Имя папки — не более 36 символов: латинские буквы без диакритики, цифры, точки, дефисы и подчёркивания."
 
@@ -482,6 +517,16 @@ msgstr "общий"
 
 msgid "Windows profiles are only available for x86_64."
 msgstr "Профили Windows доступны только для x86_64."
+
+msgid "Virtual appliance (*.ova)"
+msgstr "Виртуальная машина (*.ova)"
+
+msgid "The machine's notes are too long to export."
+msgstr "Заметки машины слишком длинные для экспорта."
+
+#, python-brace-format
+msgid "Could not write {path}: {error}"
+msgstr "Не удалось записать {path}: {error}"
 
 msgid "The machine no longer exists."
 msgstr "Эта машина больше не существует."
@@ -2257,6 +2302,9 @@ msgstr "Импорт машины…"
 msgid "Clone…"
 msgstr "Клонировать…"
 
+msgid "Export…"
+msgstr "Экспорт…"
+
 msgid "Move to trash"
 msgstr "Переместить в корзину"
 
@@ -2659,6 +2707,17 @@ msgstr "«{name}»: готово."
 #, python-brace-format
 msgid "Cloning “{name}”"
 msgstr "Клонирование «{name}»"
+
+msgid "Export machine"
+msgstr "Экспорт машины"
+
+#, python-brace-format
+msgid "“{name}” was exported to {path}."
+msgstr "Машина «{name}» экспортирована в {path}."
+
+#, python-brace-format
+msgid "Exporting “{name}”"
+msgstr "Экспорт «{name}»"
 
 #, python-brace-format
 msgid "Move {count} item to the trash?"
@@ -3296,6 +3355,9 @@ msgstr "Путь"
 
 msgid "Add…"
 msgstr "Добавить…"
+
+msgid "Mount it automatically when the machine starts"
+msgstr "Подключать автоматически при запуске машины"
 
 #, python-brace-format
 msgid ""

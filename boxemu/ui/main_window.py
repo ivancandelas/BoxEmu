@@ -3,6 +3,7 @@ import re
 import shutil
 import threading
 from functools import partial
+from pathlib import Path
 
 from PySide6.QtCore import QProcess, QSettings, QSize, Qt, QTimer, QUrl
 from PySide6.QtGui import QAction, QActionGroup, QColor, QDesktopServices, QFontDatabase, QIcon, QPainter, QPen
@@ -22,7 +23,7 @@ from ..importer import Cancelled
 from ..system_check import own_viewer_available
 from ..trash import Trash, default_path
 from ..usage import History, Meter
-from .. import i18n, launcher
+from .. import exporter, i18n, launcher
 from . import frame, theme
 from .about import AboutDialog
 from .check_dialog import CheckDialog
@@ -168,6 +169,7 @@ class MainWindow(QMainWindow):
         a("import", tr("Import machine…"), self.import_vm, "storage", "Ctrl+I")
         a("settings", tr("Settings"), self.edit_vm, "settings", "Ctrl+S")
         a("clone", tr("Clone…"), self.clone_vm, "clone", "Ctrl+O")
+        a("export", tr("Export…"), self.export_vm, "export")
         a("delete", tr("Move to trash"), self.delete_vm, "delete", "Del")
         a("trash", tr("Trash…"), self.show_trash, "delete")
         a("start", tr("Start"), self.start_vm, "start")
@@ -198,7 +200,7 @@ class MainWindow(QMainWindow):
         menu(tr("&File"), ["commands", None, "import", "media_manager", "networks", "hub", "trash", None, "connect",
                            "disconnect", None, "quit"])
         self.vm_menu = menu(tr("&Machine"), [
-            "new", "new_container", "settings", "clone", "delete", "group", "ungroup", None, "start", "headless",
+            "new", "new_container", "settings", "clone", "export", "delete", "group", "ungroup", None, "start", "headless",
             "show", "browse", None,
             "pause", "reset", "media", None, "save", "shutdown", "poweroff", "discard"])
         self._build_view_menu()
@@ -816,8 +818,8 @@ class MainWindow(QMainWindow):
         live = state in (RUNNING, PAUSED, STOPPING)
         stopped = state in (OFF, CRASHED)
         enabled = {
-            "settings": stopped or live, "clone": stopped and qemu, "delete": stopped or state == SAVED,
-            "start": stopped or state in (SAVED, PAUSED), "headless": stopped or state == SAVED,
+            "settings": stopped or live, "clone": stopped and qemu, "export": stopped and qemu,
+            "delete": stopped or state == SAVED, "start": stopped or state in (SAVED, PAUSED), "headless": stopped or state == SAVED,
             "show": state == RUNNING if box else live, "pause": state == RUNNING,
             "reset": live,
             "save": state in (RUNNING, PAUSED),
@@ -1264,6 +1266,26 @@ class MainWindow(QMainWindow):
                 self.toast.tell(tr("“{name}” is ready.", name=name.strip()))
             self._run_task(tr("Cloning “{name}”", name=vm.name), lambda progress, cancelled: host.clone(
                 vm.uuid, name.strip(), progress, cancelled), cloned)
+
+    def export_vm(self):
+        vm, host = self.current_vm(), self.current_host()
+        path = QFileDialog.getSaveFileName(self, tr("Export machine"), str(Path.home() / f"{exporter.file_name(vm.name)}.ova"),
+                                           exporter.FILTER)[0]
+        if not path:
+            return
+        path = path if path.lower().endswith(".ova") else path + ".ova"
+
+        def done(notes):
+            text = tr("“{name}” was exported to {path}.", name=vm.name, path=path)
+            if notes:
+                box = QMessageBox(QMessageBox.Information, tr("Export machine"), text, QMessageBox.Ok, self)
+                box.setInformativeText("\n\n".join(notes))
+                box.setAttribute(Qt.WA_DeleteOnClose)
+                box.open()
+            else:
+                self.toast.tell(text)
+        self._run_task(tr("Exporting “{name}”", name=vm.name), lambda *report: host.export(vm.uuid, path, *report), done,
+                       vm.key)
 
     def delete_vm(self):
         self._ask_trash([self.current_vm()])

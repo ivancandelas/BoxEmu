@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 21:49-0600\n"
+"POT-Creation-Date: 2026-12-24 09:40-0600\n"
 "Language: ko\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -280,6 +280,37 @@ msgstr "삭제하기 전에 머신을 종료하십시오."
 msgid "Shut down the machine before cloning it."
 msgstr "복제하기 전에 머신을 종료하십시오."
 
+msgid "Shut down the machine before exporting it."
+msgstr "내보내기 전에 머신을 종료하세요."
+
+msgid "Only machines on this computer can be exported."
+msgstr "이 컴퓨터의 머신만 내보낼 수 있습니다."
+
+msgid "VirtualBox and VMware would not start it: only x86 machines are exported."
+msgstr "VirtualBox와 VMware에서 시작할 수 없습니다. x86 머신만 내보낼 수 있습니다."
+
+#, python-brace-format
+msgid "Your user cannot read the disk {path}."
+msgstr "현재 사용자는 디스크 {path}을(를) 읽을 수 없습니다."
+
+msgid "It uses UEFI. VirtualBox does not read that from the file: before starting it, turn on EFI in Settings → System."
+msgstr "UEFI를 사용합니다. VirtualBox는 파일에서 이 정보를 읽지 않으므로 시작하기 전에 설정 → 시스템에서 EFI를 켜세요."
+
+msgid "The TPM is not included: if the disk uses BitLocker, have the recovery key at hand."
+msgstr "TPM은 포함되지 않습니다. 디스크에서 BitLocker를 사용한다면 복구 키를 준비하세요."
+
+msgid "The disk moves from virtio to SATA. If Windows does not boot, use safe mode once so that it enables that controller."
+msgstr "디스크가 virtio에서 SATA로 바뀝니다. Windows가 부팅되지 않으면 안전 모드를 한 번 사용해 해당 컨트롤러를 활성화하세요."
+
+msgid "Snapshots are not included, only the current state."
+msgstr "스냅샷은 포함되지 않고 현재 상태만 포함됩니다."
+
+msgid "Shared folders and port forwarding are not included."
+msgstr "공유 폴더와 포트 포워딩은 포함되지 않습니다."
+
+msgid "All its network adapters become NAT."
+msgstr "모든 네트워크 어댑터가 NAT로 바뀝니다."
+
 msgid "Snapshot %Y-%m-%d %H.%M.%S"
 msgstr "스냅샷 %Y-%m-%d %H.%M.%S"
 
@@ -468,6 +499,10 @@ msgstr "범위를 벗어난 포트: {port}"
 msgid "Invalid IPv4 address: {ip}"
 msgstr "잘못된 IPv4 주소: {ip}"
 
+#, python-brace-format
+msgid "It appears in {folder} when the machine starts, if its system has systemd 254 or later (Ubuntu 24.04, Debian 13, Fedora 39). Otherwise, or to see it now, use the command."
+msgstr "머신의 시스템에 systemd 254 이상(Ubuntu 24.04, Debian 13, Fedora 39)이 있으면 시작할 때 {folder}에 나타납니다. 그렇지 않거나 지금 보려면 명령을 사용하세요."
+
 msgid "The folder name allows up to 36 characters: unaccented letters, numbers, dots, hyphens and underscores."
 msgstr "폴더 이름은 최대 36자이며 영문자(악센트 없음), 숫자, 점, 하이픈, 밑줄을 사용할 수 있습니다."
 
@@ -482,6 +517,16 @@ msgstr "공유됨"
 
 msgid "Windows profiles are only available for x86_64."
 msgstr "Windows 프로필은 x86_64에서만 사용할 수 있습니다."
+
+msgid "Virtual appliance (*.ova)"
+msgstr "가상 어플라이언스 (*.ova)"
+
+msgid "The machine's notes are too long to export."
+msgstr "머신의 메모가 너무 길어 내보낼 수 없습니다."
+
+#, python-brace-format
+msgid "Could not write {path}: {error}"
+msgstr "{path}에 쓸 수 없습니다: {error}"
 
 msgid "The machine no longer exists."
 msgstr "머신이 더 이상 없습니다."
@@ -2255,6 +2300,9 @@ msgstr "머신 가져오기…"
 msgid "Clone…"
 msgstr "복제…"
 
+msgid "Export…"
+msgstr "내보내기…"
+
 msgid "Move to trash"
 msgstr "휴지통으로 이동"
 
@@ -2653,6 +2701,17 @@ msgstr "“{name}”이(가) 준비되었습니다."
 #, python-brace-format
 msgid "Cloning “{name}”"
 msgstr "“{name}” 복제 중"
+
+msgid "Export machine"
+msgstr "머신 내보내기"
+
+#, python-brace-format
+msgid "“{name}” was exported to {path}."
+msgstr "“{name}”을(를) {path}(으)로 내보냈습니다."
+
+#, python-brace-format
+msgid "Exporting “{name}”"
+msgstr "“{name}” 내보내는 중"
 
 #, python-brace-format
 msgid "Move {count} item to the trash?"
@@ -3284,6 +3343,9 @@ msgstr "경로"
 
 msgid "Add…"
 msgstr "추가…"
+
+msgid "Mount it automatically when the machine starts"
+msgstr "머신이 시작될 때 자동으로 마운트"
 
 #, python-brace-format
 msgid ""

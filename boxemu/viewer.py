@@ -29,7 +29,7 @@ from .backend import (CRASHED, OFF, PAUSED, RUNNING, SAVED, STATE_TEXT, STOPPING
 from .i18n import tr, trc  # noqa: E402
 from .launcher import APP_ID, ICON  # noqa: E402
 from .microphone import Microphone  # noqa: E402
-from .domxml import (PRESETS, WINDOWS_SHARE_COMMAND, SharedFolder,  # noqa: E402
+from .domxml import (PRESETS, WINDOWS_SHARE_COMMAND, SharedFolder, automount_text,  # noqa: E402
                      drive_text, suggest_share_name)
 
 # SPICE no dice el motivo: cierra al primer visor cuando se conecta otro.
@@ -688,6 +688,7 @@ class VMWindow(Gtk.ApplicationWindow):
         text = (tr("Install WinFsp and the virtio-win tools. Then run the command once, in PowerShell as "
                    "administrator. Windows shows a single folder, as drive Z:.")
                 if windows else
+                automount_text("…") if self.vm.config.can_automount and any(s.auto for s in shares) else
                 tr("Run the command in the guest to see the folder in /mnt."))
         area.add(Gtk.Label(label=(text if shares else tr("There are no shared folders yet."))
                            + " " + self.host.shares_limit(),

@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 21:49-0600\n"
+"POT-Creation-Date: 2026-12-24 09:40-0600\n"
 "Language: it\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -280,6 +280,37 @@ msgstr "Spegni la macchina prima di eliminarla."
 msgid "Shut down the machine before cloning it."
 msgstr "Spegni la macchina prima di clonarla."
 
+msgid "Shut down the machine before exporting it."
+msgstr "Spegni la macchina prima di esportarla."
+
+msgid "Only machines on this computer can be exported."
+msgstr "Si possono esportare solo macchine di questo computer."
+
+msgid "VirtualBox and VMware would not start it: only x86 machines are exported."
+msgstr "VirtualBox e VMware non la avvierebbero: si esportano solo macchine x86."
+
+#, python-brace-format
+msgid "Your user cannot read the disk {path}."
+msgstr "Il tuo utente non può leggere il disco {path}."
+
+msgid "It uses UEFI. VirtualBox does not read that from the file: before starting it, turn on EFI in Settings → System."
+msgstr "Usa UEFI. VirtualBox non legge questo dato dal file: prima di avviarla, attiva EFI in Impostazioni → Sistema."
+
+msgid "The TPM is not included: if the disk uses BitLocker, have the recovery key at hand."
+msgstr "Il TPM non è incluso: se il disco usa BitLocker, tieni a portata di mano la chiave di ripristino."
+
+msgid "The disk moves from virtio to SATA. If Windows does not boot, use safe mode once so that it enables that controller."
+msgstr "Il disco passa da virtio a SATA. Se Windows non si avvia, usa una volta la modalità provvisoria perché attivi quel controller."
+
+msgid "Snapshots are not included, only the current state."
+msgstr "Le istantanee non sono incluse, solo lo stato attuale."
+
+msgid "Shared folders and port forwarding are not included."
+msgstr "Le cartelle condivise e l'inoltro delle porte non sono inclusi."
+
+msgid "All its network adapters become NAT."
+msgstr "Tutte le sue schede di rete diventano NAT."
+
 msgid "Snapshot %Y-%m-%d %H.%M.%S"
 msgstr "Istantanea %Y-%m-%d %H.%M.%S"
 
@@ -468,6 +499,10 @@ msgstr "Porta fuori intervallo: {port}"
 msgid "Invalid IPv4 address: {ip}"
 msgstr "Indirizzo IPv4 non valido: {ip}"
 
+#, python-brace-format
+msgid "It appears in {folder} when the machine starts, if its system has systemd 254 or later (Ubuntu 24.04, Debian 13, Fedora 39). Otherwise, or to see it now, use the command."
+msgstr "Appare in {folder} all'avvio della macchina, se il suo sistema ha systemd 254 o successivo (Ubuntu 24.04, Debian 13, Fedora 39). Altrimenti, o per vederla subito, usa il comando."
+
 msgid "The folder name allows up to 36 characters: unaccented letters, numbers, dots, hyphens and underscores."
 msgstr "Il nome della cartella ammette fino a 36 caratteri: lettere non accentate, numeri, punti, trattini e trattini bassi."
 
@@ -482,6 +517,16 @@ msgstr "condivisa"
 
 msgid "Windows profiles are only available for x86_64."
 msgstr "I profili Windows sono disponibili solo per x86_64."
+
+msgid "Virtual appliance (*.ova)"
+msgstr "Appliance virtuale (*.ova)"
+
+msgid "The machine's notes are too long to export."
+msgstr "Le note della macchina sono troppo lunghe per essere esportate."
+
+#, python-brace-format
+msgid "Could not write {path}: {error}"
+msgstr "Impossibile scrivere {path}: {error}"
 
 msgid "The machine no longer exists."
 msgstr "La macchina non esiste più."
@@ -2256,6 +2301,9 @@ msgstr "Importa macchina…"
 msgid "Clone…"
 msgstr "Clona…"
 
+msgid "Export…"
+msgstr "Esporta…"
+
 msgid "Move to trash"
 msgstr "Sposta nel cestino"
 
@@ -2656,6 +2704,17 @@ msgstr "«{name}» è pronta."
 #, python-brace-format
 msgid "Cloning “{name}”"
 msgstr "Clonazione di «{name}»"
+
+msgid "Export machine"
+msgstr "Esporta macchina"
+
+#, python-brace-format
+msgid "“{name}” was exported to {path}."
+msgstr "«{name}» è stata esportata in {path}."
+
+#, python-brace-format
+msgid "Exporting “{name}”"
+msgstr "Esportazione di «{name}»"
 
 #, python-brace-format
 msgid "Move {count} item to the trash?"
@@ -3290,6 +3349,9 @@ msgstr "Percorso"
 
 msgid "Add…"
 msgstr "Aggiungi…"
+
+msgid "Mount it automatically when the machine starts"
+msgstr "Montala automaticamente all'avvio della macchina"
 
 #, python-brace-format
 msgid ""

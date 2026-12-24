@@ -331,6 +331,24 @@ class GuiTest(unittest.TestCase):
         dialog.host.setCurrentIndex(1)  # el sistema no puede leer la carpeta de la persona
         self.assertEqual(dialog.disk_from.currentData(), "new")
 
+    def test_export(self):
+        window = MainWindow(["test:///default"])
+        self.addCleanup(window.close)
+        self.addCleanup(window.timer.stop)
+        window.refresh()
+        self.assertTrue(wait_for(lambda: window.items))
+        window.timer.stop()
+        key, calls = next(iter(window.items)), []
+        window.go_to(key)
+        host = SimpleNamespace(export=lambda *a: calls.append(a[:2]) or ["Aviso."])
+        with mock.patch("boxemu.ui.main_window.QFileDialog.getSaveFileName", return_value=("/tmp/x", "")) as asked, \
+                mock.patch.object(window, "current_host", lambda: host), \
+                mock.patch("boxemu.ui.main_window.QMessageBox.open") as told:
+            window.export_vm()
+            self.assertTrue(asked.call_args.args[2].endswith(".ova"))
+            self.assertTrue(wait_for(lambda: told.called))
+        self.assertEqual(calls, [(key[1], "/tmp/x.ova")])
+
     def test_failures_are_told_with_a_fix(self):
         window = MainWindow(["test:///default"])
         self.addCleanup(window.close)
@@ -542,6 +560,19 @@ class GuiTest(unittest.TestCase):
         dialog = SettingsDialog(None, cfg, ["default"], (8192, 8), session=True, active=False)
         dialog.share_list.setCurrentItem(dialog.share_list.topLevelItem(0))
         self.assertIn("VirtioFsSvc", dialog.share_help.text())
+
+    def test_share_automount_option(self):
+        cfg = new_domain("l", "linux", 1024, 1)
+        cfg.set_shares([SharedFolder("uno", "/tmp"), SharedFolder("dos", "/var", False)])
+        dialog = SettingsDialog(None, cfg, ["default"], (8192, 8), session=True, active=False)
+        self.assertFalse(dialog.share_auto.isChecked())  # queda elegida la última
+        self.assertNotIn("/mnt/dos cuando", dialog.share_help.text())
+        dialog.share_auto.click()
+        self.assertIn("/mnt/dos cuando", dialog.share_help.text())
+        self.assertEqual([s.auto for s in dialog.shares], [True, True])
+        cfg.os_id = "win11"
+        dialog._share_selected()
+        self.assertTrue(dialog.share_auto.isHidden())
 
     def test_forwards_dialog(self):
         rule = Forward("ssh", "tcp", "127.0.0.1", 2222, "", 22)
