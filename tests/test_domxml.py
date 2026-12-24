@@ -129,11 +129,9 @@ class DomXmlTest(unittest.TestCase):
     def test_group(self):
         cfg = self.make()
         self.assertEqual(cfg.group, "")
-        cfg.group = "Trabajo & casa"
-        again = DomainConfig(cfg.to_xml())
-        self.assertEqual((again.group, again.os_id), ("Trabajo & casa", "linux"))
-        again.group = ""
-        self.assertEqual(DomainConfig(again.to_xml()).group, "")
+        ns = "https://boxemu.invalid/xmlns/domain/1.0"
+        old = cfg.to_xml().replace("</metadata>", f'<b:vm xmlns:b="{ns}"><b:group>Trabajo &amp; casa</b:group></b:vm></metadata>')
+        self.assertEqual(DomainConfig(old).group, "Trabajo & casa")  # lo puso una versión anterior
 
     def test_clone(self):
         cfg = self.make()

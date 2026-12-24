@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 12:00-0600\n"
+"POT-Creation-Date: 2026-12-24 12:25-0600\n"
 "Language: pl\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -730,6 +730,12 @@ msgstr "Elementy: {n}"
 
 msgid "the machine does not answer. Log in to it and try again."
 msgstr "maszyna nie odpowiada. Zaloguj się w niej i spróbuj ponownie."
+
+msgid "Compose decides the group of its containers, so they cannot be moved."
+msgstr "O grupie kontenerów decyduje Compose, więc nie można ich przenieść."
+
+msgid "QEMU processes started outside BoxEmu disappear when they end, so they cannot be grouped."
+msgstr "Procesy QEMU uruchomione poza BoxEmu znikają po zakończeniu, więc nie można ich grupować."
 
 #, python-brace-format
 msgid "Could not look up the versions: {exc}"
@@ -2394,6 +2400,9 @@ msgstr "Odrzuć zapisany stan"
 msgid "Change optical disc…"
 msgstr "Zmień dysk optyczny…"
 
+msgid "New group…"
+msgstr "Nowa grupa…"
+
 msgid "Move to a group…"
 msgstr "Przenieś do grupy…"
 
@@ -2674,6 +2683,9 @@ msgstr "Grupa „{group}”"
 msgid "Total: {count}  ·  "
 msgstr "Razem: {count}  ·  "
 
+msgid "It is empty. Drag machines here, or right-click one and choose “Move to a group”."
+msgstr "Jest pusta. Przeciągnij tu maszyny albo kliknij maszynę prawym przyciskiem i wybierz „Przenieś do grupy”."
+
 msgid "It was cancelled and the unfinished work was deleted."
 msgstr "Anulowano i usunięto niedokończone dane."
 
@@ -2915,15 +2927,15 @@ msgstr "Przenieś do grupy"
 msgid "Choose a group or type a new one:"
 msgstr "Wybierz grupę lub wpisz nową:"
 
+#, python-brace-format
+msgid "Name of the group with {names}:"
+msgstr "Nazwa grupy z: {names}"
+
+msgid "New group"
+msgstr "Nowa grupa"
+
 msgid "Rename group"
 msgstr "Zmień nazwę grupy"
-
-msgid "Update group"
-msgstr "Zaktualizuj grupę"
-
-#, python-brace-format
-msgid "{title}: there were problems"
-msgstr "{title}: wystąpiły problemy"
 
 #, python-brace-format
 msgid "{count} machine"
@@ -2939,6 +2951,10 @@ msgstr "{what}: przeniesiono do „{group}”"
 #, python-brace-format
 msgid "{what}: out of the group"
 msgstr "{what}: poza grupą"
+
+#, python-brace-format
+msgid "{title}: there were problems"
+msgstr "{title}: wystąpiły problemy"
 
 msgid "Start group"
 msgstr "Uruchom grupę"
@@ -3018,14 +3034,14 @@ msgstr "Uruchom ponownie grupę"
 msgid "Start all"
 msgstr "Uruchom wszystkie"
 
+msgid "Shut down all"
+msgstr "Wyłącz wszystkie"
+
 msgid "Save state of all"
 msgstr "Zapisz stan wszystkich"
 
 msgid "Save group"
 msgstr "Zapisz grupę"
-
-msgid "Shut down all"
-msgstr "Wyłącz wszystkie"
 
 msgid "Rename group…"
 msgstr "Zmień nazwę grupy…"
@@ -3569,9 +3585,6 @@ msgstr "Wyczyść zaznaczenie"
 msgid "Only what is powered off"
 msgstr "Tylko to, co jest wyłączone"
 
-msgid "Only for QEMU/KVM machines on the same connection"
-msgstr "Tylko dla maszyn QEMU/KVM w tym samym połączeniu"
-
 msgid "Choose a row to see its actions"
 msgstr "Wybierz wiersz, aby zobaczyć jego działania"
 
@@ -4096,3 +4109,9 @@ msgstr ""
 "Naciśnij sam, aby zwolnić klawiaturę i mysz.\n"
 "\n"
 "Z innym klawiszem: F pełny ekran, C tryb skalowany, G automatyczne dopasowanie, A dopasuj okno, E zrzut ekranu, P wstrzymaj, T migawka, S zapisz stan, H wyłącz, R uruchom ponownie, Del Ctrl+Alt+Del, Q zamknij."
+
+#~ msgid "Update group"
+#~ msgstr "Zaktualizuj grupę"
+
+#~ msgid "Only for QEMU/KVM machines on the same connection"
+#~ msgstr "Tylko dla maszyn QEMU/KVM w tym samym połączeniu"

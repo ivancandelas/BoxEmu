@@ -1070,13 +1070,6 @@ class Host:
         return (self.sync_forwards(uuid, [(mac, f.endpoint) for mac, f in before - after])
                 + self._sync_shares(uuid))
 
-    def set_group(self, uuids, name):
-        """Mueve máquinas a un grupo; con nombre vacío las saca de él."""
-        for uuid in uuids:
-            cfg = self.editable_config(uuid)
-            cfg.group = name.strip()
-            self.conn.defineXML(cfg.to_xml())
-
     def set_usb_filter(self, uuid, device, on) -> list:
         """Añade o quita un dispositivo de los que se pasan solos; devuelve cómo quedan."""
         cfg = self.editable_config(uuid)

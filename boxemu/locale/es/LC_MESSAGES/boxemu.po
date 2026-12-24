@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 12:00-0600\n"
+"POT-Creation-Date: 2026-12-24 12:25-0600\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
 "Language: es\n"
@@ -737,6 +737,12 @@ msgstr "{n} elementos"
 
 msgid "the machine does not answer. Log in to it and try again."
 msgstr "la máquina no contesta. Inicia sesión en ella y vuelve a intentarlo."
+
+msgid "Compose decides the group of its containers, so they cannot be moved."
+msgstr "Compose decide el grupo de sus contenedores, así que no se pueden mover."
+
+msgid "QEMU processes started outside BoxEmu disappear when they end, so they cannot be grouped."
+msgstr "Los procesos de QEMU iniciados fuera de BoxEmu desaparecen al terminar, así que no se pueden agrupar."
 
 #, python-brace-format
 msgid "Could not look up the versions: {exc}"
@@ -2399,6 +2405,9 @@ msgstr "Descartar estado guardado"
 msgid "Change optical disc…"
 msgstr "Cambiar disco óptico…"
 
+msgid "New group…"
+msgstr "Grupo nuevo…"
+
 msgid "Move to a group…"
 msgstr "Mover a un grupo…"
 
@@ -2679,6 +2688,9 @@ msgstr "Grupo «{group}»"
 msgid "Total: {count}  ·  "
 msgstr "Total: {count}  ·  "
 
+msgid "It is empty. Drag machines here, or right-click one and choose “Move to a group”."
+msgstr "Está vacío. Arrastra máquinas aquí, o haz clic derecho en una y elige «Mover a un grupo»."
+
 msgid "It was cancelled and the unfinished work was deleted."
 msgstr "Se canceló y se borró lo que estaba a medias."
 
@@ -2916,15 +2928,15 @@ msgstr "Mover a un grupo"
 msgid "Choose a group or type a new one:"
 msgstr "Elige un grupo o escribe uno nuevo:"
 
+#, python-brace-format
+msgid "Name of the group with {names}:"
+msgstr "Nombre del grupo con {names}:"
+
+msgid "New group"
+msgstr "Grupo nuevo"
+
 msgid "Rename group"
 msgstr "Renombrar grupo"
-
-msgid "Update group"
-msgstr "Actualizar grupo"
-
-#, python-brace-format
-msgid "{title}: there were problems"
-msgstr "{title}: hubo problemas"
 
 #, python-brace-format
 msgid "{count} machine"
@@ -2939,6 +2951,10 @@ msgstr "{what}: ahora en «{group}»"
 #, python-brace-format
 msgid "{what}: out of the group"
 msgstr "{what}: fuera del grupo"
+
+#, python-brace-format
+msgid "{title}: there were problems"
+msgstr "{title}: hubo problemas"
 
 msgid "Start group"
 msgstr "Iniciar grupo"
@@ -3018,14 +3034,14 @@ msgstr "Reiniciar grupo"
 msgid "Start all"
 msgstr "Iniciar todas"
 
+msgid "Shut down all"
+msgstr "Apagar todas"
+
 msgid "Save state of all"
 msgstr "Guardar estado de todas"
 
 msgid "Save group"
 msgstr "Guardar grupo"
-
-msgid "Shut down all"
-msgstr "Apagar todas"
 
 msgid "Rename group…"
 msgstr "Renombrar grupo…"
@@ -3568,9 +3584,6 @@ msgstr "Quitar selección"
 msgid "Only what is powered off"
 msgstr "Solo lo que está apagado"
 
-msgid "Only for QEMU/KVM machines on the same connection"
-msgstr "Solo para máquinas de QEMU/KVM de una misma conexión"
-
 msgid "Choose a row to see its actions"
 msgstr "Elige una fila para ver sus acciones"
 
@@ -4095,3 +4108,9 @@ msgstr ""
 "Púlsala sola para liberar el teclado y el ratón.\n"
 "\n"
 "Con otra tecla: F pantalla completa, C modo escalado, G ajuste automático, A ajustar ventana, E captura, P pausar, T instantánea, S guardar estado, H apagar, R reiniciar, Supr Ctrl+Alt+Supr, Q cerrar."
+
+#~ msgid "Update group"
+#~ msgstr "Actualizar grupo"
+
+#~ msgid "Only for QEMU/KVM machines on the same connection"
+#~ msgstr "Solo para máquinas de QEMU/KVM de una misma conexión"

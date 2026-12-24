@@ -268,18 +268,8 @@ class DomainConfig:
 
     @property
     def group(self) -> str:
-        """Grupo de la lista principal; vacío si no está en ninguno."""
+        """Grupo que le puso BoxEmu 0.16 o anterior; los de ahora los lleva groups.py."""
         return self.root.findtext(f"metadata/{{{NS}}}vm/{{{NS}}}group", "").strip()
-
-    @group.setter
-    def group(self, name):
-        if name == self.group:
-            return
-        own = self._own_metadata()
-        for old in own.findall(f"{{{NS}}}group"):
-            own.remove(old)
-        if name:
-            _sub(own, f"{{{NS}}}group", name)
 
     @property
     def usb_filters(self) -> list[UsbFilter]:

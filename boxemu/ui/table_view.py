@@ -1,12 +1,13 @@
 """Vista de tabla: todo en una lista densa, con selección múltiple y un resumen abajo."""
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (QFormLayout, QFrame, QHBoxLayout, QHeaderView, QLabel, QStackedWidget,
-                               QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
+                               QTreeWidgetItem, QVBoxLayout, QWidget)
 
 from ..i18n import decimal, tr, trn
 from .details import Preview, network_text
 from .hub_dialog import bytes_text
 from .icons import item_icon, kind_label, state_icon
+from .machine_tree import DragTree
 from .widgets import ActionBar, Gauge, tool
 
 NAME, STATE, KIND, GROUP, CPU, MEMORY, NETWORK, PORT = range(8)
@@ -33,14 +34,32 @@ class _Row(QTreeWidgetItem):
         return self.text(column).lower() < other.text(column).lower()
 
 
+class _Table(DragTree):
+    """Se arrastran las filas marcadas, o la fila pulsada si no es una de ellas."""
+
+    def __init__(self, groups, view):
+        super().__init__(groups, rootIsDecorated=False, uniformRowHeights=True, objectName="flat")
+        self._view = view
+
+    def machine_at(self, item):
+        return self._view._vms.get(item.data(NAME, KEY))
+
+    def picked(self):
+        row, keys = self.currentItem(), self._view.checked()
+        if row and row.data(NAME, KEY) not in keys:
+            keys = [row.data(NAME, KEY)]
+        return [self._view._vms[k] for k in keys if k in self._view._vms]
+
+
 class TableView(QWidget):
     chosen = Signal(object)  # clave de la fila elegida
     opened = Signal()
     menu_requested = Signal(object)
     bulk = Signal(str)
 
-    def __init__(self, actions):
+    def __init__(self, actions, groups):
         super().__init__()
+        self.groups = groups
         self.rows: dict[tuple, _Row] = {}
         self._vms: dict[tuple, object] = {}
         self.name = QLabel(objectName="tableName", textFormat=Qt.PlainText)
@@ -57,7 +76,7 @@ class TableView(QWidget):
         self.strip.addWidget(many)
         self.strip.setFixedHeight(48)
 
-        self.tree = QTreeWidget(rootIsDecorated=False, uniformRowHeights=True, objectName="flat")
+        self.tree = _Table(groups, self)
         self.tree.setHeaderLabels(TITLES)
         self.tree.headerItem().setToolTip(CPU, tr("Share of all the computer's processors"))
         for column in (CPU, MEMORY):
@@ -134,11 +153,12 @@ class TableView(QWidget):
                 tree.addTopLevelItem(row)
             if self._vms.get(key) != vm:
                 for column, text in ((NAME, vm.name), (STATE, vm.text), (KIND, kind_label(vm.kind)[0]),
-                                     (GROUP, vm.group), (NETWORK, network_text(vm)), (PORT, public_ports(vm))):
+                                     (NETWORK, network_text(vm)), (PORT, public_ports(vm))):
                     row.setText(column, text)
                     row.setToolTip(column, text)
                 row.setIcon(NAME, item_icon(vm))
                 row.setIcon(STATE, state_icon(vm.state))
+            row.setText(GROUP, self.groups.of(vm)[1])  # cambia sin que cambie la máquina
             load = loads.get(key) if vm.active else None
             row.setText(CPU, cpu_text(load))
             row.setData(CPU, ORDER, load.cpu if load and load.cpu is not None else -1.0)
@@ -181,11 +201,11 @@ class TableView(QWidget):
             self.count.setText(trn("{count} selected", "{count} selected", len(vms)))
             self.bulk_buttons["start"].setEnabled(any(not v.active for v in vms))
             self.bulk_buttons["shutdown"].setEnabled(any(v.state == "running" for v in vms))
-            self.bulk_buttons["group"].setEnabled(all(v.can is None for v in vms) and len({v.uri for v in vms}) == 1)
+            self.bulk_buttons["group"].setEnabled(not self.groups.why_not(vms))
             self.bulk_buttons["trash"].setEnabled(
                 all(not v.active and (v.can is None or "delete" in v.can) for v in vms))
             self.bulk_buttons["trash"].setToolTip(tr("Only what is powered off"))
-            self.bulk_buttons["group"].setToolTip(tr("Only for QEMU/KVM machines on the same connection"))
+            self.bulk_buttons["group"].setToolTip(self.groups.why_not(vms))
 
     # --- Resumen ---------------------------------------------------------------------------------
     def show_current(self, vm, busy):
@@ -197,7 +217,7 @@ class TableView(QWidget):
             self.actions_bar.sync(busy)
             for key, text in ((tr("Type"), kind_label(vm.kind)[0]), (tr("Status"), vm.text), (tr("Network"),
                                                                                               network_text(vm)),
-                              (tr("Port"), public_ports(vm)), (tr("Group"), vm.group)):
+                              (tr("Port"), public_ports(vm)), (tr("Group"), self.groups.of(vm)[1])):
                 self.facts[key].setText(text)
                 self.form.setRowVisible(self.facts[key], bool(text))
 

@@ -86,7 +86,8 @@ imágenes y volúmenes; lo que está en uso no se puede borrar. En «Redes» se 
 editan y eliminan las redes de libvirt y Docker, y se conectan contenedores.
 
 Elige varias con Ctrl o Mayús para iniciarlas, apagarlas, agruparlas o mandarlas a la papelera a la vez, y arrastra
-máquinas a un grupo para moverlas. Con el botón derecho sobre un grupo, lo inicias o apagas entero.
+máquinas a un grupo para moverlas. Lo creas con Máquina → «Grupo nuevo…» o soltando una máquina sobre
+otra, y puede mezclar QEMU/KVM, VirtualBox y Docker. Con el botón derecho sobre un grupo, lo inicias o apagas entero.
 En pantalla completa, lleva el ratón al borde superior para ver la barra con los menús.
 
 Para emular ARM instala `qemu-system-arm` y `qemu-efi-aarch64`; aparecerá en

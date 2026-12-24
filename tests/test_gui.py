@@ -6,6 +6,7 @@ import tempfile
 import threading
 import time
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
@@ -14,7 +15,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtCore import QSettings, Qt, QTimer
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QDialog, QDialogButtonBox, QWidget
+from PySide6.QtWidgets import QApplication, QDialog, QDialogButtonBox, QTreeWidgetItem, QWidget
 
 from boxemu import importer, usb
 from boxemu.backend import BackendError, Host
@@ -95,20 +96,52 @@ class GuiTest(unittest.TestCase):
         self.assertTrue(wait_for(lambda: window.items))
         key, item = next(iter(window.items.items()))
         window.tree.setCurrentItem(item)
-        host = window.hosts[key[0]]
-        host.set_group([key[1]], "Pruebas")
-        self.addCleanup(host.set_group, [key[1]], "")
-        window.refresh()
-        self.assertTrue(wait_for(lambda: item.parent() and item.parent().text(0) == "Pruebas"))
+        window._drop([window.current_vm()], "Pruebas")
+        self.assertEqual(item.parent().text(0), "Pruebas")
         self.assertEqual(window.current_vm().key, key)  # conserva la selección
         window.tree.setCurrentItem(item.parent())
         self.assertEqual([v.key for v in window.group_vms(window.current_group())], [key])
         self.assertIn("Pruebas", window.home_title.text())
         self.assertFalse(window.actions_["start"].isEnabled())  # ya está encendida
-        window._regroup(window.current_group(), "Otro")
-        self.assertTrue(wait_for(lambda: item.parent() and item.parent().text(0) == "Otro"))
-        window._regroup((key[0], "Otro"), "")
-        self.assertTrue(wait_for(lambda: item.parent() is window.groups[key[0]]))
+        with mock.patch("boxemu.ui.main_window.QInputDialog.getText", return_value=(" Otro ", True)):
+            window.rename_group(window.current_group())
+        self.assertEqual((item.parent().text(0), window.current_group()), ("Otro", ("", "Otro")))
+        window._drop([item.data(0, VM_ROLE)], "")
+        self.assertIs(item.parent(), window.groups[key[0]])
+        self.assertIn(("", "Otro"), window.folders)  # vacío, sigue ahí
+        window.tree.setCurrentItem(window.folders["", "Otro"])
+        self.assertIn("vacío", window.home_text.text())
+        window.dissolve_group(("", "Otro"))
+        self.assertEqual(window.folders, {})
+
+    def test_groups_mix_connections(self):
+        window = MainWindow(["test:///default"])
+        self.addCleanup(window.close)
+        window.timer.stop()
+        self.assertTrue(wait_for(lambda: window.items))
+        window.hosts[DOCKER], window.groups[DOCKER] = SimpleNamespace(uri=DOCKER, limits=None), QTreeWidgetItem(["Docker"])
+        window.tree.addTopLevelItem(window.groups[DOCKER])
+        loose, shop = parse_box(name="web"), replace(parse_box(name="tienda-1"), uuid="d" * 64, group="tienda")
+        window._update_group(DOCKER, [loose, shop])
+        machine = next(v for v in window._vms() if not v.is_container)
+        with mock.patch("boxemu.ui.main_window.QInputDialog.getText", return_value=("Trabajo", True)):
+            window.new_group([machine, loose])
+        folder = window.folders["", "Trabajo"]
+        self.assertEqual({folder.child(n).data(0, VM_ROLE).name for n in range(folder.childCount())}, {"test", "web"})
+        self.assertEqual(window.tree.indexOfTopLevelItem(folder), 1)  # arriba, tras Inicio
+        window._update_group(DOCKER, [replace(loose, uuid="e" * 64), shop])  # se volvió a crear
+        self.assertEqual(folder.childCount() if window.folders["", "Trabajo"] is folder else
+                         window.folders["", "Trabajo"].childCount(), 2)
+        self.assertEqual(window.table.rows[machine.key].text(3) if window._update_table() is None else "", "Trabajo")
+
+        window._drop([shop], "Trabajo")
+        self.assertIn("Compose", window.toast.text.text())
+        self.assertEqual(window.sets.of(shop), (DOCKER, "tienda"))
+        with mock.patch("boxemu.ui.main_window.QInputDialog.getText", return_value=("Vacío", True)):
+            window.new_group()
+        self.assertEqual(window.current_group(), ("", "Vacío"))
+        window._update_group(DOCKER, [])
+        self.assertEqual(window.folders["", "Trabajo"].childCount(), 1)
 
     def test_several_at_once(self):
         window = MainWindow(["test:///default"])
@@ -144,27 +177,37 @@ class GuiTest(unittest.TestCase):
         self.assertEqual(labels, ["Iniciar", "Mover a un grupo", "Mover a la papelera"])
 
         window._drop(window._several(), "Pares")
-        self.assertTrue(wait_for(lambda: item("a1").parent().text(0) == item("a2").parent().text(0) == "Pares"))
+        self.assertEqual({item("a1").parent().text(0), item("a2").parent().text(0)}, {"Pares"})
         self.assertEqual(names(), ["a1", "a2"])  # siguen elegidas al rehacerse la lista
         self.assertIn("2 máquinas", window.toast.text.text())
         group = item("a1").parent()
 
-        def at(place):
-            tree.scrollToItem(place)
-            return tree._place(tree.visualItemRect(place).center())
+        def at(place, view=tree):
+            view.scrollToItem(place)
+            return view._place(view.visualItemRect(place).center())
         tree._dragged = window._several()
         self.assertIsNone(at(group))  # ya están ahí
         self.assertIsNone(at(tree.topLevelItem(0)))  # Inicio
         self.assertEqual(at(window.groups[uri]), (window.groups[uri], ""))
+        self.assertEqual(at(item("test")), (item("test"), None))  # con otra suelta, un grupo nuevo
         tree._dragged = [item("test").data(0, VM_ROLE)]
         self.assertEqual((at(group), at(item("a1"))), ((group, "Pares"),) * 2)
-        tree._dragged = [SimpleNamespace(uri="otra", group="")]
-        self.assertIsNone(at(group))
+        self.assertIsNone(at(item("test")))
         tree._dragged = []
+        window.set_view(1)
+        table, rows = window.table.tree, {r.text(0): r for r in window.table.rows.values()}
+        window.table.clear_checks()
+        table.setCurrentItem(rows["test"])
+        self.assertEqual([v.name for v in table.picked()], ["test"])
+        table._dragged = table.picked()
+        self.assertEqual(at(rows["a1"], table), (rows["a1"], "Pares"))
+        table._dragged = []
+        window.set_view(0)
+        pick("a1", "a2")
 
         tree.clearSelection()
         group.setSelected(True)
-        self.assertEqual(window.current_group(), (uri, "Pares"))  # uno solo: la página del grupo, como siempre
+        self.assertEqual(window.current_group(), ("", "Pares"))  # uno solo: la página del grupo, como siempre
         item("test").setSelected(True)
         self.assertEqual(names(), ["a1", "a2", "test"])
         pick("a1", "a2", "test")
