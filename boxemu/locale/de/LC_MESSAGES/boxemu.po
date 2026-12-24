@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 13:39-0600\n"
+"POT-Creation-Date: 2026-12-24 17:17-0600\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -182,6 +182,9 @@ msgstr ""
 "\n"
 "Hinweis: Bei der Systemverbindung läuft QEMU unter einem anderen Benutzer und kann Ihren persönlichen Ordner nicht lesen. Verschieben Sie die Datei nach /var/lib/libvirt/images oder erstellen Sie die Maschine in der Benutzerverbindung."
 
+msgid "With 3D acceleration, the state cannot be saved and snapshots cannot be taken while the machine is running. Shut it down first, or turn off 3D acceleration in Settings → Display."
+msgstr "Mit 3D-Beschleunigung kann bei laufender Maschine weder der Zustand gespeichert noch ein Snapshot erstellt werden. Fahren Sie sie zuerst herunter oder schalten Sie die 3D-Beschleunigung unter Einstellungen → Anzeige aus."
+
 msgid "The network no longer exists."
 msgstr "Das Netzwerk existiert nicht mehr."
 
@@ -203,6 +206,12 @@ msgstr "Für diese Verbindung ist kein Protokoll verfügbar."
 #, python-brace-format
 msgid "Cannot {action} while shared folders are connected. Remove them in Devices → Shared folders, or shut down the machine."
 msgstr "Nicht möglich, solange gemeinsame Ordner verbunden sind: {action}. Entfernen Sie sie unter Geräte → Gemeinsame Ordner oder fahren Sie die Maschine herunter."
+
+msgid "3D acceleration is only available on this computer's user connection."
+msgstr "3D-Beschleunigung ist nur über die Benutzerverbindung dieses Computers verfügbar."
+
+msgid "3D acceleration is not available: QEMU's OpenGL support is missing (package qemu-system-modules-opengl on Debian and Ubuntu) or there is no access to the graphics card."
+msgstr "3D-Beschleunigung ist nicht verfügbar: Die OpenGL-Unterstützung von QEMU fehlt (Paket qemu-system-modules-opengl unter Debian und Ubuntu) oder es besteht kein Zugriff auf die Grafikkarte."
 
 msgid "save the state"
 msgstr "Zustand speichern"
@@ -2150,6 +2159,9 @@ msgstr "Verbindung"
 msgid "Board"
 msgstr "Mainboard"
 
+msgid "3D acceleration"
+msgstr "3D-Beschleunigung"
+
 msgid "None (text console)"
 msgstr "Keine (Textkonsole)"
 
@@ -2177,6 +2189,9 @@ msgstr "Beschreibung"
 
 msgid "Open in Settings"
 msgstr "In Einstellungen öffnen"
+
+msgid "There is no preview with 3D acceleration"
+msgstr "Mit 3D-Beschleunigung gibt es keine Vorschau"
 
 msgid "Loading…"
 msgstr "Wird geladen …"
@@ -3442,6 +3457,12 @@ msgstr "Firmware:"
 msgid "Changing the firmware may prevent an already installed system from booting."
 msgstr "Ein Wechsel der Firmware kann verhindern, dass ein bereits installiertes System bootet."
 
+msgid "Emulate the processor"
+msgstr "Prozessor emulieren"
+
+msgid "Slower at almost everything, but some games, such as the original Doom, draw more smoothly."
+msgstr "Fast alles wird langsamer, aber manche Spiele, etwa das ursprüngliche Doom, zeichnen flüssiger."
+
 msgid "Standard VGA"
 msgstr "Standard-VGA"
 
@@ -3453,6 +3474,9 @@ msgstr "Monitore:"
 
 msgid "Each one can be opened in its own window: View → New window. It needs the new viewer, and the guest tools installed in the machine."
 msgstr "Jeder kann in einem eigenen Fenster geöffnet werden: Ansicht → Neues Fenster. Erforderlich sind der neue Betrachter und die in der Maschine installierten Gasterweiterungen."
+
+msgid "For Linux machines with a desktop, with the virtio controller. It draws with this computer's graphics card: smoother and with less load on the processor. In exchange, there is no preview, and saving the state or taking snapshots while running is not possible."
+msgstr "Für Linux-Maschinen mit Desktop und virtio-Controller. Gezeichnet wird mit der Grafikkarte dieses Computers: flüssiger und mit weniger Prozessorlast. Dafür gibt es keine Vorschau, und bei laufender Maschine lassen sich weder der Zustand speichern noch Snapshots erstellen."
 
 msgid "Protocol:"
 msgstr "Protokoll:"
@@ -3489,6 +3513,9 @@ msgstr "{bus} (neu)"
 #, python-brace-format
 msgid "{gib} GB, will be created on accepting"
 msgstr "{gib} GB, wird beim Bestätigen erstellt"
+
+msgid "Browse…"
+msgstr "Durchsuchen …"
 
 msgctxt "attach"
 msgid "New disk"
@@ -3732,9 +3759,6 @@ msgstr "Mehr"
 msgctxt "fem"
 msgid "None"
 msgstr "Keine"
-
-msgid "Browse…"
-msgstr "Durchsuchen …"
 
 msgid "Choose an installation image, or leave it empty"
 msgstr "Installationsimage wählen oder leer lassen"

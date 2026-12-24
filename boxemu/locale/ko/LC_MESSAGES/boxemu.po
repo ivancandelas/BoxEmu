@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 13:39-0600\n"
+"POT-Creation-Date: 2026-12-24 17:17-0600\n"
 "Language: ko\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -182,6 +182,9 @@ msgstr ""
 "\n"
 "도움말: 시스템 연결에서는 QEMU가 다른 사용자 계정으로 실행되어 홈 폴더를 읽을 수 없습니다. 파일을 /var/lib/libvirt/images로 옮기거나 사용자 연결에서 머신을 만드십시오."
 
+msgid "With 3D acceleration, the state cannot be saved and snapshots cannot be taken while the machine is running. Shut it down first, or turn off 3D acceleration in Settings → Display."
+msgstr "3D 가속을 사용하면 가상 머신이 실행 중일 때 상태를 저장하거나 스냅샷을 만들 수 없습니다. 먼저 종료하거나 설정 → 디스플레이에서 3D 가속을 끄세요."
+
 msgid "The network no longer exists."
 msgstr "네트워크가 더 이상 없습니다."
 
@@ -203,6 +206,12 @@ msgstr "이 연결에서는 로그를 사용할 수 없습니다."
 #, python-brace-format
 msgid "Cannot {action} while shared folders are connected. Remove them in Devices → Shared folders, or shut down the machine."
 msgstr "공유 폴더가 연결되어 있는 동안에는 {action}할 수 없습니다. 장치 → 공유 폴더에서 제거하거나 머신을 종료하십시오."
+
+msgid "3D acceleration is only available on this computer's user connection."
+msgstr "3D 가속은 이 컴퓨터의 사용자 연결에서만 사용할 수 있습니다."
+
+msgid "3D acceleration is not available: QEMU's OpenGL support is missing (package qemu-system-modules-opengl on Debian and Ubuntu) or there is no access to the graphics card."
+msgstr "3D 가속을 사용할 수 없습니다. QEMU의 OpenGL 지원이 없거나(Debian 및 Ubuntu에서는 qemu-system-modules-opengl 패키지) 그래픽 카드에 접근할 수 없습니다."
 
 msgid "save the state"
 msgstr "상태를 저장"
@@ -2149,6 +2158,9 @@ msgstr "연결"
 msgid "Board"
 msgstr "보드"
 
+msgid "3D acceleration"
+msgstr "3D 가속"
+
 msgid "None (text console)"
 msgstr "없음(텍스트 콘솔)"
 
@@ -2176,6 +2188,9 @@ msgstr "설명"
 
 msgid "Open in Settings"
 msgstr "설정에서 열기"
+
+msgid "There is no preview with 3D acceleration"
+msgstr "3D 가속을 사용하면 미리 보기가 없습니다"
 
 msgid "Loading…"
 msgstr "불러오는 중…"
@@ -3434,6 +3449,12 @@ msgstr "펌웨어:"
 msgid "Changing the firmware may prevent an already installed system from booting."
 msgstr "펌웨어를 변경하면 이미 설치된 시스템이 부팅되지 않을 수 있습니다."
 
+msgid "Emulate the processor"
+msgstr "프로세서 에뮬레이션"
+
+msgid "Slower at almost everything, but some games, such as the original Doom, draw more smoothly."
+msgstr "거의 모든 작업이 느려지지만, 오리지널 Doom 같은 일부 게임은 더 부드럽게 그려집니다."
+
 msgid "Standard VGA"
 msgstr "표준 VGA"
 
@@ -3445,6 +3466,9 @@ msgstr "모니터:"
 
 msgid "Each one can be opened in its own window: View → New window. It needs the new viewer, and the guest tools installed in the machine."
 msgstr "각 모니터는 별도의 창에서 열 수 있습니다: 보기 → 새 창. 새 뷰어와 머신에 설치한 게스트 도구가 필요합니다."
+
+msgid "For Linux machines with a desktop, with the virtio controller. It draws with this computer's graphics card: smoother and with less load on the processor. In exchange, there is no preview, and saving the state or taking snapshots while running is not possible."
+msgstr "데스크톱이 있고 virtio 컨트롤러를 쓰는 Linux 가상 머신용입니다. 이 컴퓨터의 그래픽 카드로 그려 더 부드럽고 프로세서 부하가 줄어듭니다. 대신 미리 보기가 없고, 실행 중에는 상태 저장이나 스냅샷 만들기를 할 수 없습니다."
 
 msgid "Protocol:"
 msgstr "프로토콜:"
@@ -3481,6 +3505,9 @@ msgstr "{bus}(새 항목)"
 #, python-brace-format
 msgid "{gib} GB, will be created on accepting"
 msgstr "{gib}GB, 적용할 때 생성"
+
+msgid "Browse…"
+msgstr "찾아보기…"
 
 msgctxt "attach"
 msgid "New disk"
@@ -3724,9 +3751,6 @@ msgstr "더 보기"
 msgctxt "fem"
 msgid "None"
 msgstr "없음"
-
-msgid "Browse…"
-msgstr "찾아보기…"
 
 msgid "Choose an installation image, or leave it empty"
 msgstr "설치 이미지를 선택하거나 비워 두십시오"

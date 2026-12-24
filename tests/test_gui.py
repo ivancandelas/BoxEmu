@@ -325,6 +325,29 @@ class GuiTest(unittest.TestCase):
         settings(cfg)._save()
         self.assertEqual(cfg.to_xml(), before)
 
+    def test_emulated_dos(self):
+        cfg = new_domain("v", "dos", 64, 1)
+        dialog = settings(cfg)
+        self.assertFalse(dialog.emulated.isChecked())
+        dialog.emulated.setChecked(True)
+        dialog._save()
+        self.assertTrue(cfg.emulated)
+
+    def test_accel3d(self):
+        cfg = new_domain("v", "linux", 1024, 1)
+        dialog = settings(cfg)
+        dialog.accel3d.setChecked(True)
+        dialog.video.setCurrentIndex(dialog.video.findData("qxl"))
+        self.assertFalse(dialog.accel3d.isEnabled())
+        dialog.video.setCurrentIndex(dialog.video.findData("virtio"))
+        self.assertTrue(dialog.accel3d.isEnabled())
+        dialog._save()
+        self.assertTrue(cfg.accel3d)
+        for on in (True, False):  # donde no funciona, solo se puede quitar
+            cfg.accel3d = on
+            dialog = SettingsDialog(None, cfg, [], (8192, 8), session=True, active=False, accel3d_problem="no")
+            self.assertEqual(dialog.accel3d.isEnabled(), on)
+
     def test_disabling_first_nic_keeps_the_second(self):
         cfg = new_domain("v", "linux", 1024, 1)
         cfg.add_nic(Nic("network", "default", "e1000e", "52:54:00:00:00:02", True))
@@ -824,10 +847,6 @@ class GuiTest(unittest.TestCase):
         spec = dialog.result_spec()[1]
         self.assertEqual((spec.os_id, spec.memory, spec.cpus, spec.disk_gib, spec.efi), ("dos", 64, 1, 2, False))
         self.assertFalse(dialog.efi.isEnabled() or dialog.panel.apply.isVisibleTo(dialog))
-        self.assertFalse("KVM" in dialog.guest.itemText(0) or dialog.general_warning.text())  # siempre emulada
-        dialog.os.setCurrentIndex(dialog.os.findData("linux"))
-        self.assertIn("KVM", dialog.guest.itemText(0))
-        dialog.os.setCurrentIndex(dialog.os.findData("dos"))
         dialog.guest.setCurrentIndex(1)
         self.assertEqual((dialog.os.currentData(), dialog.efi.isChecked()), ("linux", True))
 

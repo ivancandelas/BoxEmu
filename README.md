@@ -60,8 +60,8 @@ volumes and limits based on the image, which you can search for on Docker Hub.
 The “DOS / FreeDOS” system creates a machine like those of the nineties: IDE disk, floppy drive, Sound Blaster 16 and AMD
 PCnet network. It installs from an ISO, which is recognized if it is FreeDOS, or from a floppy image; with several
 floppies, change them in the machine's window (Devices → Optical drives). After installing from a CD, eject it, or the
-machine will start from it again. It is emulated without KVM, because that way games draw more smoothly; in exchange it
-takes longer to start.
+machine will start from it again. If a game draws slowly, as the original Doom does, try “Emulate the processor” in
+Settings → System, or a version that uses another video mode, such as FastDoom.
 
 A machine can also be created from a disk you already have (qcow2, raw, VDI, VMDK or VHD), such as a
 cloud image. BoxEmu reads what it is, turns on UEFI if the disk needs it, and works on a copy or on the
@@ -183,6 +183,9 @@ Pushing a `v1.2.3` tag that matches `__version__` builds, tests and publishes th
 - VMware machines can only be imported; they are not listed or controlled yet.
 - On the system connection, cancelling a clone waits for the current disk to finish.
 - Only public images are downloaded from Docker Hub.
+- 3D acceleration (Settings → Display) is only for Linux machines on this computer's user connection. With it there is no
+  preview, and you cannot save the state or take snapshots while running. The picture stays at about 33 images per second. Tried with
+  Fedora and Intel graphics.
 - With shared folders connected you cannot save the state or take snapshots while running, unless you
   have libvirt 11.3 and virtiofsd 1.13 or later; in the guest, user 1000 can write, not root.
 - With UEFI, snapshots require the machine to be powered off, unless libvirt is 10.10 or later and the

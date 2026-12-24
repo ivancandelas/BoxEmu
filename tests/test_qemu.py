@@ -13,6 +13,7 @@ import unittest
 import uuid as uuidlib
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
+from functools import partial
 from pathlib import Path
 
 from boxemu import backend, disks, firmware, importer, media
@@ -118,7 +119,13 @@ class QemuTest(unittest.TestCase):
         u = h.create(NewVM(self.tag, "dos", 64, 1, 1, iso=str(folder / "a.img")))
         found = {d.device: (d.bus, d.source) for d in h.get(u).config.disks}
         self.assertEqual((found["cdrom"], found["floppy"]), (("ide", ""), ("fdc", str(folder / "a.img"))))
-        self.assertEqual((found["disk"][0], h.get(u).config.root.get("type")), ("ide", "qemu"))
+        self.assertEqual(found["disk"][0], "ide")
+        cfg = h.editable_config(u)
+        cfg.emulated = not cfg.emulated
+        h.apply_config(u, cfg, [])
+        cfg = h.editable_config(u)
+        cfg.emulated = not cfg.emulated
+        h.apply_config(u, cfg, [])
         with self.assertRaisesRegex(BackendError, "DOS"):
             h.set_shares(u, [SharedFolder("uno", self.tmp.name)])
         h.start(u)
@@ -132,6 +139,23 @@ class QemuTest(unittest.TestCase):
         v = next(v for v in h.list_vms() if v.name == self.tag + "l")
         self.assertEqual(v.config.boot_order[0], "fd")
         h.start(v.uuid)
+
+    def test_accel3d(self):
+        h = self.host
+        if h.accel3d_problem():
+            self.skipTest(h.accel3d_problem())
+        u = self.new()
+        cfg = h.editable_config(u)
+        cfg.accel3d = True
+        h.apply_config(u, cfg, [])
+        self.assertTrue(h.get(u).config.accel3d)
+        h.start(u)
+        for action in (partial(h.save_state, u), partial(h.take_snapshot, u, "s")):
+            with self.assertRaisesRegex(BackendError, "3D"):
+                action()
+        h.power_off(u)
+        h.take_snapshot(u, "s")
+        self.assertEqual(len(h.snapshots(u)), 1)
 
     def test_export_and_import(self):
         h, target = self.host, Path(self.tmp.name) / "fuera" / "m.ova"

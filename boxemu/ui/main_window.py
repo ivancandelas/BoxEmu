@@ -1401,9 +1401,10 @@ class MainWindow(QMainWindow):
         def show(data):
             if self._dialog_open():
                 return
-            cfg, networks, limits, shares_limit = data
+            cfg, networks, limits, shares_limit, accel3d_problem = data
             dialog = SettingsDialog(self, cfg, networks, limits, session=host.session,
-                                    active=vm.active, page=page, shares_limit=shares_limit)
+                                    active=vm.active, page=page, shares_limit=shares_limit,
+                                    accel3d_problem=accel3d_problem)
             if dialog.exec():
                 def save():
                     if cfg.is_qemu:
@@ -1417,7 +1418,8 @@ class MainWindow(QMainWindow):
                 networks = host.networks()
             except Exception:  # controlador sin soporte de redes
                 networks = []
-            return host.editable_config(vm.uuid), networks, host.host_limits(), host.shares_limit()
+            return (host.editable_config(vm.uuid), networks, host.host_limits(), host.shares_limit(),
+                    host.accel3d_problem())
         self._run(tr("Open settings"), load, vm.key, show)
 
     def _edit_container(self, vm, host, page):

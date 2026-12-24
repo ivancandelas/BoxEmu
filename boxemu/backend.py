@@ -212,6 +212,12 @@ def _watching(look):
         thread.join()
 
 
+def accel3d_limit(cfg: DomainConfig) -> str:
+    """QEMU no sabe guardar lo que hay en la gráfica."""
+    return tr("With 3D acceleration, the state cannot be saved and snapshots cannot be taken while the machine is running. Shut "
+              "it down first, or turn off 3D acceleration in Settings → Display.") if cfg.accel3d else ""
+
+
 class Host:
     """Una conexión de libvirt."""
 
@@ -547,8 +553,32 @@ class Host:
             raise BackendError(tr("Cannot {action} while shared folders are connected. Remove them in Devices → Shared "
                                   "folders, or shut down the machine.", action=action) + "\n\n" + limit)
 
+    def accel3d_problem(self) -> str:
+        """Por qué no se puede ofrecer la aceleración 3D; vacío si se puede."""
+        if not self.can_import:
+            return tr("3D acceleration is only available on this computer's user connection.")
+        try:
+            caps = ET.fromstring(self.conn.getDomainCapabilities(None, "x86_64", None, None))
+            able = any(v.text == "egl-headless" for v in caps.iterfind("devices/graphics/enum[@name='type']/value"))
+        except libvirt.libvirtError:
+            able = False
+        if able and any(os.access(node, os.R_OK | os.W_OK) for node in Path("/dev/dri").glob("renderD*")):
+            return ""
+        return tr("3D acceleration is not available: QEMU's OpenGL support is missing (package qemu-system-modules-opengl on "
+                  "Debian and Ubuntu) or there is no access to the graphics card.")
+
+    def state_limit(self, cfg: DomainConfig) -> str:
+        """Por qué no se puede guardar el estado en marcha; vacío si se puede."""
+        return accel3d_limit(cfg) or (self.shares_limit() if cfg.shares else "")
+
+    @staticmethod
+    def _require_no_accel3d(dom):
+        if dom.isActive() and (limit := accel3d_limit(DomainConfig(dom.XMLDesc()))):
+            raise BackendError(limit)
+
     def save_state(self, uuid, progress=None, cancelled=None):
         dom = self._dom(uuid)
+        self._require_no_accel3d(dom)
         self._require_no_shares(dom, tr("save the state"))
 
         def look():
@@ -1460,6 +1490,7 @@ class Host:
         ET.SubElement(root, "name").text = name or time.strftime(tr("Snapshot %Y-%m-%d %H.%M.%S"))
         if description:
             ET.SubElement(root, "description").text = description
+        self._require_no_accel3d(dom)
         self._require_no_shares(dom, tr("take a snapshot while the machine is running"))
         nvram = None
         flags = libvirt.VIR_DOMAIN_SNAPSHOT_CREATE_ATOMIC

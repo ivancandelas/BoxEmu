@@ -165,6 +165,11 @@ def _sub(parent, tag, text=None, **attrs):
     return el
 
 
+def _steady_pit(clock):
+    """Con «delay», el valor por omisión, KVM deja de dar pulsos si un juego reprograma el reloj: Doom se congela."""
+    _sub(clock, "timer", name="pit", tickpolicy="discard")
+
+
 def _add_sound(devices, model):
     _sub(devices, "sound", model=model)
     if model == "sb16":
@@ -434,6 +439,26 @@ class DomainConfig:
         for dev in order:
             _sub(os_el, "boot", dev=dev)
 
+    @property
+    def emulated(self) -> bool:
+        return self.root.get("type") == "qemu"
+
+    @emulated.setter
+    def emulated(self, on):
+        """Solo para DOS. KVM es mejor en casi todo, pero se detiene en cada punto que dibujan los juegos en «Mode X»:
+        el Doom original da 8 cuadros por segundo, y emulado 20."""
+        if on == self.emulated:
+            return
+        self.root.set("type", "qemu" if on else "kvm")
+        for el in self.root.findall("cpu"):
+            self.root.remove(el)
+        clock = self._ensure("clock")
+        for el in clock.findall("timer[@name='pit']"):
+            clock.remove(el)
+        if not on:
+            _sub(self.root, "cpu", mode="host-passthrough", migratable="on")
+            _steady_pit(clock)
+
     # --- Pantalla y audio ----------------------------------------------------
     @property
     def video(self) -> str:
@@ -444,6 +469,7 @@ class DomainConfig:
     def video(self, model):
         if model == self.video:
             return
+        self.accel3d = False  # es de la tarjeta virtio
         for el in self.devices.findall("video"):
             self.devices.remove(el)
         _sub(_sub(self.devices, "video"), "model", type=model)
@@ -468,9 +494,28 @@ class DomainConfig:
                 _sub(_sub(self.devices, "video"), "model", type="qxl", heads=1)
 
     @property
+    def accel3d(self) -> bool:
+        return self.root.find("devices/video/model/acceleration[@accel3d='yes']") is not None
+
+    @accel3d.setter
+    def accel3d(self, on):
+        """La máquina dibuja con la gráfica del equipo (virgl), y «egl-headless» entrega la imagen ya hecha a SPICE, así
+        que sirve cualquier visor. SPICE con GL pasaría de 33 imágenes por segundo, pero el visor Qt no sabe mostrarlo."""
+        if on == self.accel3d or on and self.video != "virtio":
+            return
+        model = self.root.find("devices/video/model")
+        for el in model.findall("acceleration"):
+            model.remove(el)
+        for el in self.devices.findall("graphics[@type='egl-headless']"):
+            self.devices.remove(el)
+        if on:
+            _sub(model, "acceleration", accel3d="yes")
+            _sub(self.devices, "graphics", type="egl-headless")
+
+    @property
     def graphics(self) -> str:
-        el = self.root.find("devices/graphics")
-        return el.get("type", "") if el is not None else ""
+        return next((t for el in self.root.findall("devices/graphics")
+                     if (t := el.get("type", "")) != "egl-headless"), "")
 
     @property
     def sound(self) -> str:
@@ -788,10 +833,6 @@ def new_domain(name, os_id, memory, cpus, *, virt="kvm", arch="x86_64", efi=None
     p, x86 = PRESETS[os_id], arch == "x86_64"
     if not x86 and (p.windows or p.dos):
         raise ValueError(tr("{name} is only available for x86_64.", name=p.label))
-    if p.dos:
-        # Los juegos dibujan escribiendo punto a punto en la memoria de la VGA. Con KVM, Doom daba 5 cuadros por
-        # segundo y, emulado, 19. KVM además lo congelaba al reprogramar el juego el reloj.
-        virt = "qemu"
     # Las placas «virt» no tienen BIOS clásico; DOS solo arranca con él.
     efi = not x86 or not p.dos and (p.efi if efi is None else efi)
     root = ET.Element("domain", type=virt)
@@ -826,6 +867,8 @@ def new_domain(name, os_id, memory, cpus, *, virt="kvm", arch="x86_64", efi=None
             _sub(hv, tag, state="on")
         _sub(hv, "spinlocks", state="on", retries=8191)
         _sub(clock, "timer", name="hypervclock", present="yes")
+    if p.dos and virt == "kvm":
+        _steady_pit(clock)
     _sub(root, "on_poweroff", "destroy")
     _sub(root, "on_reboot", "restart")
     _sub(root, "on_crash", "destroy")

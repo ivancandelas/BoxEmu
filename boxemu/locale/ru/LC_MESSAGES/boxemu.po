@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 13:39-0600\n"
+"POT-Creation-Date: 2026-12-24 17:17-0600\n"
 "Language: ru\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -182,6 +182,9 @@ msgstr ""
 "\n"
 "Подсказка: при системном подключении QEMU работает от имени другого пользователя и не может читать вашу домашнюю папку. Переместите файл в /var/lib/libvirt/images или создайте машину в пользовательском подключении."
 
+msgid "With 3D acceleration, the state cannot be saved and snapshots cannot be taken while the machine is running. Shut it down first, or turn off 3D acceleration in Settings → Display."
+msgstr "С 3D-ускорением нельзя сохранить состояние или сделать снимок работающей машины. Сначала выключите её или отключите 3D-ускорение в разделе «Настройки → Экран»."
+
 msgid "The network no longer exists."
 msgstr "Эта сеть больше не существует."
 
@@ -203,6 +206,12 @@ msgstr "Для этого подключения журнал недоступе
 #, python-brace-format
 msgid "Cannot {action} while shared folders are connected. Remove them in Devices → Shared folders, or shut down the machine."
 msgstr "Нельзя {action}, пока подключены общие папки. Удалите их в меню «Устройства → Общие папки» или завершите работу машины."
+
+msgid "3D acceleration is only available on this computer's user connection."
+msgstr "3D-ускорение доступно только в пользовательском подключении этого компьютера."
+
+msgid "3D acceleration is not available: QEMU's OpenGL support is missing (package qemu-system-modules-opengl on Debian and Ubuntu) or there is no access to the graphics card."
+msgstr "3D-ускорение недоступно: нет поддержки OpenGL в QEMU (пакет qemu-system-modules-opengl в Debian и Ubuntu) или нет доступа к видеокарте."
 
 msgid "save the state"
 msgstr "сохранить состояние"
@@ -2151,6 +2160,9 @@ msgstr "Подключение"
 msgid "Board"
 msgstr "Плата"
 
+msgid "3D acceleration"
+msgstr "3D-ускорение"
+
 msgid "None (text console)"
 msgstr "Нет (текстовая консоль)"
 
@@ -2178,6 +2190,9 @@ msgstr "Описание"
 
 msgid "Open in Settings"
 msgstr "Открыть в настройках"
+
+msgid "There is no preview with 3D acceleration"
+msgstr "С 3D-ускорением предпросмотра нет"
 
 msgid "Loading…"
 msgstr "Загрузка…"
@@ -3450,6 +3465,12 @@ msgstr "Прошивка:"
 msgid "Changing the firmware may prevent an already installed system from booting."
 msgstr "Смена прошивки может помешать загрузке уже установленной системы."
 
+msgid "Emulate the processor"
+msgstr "Эмулировать процессор"
+
+msgid "Slower at almost everything, but some games, such as the original Doom, draw more smoothly."
+msgstr "Почти всё работает медленнее, но некоторые игры, например оригинальная Doom, рисуются плавнее."
+
 msgid "Standard VGA"
 msgstr "Стандартный VGA"
 
@@ -3461,6 +3482,9 @@ msgstr "Мониторы:"
 
 msgid "Each one can be opened in its own window: View → New window. It needs the new viewer, and the guest tools installed in the machine."
 msgstr "Каждый можно открыть в отдельном окне: «Вид → Новое окно». Нужны новый просмотрщик и гостевые дополнения, установленные в машине."
+
+msgid "For Linux machines with a desktop, with the virtio controller. It draws with this computer's graphics card: smoother and with less load on the processor. In exchange, there is no preview, and saving the state or taking snapshots while running is not possible."
+msgstr "Для машин Linux с рабочим столом и контроллером virtio. Изображение рисует видеокарта этого компьютера: плавнее и с меньшей нагрузкой на процессор. Взамен нет предпросмотра, а у работающей машины нельзя сохранить состояние или сделать снимок."
 
 msgid "Protocol:"
 msgstr "Протокол:"
@@ -3497,6 +3521,9 @@ msgstr "{bus} (новый)"
 #, python-brace-format
 msgid "{gib} GB, will be created on accepting"
 msgstr "{gib} ГБ, будет создан после подтверждения"
+
+msgid "Browse…"
+msgstr "Обзор…"
 
 msgctxt "attach"
 msgid "New disk"
@@ -3740,9 +3767,6 @@ msgstr "Ещё"
 msgctxt "fem"
 msgid "None"
 msgstr "Нет"
-
-msgid "Browse…"
-msgstr "Обзор…"
 
 msgid "Choose an installation image, or leave it empty"
 msgstr "Выберите установочный образ или оставьте поле пустым"

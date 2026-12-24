@@ -132,9 +132,15 @@ class DomXmlTest(unittest.TestCase):
         self.assertEqual((cfg.machine, cfg.efi, cfg.sound, cfg.nics[0].model, cfg.usb_slots),
                          ("pc", False, "sb16", "pcnet", 0))
         self.assertNotIn("virtio", cfg.to_xml())
-        self.assertEqual((cfg.root.get("type"), cfg.root.find("cpu"), cfg.root.find("clock/timer")),
-                         ("qemu", None, None))  # emulada aunque haya KVM
+        before = cfg.to_xml()
+        self.assertEqual(cfg.root.find("clock/timer").attrib, {"name": "pit", "tickpolicy": "discard"})
+        cfg.emulated = True
+        self.assertEqual((cfg.root.get("type"), cfg.root.find("cpu"), cfg.root.find("clock/timer")), ("qemu", None, None))
         self.assertEqual(review(cfg), [])
+        self.assertIsNone(self.make("dos", virt="qemu").root.find("clock/timer"))  # solo es de KVM
+        cfg.emulated = False
+        parts = lambda text: sorted(ET.tostring(el).strip() for el in ET.fromstring(text))
+        self.assertEqual(parts(cfg.to_xml()), parts(before))
         models = lambda: [el.get("model") for el in cfg.root.findall("devices/sound")]
         self.assertEqual(models(), ["sb16", "pcspk"])
         cfg.sound = "ac97"
@@ -149,6 +155,25 @@ class DomXmlTest(unittest.TestCase):
         for text, found in (("FD14LIVE.iso", "dos"), ("FD13-LiveCD.iso", "dos"), ("MS-DOS 6.22", "dos"), ("DOS", "dos"),
                             ("windows 11", "win11"), ("servidor dos ubuntu", "linux"), ("los dos", None)):
             self.assertEqual(guess_os(text), found, text)
+
+    def test_accel3d(self):
+        cfg = self.make()
+        before = cfg.to_xml()
+        cfg.accel3d = True
+        cfg.accel3d = True
+        cfg = DomainConfig(cfg.to_xml())
+        self.assertEqual((cfg.accel3d, cfg.graphics, len(cfg.root.findall("devices/graphics"))), (True, "spice", 2))
+        cfg.monitors = 2
+        self.assertTrue(cfg.accel3d)
+        cfg.monitors = 1
+        cfg.accel3d = False
+        self.assertEqual((cfg.accel3d, cfg.root.findall("devices/graphics[@type='egl-headless']")), (False, []))
+        self.assertEqual(DomainConfig(before).graphics, cfg.graphics)
+        cfg.accel3d = True
+        cfg.video = "qxl"  # es de la tarjeta virtio
+        self.assertEqual((cfg.accel3d, len(cfg.root.findall("devices/graphics"))), (False, 1))
+        cfg.accel3d = True
+        self.assertFalse(cfg.accel3d)
 
     def test_group(self):
         cfg = self.make()

@@ -75,7 +75,7 @@ def sections(vm: VM, limits=None):
     if tips := review(cfg, limits):
         yield tips[0][0], "tip", tr("Suggestions"), [("", text) for _, text in tips]
     yield "display", "display", tr("Display"), [
-        (tr("Graphics controller"), cfg.video or tr("None")),
+        (tr("Graphics controller"), (cfg.video or tr("None")) + (" · " + tr("3D acceleration") if cfg.accel3d else "")),
         (tr("Protocol"), cfg.graphics.upper() or tr("None (text console)"))]
     labels = {"cdrom": tr("[Optical drive] "), "floppy": tr("[Floppy] ")}
     yield "storage", "storage", tr("Storage"), [
@@ -130,7 +130,9 @@ class Preview(QLabel):
         self.setPixmap(QPixmap())
         self.setAlignment(Qt.AlignCenter)
         restyle(self, "mono", False)
-        self.setText(tr("Loading…") if vm.state == RUNNING and (vm.is_container or vm.can is None or "show" in vm.can)
+        accel3d = not vm.is_container and vm.can is None and vm.config.accel3d
+        self.setText(tr("There is no preview with 3D acceleration") if vm.state == RUNNING and accel3d
+                     else tr("Loading…") if vm.state == RUNNING and (vm.is_container or vm.can is None or "show" in vm.can)
                      else tr("No picture: {state}", state=vm.text.lower()))
 
     def _current(self, key):

@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 13:39-0600\n"
+"POT-Creation-Date: 2026-12-24 17:17-0600\n"
 "Language: ja\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -182,6 +182,9 @@ msgstr ""
 "\n"
 "ヒント: システム接続では QEMU は別のユーザーとして実行されるため、ホームフォルダーを読み取れません。ファイルを /var/lib/libvirt/images に移動するか、ユーザー接続でマシンを作成してください。"
 
+msgid "With 3D acceleration, the state cannot be saved and snapshots cannot be taken while the machine is running. Shut it down first, or turn off 3D acceleration in Settings → Display."
+msgstr "3D アクセラレーションを使うと、マシンの実行中は状態の保存もスナップショットの作成もできません。先にシャットダウンするか、設定 → ディスプレイで 3D アクセラレーションをオフにしてください。"
+
 msgid "The network no longer exists."
 msgstr "このネットワークはもう存在しません。"
 
@@ -203,6 +206,12 @@ msgstr "この接続ではログを利用できません。"
 #, python-brace-format
 msgid "Cannot {action} while shared folders are connected. Remove them in Devices → Shared folders, or shut down the machine."
 msgstr "共有フォルダーの接続中は{action}できません。「デバイス → 共有フォルダー」で削除するか、マシンをシャットダウンしてください。"
+
+msgid "3D acceleration is only available on this computer's user connection."
+msgstr "3D アクセラレーションは、このコンピューターのユーザー接続でのみ利用できます。"
+
+msgid "3D acceleration is not available: QEMU's OpenGL support is missing (package qemu-system-modules-opengl on Debian and Ubuntu) or there is no access to the graphics card."
+msgstr "3D アクセラレーションは利用できません。QEMU の OpenGL サポートがない (Debian と Ubuntu では qemu-system-modules-opengl パッケージ) か、グラフィックカードにアクセスできません。"
 
 msgid "save the state"
 msgstr "状態を保存"
@@ -2149,6 +2158,9 @@ msgstr "接続"
 msgid "Board"
 msgstr "マザーボード"
 
+msgid "3D acceleration"
+msgstr "3D アクセラレーション"
+
 msgid "None (text console)"
 msgstr "なし (テキストコンソール)"
 
@@ -2176,6 +2188,9 @@ msgstr "説明"
 
 msgid "Open in Settings"
 msgstr "設定で開く"
+
+msgid "There is no preview with 3D acceleration"
+msgstr "3D アクセラレーションではプレビューを表示できません"
 
 msgid "Loading…"
 msgstr "読み込み中…"
@@ -3434,6 +3449,12 @@ msgstr "ファームウェア:"
 msgid "Changing the firmware may prevent an already installed system from booting."
 msgstr "ファームウェアを変更すると、インストール済みのシステムが起動しなくなることがあります。"
 
+msgid "Emulate the processor"
+msgstr "プロセッサーをエミュレートする"
+
+msgid "Slower at almost everything, but some games, such as the original Doom, draw more smoothly."
+msgstr "ほとんどの処理は遅くなりますが、オリジナル版 Doom など一部のゲームはより滑らかに描画されます。"
+
 msgid "Standard VGA"
 msgstr "標準 VGA"
 
@@ -3445,6 +3466,9 @@ msgstr "モニター:"
 
 msgid "Each one can be opened in its own window: View → New window. It needs the new viewer, and the guest tools installed in the machine."
 msgstr "各モニターは別々のウィンドウで開けます:「表示 → 新しいウィンドウ」。新しいビューアーと、マシンにインストールしたゲストツールが必要です。"
+
+msgid "For Linux machines with a desktop, with the virtio controller. It draws with this computer's graphics card: smoother and with less load on the processor. In exchange, there is no preview, and saving the state or taking snapshots while running is not possible."
+msgstr "デスクトップがあり virtio コントローラーを使う Linux マシン向けです。このコンピューターのグラフィックカードで描画するため、より滑らかでプロセッサーの負荷も減ります。その代わり、プレビューはなく、実行中の状態の保存やスナップショットの作成はできません。"
 
 msgid "Protocol:"
 msgstr "プロトコル:"
@@ -3481,6 +3505,9 @@ msgstr "{bus} (新規)"
 #, python-brace-format
 msgid "{gib} GB, will be created on accepting"
 msgstr "{gib} GB、確定時に作成"
+
+msgid "Browse…"
+msgstr "参照…"
 
 msgctxt "attach"
 msgid "New disk"
@@ -3724,9 +3751,6 @@ msgstr "その他"
 msgctxt "fem"
 msgid "None"
 msgstr "なし"
-
-msgid "Browse…"
-msgstr "参照…"
 
 msgid "Choose an installation image, or leave it empty"
 msgstr "インストールイメージを選択するか、空のままにしてください"

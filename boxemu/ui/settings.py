@@ -156,11 +156,12 @@ class NicPage(QWidget):
 class SettingsDialog(QDialog):
     """Edita cfg al aceptar; los discos nuevos quedan en new_disks como (GiB, bus)."""
 
-    def __init__(self, parent, cfg: DomainConfig, networks, limits, *, session, active, page="general", shares_limit=""):
+    def __init__(self, parent, cfg: DomainConfig, networks, limits, *, session, active, page="general", shares_limit="",
+                 accel3d_problem=""):
         super().__init__(parent, windowTitle=tr("{name} — Settings", name=cfg.name))
         self.resize(800, 540)
         self.cfg, self.networks, self.limits, self.session = cfg, networks, limits, session
-        self.shares_limit = shares_limit
+        self.shares_limit, self.accel3d_problem = shares_limit, accel3d_problem
         self.new_disks: list[tuple[int, str]] = []
         self.nav, self.stack = QListWidget(), QStackedWidget()
         self.nav.setFixedWidth(205)
@@ -249,6 +250,11 @@ class SettingsDialog(QDialog):
         form.addRow("", QLabel(tr("Changing the firmware may prevent an already installed system from booting."),
                                wordWrap=True))
         form.addRow("", self.tpm)
+        self.emulated = QCheckBox(tr("Emulate the processor"), checked=self.cfg.emulated)
+        if PRESETS[self.cfg.os_id].dos:
+            form.addRow("", self.emulated)
+            form.addRow("", QLabel(tr("Slower at almost everything, but some games, such as the original Doom, draw more "
+                                      "smoothly."), wordWrap=True))
         return page
 
     def _display(self):
@@ -262,13 +268,21 @@ class SettingsDialog(QDialog):
         hint = QLabel(tr("Each one can be opened in its own window: View → New window. It needs the new viewer, and the "
                          "guest tools installed in the machine."), wordWrap=True)
         form.addRow("", hint)
-        self.video.currentIndexChanged.connect(self._limit_monitors)
-        self._limit_monitors()
+        self.accel3d = QCheckBox(tr("3D acceleration"), checked=self.cfg.accel3d)
+        form.addRow("", self.accel3d)
+        form.addRow("", QLabel(self.accel3d_problem or tr(
+            "For Linux machines with a desktop, with the virtio controller. It draws with this computer's graphics card: "
+            "smoother and with less load on the processor. In exchange, there is no preview, and saving the state or taking "
+            "snapshots while running is not possible."), wordWrap=True))
+        self.video.currentIndexChanged.connect(self._limit_video)
+        self._limit_video()
         form.addRow(tr("Protocol:"), QLabel(self.cfg.graphics.upper() or tr("None")))
         return page
 
-    def _limit_monitors(self, *_):
+    def _limit_video(self, *_):
         self.monitors.setEnabled(self.video.currentData() in MULTI_MONITOR)
+        # Si ya está puesta se puede quitar, aunque aquí no funcione.
+        self.accel3d.setEnabled(self.video.currentData() == "virtio" and (not self.accel3d_problem or self.cfg.accel3d))
 
     def _audio(self):
         page, form = self._form()
@@ -504,8 +518,10 @@ class SettingsDialog(QDialog):
             items = [self.boot.item(i) for i in range(self.boot.count())]
             c.boot_order = [i.data(Qt.UserRole) for i in items if i.checkState() == Qt.Checked]
         c.efi, c.tpm = self.efi.isChecked(), self.tpm.isChecked()
+        c.emulated = self.emulated.isChecked()
         c.video, c.sound = self.video.currentData(), self.sound.currentData()
         c.monitors = self.monitors.value()
+        c.accel3d = self.accel3d.isChecked() and c.video == "virtio"
         items = [self.usb_list.item(i) for i in range(self.usb_list.count())]
         c.usb_filters = [i.data(Qt.UserRole).id for i in items if i.checkState() == Qt.Checked]
         self.accept()

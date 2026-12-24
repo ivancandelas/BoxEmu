@@ -21,7 +21,7 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QDialog, QDialogButtonBo
                                QRadioButton, QScrollArea, QToolButton, QVBoxLayout, QWidget)
 
 from . import keycodes as K
-from .backend import PAUSED, STATE_TEXT, TOOLS_COMMANDS, VIRTIO_WIN_URL, Host, explain
+from .backend import PAUSED, STATE_TEXT, TOOLS_COMMANDS, VIRTIO_WIN_URL, Host, accel3d_limit, explain
 from .clipboard import BOTH, OFF, TO_GUEST, TO_HOST, Clipboard
 from .disks import FLOPPY_FILTER
 from .domxml import PRESETS, WINDOWS_SHARE_COMMAND, SharedFolder, automount_text, drive_text, suggest_share_name
@@ -391,7 +391,7 @@ class VMWindow(QMainWindow):
         self.pause_act.setChecked(vm.state == PAUSED)
         self.pause_act.blockSignals(False)
         self.screen.set_dim(vm.state == PAUSED or self._lost)
-        limit = self.host.snapshot_limit(cfg)
+        limit = accel3d_limit(cfg) or self.host.snapshot_limit(cfg)
         self.snapshot_act.setEnabled(not limit)
         self.snapshot_act.setToolTip(limit)
         self.machine_menu.setToolTipsVisible(bool(limit))  # sin límite, repetirían el texto
@@ -883,7 +883,7 @@ class VMWindow(QMainWindow):
         dialog = QDialog(self, windowTitle=tr("Close “{name}”", name=self.vm.name))
         column = QVBoxLayout(dialog)
         column.addWidget(QLabel(tr("What do you want to do?")))
-        shared = self.host.shares_limit() if self.vm.config.shares else ""
+        shared = self.host.state_limit(self.vm.config)
         if shared:
             column.addWidget(QLabel(shared, wordWrap=True))
         options = []

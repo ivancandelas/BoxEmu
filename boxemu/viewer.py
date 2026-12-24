@@ -25,7 +25,7 @@ from gi.repository import Gdk, Gio, GLib, GObject, Gtk, SpiceClientGLib, SpiceCl
 import libvirt  # noqa: E402
 
 from .backend import (CRASHED, OFF, PAUSED, RUNNING, SAVED, STATE_TEXT, STOPPING,  # noqa: E402
-                      TOOLS_COMMANDS, VIRTIO_WIN_URL, Host, explain)
+                      TOOLS_COMMANDS, VIRTIO_WIN_URL, Host, accel3d_limit, explain)
 from .i18n import tr, trc  # noqa: E402
 from .launcher import APP_ID, ICON  # noqa: E402
 from .microphone import Microphone  # noqa: E402
@@ -414,7 +414,7 @@ class VMWindow(Gtk.ApplicationWindow):
         self._syncing = False
         self.display.set_opacity(0.5 if vm.state == PAUSED else 1.0)
         cfg = vm.config
-        limit = self.host.snapshot_limit(cfg)
+        limit = accel3d_limit(cfg) or self.host.snapshot_limit(cfg)
         self.snapshot_item.set_sensitive(not limit)
         self.snapshot_item.set_tooltip_text(limit or None)
         disks = [d for d in cfg.disks if d.device == "disk"]
@@ -863,7 +863,7 @@ class VMWindow(Gtk.ApplicationWindow):
         area.set_spacing(8)
         area.add(Gtk.Label(label=tr("What do you want to do?"), xalign=0))
         group, options = None, []
-        shared = self.host.shares_limit() if self.vm.config.shares else ""
+        shared = self.host.state_limit(self.vm.config)
         if shared:
             area.add(Gtk.Label(label=shared, xalign=0, wrap=True, max_width_chars=60))
         for text, method in ((tr("Save the machine state"), "save_state"),
