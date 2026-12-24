@@ -39,7 +39,7 @@ class OSInfo:
             return "win11" if self.id.endswith("/11") else "win10"
         if self.family.endswith("bsd"):
             return "bsd"
-        return "linux" if self.family == "linux" else "other"
+        return self.family if self.family in ("linux", "dos") else "other"
 
 
 def identify(path: str) -> OSInfo | None:
@@ -82,6 +82,16 @@ def _resources(os_, arch) -> dict:
     return found
 
 
+def _freedos(volume: str) -> OSInfo | None:
+    """FD14-LiveCD -> FreeDOS 1.4. osinfo-db solo conoce hasta la 1.3."""
+    found = re.match(r"FD(\d)(\d)[-_]", volume, re.I)
+    if not found:
+        return None
+    version = f"{found[1]}.{found[2]}"
+    return OSInfo(f"http://freedos.org/freedos/{version}", f"FreeDOS {version}", "dos", "i686", min_memory=32,
+                  min_cpus=1, memory=64)
+
+
 def _read(path) -> OSInfo | None:
     import gi
     gi.require_version("Libosinfo", "1.0")
@@ -104,7 +114,7 @@ def _read(path) -> OSInfo | None:
         return OSInfo(f"http://{autoinstall.DOMAINS[system]}/{system}/{version}", name, "linux", arch, auto=auto,
                       **_resources(source, arch) if source else {})
     if not os_:
-        return None
+        return _freedos(media.get_volume_id() or "")
     arch = media.get_architecture() or ""
     source, name = os_, os_.get_name()
     if not _version(os_):

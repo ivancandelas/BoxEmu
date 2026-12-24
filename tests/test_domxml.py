@@ -4,7 +4,7 @@ import xml.etree.ElementTree as ET
 
 from dataclasses import replace
 
-from boxemu.domxml import PRESETS, DomainConfig, Forward, Nic, SharedFolder, new_domain, suggest_share_name
+from boxemu.domxml import PRESETS, DomainConfig, Forward, Nic, SharedFolder, guess_os, new_domain, suggest_share_name
 
 
 class DomXmlTest(unittest.TestCase):
@@ -125,6 +125,28 @@ class DomXmlTest(unittest.TestCase):
         for bad in (("con espacio", "/x"), ("", "/x"), ("a", "relativa"), ("a;b", "/x")):
             self.assertRaises(ValueError, SharedFolder, *bad)
         self.assertEqual(suggest_share_name("/home/x/Música y más/"), "Musica-y-mas")
+
+    def test_dos(self):
+        cfg = self.make("dos", efi=True)  # DOS solo arranca con BIOS
+        self.assertEqual((cfg.machine, cfg.efi, cfg.sound, cfg.nics[0].model, cfg.usb_slots),
+                         ("pc", False, "sb16", "pcnet", 0))
+        self.assertNotIn("virtio", cfg.to_xml())
+        self.assertEqual(cfg.root.find("clock/timer").attrib, {"name": "pit", "tickpolicy": "discard"})
+        self.assertIsNone(self.make("dos", virt="qemu").root.find("clock/timer"))  # solo es de KVM
+        models = lambda: [el.get("model") for el in cfg.root.findall("devices/sound")]
+        self.assertEqual(models(), ["sb16", "pcspk"])
+        cfg.sound = "ac97"
+        self.assertEqual(models(), ["ac97"])
+        cfg.sound = "sb16"
+        self.assertEqual((models(), cfg.sound), (["sb16", "pcspk"], "sb16"))
+        target = cfg.add_disk("/a.img", "fdc", "floppy")
+        self.assertEqual((target, cfg.disks[0].format, cfg.disks[0].removable), ("fda", "raw", True))
+        cfg.set_media(target, "/b.img")
+        self.assertEqual(cfg.disks[0].source, "/b.img")
+        self.assertRaises(ValueError, self.make, "dos", arch="aarch64")
+        for text, found in (("FD14LIVE.iso", "dos"), ("FD13-LiveCD.iso", "dos"), ("MS-DOS 6.22", "dos"), ("DOS", "dos"),
+                            ("windows 11", "win11"), ("servidor dos ubuntu", "linux"), ("los dos", None)):
+            self.assertEqual(guess_os(text), found, text)
 
     def test_group(self):
         cfg = self.make()

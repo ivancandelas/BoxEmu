@@ -79,7 +79,7 @@ class IsoPicker(FilePicker):
     """Ofrece las ISO de Descargas; también se puede buscar o escribir otra."""
 
     def __init__(self):
-        super().__init__(tr("Choose ISO image"), ISO_FILTER)
+        super().__init__(tr("Choose ISO image"), IMAGE_FILTER)
         self.combo = QComboBox(editable=True)
         self.combo.setInsertPolicy(QComboBox.NoInsert)
         self.combo.addItems(["", *nearby_isos()])
@@ -113,6 +113,7 @@ def mode_switch(dialog, current, available) -> QWidget:
 
 NEW_DISK, OWN_DISK, CLOUD_DISK, NO_DISK = "new", "own", "cloud", "none"
 ISO_FILTER = tr("Optical disc images (*.iso);;All files (*)")
+IMAGE_FILTER = tr("Optical disc images (*.iso)") + ";;" + disks.FLOPPY_FILTER
 
 
 class Recommended(QFrame):
@@ -220,7 +221,7 @@ class NewVMDialog(QDialog):
         self.panel = Recommended({"memory": (tr("Memory"), size), "cpus": (tr("Processors"), str),
                                   "disk": (tr("Disk"), lambda n: f"{n} GB")})
 
-        self.memory = SliderSpin(128, 128, " MB", 128)  # el máximo lo pone _host_changed
+        self.memory = SliderSpin(64, 64, " MB", 64)  # el máximo lo pone _host_changed
         self.cpus = SliderSpin(1, 1)
         self.disk, self.pool = SliderSpin(1, 2048, " GB"), QComboBox()
         self.efi = QCheckBox(tr("Enable UEFI"))
@@ -534,6 +535,11 @@ class NewVMDialog(QDialog):
         host = self._hosts[self.host.currentIndex()][0]
         if not path or not host.local:  # en un servidor remoto la ruta es de allá
             return
+        if disks.is_floppy(path):
+            self.found.setText(tr("Floppy disk image: the machine will start from it."))
+            if not self._os_touched and self.os.currentData() != "dos" and not guess_os(Path(path).name):
+                self.os.setCurrentIndex(self.os.findData("dos"))
+            return
         self.found.setText(tr("Recognizing the image…"))
 
         def done(info):
@@ -655,19 +661,19 @@ class NewVMDialog(QDialog):
     def _guest_changed(self, *_):
         x86 = (self.guest.currentData() or ("x86_64",))[0] == "x86_64"
         for i in range(self.os.count()):
-            windows = PRESETS[self.os.itemData(i)].windows
-            self.os.model().item(i).setEnabled(x86 or not windows)
-        if not x86 and PRESETS[self.os.currentData()].windows:
+            preset = PRESETS[self.os.itemData(i)]
+            self.os.model().item(i).setEnabled(x86 or not (preset.windows or preset.dos))
+        if not self.os.model().item(self.os.currentIndex()).isEnabled():
             self.os.setCurrentIndex(self.os.findData("linux"))
         self._update_efi()
         self._recommend()
 
     def _update_efi(self):
         x86 = (self.guest.currentData() or ("x86_64",))[0] == "x86_64"
-        secure = PRESETS[self.os.currentData()].secure
-        self.efi.setEnabled(x86 and not secure)
-        if not x86 or secure:
-            self.efi.setChecked(True)
+        preset = PRESETS[self.os.currentData()]
+        self.efi.setEnabled(x86 and not (preset.secure or preset.dos))
+        if not self.efi.isEnabled():
+            self.efi.setChecked(not preset.dos)
 
     def _apply_preset(self, *_):
         self.efi.setChecked(PRESETS[self.os.currentData()].efi or bool(self.own and self.own.uefi))

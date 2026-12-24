@@ -256,7 +256,7 @@ class VMWindow(Gtk.ApplicationWindow):
         menu.show_all()
 
     def _fill_optical(self, menu):
-        drives = [d for d in self.vm.config.disks if d.device == "cdrom"]
+        drives = [d for d in self.vm.config.disks if d.removable]
         for d in drives:
             title = Gtk.MenuItem(label=drive_text(d), sensitive=False)
             menu.append(title)
@@ -418,7 +418,7 @@ class VMWindow(Gtk.ApplicationWindow):
         self.snapshot_item.set_sensitive(not limit)
         self.snapshot_item.set_tooltip_text(limit or None)
         disks = [d for d in cfg.disks if d.device == "disk"]
-        drives = [d for d in cfg.disks if d.device == "cdrom"]
+        drives = [d for d in cfg.disks if d.removable]
         for key, lines, on in (
                 ("disk", [f"{d.target}: {Path(d.source).name}" for d in disks], bool(disks)),
                 ("cd", [drive_text(d) for d in drives],
@@ -634,8 +634,10 @@ class VMWindow(Gtk.ApplicationWindow):
         dialog = Gtk.FileChooserNative.new(tr("Choose disk image"), self,
                                            Gtk.FileChooserAction.OPEN, tr("Open"), tr("Cancel"))
         images = Gtk.FileFilter()
-        images.set_name(tr("Optical disc images"))
-        images.add_pattern("*.iso")
+        floppy = any(d.target == target and d.device == "floppy" for d in self.vm.config.disks)
+        images.set_name(tr("Floppy disk images") if floppy else tr("Optical disc images"))
+        for pattern in ("*.img", "*.ima", "*.flp", "*.vfd") if floppy else ("*.iso",):
+            images.add_pattern(pattern)
         dialog.add_filter(images)
         accepted, path = dialog.run() == Gtk.ResponseType.ACCEPT, dialog.get_filename()
         dialog.destroy()

@@ -813,6 +813,20 @@ class GuiTest(unittest.TestCase):
         dialog.create_only.click()
         self.assertEqual((dialog.result(), dialog.start_now), (1, False))
 
+    def test_new_dos_machine(self):
+        dialog = NewVMDialog(None, [(Host("qemu:///session"), "A", [("x86_64", "kvm"), ("aarch64", "qemu")], {"p": 500},
+                                     Machine(65536, 32))])
+        with tempfile.TemporaryDirectory() as tmp:
+            floppy = Path(tmp, "disco1.img")
+            floppy.write_bytes(bytes(1440 * 1024))
+            dialog.iso.edit.setText(str(floppy))
+            self.assertTrue(wait_for(lambda: "disquete" in dialog.found.text()))
+        spec = dialog.result_spec()[1]
+        self.assertEqual((spec.os_id, spec.memory, spec.cpus, spec.disk_gib, spec.efi), ("dos", 64, 1, 2, False))
+        self.assertFalse(dialog.efi.isEnabled() or dialog.panel.apply.isVisibleTo(dialog))
+        dialog.guest.setCurrentIndex(1)
+        self.assertEqual((dialog.os.currentData(), dialog.efi.isChecked()), ("linux", True))
+
     def test_dialogs_shade_the_window(self):
         parent = QWidget()
         parent.show()

@@ -113,7 +113,8 @@ class NicPage(QWidget):
         self.source.addItems(networks)
         self.source.setCurrentText(nic.source)
         fill(self.model, {"virtio": tr("Paravirtualized network (virtio)"), "e1000e": "Intel e1000e",
-                          "e1000": "Intel e1000", "rtl8139": "Realtek RTL8139"}, nic.model)
+                          "e1000": "Intel e1000", "rtl8139": "Realtek RTL8139",
+                          "pcnet": "AMD PCnet (DOS)"}, nic.model)
         self.mac = QLineEdit(nic.mac, placeholderText=tr("Generated automatically"))
         self.forward = QPushButton(tr("Port forwarding…"))
         self.forward.clicked.connect(self._edit_forwards)
@@ -273,7 +274,8 @@ class SettingsDialog(QDialog):
         page, form = self._form()
         self.sound = QComboBox()
         fill(self.sound, {"": tr("Disabled"), "ich9": "Intel HD Audio (ICH9)",
-                          "ich6": "Intel HD Audio (ICH6)", "ac97": "ICH AC97"}, self.cfg.sound)
+                          "ich6": "Intel HD Audio (ICH6)", "ac97": "ICH AC97",
+                          "sb16": "Sound Blaster 16 (DOS)"}, self.cfg.sound)
         form.addRow(tr("Controller:"), self.sound)
         return page
 
@@ -323,9 +325,11 @@ class SettingsDialog(QDialog):
 
     def _sync_storage(self, *_):
         cur = self._current()
-        optical = bool(cur) and cur[2] == "cdrom"
-        self.storage_buttons["iso"].setEnabled(optical)
-        self.storage_buttons["eject"].setEnabled(optical)
+        floppy = bool(cur) and cur[2] == "floppy"
+        removable = floppy or bool(cur) and cur[2] == "cdrom"
+        self.storage_buttons["iso"].setText(tr("Browse…") if floppy else tr("Choose ISO…"))
+        self.storage_buttons["iso"].setEnabled(removable)
+        self.storage_buttons["eject"].setEnabled(removable)
         self.storage_buttons["remove"].setEnabled(bool(cur))
 
     def _bus(self):
@@ -349,11 +353,14 @@ class SettingsDialog(QDialog):
         self._reload_disks()
 
     def _new_optical(self):
-        self.cfg.add_disk("", "sata" if "q35" in self.cfg.machine else "scsi", "cdrom")
+        self.cfg.add_disk("", {"q35": "sata", "i440fx": "ide"}.get(
+            next((board for board in ("q35", "i440fx") if board in self.cfg.machine), ""), "scsi"), "cdrom")
         self._reload_disks()
 
     def _choose_iso(self):
-        path = QFileDialog.getOpenFileName(self, tr("Choose ISO image"), "", ISO_FILTER)[0]
+        title, pattern = ((tr("Choose disk image"), disks.FLOPPY_FILTER) if self._current()[2] == "floppy" else
+                          (tr("Choose ISO image"), ISO_FILTER))
+        path = QFileDialog.getOpenFileName(self, title, "", pattern)[0]
         if path:
             self._set_iso(path)
 

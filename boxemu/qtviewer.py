@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QDialog, QDialogButtonBo
 from . import keycodes as K
 from .backend import PAUSED, STATE_TEXT, TOOLS_COMMANDS, VIRTIO_WIN_URL, Host, explain
 from .clipboard import BOTH, OFF, TO_GUEST, TO_HOST, Clipboard
+from .disks import FLOPPY_FILTER
 from .domxml import PRESETS, WINDOWS_SHARE_COMMAND, SharedFolder, automount_text, drive_text, suggest_share_name
 from .file_transfer import FileTransfers
 from .i18n import LANGUAGE, tr, trc
@@ -241,7 +242,7 @@ class VMWindow(QMainWindow):
         fill(menu)
 
     def _fill_optical(self, menu):
-        drives = [d for d in self.vm.config.disks if d.device == "cdrom"]
+        drives = [d for d in self.vm.config.disks if d.removable]
         for d in drives:
             menu.addAction(drive_text(d)).setEnabled(False)
             menu.addAction(tr("Choose disk image…"), partial(self.choose_iso, d.target))
@@ -394,7 +395,7 @@ class VMWindow(QMainWindow):
         self.snapshot_act.setEnabled(not limit)
         self.snapshot_act.setToolTip(limit)
         self.machine_menu.setToolTipsVisible(bool(limit))  # sin límite, repetirían el texto
-        drives = [d for d in cfg.disks if d.device == "cdrom"]
+        drives = [d for d in cfg.disks if d.removable]
         for key, on, tip in (
                 ("cd", any(d.source for d in drives), [Path(d.source).name or tr("Empty drive") for d in drives]),
                 ("net", any(n.connected for n in cfg.nics),
@@ -600,8 +601,9 @@ class VMWindow(QMainWindow):
             self._do(tr("Taking snapshot"), "take_snapshot", name.strip())
 
     def choose_iso(self, target):
+        floppy = any(d.target == target and d.device == "floppy" for d in self.vm.config.disks)
         path, _ = QFileDialog.getOpenFileName(self, tr("Choose disk image"), str(Path.home()),
-                                              tr("Optical disc images (*.iso)"))
+                                              FLOPPY_FILTER if floppy else tr("Optical disc images (*.iso)"))
         if path:
             self._do(tr("Inserting disc"), "change_media", target, path)
 

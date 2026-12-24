@@ -98,5 +98,16 @@ class ProbeTest(unittest.TestCase):
         self.assertFalse(disks.has_children(self.dir / "vecino.qcow2"))
 
 
+class FloppyTest(unittest.TestCase):
+    def test_floppy(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp, "a.img")
+            path.write_bytes(bytes(1440 * 1024))
+            self.assertTrue(disks.is_floppy(path))
+            path.write_bytes(bytes(2**20))
+            self.assertFalse(disks.is_floppy(path))
+        self.assertEqual([disks.is_floppy(f"/no/x.{e}") for e in ("ima", "iso")], [True, False])
+
+
 if __name__ == "__main__":
     unittest.main()

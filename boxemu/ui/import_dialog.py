@@ -99,10 +99,10 @@ class ImportDialog(QDialog):
         self.ok.setEnabled(True)
 
     def _os_changed(self, *_):
-        secure = PRESETS[self.os.currentData()].secure
-        self.efi.setEnabled(not secure)
-        if secure:
-            self.efi.setChecked(True)
+        preset = PRESETS[self.os.currentData()]
+        self.efi.setEnabled(not (preset.secure or preset.dos))
+        if not self.efi.isEnabled():
+            self.efi.setChecked(preset.secure)
 
     def _import(self):
         vm = importer.replace(self.appliance, name=self.name.text().strip(), os_id=self.os.currentData(),

@@ -49,7 +49,7 @@ _SVG = {
     "current": f'<circle cx="24" cy="24" r="12" fill="{GREEN}"/>',
 }
 _OS = {"linux": ("#d9a514", "L"), "win11": ("#0a78d4", "11"), "win10": ("#1f8fe0", "10"),
-       "bsd": ("#b5302a", "B"), "other": ("#69758a", "?")}
+       "bsd": ("#b5302a", "B"), "dos": ("#2f3b4c", "C:"), "other": ("#69758a", "?")}
 STATE_COLORS = {"running": GREEN, "paused": ORANGE, "saved": BLUE, "stopping": ORANGE,
                 "crashed": RED, "off": GRAY}
 

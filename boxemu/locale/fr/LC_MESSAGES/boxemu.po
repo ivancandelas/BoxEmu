@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 12:39-0600\n"
+"POT-Creation-Date: 2026-12-24 13:39-0600\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -261,6 +261,9 @@ msgstr "L’importation n’est possible que dans la connexion utilisateur de ce
 msgid "There are two shared folders with the same name."
 msgstr "Deux dossiers partagés portent le même nom."
 
+msgid "DOS cannot use shared folders. Pass the files in an ISO or floppy disk image."
+msgstr "DOS ne peut pas utiliser les dossiers partagés. Transmettez les fichiers dans une image ISO ou de disquette."
+
 #, python-brace-format
 msgid "The folder {path} does not exist"
 msgstr "Le dossier {path} n’existe pas"
@@ -490,6 +493,9 @@ msgstr "Disques (*.qcow2 *.img *.raw *.vdi *.vmdk *.vhd *.vhdx)"
 msgid "All files (*)"
 msgstr "Tous les fichiers (*)"
 
+msgid "Floppy disk images (*.img *.ima *.flp *.vfd)"
+msgstr "Images de disquette (*.img *.ima *.flp *.vfd)"
+
 msgid "That file does not exist."
 msgstr "Ce fichier n’existe pas."
 
@@ -545,8 +551,9 @@ msgstr "vide"
 msgid "shared"
 msgstr "partagé"
 
-msgid "Windows profiles are only available for x86_64."
-msgstr "Les profils Windows ne sont disponibles que pour x86_64."
+#, python-brace-format
+msgid "{name} is only available for x86_64."
+msgstr "{name} n’est disponible que pour x86_64."
 
 msgid "Virtual appliance (*.ova)"
 msgstr "Appliance virtuelle (*.ova)"
@@ -2994,6 +3001,9 @@ msgstr "Cela revient à couper l’alimentation : les données non enregistrée
 msgid "This machine has no optical drive. Add one in Settings → Storage."
 msgstr "Cette machine n’a pas de lecteur optique. Ajoutez-en un dans Configuration → Stockage."
 
+msgid "Drive:"
+msgstr "Lecteur :"
+
 #, python-brace-format
 msgid "Inserted: {source}"
 msgstr "Inséré : {source}"
@@ -3898,6 +3908,9 @@ msgstr "Image officielle, déjà installée. Elle est conservée dans votre doss
 msgid "Reading the list of images…"
 msgstr "Lecture de la liste des images…"
 
+msgid "Floppy disk image: the machine will start from it."
+msgstr "Image de disquette : la machine démarrera à partir de celle-ci."
+
 msgid "Recognizing the image…"
 msgstr "Reconnaissance de l’image…"
 
@@ -4090,6 +4103,9 @@ msgstr "OK"
 msgid "Open"
 msgstr "Ouvrir"
 
+msgid "Floppy disk images"
+msgstr "Images de disquette"
+
 msgid "Optical disc images"
 msgstr "Images de disque optique"
 
@@ -4110,12 +4126,3 @@ msgstr ""
 "Appuyez dessus seule pour libérer le clavier et la souris.\n"
 "\n"
 "Avec une autre touche : F plein écran, C mode mis à l’échelle, G adaptation automatique, A adapter la fenêtre, E capture, P pause, T instantané, S enregistrer l’état, H éteindre, R redémarrer, Suppr Ctrl+Alt+Suppr, Q fermer."
-
-#~ msgid "It starts when BoxEmu or another program connects to your user's machines, not when the computer starts."
-#~ msgstr "Elle démarre quand BoxEmu ou un autre programme se connecte aux machines de votre utilisateur, pas au démarrage de l’ordinateur."
-
-#~ msgid "Update group"
-#~ msgstr "Mettre à jour le groupe"
-
-#~ msgid "Only for QEMU/KVM machines on the same connection"
-#~ msgstr "Uniquement pour les machines QEMU/KVM d’une même connexion"

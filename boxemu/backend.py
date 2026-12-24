@@ -823,8 +823,15 @@ class Host:
                     cfg.add_disk(created[0], bus)
                 else:
                     cfg.add_disk(spec.own_disk.path, bus, fmt=spec.own_disk.format)
+            dos = PRESETS[spec.os_id].dos
+            floppy = spec.iso if spec.arch == "x86_64" and spec.iso and disks.is_floppy(spec.iso) else ""
             if spec.iso or not self._is_cloud(spec):  # el de cloud-init queda como unidad vacía
-                cfg.add_disk(spec.iso, "sata" if spec.arch == "x86_64" else "scsi", "cdrom")
+                cfg.add_disk("" if floppy else spec.iso,
+                             "ide" if dos else "sata" if spec.arch == "x86_64" else "scsi", "cdrom")
+            if dos or floppy:
+                cfg.add_disk(floppy, "fdc", "floppy")
+                if "fd" not in cfg.boot_order:
+                    cfg.boot_order = ["fd", *cfg.boot_order]
             if spec.answers:
                 self._add_answers(cfg, spec, created)
             return self._define_new(cfg)
@@ -1021,15 +1028,15 @@ class Host:
         cfg = new_domain(vm.name, vm.os_id, vm.memory, vm.cpus, virt=virt, efi=vm.efi)
         cfg.description = vm.description
         cfg.set_nics(vm.nics)
-        created = []
+        created, bus = [], "ide" if PRESETS[vm.os_id].dos else "sata"
         try:
             for i, disk in enumerate(vm.disks):
                 name = ET.fromstring(self._volume_xml(pool, vm.name, 1)).findtext("name")
                 report = (lambda p, i=i: progress((i * 100 + p) / len(vm.disks))) if progress else None
                 importer.convert_disk(disk, folder / name, report, cancelled)
                 created.append(folder / name)
-                cfg.add_disk(str(folder / name), "sata")
-            cfg.add_disk("", "sata", "cdrom")
+                cfg.add_disk(str(folder / name), bus)
+            cfg.add_disk("", bus, "cdrom")
             self._refresh(pool)
             return self._define_new(cfg)
         except BaseException:
@@ -1114,7 +1121,10 @@ class Host:
     def update_shares(self, cfg: DomainConfig, shares: list[SharedFolder]):
         if len({s.name for s in shares}) < len(shares):
             raise BackendError(tr("There are two shared folders with the same name."))
-        for share in set(shares) - set(cfg.shares):
+        new = set(shares) - set(cfg.shares)
+        if new and PRESETS[cfg.os_id].dos:
+            raise BackendError(tr("DOS cannot use shared folders. Pass the files in an ISO or floppy disk image."))
+        for share in new:
             if self.local and not Path(share.path).is_dir():
                 raise BackendError(tr("The folder {path} does not exist", path=share.path))
         cfg.set_shares(shares, self.share_idmap(cfg.os_id))
@@ -1191,7 +1201,7 @@ class Host:
         return ""
 
     def change_media(self, uuid, target, path):
-        """Cambia un CD/DVD, también con la máquina encendida."""
+        """Cambia un CD/DVD o un disquete, también con la máquina encendida."""
         dom = self._dom(uuid)
         cfg = self.editable_config(uuid)
         cfg.set_media(target, path)

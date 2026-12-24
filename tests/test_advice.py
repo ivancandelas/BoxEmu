@@ -3,7 +3,7 @@ from datetime import date
 
 from boxemu.advice import Machine, recommend, review, size, warnings
 from boxemu.domxml import new_domain
-from boxemu.osinfo import OSInfo, identify
+from boxemu.osinfo import OSInfo, _freedos, identify
 
 UBUNTU = OSInfo("http://ubuntu.com/ubuntu/24.04", "Ubuntu 24.04 LTS", "linux", "x86_64", "2029-05-31",
                 3072, 1, 20, 4096, 0, 25)
@@ -44,6 +44,9 @@ class AdviceTest(unittest.TestCase):
     def test_presets_and_sizes(self):
         self.assertEqual((UBUNTU.preset, WIN11.preset), ("linux", "win11"))
         self.assertEqual(OSInfo("http://freebsd.org/freebsd/14.0", "", "freebsd").preset, "bsd")
+        dos = _freedos("FD14-LiveCD")
+        self.assertEqual((dos.preset, dos.name, _freedos("FEDORA")), ("dos", "FreeDOS 1.4", None))
+        self.assertEqual(values("dos", dos, BIG), (64, 1, 2))
         self.assertEqual((size(512), size(4096), size(1536)), ("512 MB", "4 GB", "1,5 GB"))
 
     def test_unreadable_images(self):

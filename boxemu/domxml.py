@@ -37,6 +37,7 @@ class OSPreset:
     efi: bool = False
     secure: bool = False  # Secure Boot + TPM 2.0
     windows: bool = False
+    dos: bool = False  # equipo de los noventa: sin PCI Express, VirtIO ni USB, que DOS no conoce
 
 
 PRESETS = {p.id: p for p in (
@@ -45,6 +46,7 @@ PRESETS = {p.id: p for p in (
              efi=True, secure=True, windows=True),
     OSPreset("win10", "Windows 10", 4096, 2, 50, "sata", "e1000e", "qxl", windows=True),
     OSPreset("bsd", tr("BSD (64-bit)"), 2048, 2, 20, "virtio", "virtio", "vga"),
+    OSPreset("dos", "DOS / FreeDOS", 64, 1, 2, "ide", "pcnet", "vga", dos=True),
     OSPreset("other", tr("Other / unknown"), 1024, 1, 10, "sata", "e1000e", "vga"),
 )}
 
@@ -62,6 +64,11 @@ class Disk:
     device: str  # disk | cdrom | floppy
     source: str
     format: str
+
+    @property
+    def removable(self) -> bool:
+        """Unidad de CD o de disquete: se le puede cambiar el disco."""
+        return self.device in ("cdrom", "floppy")
 
 
 @dataclass(frozen=True)
@@ -158,6 +165,14 @@ def _sub(parent, tag, text=None, **attrs):
     return el
 
 
+def _add_sound(devices, model):
+    _sub(devices, "sound", model=model)
+    if model == "sb16":
+        # La Sound Blaster no abre su salida hasta que un programa la usa, y SPICE solo anuncia el audio al conectar
+        # la ventana: no se oiría. El altavoz del PC la abre desde el arranque, y muchos juegos de DOS lo usan.
+        _sub(devices, "sound", model="pcspk")
+
+
 def _to_mib(el) -> int:
     factor = {"b": 1, "bytes": 1, "KB": 1000, "k": 1024, "KiB": 1024, "MB": 10**6,
               "M": 2**20, "MiB": 2**20, "GB": 10**9, "G": 2**30, "GiB": 2**30}
@@ -207,6 +222,8 @@ class DomainConfig:
             return own
         el = self.root.find(f"metadata/{{{OSINFO_NS}}}libosinfo/{{{OSINFO_NS}}}os")
         guess = (el.get("id", "") if el is not None else "").lower()
+        if "freedos" in guess or "msdos" in guess:
+            return "dos"
         if "microsoft" in guess:
             return "win11" if guess.endswith("/11") else "win10"
         if "bsd" in guess:
@@ -467,7 +484,7 @@ class DomainConfig:
         for el in self.devices.findall("sound"):
             self.devices.remove(el)
         if model:
-            _sub(self.devices, "sound", model=model)
+            _add_sound(self.devices, model)
 
     # --- Almacenamiento ------------------------------------------------------
     @property
@@ -496,7 +513,7 @@ class DomainConfig:
     def add_disk(self, path, bus="virtio", device="disk", fmt="qcow2") -> str:
         target = self.next_target(bus)
         el = _sub(self.devices, "disk", type="file", device=device)
-        drv = _sub(el, "driver", name="qemu", type="raw" if device == "cdrom" else fmt)
+        drv = _sub(el, "driver", name="qemu", type=fmt if device == "disk" else "raw")
         if device == "disk":
             drv.set("discard", "unmap")
         if path:
@@ -516,7 +533,7 @@ class DomainConfig:
         self.devices.remove(self.disk_element(target))
 
     def set_media(self, target, path):
-        """Inserta (o expulsa, con path vacío) un disco óptico."""
+        """Inserta (o expulsa, con path vacío) un disco óptico o un disquete."""
         el = self.disk_element(target)
         for tag in ("source", "backingStore"):
             for old in el.findall(tag):
@@ -738,7 +755,10 @@ class DomainConfig:
 
 def guess_os(text: str) -> str | None:
     text = text.lower()
+    if text == "dos" or re.search(r"\bfd1\d-?(live|legacy|full|lite|floppy|bonus)", text):  # FD14LIVE.iso; «dos» suelto es un número
+        return "dos"
     for os_id, words in (
+            ("dos", ("freedos", "msdos", "ms-dos", "pc-dos", "dr-dos")),
             ("win11", ("windows 11", "win11", "windows11")),
             ("win10", ("windows", "win10")), ("bsd", ("bsd",)),
             ("linux", ("ubuntu", "debian", "fedora", "arch", "mint", "suse", "centos", "rocky",
@@ -766,17 +786,17 @@ def new_domain(name, os_id, memory, cpus, *, virt="kvm", arch="x86_64", efi=None
                network="default") -> DomainConfig:
     """Crea una máquina sin discos, con los valores del preset."""
     p, x86 = PRESETS[os_id], arch == "x86_64"
-    if not x86 and p.windows:
-        raise ValueError(tr("Windows profiles are only available for x86_64."))
-    # Las placas «virt» no tienen BIOS clásico.
-    efi = not x86 or (p.efi if efi is None else efi)
+    if not x86 and (p.windows or p.dos):
+        raise ValueError(tr("{name} is only available for x86_64.", name=p.label))
+    # Las placas «virt» no tienen BIOS clásico; DOS solo arranca con él.
+    efi = not x86 or not p.dos and (p.efi if efi is None else efi)
     root = ET.Element("domain", type=virt)
     _sub(root, "name", name)
     _sub(root, "metadata")
     _sub(root, "memory", memory, unit="MiB")
     _sub(root, "vcpu", cpus)
     os_el = _sub(root, "os")
-    _sub(os_el, "type", "hvm", arch=arch, machine=ARCHES[arch])
+    _sub(os_el, "type", "hvm", arch=arch, machine="pc" if p.dos else ARCHES[arch])
     features = _sub(root, "features")
     _sub(features, "acpi")
     if x86:
@@ -789,19 +809,22 @@ def new_domain(name, os_id, memory, cpus, *, virt="kvm", arch="x86_64", efi=None
         _sub(fw, "feature", enabled=on, name="secure-boot")
         if p.secure:
             _sub(features, "smm", state="on")
-    for dev in ("cdrom", "hd"):
+    for dev in ("cdrom", "fd", "hd") if p.dos else ("cdrom", "hd"):
         _sub(os_el, "boot", dev=dev)
     if virt == "kvm":
         _sub(root, "cpu", mode="host-passthrough", **({"migratable": "on"} if x86 else {}))
     elif not x86:
         _sub(root, "cpu", mode="maximum")
-    clock = _sub(root, "clock", offset="localtime" if p.windows else "utc")
+    clock = _sub(root, "clock", offset="localtime" if p.windows or p.dos else "utc")
     if p.windows and virt == "kvm":
         hv = _sub(features, "hyperv")
         for tag in ("relaxed", "vapic"):
             _sub(hv, tag, state="on")
         _sub(hv, "spinlocks", state="on", retries=8191)
         _sub(clock, "timer", name="hypervclock", present="yes")
+    if p.dos and virt == "kvm":
+        # Con «delay», el valor por omisión, KVM deja de dar pulsos si un juego reprograma el reloj: Doom se congela.
+        _sub(clock, "timer", name="pit", tickpolicy="discard")
     _sub(root, "on_poweroff", "destroy")
     _sub(root, "on_reboot", "restart")
     _sub(root, "on_crash", "destroy")
@@ -811,8 +834,27 @@ def new_domain(name, os_id, memory, cpus, *, virt="kvm", arch="x86_64", efi=None
     _sub(_sub(dev, "graphics", type="spice"), "listen", type="none")
     _sub(_sub(dev, "video"), "model", type=p.video if x86 else "virtio")
     if x86:
-        _sub(dev, "sound", model="ich9")
+        _add_sound(dev, "sb16" if p.dos else "ich9")
     _sub(dev, "audio", id=1, type="spice")
+    if p.dos:
+        # Sin USB, el ratón es PS/2, que es el que entienden los controladores de DOS.
+        _sub(dev, "controller", type="usb", model="none")
+        _sub(dev, "serial", type="pty")
+    else:
+        _add_modern_devices(dev, x86)
+
+    cfg = DomainConfig(ET.tostring(root, encoding="unicode"))
+    cfg.os_id = os_id
+    cfg.tpm = p.secure
+    if not p.dos:
+        cfg.enable_shared_memory()  # permite añadir carpetas compartidas sin apagar
+    nic = p.nic if x86 else "virtio"
+    cfg.add_nic(Nic("user", "", nic, "", True) if session
+                else Nic("network", network, nic, "", True))
+    return cfg
+
+
+def _add_modern_devices(dev, x86):
     # Ranuras PCI de sobra para conectar dispositivos en caliente; libvirt solo crea
     # las que necesita al arrancar.
     _sub(dev, "controller", type="pci", model="pcie-root")
@@ -831,12 +873,3 @@ def new_domain(name, os_id, memory, cpus, *, virt="kvm", arch="x86_64", efi=None
     agent = _sub(dev, "channel", type="unix")
     _sub(agent, "target", type="virtio", name="org.qemu.guest_agent.0")
     _sub(_sub(dev, "rng", model="virtio"), "backend", "/dev/urandom", model="random")
-
-    cfg = DomainConfig(ET.tostring(root, encoding="unicode"))
-    cfg.os_id = os_id
-    cfg.tpm = p.secure
-    cfg.enable_shared_memory()  # permite añadir carpetas compartidas sin apagar
-    nic = p.nic if x86 else "virtio"
-    cfg.add_nic(Nic("user", "", nic, "", True) if session
-                else Nic("network", network, nic, "", True))
-    return cfg

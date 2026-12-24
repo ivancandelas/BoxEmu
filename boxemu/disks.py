@@ -18,6 +18,8 @@ from .i18n import tr
 from .importer import DISK_FORMATS, ApplianceError, SourceDisk, check_disk, qemu_img
 
 FILTER = tr("Disks (*.qcow2 *.img *.raw *.vdi *.vmdk *.vhd *.vhdx)") + ";;" + tr("All files (*)")
+FLOPPY_FILTER = tr("Floppy disk images (*.img *.ima *.flp *.vfd)") + ";;" + tr("All files (*)")
+FLOPPIES = {n * 1024 for n in (160, 180, 320, 360, 720, 1200, 1440, 1680, 1722, 2880)}  # tamaños de los disquetes
 DIRECT = ("qcow2", "raw")  # los demás son de otros programas: se usa una copia convertida
 FORMATS = (*DIRECT, "vdi", "vmdk", "vhdx", "vpc")
 BASE = ".boxemu-base.qcow2"  # discos que comparten los clones enlazados; solo los crea BoxEmu
@@ -41,6 +43,14 @@ class DiskInfo:
     @property
     def source(self) -> SourceDisk:
         return SourceDisk(Path(self.path), self.format, Path(self.path).name)
+
+
+def is_floppy(path) -> bool:
+    """Por su tamaño exacto; si no se puede leer (en otro equipo), por la extensión."""
+    try:
+        return os.path.getsize(path) in FLOPPIES
+    except OSError:
+        return str(path).lower().endswith((".ima", ".flp", ".vfd"))
 
 
 def looks_cloud(path) -> bool:

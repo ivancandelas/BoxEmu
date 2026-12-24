@@ -23,7 +23,7 @@ OVF, RASD, VSSD, VMW, VBOX = (
 # Sistema -> (número CIM, nombre en VMware, nombre en VirtualBox)
 SYSTEMS = {"linux": ("101", "otherLinux64Guest", "Linux_64"), "bsd": ("78", "freebsd64Guest", "FreeBSD_64"),
            "win11": ("102", "windows11_64Guest", "Windows11_64"), "win10": ("102", "windows9_64Guest", "Windows10_64"),
-           "other": ("102", "otherGuest64", "Other_64")}
+           "dos": ("14", "dosGuest", "DOS"), "other": ("102", "otherGuest64", "Other_64")}
 CONFIG = 64 * 1024  # sitio reservado al principio para la descripción, que se escribe al final
 BLOCK = 2**20
 

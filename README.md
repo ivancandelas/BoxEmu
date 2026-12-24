@@ -57,6 +57,11 @@ When creating, a “Recommended” panel explains what suits you. For machines i
 `osinfo-db` (`gir1.2-libosinfo-1.0`) and adapts to your computer; for containers it suggests ports,
 volumes and limits based on the image, which you can search for on Docker Hub.
 
+The “DOS / FreeDOS” system creates a machine like those of the nineties: IDE disk, floppy drive, Sound Blaster 16 and AMD
+PCnet network. It installs from an ISO, which is recognized if it is FreeDOS, or from a floppy image; with several
+floppies, change them in the machine's window (Devices → Optical drives). After installing from a CD, eject it, or the
+machine will start from it again.
+
 A machine can also be created from a disk you already have (qcow2, raw, VDI, VMDK or VHD), such as a
 cloud image. BoxEmu reads what it is, turns on UEFI if the disk needs it, and works on a copy or on the
 file itself; disks from other programs are always copied.
@@ -170,6 +175,8 @@ Pushing a `v1.2.3` tag that matches `__version__` builds, tests and publishes th
   and 13), Fedora (tried with 44 and 45) and FreeBSD (tried with 15.2), on the user connection. All but Windows need
   `xorriso`. Debian and Fedora need Internet and their “netinst” or DVD image, not the live one. FreeBSD needs its
   “disc1” or DVD image and, while it installs, room for a copy of it; it has no desktop.
+- DOS machines have no shared folders, shared clipboard or USB: pass files in an ISO or floppy image. They turn off with
+  “Force shutdown” or, in FreeDOS, by typing `fdapm poweroff`. Tried with FreeDOS 1.4, not with MS-DOS.
 - OpenBSD is recognized, but its installer has to be answered by hand.
 - Docker networks cannot be edited: Docker does not allow it. VirtualBox networks do not appear yet.
 - VMware machines can only be imported; they are not listed or controlled yet.

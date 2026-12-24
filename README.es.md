@@ -57,6 +57,11 @@ Al crear, un panel «Recomendado» explica qué conviene. Para máquinas reconoc
 `osinfo-db` (`gir1.2-libosinfo-1.0`) y se ajusta a tu equipo; para contenedores propone puertos,
 volúmenes y límites según la imagen, que puedes buscar en Docker Hub.
 
+El sistema «DOS / FreeDOS» crea una máquina como las de los noventa: disco IDE, disquetera, Sound Blaster 16 y red AMD
+PCnet. Se instala desde una ISO, que se reconoce si es de FreeDOS, o desde una imagen de disquete; si son varios
+disquetes, se cambian en la ventana de la máquina (Dispositivos → Unidades ópticas). Después de instalar desde un CD,
+expúlsalo o la máquina volverá a arrancar de él.
+
 También se puede crear una máquina con un disco que ya tienes (qcow2, raw, VDI, VMDK o VHD), como una
 imagen de nube. BoxEmu lee qué es, activa UEFI si el disco lo necesita y trabaja con una copia o con el
 mismo archivo; los discos de otros programas siempre se copian.
@@ -167,6 +172,8 @@ Al subir una etiqueta `v1.2.3` igual a `__version__` se construye, prueba y publ
   con 12 y 13), Fedora (probado con 44 y 45) y FreeBSD (probado con 15.2), en la conexión de usuario. Todos menos
   Windows necesitan `xorriso`. Debian y Fedora necesitan Internet y su imagen «netinst» o DVD, no la live. FreeBSD
   necesita su imagen «disc1» o DVD y, mientras instala, espacio para una copia de ella; no trae escritorio.
+- Las máquinas DOS no tienen carpetas compartidas, portapapeles común ni USB: pasa los archivos en una imagen ISO o de
+  disquete. Se apagan con «Forzar apagado» o, en FreeDOS, escribiendo `fdapm poweroff`. Probado con FreeDOS 1.4, no con MS-DOS.
 - OpenBSD se reconoce, pero su instalador se responde a mano.
 - Las redes de Docker no se editan: Docker no lo permite. Las de VirtualBox todavía no aparecen.
 - De VMware solo se importan máquinas; todavía no se listan ni se controlan.

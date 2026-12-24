@@ -111,6 +111,28 @@ class QemuTest(unittest.TestCase):
         h.delete(direct, with_disks=True)
         self.assertTrue(mine["raw"].exists())  # está fuera de las carpetas de BoxEmu
 
+    def test_dos(self):
+        h, folder = self.host, Path(self.tmp.name)
+        for name in ("a.img", "b.img"):
+            (folder / name).write_bytes(bytes(1440 * 1024))
+        u = h.create(NewVM(self.tag, "dos", 64, 1, 1, iso=str(folder / "a.img")))
+        found = {d.device: (d.bus, d.source) for d in h.get(u).config.disks}
+        self.assertEqual((found["cdrom"], found["floppy"]), (("ide", ""), ("fdc", str(folder / "a.img"))))
+        self.assertEqual(found["disk"][0], "ide")
+        with self.assertRaisesRegex(BackendError, "DOS"):
+            h.set_shares(u, [SharedFolder("uno", self.tmp.name)])
+        h.start(u)
+        h.change_media(u, "fda", str(folder / "b.img"))
+        self.assertIn(str(folder / "b.img"), [d.source for d in h.get(u).config.disks])
+        h.change_media(u, "fda", "")
+        h.take_snapshot(u, "s", "")
+        h.power_off(u)
+        self.assertTrue((folder / "a.img").exists())
+        h.create(NewVM(self.tag + "l", "linux", 256, 1, 0, iso=str(folder / "a.img")))  # también en una placa moderna
+        v = next(v for v in h.list_vms() if v.name == self.tag + "l")
+        self.assertEqual(v.config.boot_order[0], "fd")
+        h.start(v.uuid)
+
     def test_export_and_import(self):
         h, target = self.host, Path(self.tmp.name) / "fuera" / "m.ova"
         target.parent.mkdir()

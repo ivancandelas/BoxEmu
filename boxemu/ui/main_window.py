@@ -18,6 +18,8 @@ from ..backend import (CRASHED, OFF, PAUSED, RUNNING, SAVED, SESSION, STOPPING, 
                        explain)
 from ..coexist import RIVALS, Coexist
 from ..containers import DOCKER, PODMAN, is_container_uri, web_url
+from ..disks import FLOPPY_FILTER
+from ..domxml import drive_text
 from ..external import LOOSE, VBOX, available
 from ..hosts import detected, open_host
 from ..i18n import LANGUAGE, tr, trc, trn
@@ -1815,12 +1817,18 @@ class MainWindow(QMainWindow):
 
     def change_media(self):
         vm = self.current_vm()
-        drives = [d for d in vm.config.disks if d.device == "cdrom"]
+        drives = [d for d in vm.config.disks if d.removable]
         if not drives:
             QMessageBox.information(self, tr("Optical disc"), tr("This machine has no optical drive. Add one in "
                                                                  "Settings → Storage."))
             return
-        drive = drives[0]
+        drive = next((d for d in drives if d.device == "cdrom"), drives[0])
+        if any(d.device == "floppy" for d in drives) and len(drives) > 1:
+            texts = [drive_text(d) for d in drives]
+            text, ok = QInputDialog.getItem(self, tr("Choose disk image"), tr("Drive:"), texts, 0, False)
+            if not ok:
+                return
+            drive = drives[texts.index(text)]
         if drive.source:
             box = QMessageBox(QMessageBox.Question, tr("Optical disc"), tr("Inserted: {source}", source=drive.source),
                               parent=self)
@@ -1832,7 +1840,9 @@ class MainWindow(QMainWindow):
                 self._simple(tr("Eject disc"), "change_media", drive.target, "", vm=vm)
             if box.clickedButton() is not change:
                 return
-        path = QFileDialog.getOpenFileName(self, tr("Choose ISO image"), "", ISO_FILTER)[0]
+        title, pattern = ((tr("Choose disk image"), FLOPPY_FILTER) if drive.device == "floppy" else
+                          (tr("Choose ISO image"), ISO_FILTER))
+        path = QFileDialog.getOpenFileName(self, title, "", pattern)[0]
         if path:
             self._simple(tr("Insert disc"), "change_media", drive.target, path, vm=vm)
 
