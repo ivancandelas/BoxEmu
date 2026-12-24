@@ -61,6 +61,10 @@ También se puede crear una máquina con un disco que ya tienes (qcow2, raw, VDI
 imagen de nube. BoxEmu lee qué es, activa UEFI si el disco lo necesita y trabaja con una copia o con el
 mismo archivo; los discos de otros programas siempre se copian.
 
+Las imágenes de nube (Debian, Ubuntu, Fedora…) vienen instaladas pero sin usuario: BoxEmu lo crea en el primer arranque,
+con tu contraseña, idioma y teclado, y amplía la copia al tamaño que elijas. Necesita `xorriso` y una imagen con
+cloud-init; las «nocloud» de Debian no lo traen.
+
 Al eliminar, la máquina o el contenedor va a la papelera: se oculta, sigue intacto y se recupera al
 instante. Solo se borra desde ahí. Los clones completos muestran su avance y se pueden
 cancelar; los enlazados quedan listos al momento y solo ocupan lo que cambie.

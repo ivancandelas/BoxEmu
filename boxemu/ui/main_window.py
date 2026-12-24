@@ -810,12 +810,13 @@ class MainWindow(QMainWindow):
 
     @staticmethod
     def _check_install(host, uuid):
-        """(terminó, sigue encendida, falló)"""
+        """(terminó, sigue encendida, falló, era una imagen de nube)"""
+        cloud = host.cloud_pending(uuid)
         done = host.finish_unattended(uuid)
-        return done, done and host.get(uuid).active, not done and host.install_failed(uuid)
+        return done, done and host.get(uuid).active, not done and host.install_failed(uuid), cloud
 
     def _installed(self, vm, state):
-        finished, active, failed = state
+        finished, active, failed, cloud = state
         if not failed:
             self._install_told.discard(vm.key)
         elif vm.key not in self._install_told:  # una vez, no en cada sondeo
@@ -823,7 +824,10 @@ class MainWindow(QMainWindow):
             self.banner.tell(tr("“{name}” could not be installed", name=vm.name), tr(
                 "The installer stopped with an error; its screen says why. Check that the machine has Internet and "
                 "enough disk. To try again from the beginning, power it off and start it."))
-        if finished:
+        if finished and cloud:
+            self._installing.discard(vm.key)
+            self.toast.tell(tr("“{name}” is ready: sign in with the user you chose.", name=vm.name))
+        elif finished:
             self.statusBar().showMessage(tr("“{name}” is now installed; its answer disk was deleted.", name=vm.name),
                                          15000)
             if not active and vm.key in self._installing:  # Linux se apaga al terminar; se vio instalarse ahora

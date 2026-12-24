@@ -20,6 +20,14 @@ def gpt(code=b""):
 
 
 class UefiTest(unittest.TestCase):
+    def test_cloud_names(self):
+        for name in ("debian-13-genericcloud-amd64.qcow2", "debian-13-generic-amd64.qcow2",
+                     "noble-server-cloudimg-amd64.img", "Fedora-Cloud-Base-Generic-43-1.6.x86_64.qcow2",
+                     "nocloud_alpine-3.22.0-x86_64-bios-cloudinit-r0.qcow2"):
+            self.assertTrue(disks.looks_cloud("/cloud/" + name), name)
+        for name in ("debian-13-nocloud-amd64.qcow2", "freebsd-14.img", "disco.vdi"):
+            self.assertFalse(disks.looks_cloud("/cloud/" + name), name)
+
     def test_only_uefi(self):
         self.assertTrue(only_uefi(gpt()))
         self.assertFalse(only_uefi(gpt(b"\xeb\x63")))  # también arranca con BIOS

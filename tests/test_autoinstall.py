@@ -12,6 +12,7 @@ from boxemu import autoinstall
 from boxemu.autoinstall import (DEBIAN, DONE, ERROR, FAILED, FEDORA, FREEBSD, INSTALLERS, UBUNTU, LinuxAnswers, Media,
                                 cpio, debian_files, installerconfig, kickstart, preseed, release, suggest_user, user_data)
 from boxemu.domxml import new_domain
+from boxemu.unattended import iso_tool
 
 GOOD = LinuxAnswers("ana", 'cla:ve "ñ"', "Mi máquina 1", "es_MX", "us+intl", "America/Mexico_City")
 
@@ -34,6 +35,29 @@ class AutoinstallTest(unittest.TestCase):
         self.assertEqual((data["identity"]["hostname"], data["locale"]), ("mi-m-quina-1", "es_MX.UTF-8"))
         self.assertTrue(data["identity"]["password"].startswith("$6$"))
         self.assertIn(DONE, data["late-commands"][-1])
+
+    def test_cloud_data(self):
+        text = autoinstall.cloud_data(GOOD)
+        self.assertTrue(text.startswith("#cloud-config\n"))
+        self.assertNotIn("cla:ve", text)
+        data = json.loads(text.split("\n", 1)[1])
+        user, = data["users"]
+        self.assertEqual((user["name"], user["lock_passwd"], user["passwd"][:3]), ("ana", False, "$6$"))
+        self.assertNotIn("NOPASSWD", user["sudo"])
+        self.assertEqual((data["hostname"], data["keyboard"]), ("mi-m-quina-1", {"layout": "us", "variant": "intl"}))
+        self.assertIn(DONE, data["runcmd"][-1])
+
+    @unittest.skipUnless(iso_tool(), "falta xorriso")
+    def test_cloud_media(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            media = Media(Path(tmp, "x-respuestas.iso"))
+            media.build(replace(GOOD, system=autoinstall.CLOUD), "")
+            self.assertEqual((media.cloud, media.ready, media.state), (True, False, ""))
+            self.assertEqual(media.iso.stat().st_mode & 0o777, 0o600)
+            media.log.write_text(DONE + "\n")
+            self.assertEqual(media.state, DONE)
+            media.remove()
+            self.assertEqual(list(Path(tmp).iterdir()), [])
 
     def test_installer_boot_is_only_for_that_start(self):
         cfg = new_domain("x", "linux", 512, 1)

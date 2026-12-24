@@ -126,6 +126,7 @@ class NewVM:
     answers: Answers | autoinstall.LinuxAnswers | None = None  # instalación desatendida
     own_disk: disks.DiskInfo | None = None  # un disco que ya existe
     copy_disk: bool = True  # con own_disk: usar una copia, sin tocar el original
+    grow_gib: int = 0  # con copy_disk: ampliar la copia hasta este tamaño
 
 
 @dataclass(frozen=True)
@@ -470,9 +471,13 @@ class Host:
             return []
         cfg = DomainConfig(dom.XMLDesc(libvirt.VIR_DOMAIN_XML_INACTIVE))
         media = self._installer(cfg)
+        cloud = autoinstall.Media(cfg.answers) if self._cloud_pending(cfg) else None
 
         def create(flags=0):
-            if media:  # solo este arranque lleva el instalador preparado; la máquina guardada no cambia
+            if cloud:
+                cfg.tell_through(str(cloud.log), autoinstall.CHANNEL)
+                self.conn.createXML(cfg.to_xml(), flags)
+            elif media:  # solo este arranque lleva el instalador preparado; la máquina guardada no cambia
                 if media.disc.is_file():
                     cfg.boot_disc(str(media.disc), str(media.log), autoinstall.CHANNEL)
                 else:
@@ -490,7 +495,7 @@ class Host:
                 dom.resume()
         else:
             create()
-        if cfg.answers and not media and not self._installed_size(cfg):
+        if cfg.answers and not media and not cloud and not self._installed_size(cfg):
             threading.Thread(target=self._press_key, args=(uuid,), daemon=True).start()
         return self.sync_forwards(uuid)
 
@@ -809,7 +814,8 @@ class Host:
                     cfg.add_disk(created[0], bus)
                 else:
                     cfg.add_disk(spec.own_disk.path, bus, fmt=spec.own_disk.format)
-            cfg.add_disk(spec.iso, "sata" if spec.arch == "x86_64" else "scsi", "cdrom")
+            if spec.iso or not self._is_cloud(spec):  # el de cloud-init queda como unidad vacía
+                cfg.add_disk(spec.iso, "sata" if spec.arch == "x86_64" else "scsi", "cdrom")
             if spec.answers:
                 self._add_answers(cfg, spec, created)
             return self._define_new(cfg)
@@ -841,6 +847,12 @@ class Host:
         importer.require_space(folder, importer.check_disk(spec.own_disk.source))
         target = folder / ET.fromstring(self._volume_xml(pool, spec.name, 1)).findtext("name")
         importer.convert_disk(spec.own_disk.source, target, progress, cancelled)
+        if spec.grow_gib * 2**30 > spec.own_disk.size:
+            try:
+                importer.qemu_img("resize", "-q", "-f", "qcow2", str(target), f"{spec.grow_gib}G")
+            except importer.ApplianceError:
+                target.unlink()
+                raise
         self._refresh(pool)
         return str(target)
 
@@ -869,9 +881,25 @@ class Host:
         cfg.use_nvram(path)
         self.conn.defineXML(cfg.to_xml())
 
+    @staticmethod
+    def _is_cloud(spec) -> bool:
+        return isinstance(spec.answers, autoinstall.LinuxAnswers) and spec.answers.system == autoinstall.CLOUD
+
     def _add_answers(self, cfg, spec, created):
         if problem := spec.answers.problem():
             raise BackendError(problem)
+        if self._is_cloud(spec):
+            if spec.os_id != "linux" or not spec.own_disk or not self.can_import:
+                raise BackendError(tr("The user can only be created on a Linux cloud image, with the user connection."))
+            path = SESSION_DIR / f"{spec.name}-respuestas.iso"
+            try:
+                autoinstall.Media(path).build(replace(spec.answers, computer=spec.name), "")
+            except RuntimeError as exc:
+                raise BackendError(str(exc)) from None
+            cfg.answers = str(path)
+            created.append(str(path))
+            cfg.add_seed(str(path))
+            return
         linux = isinstance(spec.answers, autoinstall.LinuxAnswers)
         wanted = "win11" if not linux else "bsd" if spec.answers.system == autoinstall.FREEBSD else "linux"
         if spec.os_id != wanted or not spec.iso or not spec.disk_gib or not self.can_import:
@@ -932,6 +960,14 @@ class Host:
         media = autoinstall.Media(cfg.answers) if cfg.answers else None
         return media if media and media.ready else None
 
+    @staticmethod
+    def _cloud_pending(cfg) -> bool:
+        return bool(cfg.answers) and autoinstall.Media(cfg.answers).cloud
+
+    def cloud_pending(self, uuid) -> bool:
+        """Imagen de nube que aún no crea su usuario."""
+        return self._cloud_pending(DomainConfig(self._dom(uuid).XMLDesc(libvirt.VIR_DOMAIN_XML_INACTIVE)))
+
     def install_failed(self, uuid) -> bool:
         media = self._installer(DomainConfig(self._dom(uuid).XMLDesc(libvirt.VIR_DOMAIN_XML_INACTIVE)))
         return bool(media) and media.state == autoinstall.FAILED
@@ -939,6 +975,8 @@ class Host:
     def _installed(self, dom, cfg) -> bool:
         if media := self._installer(cfg):
             return not dom.isActive() and media.state == autoinstall.DONE
+        if self._cloud_pending(cfg):
+            return autoinstall.Media(cfg.answers).state == autoinstall.DONE
         if dom.isActive():
             return self.guest_tools(dom.UUIDString()).agent
         # Apagada: con el sistema ya copiado, las respuestas no vuelven a hacer falta.

@@ -61,6 +61,10 @@ A machine can also be created from a disk you already have (qcow2, raw, VDI, VMD
 cloud image. BoxEmu reads what it is, turns on UEFI if the disk needs it, and works on a copy or on the
 file itself; disks from other programs are always copied.
 
+Cloud images (Debian, Ubuntu, Fedora…) come installed but without a user: BoxEmu creates it on the first start with
+your password, language and keyboard, and enlarges the copy to the size you choose. It needs `xorriso` and an image with
+cloud-init; Debian's “nocloud” images do not have it.
+
 Deleting moves the machine or container to the trash: it is hidden, stays intact and can be recovered
 instantly. It is only erased from there. Full clones show their progress and can be cancelled;
 linked ones are ready at once and only take up what changes.

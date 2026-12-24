@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 11:01-0600\n"
+"POT-Creation-Date: 2026-12-24 11:16-0600\n"
 "Language: ru\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -248,6 +248,9 @@ msgstr "Чтобы использовать этот диск, его нужно
 #, python-brace-format
 msgid "“{name}” already uses that disk. Make a copy of it instead."
 msgstr "«{name}» уже использует этот диск. Лучше сделайте его копию."
+
+msgid "The user can only be created on a Linux cloud image, with the user connection."
+msgstr "Пользователя можно создать только в облачном образе Linux при пользовательском подключении."
 
 msgid "Unattended installation needs Windows 11, Ubuntu, Debian, Fedora or FreeBSD, its ISO, a new disk and the user connection."
 msgstr "Для автоматической установки нужны Windows 11, Ubuntu, Debian, Fedora или FreeBSD, её ISO, новый диск и пользовательское подключение."
@@ -2630,6 +2633,10 @@ msgid "The installer stopped with an error; its screen says why. Check that the 
 msgstr "Установщик остановился с ошибкой; причина указана на его экране. Проверьте, что у машины есть Интернет и достаточно места на диске. Чтобы начать сначала, выключите её и запустите снова."
 
 #, python-brace-format
+msgid "“{name}” is ready: sign in with the user you chose."
+msgstr "«{name}» готова: войдите под выбранным пользователем."
+
+#, python-brace-format
 msgid "“{name}” is now installed; its answer disk was deleted."
 msgstr "«{name}» теперь установлена; диск с ответами установщика удалён."
 
@@ -3770,6 +3777,9 @@ msgstr "Язык и регион:"
 msgid "Keyboard:"
 msgstr "Клавиатура:"
 
+msgid "Create the user (cloud images)"
+msgstr "Создать пользователя (облачные образы)"
+
 #, python-brace-format
 msgid "Install {system} without questions"
 msgstr "Установить {system} без вопросов"
@@ -3782,6 +3792,9 @@ msgstr "Пароль хранится в файле, доступном для �
 
 msgid " For the add-ons, first download virtio-win.iso to your downloads folder."
 msgstr " Для установки дополнений сначала скачайте virtio-win.iso в папку загрузок."
+
+msgid "For images that include cloud-init: they come installed, but without a user. It is created on the first start, which can take a couple of minutes. With a copy of the image, you can also choose the disk size."
+msgstr "Для образов с cloud-init: система уже установлена, но без пользователя. Он создаётся при первом запуске, это может занять пару минут. Для копии образа можно также выбрать размер диска."
 
 msgid "It uses the whole virtual disk and takes a while. The machine turns off when finished, and BoxEmu starts it again, ready to use."
 msgstr "Использует весь виртуальный диск и занимает некоторое время. По завершении машина выключится, и BoxEmu снова запустит её, готовую к работе."

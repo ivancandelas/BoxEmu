@@ -252,16 +252,16 @@ class DomainConfig:
         os_el = self.root.find("os")
         for tag, text in (("kernel", kernel), ("initrd", initrd), ("cmdline", options)):
             _sub(os_el, tag, text)
-        self._tell_through(log, channel)
+        self.tell_through(log, channel)
 
     def boot_disc(self, disc, log, channel):
         """Arranca con `disc`, copia de la ISO con respuestas. Su instalador reinicia al acabar: aquí se apaga."""
         drive = next(d for d in self.disks if d.device == "cdrom" and d.source)
         self.set_media(drive.target, disc)
         self._ensure("on_reboot").text = "destroy"
-        self._tell_through(log, channel)
+        self.tell_through(log, channel)
 
-    def _tell_through(self, log, channel):
+    def tell_through(self, log, channel):
         el = _sub(self.root.find("devices"), "channel", type="file")
         _sub(el, "source", path=log, append="off")
         _sub(el, "target", type="virtio", name=channel)
@@ -513,6 +513,12 @@ class DomainConfig:
         if device == "cdrom":
             _sub(el, "readonly")
         return target
+
+    def add_seed(self, path):
+        """Disco para cloud-init. Por virtio-scsi: los núcleos de nube no llevan el controlador SATA."""
+        if not any(c.get("type") == "scsi" for c in self.devices.findall("controller")):
+            _sub(self.devices, "controller", type="scsi", index="0", model="virtio-scsi")
+        self.add_disk(path, "scsi", "cdrom")
 
     def remove_disk(self, target):
         self.devices.remove(self.disk_element(target))

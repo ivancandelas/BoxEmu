@@ -1,9 +1,10 @@
-"""Instalación desatendida de Ubuntu, Debian, Fedora y FreeBSD: respuestas e instalador. Sin Qt ni libvirt.
+"""Instalación desatendida de Ubuntu, Debian, Fedora y FreeBSD, y el usuario de las imágenes de nube. Sin Qt ni libvirt.
 
 En vez de rehacer la ISO, se saca de ella el núcleo y la máquina arranca con él mientras instala; por un canal avisa
 si terminó o falló. Ubuntu lee las respuestas de un disco y solo se salta la confirmación si el núcleo recibe
 «autoinstall». Debian y Fedora las toman de su disco inicial (initrd), así que se les añaden ahí. FreeBSD solo
-las lee de su disco: se usa una copia de la ISO con ellas, que se borra al terminar.
+las lee de su disco: se usa una copia de la ISO con ellas, que se borra al terminar. Una imagen de nube ya está
+instalada: su cloud-init lee el disco de respuestas en el primer arranque.
 """
 from __future__ import annotations
 
@@ -15,6 +16,7 @@ import secrets
 import shutil
 import subprocess
 import tempfile
+import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -24,6 +26,7 @@ from .unattended import computer_name, write_iso
 ARCH = "x86_64"  # la única comprobada
 CHANNEL = "org.boxemu.install.0"
 UBUNTU, DEBIAN, FEDORA, FREEBSD, OPENBSD = "ubuntu", "debian", "fedora", "freebsd", "openbsd"
+CLOUD = "cloud"  # imagen ya instalada, con cloud-init
 BSD = {FREEBSD: "FreeBSD", OPENBSD: "OpenBSD"}
 DOMAINS = {UBUNTU: "ubuntu.com", DEBIAN: "debian.org", FEDORA: "fedoraproject.org",
            FREEBSD: "freebsd.org", OPENBSD: "openbsd.org"}  # como en osinfo-db
@@ -154,6 +157,30 @@ def user_data(a: LinuxAnswers) -> str:
             "error-commands": [tell(FAILED)],
             "shutdown": "poweroff"}  # para que el siguiente arranque ya no lleve el núcleo del instalador
     return "#cloud-config\n" + json.dumps({"autoinstall": data}, indent=1) + "\n"  # JSON también es YAML
+
+
+def cloud_data(a: LinuxAnswers) -> str:
+    """Primer arranque de una imagen de nube: un solo usuario, que administra con su contraseña."""
+    layout, _, variant = a.keyboard.partition("+")
+    name = computer_name(a.computer).lower()
+    data = {"hostname": name, "locale": f"{a.language}.UTF-8", "timezone": a.timezone,
+            "keyboard": {"layout": layout, **({"variant": variant} if variant else {})},
+            "users": [{"name": a.user, "gecos": a.user, "shell": "/bin/bash", "lock_passwd": False,
+                       "passwd": hash_password(a.password), "sudo": "ALL=(ALL:ALL) ALL"}],
+            "ssh_pwauth": True,  # como en una instalación normal
+            # Debian solo genera los idiomas de esa lista.
+            "bootcmd": [f"[ ! -f /etc/locale.gen ] || grep -q '^{a.language}.UTF-8' /etc/locale.gen || "
+                        f"echo '{a.language}.UTF-8 UTF-8' >> /etc/locale.gen"],
+            # Debian no trae quien aplique el teclado a la consola; sin él, la clave podría no poderse escribir.
+            "runcmd": ["export DEBIAN_FRONTEND=noninteractive; if command -v apt-get; then P=; "
+                       "command -v qemu-ga || P=qemu-guest-agent; command -v setupcon || P=\"$P console-setup\"; "
+                       "[ -z \"$P\" ] || { timeout 60 apt-get update && timeout 300 apt-get install -y "
+                       "-o Dpkg::Options::=--force-confold $P; }; setupcon --force --save; "
+                       "else command -v qemu-ga || timeout 300 dnf install -y qemu-guest-agent; fi || true",
+                       "systemctl start qemu-guest-agent || true",
+                       f"hostnamectl set-hostname {name} || true",  # Fedora 45 no hace caso a «hostname»
+                       f"echo {DONE} > /dev/virtio-ports/{CHANNEL} || true"]}  # aunque no haya Internet
+    return "#cloud-config\n" + json.dumps(data, indent=1) + "\n"
 
 
 def _extract(iso, pairs) -> bool:
@@ -408,14 +435,20 @@ class Media:
     def __init__(self, answers):
         self.iso = Path(answers)
         self.folder = self.iso.with_name(self.iso.name.removesuffix("-respuestas.iso") + "-instalador")
-        self.kernel, self.initrd, self.log, self._options, self.disc = (
-            self.folder / n for n in ("vmlinuz", "initrd", "estado", "opciones", "disco.iso"))
+        self.kernel, self.initrd, self.log, self._options, self.disc, self._cloud = (
+            self.folder / n for n in ("vmlinuz", "initrd", "estado", "opciones", "disco.iso", "nube"))
 
     def build(self, answers: LinuxAnswers, iso):
         if self.folder.exists():
             raise RuntimeError(tr("{path} already exists.", path=self.folder))
         if answers.system == FREEBSD:
             self._build_disc(answers, iso)
+            return
+        if answers.system == CLOUD:
+            write_iso(self.iso, "cidata", {"user-data": cloud_data(answers),
+                                           "meta-data": f"instance-id: boxemu-{uuid.uuid4()}\n"})
+            self.folder.mkdir(mode=0o700)
+            self._cloud.touch()
             return
         installer = INSTALLERS[answers.system]
         if answers.system == UBUNTU:
@@ -458,7 +491,13 @@ class Media:
         config.unlink()
 
     @property
+    def cloud(self) -> bool:
+        """Imagen de nube que todavía no avisa de que creó el usuario."""
+        return self._cloud.is_file()
+
+    @property
     def ready(self) -> bool:
+        """Falta instalar, y para eso se arranca con otra cosa que el disco de la máquina."""
         return self.disc.is_file() or self.kernel.is_file() and self.initrd.is_file()
 
     @property
@@ -480,7 +519,7 @@ class Media:
 
     def remove(self):
         self.iso.unlink(missing_ok=True)
-        for path in (self.kernel, self.initrd, self.log, self._options, self.disc):
+        for path in (self.kernel, self.initrd, self.log, self._options, self.disc, self._cloud):
             path.unlink(missing_ok=True)
         try:
             self.folder.rmdir()

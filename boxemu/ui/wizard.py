@@ -177,6 +177,8 @@ class NewVMDialog(QDialog):
         self.disk_from.currentIndexChanged.connect(self._disk_from_changed)
         self.own_disk.edit.textChanged.connect(self._own_disk_changed)
         self.copy_disk.toggled.connect(self._explain_disk)
+        self.copy_disk.toggled.connect(self._recommend)
+        self.auto.toggled.connect(self._recommend)
         self._disk_timer = QTimer(self, singleShot=True, interval=400)
         self._disk_timer.timeout.connect(self._probe_disk)
         self.os.currentIndexChanged.connect(self._apply_preset)
@@ -302,8 +304,13 @@ class NewVMDialog(QDialog):
         return self.unattended
 
     def _can_automate(self) -> str:
-        """El sistema que se puede instalar solo: «windows», «ubuntu», «debian», «fedora», «freebsd» o vacío."""
+        """El sistema que se puede instalar solo: «windows», «ubuntu», «debian», «fedora», «freebsd» o vacío.
+
+        «cloud»: un disco ya instalado al que solo le falta el usuario.
+        """
         info, host = self._known(), self._hosts[self.host.currentIndex()][0]
+        if self.disk_from.currentData() == OWN_DISK:
+            return autoinstall.CLOUD if self.own and self.os.currentData() == "linux" and iso_tool() else ""
         if not (info and host.can_import and self.disk_from.currentData() == NEW_DISK):
             return ""
         if info.auto:
@@ -314,9 +321,10 @@ class NewVMDialog(QDialog):
         """Cada sistema pregunta lo suyo."""
         self.unattended.setVisible(bool(system))
         if system and system != self._auto_system:
-            self._auto_system, windows = system, system == "windows"
-            self.auto.setChecked(False)
-            self.auto.setText(tr("Install Windows without questions") if windows else
+            self._auto_system, windows, cloud = system, system == "windows", system == autoinstall.CLOUD
+            self.auto.setChecked(cloud and disks.looks_cloud(self.own.path))
+            self.auto.setText(tr("Create the user (cloud images)") if cloud else
+                              tr("Install Windows without questions") if windows else
                               tr("Install {system} without questions", system=autoinstall.BSD.get(system, system.title())))
             for widget in (self.edition, self.tools, self.license):
                 self._auto_form.setRowVisible(widget, windows)
@@ -330,6 +338,10 @@ class NewVMDialog(QDialog):
                           "installed unactivated; you need your own license.")
                 if not self.tools.isEnabled():
                     note += tr(" For the add-ons, first download virtio-win.iso to your downloads folder.")
+            elif cloud:
+                note = tr("For images that include cloud-init: they come installed, but without a user. It is created on "
+                          "the first start, which can take a couple of minutes. With a copy of the image, you can also "
+                          "choose the disk size.")
             else:
                 note = tr("It uses the whole virtual disk and takes a while. The machine turns off when finished, and "
                           "BoxEmu starts it again, ready to use.")
@@ -397,10 +409,8 @@ class NewVMDialog(QDialog):
 
     # --- Un disco que ya existe ---------------------------------------------------------
     def _disk_from_changed(self, *_):
-        own = self.disk_from.currentData() == OWN_DISK
-        self.top.setRowVisible(self.own_disk, own)
-        for widget in (self.disk, self.pool):
-            widget.setEnabled(self.disk_from.currentData() == NEW_DISK or own and widget is self.pool)
+        self.top.setRowVisible(self.own_disk, self.disk_from.currentData() == OWN_DISK)
+        self.pool.setEnabled(self.disk_from.currentData() != NO_DISK)
         self._own_disk_changed()
         self._recommend()
         self._fit()
@@ -426,10 +436,15 @@ class NewVMDialog(QDialog):
             self.own = found if isinstance(found, disks.DiskInfo) else None
             if self.own:
                 self.copy_disk.setEnabled(self.own.direct)
-                self.copy_disk.setChecked(not self.own.direct)
+                cloud = disks.looks_cloud(path)  # la imagen descargada sirve para más máquinas
+                self.copy_disk.setChecked(cloud or not self.own.direct)
+                if self._auto_system == autoinstall.CLOUD:
+                    self._auto_system = ""  # se decide otra vez para este disco
                 if self.own.uefi and self.efi.isEnabled():
                     self.efi.setChecked(True)
             self._explain_disk("" if self.own else str(found))
+            self._guess()
+            self._recommend()
         run_async(lambda: disks.probe(path), done, done)
 
     def _explain_disk(self, problem=""):
@@ -491,6 +506,8 @@ class NewVMDialog(QDialog):
     def _guess(self, *_):
         found = self.info.preset if self.info else guess_os(
             " ".join((self.name.text(), *(p.edit.text().rsplit("/", 1)[-1] for p in (self.iso, self.own_disk)))))
+        if not found and self.own and disks.looks_cloud(self.own.path):
+            found = "linux"
         if found and not self._os_touched:
             self.os.setCurrentIndex(self.os.findData(found))
 
@@ -519,11 +536,16 @@ class NewVMDialog(QDialog):
             self._set(name)
         self._check()
 
+    def _grows(self) -> bool:
+        """La copia de una imagen de nube se puede ampliar: ella sola ocupa el espacio nuevo."""
+        return (self._can_automate() == autoinstall.CLOUD and self.auto.isChecked() and self.copy_disk.isChecked())
+
     def _recommend(self, *_):
         info = self._known()
         self.tips = recommend(self.os.currentData(), info, self._machine())
         name = info.name if info else PRESETS[self.os.currentData()].label
-        fresh = self.disk_from.currentData() == NEW_DISK
+        fresh = self.disk_from.currentData() == NEW_DISK or self._grows()
+        self.disk.setEnabled(fresh)
         self.panel.show_tips(name, {k: t for k, t in self.tips.items() if k != "disk" or fresh})
         for field in self._fields:
             if field not in self._touched:
@@ -534,14 +556,14 @@ class NewVMDialog(QDialog):
         arch, virt = self.guest.currentData() or ("x86_64", "kvm")
         found = warnings(self._known(), self._machine(), memory=self.memory.value(),
                          cpus=self.cpus.value(), arch=arch, virt=virt,
-                         disk=self.disk.value() if self.disk_from.currentData() == NEW_DISK else 0)
+                         disk=self.disk.value() if self.disk.isEnabled() else 0)
         for label, texts in ((self.general_warning, found["general"]),
                              (self.hardware_warning, found["hardware"]),
                              (self.disk_warning, found["disk"])):
             label.setText("\n".join(texts))
             label.setVisible(bool(texts))
         differs = {n for n, w in self._fields.items() if w.value() != self.tips[n].value}
-        if self.disk_from.currentData() != NEW_DISK:
+        if not self.disk.isEnabled():
             differs.discard("disk")
         self.panel.apply.setVisible(bool(differs))
         named = bool(self.name.text().strip())
@@ -608,7 +630,7 @@ class NewVMDialog(QDialog):
             iso=self.iso.edit.text().strip(), efi=self.efi.isChecked(),
             pool=self.pool.currentText(), virt=virt, arch=arch, osinfo=info.id if info else "",
             answers=self.answers(), own_disk=self.own if disk == OWN_DISK else None,
-            copy_disk=self.copy_disk.isChecked())
+            copy_disk=self.copy_disk.isChecked(), grow_gib=self.disk.value() if self._grows() else 0)
 
 
 CONNECTIONS = [

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import struct
 import tempfile
 from dataclasses import dataclass
@@ -40,6 +41,11 @@ class DiskInfo:
     @property
     def source(self) -> SourceDisk:
         return SourceDisk(Path(self.path), self.format, Path(self.path).name)
+
+
+def looks_cloud(path) -> bool:
+    """Por el nombre: una imagen de nube, con cloud-init. Las «nocloud» de Debian no lo traen."""
+    return bool(re.search(r"(?<!no)cloud|-generic-", Path(path).name.lower()))
 
 
 def only_uefi(start: bytes) -> bool:

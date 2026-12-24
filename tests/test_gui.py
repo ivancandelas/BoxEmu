@@ -329,6 +329,22 @@ class GuiTest(unittest.TestCase):
         dialog._probe_disk()
         dialog.own_disk.edit.clear()  # se borra mientras se lee
         self.assertFalse(wait_for(lambda: dialog.own or dialog.disk_note.text(), 1))
+        if shutil.which("xorriso") or shutil.which("genisoimage"):
+            self.assertTrue(dialog.unattended.isHidden())
+            cloud = path.with_name("noble-server-cloudimg-amd64.img")
+            shutil.copy(path, cloud)
+            dialog.own_disk.edit.setText(str(cloud))
+            self.assertTrue(wait_for(lambda: dialog.own))
+            self.assertTrue(dialog.auto.isChecked() and not dialog.unattended.isHidden())
+            dialog.user.setText("ana")
+            dialog.password.setText("clave")
+            spec = dialog.result_spec()[1]
+            self.assertEqual((spec.os_id, spec.copy_disk, spec.answers.system, spec.answers.problem()),
+                             ("linux", True, "cloud", ""))
+            self.assertEqual((spec.grow_gib, spec.disk_gib), (dialog.disk.value(), 0))
+            self.assertGreater(spec.grow_gib, 1)
+            dialog.copy_disk.setChecked(False)  # el archivo original no se amplía
+            self.assertEqual((dialog.disk.isEnabled(), dialog.result_spec()[1].grow_gib), (False, 0))
         dialog.host.setCurrentIndex(1)  # el sistema no puede leer la carpeta de la persona
         self.assertEqual(dialog.disk_from.currentData(), "new")
 
@@ -627,17 +643,21 @@ class GuiTest(unittest.TestCase):
         window._start_vm = lambda vm, console, paused: started.append(vm.name)
         window.banner.tell = lambda title, text, *_: told.append(title)
         vm = SimpleNamespace(name="ubuntu", key=("h", "u"), active=True)
-        window._installed(vm, (True, False, False))
+        window._installed(vm, (True, False, False, False))
         self.assertEqual(started, [])  # no se vio instalar en esta sesión: no se enciende sola
         window._installing.add(vm.key)
-        window._installed(vm, (False, False, False))
+        window._installed(vm, (False, False, False, False))
         self.assertEqual((started, told), ([], []))
         for _ in range(2):
-            window._installed(vm, (False, False, True))
+            window._installed(vm, (False, False, True, False))
         self.assertEqual(len(told), 1)
-        window._installed(vm, (True, False, False))
+        window._installed(vm, (True, False, False, False))
         self.assertEqual(started, ["ubuntu"])
         self.assertNotIn(vm.key, window._installing)
+        window._installing.add(vm.key)  # una imagen de nube no se vuelve a encender: ya estaba instalada
+        window._installed(vm, (True, False, False, True))
+        self.assertEqual((started, window._installing), (["ubuntu"], set()))
+        self.assertIn("ubuntu", window.toast.text.text())
 
     def test_windows_share_help(self):
         cfg = new_domain("w", "win11", 4096, 2)

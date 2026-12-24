@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 11:01-0600\n"
+"POT-Creation-Date: 2026-12-24 11:16-0600\n"
 "Language: ko\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -248,6 +248,9 @@ msgstr "이 디스크를 사용하려면 복사해야 합니다."
 #, python-brace-format
 msgid "“{name}” already uses that disk. Make a copy of it instead."
 msgstr "“{name}”에서 이미 이 디스크를 사용하고 있습니다. 대신 사본을 만드세요."
+
+msgid "The user can only be created on a Linux cloud image, with the user connection."
+msgstr "사용자는 사용자 연결에서 Linux 클라우드 이미지에만 만들 수 있습니다."
 
 msgid "Unattended installation needs Windows 11, Ubuntu, Debian, Fedora or FreeBSD, its ISO, a new disk and the user connection."
 msgstr "무인 설치에는 Windows 11, Ubuntu, Debian, Fedora 또는 FreeBSD와 해당 ISO, 새 디스크, 사용자 연결이 필요합니다."
@@ -2628,6 +2631,10 @@ msgid "The installer stopped with an error; its screen says why. Check that the 
 msgstr "설치 프로그램이 오류로 중지되었습니다. 이유는 해당 화면에 표시됩니다. 머신이 인터넷에 연결되어 있고 디스크 공간이 충분한지 확인하세요. 처음부터 다시 시도하려면 전원을 끄고 시작하세요."
 
 #, python-brace-format
+msgid "“{name}” is ready: sign in with the user you chose."
+msgstr "“{name}” 준비 완료: 선택한 사용자로 로그인하세요."
+
+#, python-brace-format
 msgid "“{name}” is now installed; its answer disk was deleted."
 msgstr "“{name}” 설치가 완료되어 응답 디스크를 삭제했습니다."
 
@@ -3756,6 +3763,9 @@ msgstr "언어 및 지역:"
 msgid "Keyboard:"
 msgstr "키보드:"
 
+msgid "Create the user (cloud images)"
+msgstr "사용자 만들기(클라우드 이미지)"
+
 #, python-brace-format
 msgid "Install {system} without questions"
 msgstr "질문 없이 {system} 설치"
@@ -3768,6 +3778,9 @@ msgstr "암호는 본인만 읽을 수 있는 파일에 저장되며 작업이 �
 
 msgid " For the add-ons, first download virtio-win.iso to your downloads folder."
 msgstr " 추가 기능을 사용하려면 먼저 virtio-win.iso를 다운로드 폴더에 받으십시오."
+
+msgid "For images that include cloud-init: they come installed, but without a user. It is created on the first start, which can take a couple of minutes. With a copy of the image, you can also choose the disk size."
+msgstr "cloud-init이 포함된 이미지용입니다. 이미 설치되어 있지만 사용자가 없습니다. 첫 시작 때 만들어지며 몇 분 걸릴 수 있습니다. 이미지의 사본을 사용하면 디스크 크기도 선택할 수 있습니다."
 
 msgid "It uses the whole virtual disk and takes a while. The machine turns off when finished, and BoxEmu starts it again, ready to use."
 msgstr "가상 디스크 전체를 사용하며 시간이 걸립니다. 완료되면 머신이 꺼지고 BoxEmu가 바로 사용할 수 있도록 다시 시작합니다."
