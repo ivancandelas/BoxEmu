@@ -3,6 +3,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+import threading
 import time
 import unittest
 from pathlib import Path
@@ -16,11 +17,13 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QDialog, QDialogButtonBox, QWidget
 
 from boxemu import importer, usb
-from boxemu.backend import Host
+from boxemu.backend import BackendError, Host
+from boxemu.cloudimages import CloudImage
 from boxemu.advice import Machine
 from boxemu.coexist import Coexist
 from boxemu.containers import DOCKER, Container
 from boxemu.domxml import DomainConfig, Forward, Nic, SharedFolder, UsbFilter, new_domain
+from boxemu.media import VOLUME, Medium
 from boxemu.usage import Load
 from boxemu.ui import theme
 from boxemu.ui.check_dialog import CheckDialog
@@ -28,6 +31,7 @@ from boxemu.ui.command_dialog import CommandDialog
 from boxemu.ui.container_settings import ContainerSettingsDialog
 from boxemu.ui.import_dialog import ImportDialog
 from boxemu.ui.main_window import VM_ROLE, MainWindow
+from boxemu.ui.media_dialog import MediaDialog
 from boxemu.ui.settings import ForwardsDialog, SettingsDialog
 from boxemu.ui.clone_dialog import CloneDialog
 from boxemu.ui.usage_view import UsageView, ceiling
@@ -345,6 +349,23 @@ class GuiTest(unittest.TestCase):
             self.assertGreater(spec.grow_gib, 1)
             dialog.copy_disk.setChecked(False)  # el archivo original no se amplía
             self.assertEqual((dialog.disk.isEnabled(), dialog.result_spec()[1].grow_gib), (False, 0))
+            images = [CloudImage("Debian 13", "https://example.com/d.qcow2", 2**28, "0" * 128, "sha512", "http://debian.org/debian/13")]
+            dialog.name.clear()
+            with mock.patch("boxemu.cloudimages.catalog", side_effect=[BackendError("sin red"), images]):
+                dialog.disk_from.setCurrentIndex(dialog.disk_from.findData("cloud"))
+                self.assertTrue(wait_for(lambda: "sin red" in dialog.disk_note.text()))
+                self.assertIsNone(dialog.chosen_image())
+                dialog.disk_from.setCurrentIndex(0)
+                dialog.disk_from.setCurrentIndex(dialog.disk_from.findData("cloud"))  # se intenta otra vez
+                self.assertTrue(wait_for(lambda: dialog.chosen_image()))
+            self.assertEqual((dialog.auto.isChecked(), dialog.auto.isEnabled()), (True, False))
+            spec = dialog.result_spec()[1]
+            self.assertEqual((spec.name, spec.osinfo, spec.own_disk, spec.copy_disk, spec.answers.system),
+                             ("Debian 13", images[0].osinfo, None, True, "cloud"))
+            self.assertGreater(spec.grow_gib, 1)
+            dialog.os.setCurrentIndex(dialog.os.findData("win11"))
+            self.assertIn("Linux", dialog._disk_problem())
+            self.assertIsNone(dialog.result_spec()[1].answers)
         dialog.host.setCurrentIndex(1)  # el sistema no puede leer la carpeta de la persona
         self.assertEqual(dialog.disk_from.currentData(), "new")
 
@@ -633,6 +654,39 @@ class GuiTest(unittest.TestCase):
         window._guard([vm("docker", False)], lambda: log.append("otro"))
         self.assertEqual(log[-1], "otro")
         window.hosts = {}
+
+    def test_volume_sizes_arrive_later(self):
+        gate = threading.Event()
+
+        class Engine:
+            uri = "docker:///system"
+
+            def media(self):
+                return [Medium(VOLUME, self.uri, n, n, "Docker", -1) for n in ("chico", "grande")]
+
+            def volume_sizes(self):
+                gate.wait(10)
+                return {"chico": 1024, "grande": 5 * 2**30}
+        dialog = MediaDialog(None, [Engine()], str)
+        tree = dialog.trees[VOLUME]
+        self.assertTrue(wait_for(lambda: tree.topLevelItemCount() == 2 and not dialog.busy))
+        self.assertEqual(tree.topLevelItem(0).text(1), "Midiendo…")
+        tree.topLevelItem(1).setSelected(True)
+        gate.set()
+        self.assertTrue(wait_for(lambda: tree.topLevelItem(0).text(1) == "1 KB"))
+        self.assertEqual((tree.topLevelItem(1).text(1), tree.selectedItems()[0].data(0, Qt.UserRole).size),
+                         ("5,0 GB", 5 * 2**30))
+        dialog.reload()  # mientras se vuelven a medir, se ve lo último que se supo
+        self.assertTrue(wait_for(lambda: not dialog.busy))
+        self.assertEqual((tree.topLevelItem(1).text(1), [i.text(0) for i in tree.selectedItems()]), ("5,0 GB", ["grande"]))
+
+    def test_equipment_is_measured_at_once(self):
+        window = MainWindow([])
+        self.addCleanup(window.close)
+        window.timer.stop()
+        window.show()
+        self.assertIsNotNone(window._equipment)
+        self.assertTrue(wait_for(lambda: window._equipment.cpu is not None, 3))
 
     def test_unattended_install_restarts_or_explains(self):
         window = MainWindow([])

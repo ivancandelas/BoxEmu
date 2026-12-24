@@ -8,7 +8,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, 
                                QFormLayout, QFrame, QHBoxLayout, QLabel, QLineEdit, QPushButton, QScrollArea,
                                QSizePolicy, QSlider, QSpinBox, QVBoxLayout, QWidget)
 
-from .. import autoinstall, disks
+from .. import autoinstall, cloudimages, disks
 from ..advice import Machine, recommend, size, warnings
 from ..backend import Host, NewVM
 from ..containers import DOCKER, PODMAN
@@ -111,7 +111,7 @@ def mode_switch(dialog, current, available) -> QWidget:
     return bar
 
 
-NEW_DISK, OWN_DISK, NO_DISK = "new", "own", "none"
+NEW_DISK, OWN_DISK, CLOUD_DISK, NO_DISK = "new", "own", "cloud", "none"
 ISO_FILTER = tr("Optical disc images (*.iso);;All files (*)")
 
 
@@ -162,6 +162,7 @@ class NewVMDialog(QDialog):
         self._hosts, self._names = hosts, names or {}
         self._os_touched = self._guest_touched = self._setting = self._name_touched = False
         self._probing = ""  # disco que se está leyendo
+        self._loading_images, self._images_error = False, ""
         self._touched = set()  # valores que cambió la persona: ya no se tocan solos
         self.info: OSInfo | None = None  # sistema reconocido en la ISO
         self.own: disks.DiskInfo | None = None  # el disco elegido, si sirve
@@ -179,6 +180,7 @@ class NewVMDialog(QDialog):
         self.copy_disk.toggled.connect(self._explain_disk)
         self.copy_disk.toggled.connect(self._recommend)
         self.auto.toggled.connect(self._recommend)
+        self.image.currentIndexChanged.connect(self._image_changed)
         self._disk_timer = QTimer(self, singleShot=True, interval=400)
         self._disk_timer.timeout.connect(self._probe_disk)
         self.os.currentIndexChanged.connect(self._apply_preset)
@@ -199,19 +201,21 @@ class NewVMDialog(QDialog):
             self.os.addItem(os_icon(p.id), p.label, p.id)
         self.disk_from = QComboBox()
         for text, key in ((tr("Create a new one"), NEW_DISK), (tr("Use one I already have"), OWN_DISK),
+                          (tr("Download a system ready to use"), CLOUD_DISK),
                           (trc("disk", "None"), NO_DISK)):
             self.disk_from.addItem(text, key)
         self.own_disk = FilePicker(tr("Choose disk"), disks.FILTER)
         self.own_disk.edit.setPlaceholderText(tr("Disk image: qcow2, raw, VDI, VMDK or VHD"))
+        self.image = QComboBox()
         self.copy_disk = QCheckBox(tr("Work on a copy and leave the original untouched"))
         self.disk_note = QLabel(wordWrap=True, textFormat=Qt.PlainText, objectName="dim")
         top = QFormLayout()
         for label, widget in ((tr("ISO image:"), self.iso), ("", self.found), (tr("System:"), self.os),
                               (tr("Name:"), self.name), (tr("Hard disk:"), self.disk_from), ("", self.own_disk),
-                              ("", self.copy_disk), ("", self.disk_note)):
+                              ("", self.image), ("", self.copy_disk), ("", self.disk_note)):
             top.addRow(label, widget)
         self.top = top
-        for widget in (self.own_disk, self.copy_disk, self.disk_note):
+        for widget in (self.own_disk, self.image, self.copy_disk, self.disk_note):
             top.setRowVisible(widget, False)
         self.panel = Recommended({"memory": (tr("Memory"), size), "cpus": (tr("Processors"), str),
                                   "disk": (tr("Disk"), lambda n: f"{n} GB")})
@@ -309,6 +313,8 @@ class NewVMDialog(QDialog):
         «cloud»: un disco ya instalado al que solo le falta el usuario.
         """
         info, host = self._known(), self._hosts[self.host.currentIndex()][0]
+        if self.disk_from.currentData() == CLOUD_DISK:
+            return autoinstall.CLOUD if self.image.currentData() and not self._image_problem() else ""
         if self.disk_from.currentData() == OWN_DISK:
             return autoinstall.CLOUD if self.own and self.os.currentData() == "linux" and iso_tool() else ""
         if not (info and host.can_import and self.disk_from.currentData() == NEW_DISK):
@@ -322,7 +328,9 @@ class NewVMDialog(QDialog):
         self.unattended.setVisible(bool(system))
         if system and system != self._auto_system:
             self._auto_system, windows, cloud = system, system == "windows", system == autoinstall.CLOUD
-            self.auto.setChecked(cloud and disks.looks_cloud(self.own.path))
+            download = self.disk_from.currentData() == CLOUD_DISK
+            self.auto.setChecked(cloud and (download or disks.looks_cloud(self.own.path)))
+            self.auto.setEnabled(not download)  # sin usuario no se podría entrar
             self.auto.setText(tr("Create the user (cloud images)") if cloud else
                               tr("Install Windows without questions") if windows else
                               tr("Install {system} without questions", system=autoinstall.BSD.get(system, system.title())))
@@ -384,7 +392,18 @@ class NewVMDialog(QDialog):
                        name=name) if taken[name] else tr("“{name}” already exists. Use another name.", name=name))
         return ""
 
+    def _image_problem(self) -> str:
+        """Por qué no sirven las imágenes de nube con lo elegido."""
+        if not iso_tool():
+            return tr("A program to create ISO images, such as xorriso, is missing.")
+        arch = (self.guest.currentData() or ("x86_64",))[0]
+        if self.os.currentData() != "linux" or arch != "x86_64":
+            return tr("These images are for 64-bit Linux machines (x86_64). Change the system or the virtualization.")
+        return ""
+
     def _disk_problem(self) -> str:
+        if self.disk_from.currentData() == CLOUD_DISK:
+            return self._image_problem() or ("" if self.image.currentData() else self.disk_note.text())
         if self.disk_from.currentData() != OWN_DISK or self.own:
             return ""
         if self._disk_timer.isActive() or self._probing:
@@ -398,9 +417,10 @@ class NewVMDialog(QDialog):
     def _suggest_name(self):
         path = self.iso.edit.text().strip() or (
             self.own_disk.edit.text().strip() if self.disk_from.currentData() == OWN_DISK else "")
-        if self._name_touched or not path:
+        image = self.image.currentData() if self.disk_from.currentData() == CLOUD_DISK else None
+        if self._name_touched or not (path or image):
             return
-        base = self.info.name if self.info else Path(path).stem
+        base = image.name if image else self.info.name if self.info else Path(path).stem
         taken = self._names.get(self._hosts[self.host.currentIndex()][0].uri, {})
         name, n = base.replace("/", "-"), 2
         while name in taken:
@@ -410,10 +430,37 @@ class NewVMDialog(QDialog):
     # --- Un disco que ya existe ---------------------------------------------------------
     def _disk_from_changed(self, *_):
         self.top.setRowVisible(self.own_disk, self.disk_from.currentData() == OWN_DISK)
+        cloud = self.disk_from.currentData() == CLOUD_DISK
+        self.top.setRowVisible(self.image, cloud)
         self.pool.setEnabled(self.disk_from.currentData() != NO_DISK)
+        self._auto_system = ""  # se decide otra vez
+        self.auto.setEnabled(True)
+        if cloud:
+            self.os.setCurrentIndex(self.os.findData("linux"))
+            if not self.image.count():
+                self._load_images()
         self._own_disk_changed()
         self._recommend()
         self._fit()
+
+    def _load_images(self):
+        if self._loading_images:
+            return
+        self._loading_images = True
+
+        def done(found):
+            self._loading_images = False
+            if isinstance(found, list):
+                for image in found:
+                    self.image.addItem(f"{image.name} — {size(image.size // 2**20)}", image)
+            self._images_error = "" if isinstance(found, list) else str(found)
+            self._explain_disk()
+        run_async(cloudimages.catalog, done, done)
+
+    def _image_changed(self, *_):
+        self._explain_disk()
+        self._suggest_name()
+        self._recommend()
 
     def _own_disk_changed(self, *_):
         self.own, self._probing = None, ""  # lo que se estuviera leyendo ya no cuenta
@@ -462,9 +509,14 @@ class NewVMDialog(QDialog):
                     text += tr(" Snapshots need a copy, because this format does not allow them.")
         elif self._probing:
             text = tr("Reading the disk…")
-        own = self.disk_from.currentData() == OWN_DISK
+        own, cloud = (self.disk_from.currentData() == kind for kind in (OWN_DISK, CLOUD_DISK))
+        if cloud:
+            text = tr("Official image, already installed. It is kept in your downloads folder, so it can be used for more "
+                      "machines, and is not downloaded again while there is no newer one.") if self.image.count() else (
+                self._images_error or tr("Reading the list of images…"))
+        self.image.setEnabled(bool(self.image.count()))
         self.disk_note.setText(text)
-        self.top.setRowVisible(self.disk_note, own and bool(text))
+        self.top.setRowVisible(self.disk_note, (own or cloud) and bool(text))
         self.top.setRowVisible(self.copy_disk, own and bool(self.own))
         self._fit()
 
@@ -538,7 +590,8 @@ class NewVMDialog(QDialog):
 
     def _grows(self) -> bool:
         """La copia de una imagen de nube se puede ampliar: ella sola ocupa el espacio nuevo."""
-        return (self._can_automate() == autoinstall.CLOUD and self.auto.isChecked() and self.copy_disk.isChecked())
+        return (self._can_automate() == autoinstall.CLOUD and self.auto.isChecked()
+                and (self.copy_disk.isChecked() or self.disk_from.currentData() == CLOUD_DISK))
 
     def _recommend(self, *_):
         info = self._known()
@@ -589,11 +642,12 @@ class NewVMDialog(QDialog):
         self.pool.clear()
         self.pool.addItems(list(pools))
         self.pool.blockSignals(False)
-        own = self.disk_from.model().item(self.disk_from.findData(OWN_DISK))
-        own.setEnabled(host.can_import)  # en otras conexiones el archivo no está al alcance de la máquina
-        own.setToolTip("" if host.can_import else tr(
-            "An existing disk can only be used on this computer's user connection."))
-        if not host.can_import and self.disk_from.currentData() == OWN_DISK:
+        for kind, why in ((OWN_DISK, tr("An existing disk can only be used on this computer's user connection.")),
+                          (CLOUD_DISK, tr("Images can only be downloaded for this computer's user connection."))):
+            item = self.disk_from.model().item(self.disk_from.findData(kind))
+            item.setEnabled(host.can_import)  # en otras conexiones el archivo no está al alcance de la máquina
+            item.setToolTip("" if host.can_import else why)
+        if not host.can_import and self.disk_from.currentData() in (OWN_DISK, CLOUD_DISK):
             self.disk_from.setCurrentIndex(0)
         self._guest_changed()
         self._iso_changed()
@@ -620,17 +674,21 @@ class NewVMDialog(QDialog):
         self._update_efi()
         self._recommend()
 
+    def chosen_image(self) -> cloudimages.CloudImage | None:
+        """La que hay que descargar antes de crear la máquina; su disco será own_disk."""
+        return self.image.currentData() if self.disk_from.currentData() == CLOUD_DISK else None
+
     def result_spec(self) -> tuple[Host, NewVM]:
         arch, virt = self.guest.currentData()
-        info, disk = self._known(), self.disk_from.currentData()
+        info, disk, image = self._known(), self.disk_from.currentData(), self.chosen_image()
         return self._hosts[self.host.currentIndex()][0], NewVM(
             name=self.name.text().strip(), os_id=self.os.currentData(),
             memory=self.memory.value(), cpus=self.cpus.value(),
             disk_gib=self.disk.value() if disk == NEW_DISK else 0,
             iso=self.iso.edit.text().strip(), efi=self.efi.isChecked(),
-            pool=self.pool.currentText(), virt=virt, arch=arch, osinfo=info.id if info else "",
+            pool=self.pool.currentText(), virt=virt, arch=arch, osinfo=image.osinfo if image else info.id if info else "",
             answers=self.answers(), own_disk=self.own if disk == OWN_DISK else None,
-            copy_disk=self.copy_disk.isChecked(), grow_gib=self.disk.value() if self._grows() else 0)
+            copy_disk=self.copy_disk.isChecked() or bool(image), grow_gib=self.disk.value() if self._grows() else 0)
 
 
 CONNECTIONS = [

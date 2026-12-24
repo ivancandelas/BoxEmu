@@ -825,6 +825,18 @@ class Host:
                 self._forget_answers(cfg.answers)
             raise
 
+    def create_from_image(self, spec: NewVM, image, folder, progress=None, cancelled=None) -> str:
+        """Descarga antes la imagen de nube, si hace falta, y crea la máquina con una copia."""
+        from . import cloudimages  # usa BackendError
+        self._check_name(spec.name)  # antes de descargar en vano
+        if spec.answers and (problem := spec.answers.problem()):
+            raise BackendError(problem)
+
+        def part(start, share):
+            return (lambda percent: progress(start + percent * share)) if progress else None
+        path = cloudimages.fetch(image, folder, part(0, 0.9), cancelled)
+        return self.create(replace(spec, own_disk=disks.probe(path)), part(90, 0.1), cancelled)
+
     def _check_own_disk(self, spec):
         if not self.can_import:
             raise BackendError(tr("An existing disk can only be used on this computer's user connection."))

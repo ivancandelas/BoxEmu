@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 11:16-0600\n"
+"POT-Creation-Date: 2026-12-24 11:37-0600\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
 "Language: es\n"
@@ -349,6 +349,18 @@ msgstr "No se pudo guardar la configuración de arranque UEFI: {exc}"
 #, python-brace-format
 msgid "The disks were restored, but not the UEFI boot configuration: {exc}"
 msgstr "Se restauraron los discos, pero no la configuración de arranque UEFI: {exc}"
+
+#, python-brace-format
+msgid "The list of images could not be read: {exc}"
+msgstr "No se pudo leer la lista de imágenes: {exc}"
+
+#, python-brace-format
+msgid "The download of {name} is damaged and was deleted. Try again."
+msgstr "La descarga de {name} está dañada y se borró. Inténtalo de nuevo."
+
+#, python-brace-format
+msgid "{name} could not be downloaded: {exc}"
+msgstr "No se pudo descargar {name}: {exc}"
 
 msgid "This computer has a single processor, so it cannot be shared out."
 msgstr "Este equipo tiene un solo procesador, así que no se puede repartir."
@@ -2758,6 +2770,10 @@ msgid "There is no QEMU connection available."
 msgstr "No hay ninguna conexión QEMU disponible."
 
 #, python-brace-format
+msgid "Creating “{name}” with {image}"
+msgstr "Creando «{name}» con {image}"
+
+#, python-brace-format
 msgid "Copying the disk of “{name}”"
 msgstr "Copiando el disco de «{name}»"
 
@@ -3709,6 +3725,9 @@ msgstr "Crear uno nuevo"
 msgid "Use one I already have"
 msgstr "Usar uno que ya tengo"
 
+msgid "Download a system ready to use"
+msgstr "Descargar un sistema listo para usar"
+
 msgctxt "disk"
 msgid "None"
 msgstr "Ninguno"
@@ -3816,6 +3835,12 @@ msgstr "Ya existe «{name}», está en la papelera. Recupérala, elimínala para
 msgid "“{name}” already exists. Use another name."
 msgstr "Ya existe «{name}». Usa otro nombre."
 
+msgid "A program to create ISO images, such as xorriso, is missing."
+msgstr "Falta un programa para crear imágenes ISO, como xorriso."
+
+msgid "These images are for 64-bit Linux machines (x86_64). Change the system or the virtualization."
+msgstr "Estas imágenes son para máquinas Linux de 64 bits (x86_64). Cambia el sistema o la virtualización."
+
 msgid "Reading the disk…"
 msgstr "Leyendo el disco…"
 
@@ -3838,6 +3863,12 @@ msgstr " La máquina usará y modificará ese mismo archivo."
 msgid " Snapshots need a copy, because this format does not allow them."
 msgstr " Para tener instantáneas hace falta una copia, porque este formato no las admite."
 
+msgid "Official image, already installed. It is kept in your downloads folder, so it can be used for more machines, and is not downloaded again while there is no newer one."
+msgstr "Imagen oficial, ya instalada. Se guarda en tu carpeta de descargas para poder usarla en más máquinas, y no se vuelve a descargar mientras no haya una más nueva."
+
+msgid "Reading the list of images…"
+msgstr "Leyendo la lista de imágenes…"
+
 msgid "Recognizing the image…"
 msgstr "Reconociendo la imagen…"
 
@@ -3856,6 +3887,9 @@ msgstr "KVM, acelerada por hardware"
 
 msgid "QEMU, software emulation"
 msgstr "QEMU, emulación por software"
+
+msgid "Images can only be downloaded for this computer's user connection."
+msgstr "Las imágenes solo se pueden descargar para la conexión de usuario de este equipo."
 
 msgid "QEMU/KVM — remote over SSH"
 msgstr "QEMU/KVM — remoto por SSH"
@@ -3909,9 +3943,6 @@ msgstr "Escribe el teclado y región como «es-MX» o «en-US»."
 
 msgid "To install without questions you have to accept the Windows license terms."
 msgstr "Para instalar sin preguntas tienes que aceptar los términos de licencia de Windows."
-
-msgid "A program to create ISO images, such as xorriso, is missing."
-msgstr "Falta un programa para crear imágenes ISO, como xorriso."
 
 #, python-brace-format
 msgid "Could not create the answer disk: {error}"

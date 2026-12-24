@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 11:16-0600\n"
+"POT-Creation-Date: 2026-12-24 11:37-0600\n"
 "Language: ja\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -342,6 +342,18 @@ msgstr "UEFI の起動設定を保存できませんでした: {exc}"
 #, python-brace-format
 msgid "The disks were restored, but not the UEFI boot configuration: {exc}"
 msgstr "ディスクは復元されましたが、UEFI の起動設定は復元できませんでした: {exc}"
+
+#, python-brace-format
+msgid "The list of images could not be read: {exc}"
+msgstr "イメージの一覧を読み込めませんでした: {exc}"
+
+#, python-brace-format
+msgid "The download of {name} is damaged and was deleted. Try again."
+msgstr "{name} のダウンロードが壊れていたため削除しました。もう一度お試しください。"
+
+#, python-brace-format
+msgid "{name} could not be downloaded: {exc}"
+msgstr "{name} をダウンロードできませんでした: {exc}"
 
 msgid "This computer has a single processor, so it cannot be shared out."
 msgstr "このコンピューターはプロセッサーが 1 つだけなので、振り分けできません。"
@@ -2748,6 +2760,10 @@ msgid "There is no QEMU connection available."
 msgstr "利用できる QEMU 接続がありません。"
 
 #, python-brace-format
+msgid "Creating “{name}” with {image}"
+msgstr "{image} で「{name}」を作成中"
+
+#, python-brace-format
 msgid "Copying the disk of “{name}”"
 msgstr "「{name}」のディスクをコピー中"
 
@@ -3695,6 +3711,9 @@ msgstr "新規作成"
 msgid "Use one I already have"
 msgstr "既存のものを使う"
 
+msgid "Download a system ready to use"
+msgstr "すぐに使えるシステムをダウンロード"
+
 msgctxt "disk"
 msgid "None"
 msgstr "なし"
@@ -3802,6 +3821,12 @@ msgstr "「{name}」はすでに存在し、ゴミ箱にあります。復元す
 msgid "“{name}” already exists. Use another name."
 msgstr "「{name}」はすでに存在します。別の名前を使用してください。"
 
+msgid "A program to create ISO images, such as xorriso, is missing."
+msgstr "xorriso などの ISO イメージ作成プログラムがありません。"
+
+msgid "These images are for 64-bit Linux machines (x86_64). Change the system or the virtualization."
+msgstr "これらのイメージは 64 ビットの Linux マシン（x86_64）用です。システムまたは仮想化の設定を変更してください。"
+
 msgid "Reading the disk…"
 msgstr "ディスクを読み取り中…"
 
@@ -3824,6 +3849,12 @@ msgstr " マシンはこのファイルをそのまま使用し、変更しま�
 msgid " Snapshots need a copy, because this format does not allow them."
 msgstr " この形式はスナップショットに対応していないため、使うにはコピーが必要です。"
 
+msgid "Official image, already installed. It is kept in your downloads folder, so it can be used for more machines, and is not downloaded again while there is no newer one."
+msgstr "インストール済みの公式イメージです。ほかのマシンにも使えるようにダウンロードフォルダーに保存され、新しいものが出るまで再ダウンロードしません。"
+
+msgid "Reading the list of images…"
+msgstr "イメージの一覧を読み込んでいます…"
+
 msgid "Recognizing the image…"
 msgstr "イメージを認識中…"
 
@@ -3842,6 +3873,9 @@ msgstr "KVM (ハードウェアアクセラレーション)"
 
 msgid "QEMU, software emulation"
 msgstr "QEMU (ソフトウェアエミュレーション)"
+
+msgid "Images can only be downloaded for this computer's user connection."
+msgstr "イメージをダウンロードできるのは、このコンピューターのユーザー接続だけです。"
 
 msgid "QEMU/KVM — remote over SSH"
 msgstr "QEMU/KVM — SSH 経由のリモート"
@@ -3895,9 +3929,6 @@ msgstr "キーボードと地域は「es-MX」や「en-US」の形式で入力�
 
 msgid "To install without questions you have to accept the Windows license terms."
 msgstr "質問なしでインストールするには、Windows のライセンス条項に同意する必要があります。"
-
-msgid "A program to create ISO images, such as xorriso, is missing."
-msgstr "xorriso などの ISO イメージ作成プログラムがありません。"
 
 #, python-brace-format
 msgid "Could not create the answer disk: {error}"

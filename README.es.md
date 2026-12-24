@@ -61,6 +61,10 @@ También se puede crear una máquina con un disco que ya tienes (qcow2, raw, VDI
 imagen de nube. BoxEmu lee qué es, activa UEFI si el disco lo necesita y trabaja con una copia o con el
 mismo archivo; los discos de otros programas siempre se copian.
 
+La forma más rápida de tener una máquina Linux es «Descargar un sistema listo para usar», en Nueva → Disco duro: elige
+Debian, Ubuntu o Fedora, y BoxEmu descarga la imagen oficial, la comprueba y crea la máquina. La imagen se queda en tu
+carpeta de descargas para las siguientes.
+
 Las imágenes de nube (Debian, Ubuntu, Fedora…) vienen instaladas pero sin usuario: BoxEmu lo crea en el primer arranque,
 con tu contraseña, idioma y teclado, y amplía la copia al tamaño que elijas. Necesita `xorriso` y una imagen con
 cloud-init; las «nocloud» de Debian no lo traen.
@@ -111,6 +115,7 @@ su archivo, vuelve a ejecutar el programa y añade el idioma a `NAMES` en `boxem
 - `boxemu/unattended.py`, `boxemu/autoinstall.py`: respuestas para instalar Windows 11, Ubuntu, Debian,
   Fedora y FreeBSD.
 - `boxemu/disks.py`: reconoce un disco que ya existe.
+- `boxemu/cloudimages.py` y `download.py`: imágenes de nube oficiales y descargas comprobadas.
 - `boxemu/media.py`: discos e imágenes de todas las conexiones.
 - `boxemu/networks.py`: redes de libvirt y Docker.
 - `boxemu/firmware.py`: configuración de arranque UEFI de cada instantánea.

@@ -6,7 +6,7 @@ import time
 from functools import partial
 from pathlib import Path
 
-from PySide6.QtCore import QProcess, QSettings, QSize, Qt, QTimer, QUrl
+from PySide6.QtCore import QProcess, QSettings, QSize, QStandardPaths, Qt, QTimer, QUrl
 from PySide6.QtGui import QAction, QActionGroup, QColor, QDesktopServices, QFontDatabase, QIcon, QPainter, QPen
 from PySide6.QtWidgets import (QApplication, QFileDialog, QFrame, QHBoxLayout, QInputDialog, QLabel, QMainWindow,
                                QMenu, QMessageBox, QPlainTextEdit, QSplitter, QStackedWidget, QStyle,
@@ -717,6 +717,18 @@ class MainWindow(QMainWindow):
         self._save_hosts()
         self._sync()
 
+    def showEvent(self, event):
+        super().showEvent(event)
+        if not event.spontaneous() and self._equipment is None:
+            self._measure_all()
+            QTimer.singleShot(400, self, self._measure_all)  # los porcentajes necesitan dos lecturas
+
+    def _measure_all(self):
+        self._equipment = self.meter.equipment()
+        for uri, host in self.hosts.items():
+            self._measure(uri, host)
+        self._show_loads()
+
     def refresh(self, now=True):
         # Un sondeo por conexión: un servidor remoto lento no frena a los demás.
         self._ticks += 1
@@ -1244,7 +1256,11 @@ class MainWindow(QMainWindow):
                     self.refresh()
                     if dialog.start_now:
                         self._guard([vm], lambda: self._start_vm(vm, True, False))
-                if spec.own_disk and spec.copy_disk:
+                if image := dialog.chosen_image():
+                    folder = Path(QStandardPaths.writableLocation(QStandardPaths.DownloadLocation))
+                    self._run_task(tr("Creating “{name}” with {image}", name=spec.name, image=image.name),
+                                   lambda *report: host.get(host.create_from_image(spec, image, folder, *report)), created)
+                elif spec.own_disk and spec.copy_disk:
                     self._run_task(tr("Copying the disk of “{name}”", name=spec.name),
                                    lambda *report: host.get(host.create(spec, *report)), created)
                 else:

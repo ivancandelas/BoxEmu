@@ -1,18 +1,18 @@
 """Saber si hay una versión nueva y, si BoxEmu es un AppImage, reemplazarlo cuando la persona lo pide. Sin Qt."""
 from __future__ import annotations
 
-import hashlib
+import http.client
 import json
 import os
 import platform
 import re
 import shutil
 import subprocess
-import urllib.request
 from pathlib import Path
 
 from . import launcher
 from .backend import BackendError
+from .download import Damaged, open_url, to_file
 from .i18n import tr
 from .importer import Cancelled
 
@@ -38,9 +38,7 @@ def is_due(last: float, now: float) -> bool:
 
 
 def _open(url):
-    return urllib.request.urlopen(urllib.request.Request(
-        url, headers={"User-Agent": "BoxEmu", "Accept": "application/vnd.github+json" if url.startswith(API) else "*/*"}),
-        timeout=15)
+    return open_url(url, Accept="application/vnd.github+json")
 
 
 def latest() -> str:
@@ -95,23 +93,14 @@ def install(version, progress=lambda percent: None, cancelled=lambda: False):
     """Descarga el AppImage, comprueba la suma y que arranque, y solo entonces reemplaza el actual, de una vez."""
     image = Path(launcher.appimage()).resolve()
     url, size, digest = _asset(version)
-    new, found, done = image.with_name(f".{image.name}.new"), hashlib.sha256(), 0
+    new = image.with_name(f".{image.name}.new")
     try:
         try:
-            with _open(url) as answer, open(new, "wb") as file:
-                while block := answer.read(2**18):
-                    if cancelled():
-                        raise Cancelled
-                    file.write(block)
-                    found.update(block)
-                    done += len(block)
-                    if done > size:
-                        break
-                    progress(100 * done / size)
-        except OSError as exc:
+            to_file(url, new, size, digest, "sha256", progress, cancelled)
+        except (OSError, http.client.HTTPException) as exc:
             raise BackendError(tr("The new version could not be downloaded: {exc}", exc=exc)) from None
-        if done != size or found.hexdigest() != digest:
-            raise BackendError(tr("The download is damaged, so nothing was changed. Try again."))
+        except Damaged:
+            raise BackendError(tr("The download is damaged, so nothing was changed. Try again.")) from None
         shutil.copymode(image, new)
         _try(new)
         if cancelled():

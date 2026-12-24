@@ -1,4 +1,6 @@
 """Administrador de discos e imágenes de todas las conexiones."""
+from dataclasses import replace
+
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (QAbstractItemView, QDialog, QDialogButtonBox, QHBoxLayout, QHeaderView,
                                QInputDialog, QLabel, QLineEdit, QMessageBox, QPushButton, QTabWidget,
@@ -10,7 +12,7 @@ from ..i18n import tr, trn
 from ..media import DISK, IMAGE, ISO, VOLUME
 from .hub_dialog import HubDialog, bytes_text
 from .icons import icon
-from .tasks import run_async
+from .tasks import on_ui, run_async
 
 TABS = ((DISK, "storage", tr("Disks")), (ISO, "cd", tr("Optical discs (ISO)")),
         (IMAGE, "system", tr("Container images")), (VOLUME, "shares", tr("Volumes")))
@@ -52,6 +54,8 @@ class MediaDialog(QDialog):
         layout.addWidget(self.status)
         layout.addWidget(box)
         self.busy, self.problems = False, []
+        self._round, self._sizes = 0, {}  # {conexión: {volumen: bytes}}, lo último que se supo
+        self._measuring = set()
         self.reload()
 
     def _add_tab(self, kind, picture, title):
@@ -86,26 +90,59 @@ class MediaDialog(QDialog):
 
     # --- Lista ---------------------------------------------------------------------------
     def reload(self):
-        self._work(tr("Querying…"), lambda: media.collect(self.hosts), self._show)
+        self._round += 1
+        turn = self._round
+
+        def partial(result):
+            on_ui(lambda: turn == self._round and self.busy and self._show(result))
+        self._measuring = {h.uri for h in self.hosts if hasattr(h, "volume_sizes")}
+        self._work(tr("Querying…"), lambda: media.collect(self.hosts, partial), self._show)
+        for host in self.hosts:
+            if host.uri in self._measuring:  # aparte: puede tardar segundos
+                run_async(host.volume_sizes, lambda found, u=host.uri: self._measured(turn, u, found),
+                          lambda exc, u=host.uri: self._measured(turn, u, {}))
+
+    def _measured(self, turn, uri, found):
+        if turn != self._round:
+            return
+        self._measuring.discard(uri)
+        self._sizes[uri] = found
+        tree = self.trees[VOLUME]
+        tree.setSortingEnabled(False)
+        for i in range(tree.topLevelItemCount()):
+            row = tree.topLevelItem(i)
+            if row.data(0, Qt.UserRole).uri == uri:
+                self._set_size(row, row.data(0, Qt.UserRole))
+        tree.setSortingEnabled(True)
+        self._sync()
+
+    def _set_size(self, row, m):
+        if m.kind == VOLUME:
+            m = replace(m, size=self._sizes.get(m.uri, {}).get(m.id, -1))
+        row.setData(0, Qt.UserRole, m)
+        row.setText(1, tr("Measuring…") if m.size < 0 and m.uri in self._measuring else bytes_text(m.size))
+        row.setData(1, Qt.UserRole + 1, m.size)
 
     def _show(self, result):
         items, self.problems = result
         problems = self.problems
         for kind, picture, title in TABS:
             tree, mine = self.trees[kind], [m for m in items if m.kind == kind]
+            chosen, place = {i.data(0, Qt.UserRole).key for i in tree.selectedItems()}, tree.verticalScrollBar().value()
             tree.setSortingEnabled(False)
             tree.clear()
             for m in mine:
-                row = _Item([m.name, bytes_text(m.size), bytes_text(m.capacity) if m.capacity else "",
+                row = _Item([m.name, "", bytes_text(m.capacity) if m.capacity else "",
                              ", ".join(m.used_by) or tr("Nobody"), f"{m.place} — {self.label(m.uri)}"
                              if m.kind in (DISK, ISO) else m.place])
-                row.setData(0, Qt.UserRole, m)
-                row.setData(1, Qt.UserRole + 1, m.size)
+                self._set_size(row, m)
                 row.setData(2, Qt.UserRole + 1, m.capacity)
                 row.setToolTip(0, m.id)
                 row.setToolTip(3, ", ".join(m.used_by))
                 tree.addTopLevelItem(row)
+                row.setSelected(m.key in chosen)
             tree.setSortingEnabled(True)
+            tree.verticalScrollBar().setValue(place)
             self.tabs.setTabText([t[0] for t in TABS].index(kind), f"{title} ({len(mine)})")
         self._filter()
         self.status.setText(tr("Could not be queried:\n") + "\n".join(problems) if problems else "")

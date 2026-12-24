@@ -6,6 +6,7 @@ conexión puede tener el mismo archivo.
 from __future__ import annotations
 
 import os
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, replace
 
 from .backend import BackendError
@@ -32,17 +33,37 @@ class Medium:
         return self.kind, self.uri, self.id
 
 
-def collect(hosts) -> tuple[list[Medium], list[str]]:
-    """(medios, problemas) de las conexiones que los tienen."""
-    found, problems, users = [], [], {}
-    for host in hosts:
+def collect(hosts, partial=None) -> tuple[list[Medium], list[str]]:
+    """(medios, problemas) de las conexiones que los tienen, preguntando a todas a la vez.
+
+    partial recibe lo mismo con lo que haya cada vez que contesta una, para no esperar a la más lenta.
+    """
+    def ask(host):
         try:
             if hasattr(host, "media"):
-                found += host.media()
-            elif hasattr(host, "disk_users"):
-                users |= host.disk_users()
+                return host.media(), {}, ""
+            return [], host.disk_users() if hasattr(host, "disk_users") else {}, ""
         except Exception as exc:  # una conexión caída no oculta las demás
-            problems.append(f"{host.uri}: {exc}")
+            return [], {}, f"{host.uri}: {exc}"
+    if not hosts:
+        return [], []
+    answers = {}
+    with ThreadPoolExecutor(len(hosts)) as pool:
+        asked = {pool.submit(ask, host): n for n, host in enumerate(hosts)}
+        for one in as_completed(asked):
+            answers[asked[one]] = one.result()
+            if partial and len(answers) < len(hosts):
+                partial(_merge([answers[n] for n in sorted(answers)]))
+    return _merge([answers[n] for n in sorted(answers)])
+
+
+def _merge(answers) -> tuple[list[Medium], list[str]]:
+    found = [m for items, _, _ in answers for m in items]
+    problems = [p for _, _, p in answers if p]
+    users: dict[str, set] = {}
+    for _, known, _ in answers:
+        for path, names in known.items():
+            users.setdefault(path, set()).update(names)
     for m in found:
         if m.kind in (DISK, ISO):
             users.setdefault(m.id, set()).update(m.used_by)

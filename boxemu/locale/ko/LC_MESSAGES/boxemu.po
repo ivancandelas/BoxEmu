@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 11:16-0600\n"
+"POT-Creation-Date: 2026-12-24 11:37-0600\n"
 "Language: ko\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -342,6 +342,18 @@ msgstr "UEFI 부팅 구성을 저장할 수 없습니다: {exc}"
 #, python-brace-format
 msgid "The disks were restored, but not the UEFI boot configuration: {exc}"
 msgstr "디스크는 복원되었지만 UEFI 부팅 구성은 복원되지 않았습니다: {exc}"
+
+#, python-brace-format
+msgid "The list of images could not be read: {exc}"
+msgstr "이미지 목록을 읽을 수 없습니다: {exc}"
+
+#, python-brace-format
+msgid "The download of {name} is damaged and was deleted. Try again."
+msgstr "{name} 다운로드가 손상되어 삭제했습니다. 다시 시도하세요."
+
+#, python-brace-format
+msgid "{name} could not be downloaded: {exc}"
+msgstr "{name}을(를) 내려받을 수 없습니다: {exc}"
 
 msgid "This computer has a single processor, so it cannot be shared out."
 msgstr "이 컴퓨터는 프로세서가 하나뿐이라 나누어 쓸 수 없습니다."
@@ -2748,6 +2760,10 @@ msgid "There is no QEMU connection available."
 msgstr "사용할 수 있는 QEMU 연결이 없습니다."
 
 #, python-brace-format
+msgid "Creating “{name}” with {image}"
+msgstr "{image}(으)로 “{name}” 만드는 중"
+
+#, python-brace-format
 msgid "Copying the disk of “{name}”"
 msgstr "“{name}”의 디스크 복사 중"
 
@@ -3695,6 +3711,9 @@ msgstr "새로 만들기"
 msgid "Use one I already have"
 msgstr "기존 디스크 사용"
 
+msgid "Download a system ready to use"
+msgstr "바로 쓸 수 있는 시스템 내려받기"
+
 msgctxt "disk"
 msgid "None"
 msgstr "없음"
@@ -3802,6 +3821,12 @@ msgstr "“{name}”이(가) 이미 있으며 휴지통에 있습니다. 복구�
 msgid "“{name}” already exists. Use another name."
 msgstr "“{name}”이(가) 이미 있습니다. 다른 이름을 사용하십시오."
 
+msgid "A program to create ISO images, such as xorriso, is missing."
+msgstr "xorriso 등 ISO 이미지를 만드는 프로그램이 없습니다."
+
+msgid "These images are for 64-bit Linux machines (x86_64). Change the system or the virtualization."
+msgstr "이 이미지는 64비트 Linux 머신(x86_64)용입니다. 시스템이나 가상화를 변경하세요."
+
 msgid "Reading the disk…"
 msgstr "디스크 읽는 중…"
 
@@ -3824,6 +3849,12 @@ msgstr " 머신이 이 파일을 직접 사용하고 변경합니다."
 msgid " Snapshots need a copy, because this format does not allow them."
 msgstr " 이 형식은 스냅샷을 지원하지 않으므로 스냅샷을 쓰려면 사본이 필요합니다."
 
+msgid "Official image, already installed. It is kept in your downloads folder, so it can be used for more machines, and is not downloaded again while there is no newer one."
+msgstr "이미 설치된 공식 이미지입니다. 다른 머신에도 쓸 수 있도록 다운로드 폴더에 보관되며, 더 새로운 이미지가 나올 때까지 다시 내려받지 않습니다."
+
+msgid "Reading the list of images…"
+msgstr "이미지 목록을 읽는 중…"
+
 msgid "Recognizing the image…"
 msgstr "이미지 인식 중…"
 
@@ -3842,6 +3873,9 @@ msgstr "KVM, 하드웨어 가속"
 
 msgid "QEMU, software emulation"
 msgstr "QEMU, 소프트웨어 에뮬레이션"
+
+msgid "Images can only be downloaded for this computer's user connection."
+msgstr "이미지는 이 컴퓨터의 사용자 연결에서만 내려받을 수 있습니다."
 
 msgid "QEMU/KVM — remote over SSH"
 msgstr "QEMU/KVM — SSH를 통한 원격"
@@ -3895,9 +3929,6 @@ msgstr "키보드 및 지역은 “es-MX” 또는 “en-US”처럼 입력하�
 
 msgid "To install without questions you have to accept the Windows license terms."
 msgstr "질문 없이 설치하려면 Windows 사용 조건에 동의해야 합니다."
-
-msgid "A program to create ISO images, such as xorriso, is missing."
-msgstr "xorriso 등 ISO 이미지를 만드는 프로그램이 없습니다."
 
 #, python-brace-format
 msgid "Could not create the answer disk: {error}"

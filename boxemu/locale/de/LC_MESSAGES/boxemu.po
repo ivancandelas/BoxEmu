@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 11:16-0600\n"
+"POT-Creation-Date: 2026-12-24 11:37-0600\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -342,6 +342,18 @@ msgstr "Die UEFI-Startkonfiguration konnte nicht gespeichert werden: {exc}"
 #, python-brace-format
 msgid "The disks were restored, but not the UEFI boot configuration: {exc}"
 msgstr "Die Festplatten wurden wiederhergestellt, die UEFI-Startkonfiguration jedoch nicht: {exc}"
+
+#, python-brace-format
+msgid "The list of images could not be read: {exc}"
+msgstr "Die Liste der Images konnte nicht gelesen werden: {exc}"
+
+#, python-brace-format
+msgid "The download of {name} is damaged and was deleted. Try again."
+msgstr "Der Download von {name} ist beschädigt und wurde gelöscht. Versuchen Sie es erneut."
+
+#, python-brace-format
+msgid "{name} could not be downloaded: {exc}"
+msgstr "{name} konnte nicht heruntergeladen werden: {exc}"
 
 msgid "This computer has a single processor, so it cannot be shared out."
 msgstr "Dieser Computer hat nur einen Prozessor, er kann daher nicht aufgeteilt werden."
@@ -2751,6 +2763,10 @@ msgid "There is no QEMU connection available."
 msgstr "Keine QEMU-Verbindung verfügbar."
 
 #, python-brace-format
+msgid "Creating “{name}” with {image}"
+msgstr "„{name}“ wird mit {image} erstellt"
+
+#, python-brace-format
 msgid "Copying the disk of “{name}”"
 msgstr "Datenträger von „{name}“ wird kopiert"
 
@@ -3702,6 +3718,9 @@ msgstr "Neue erstellen"
 msgid "Use one I already have"
 msgstr "Vorhandene verwenden"
 
+msgid "Download a system ready to use"
+msgstr "Ein einsatzbereites System herunterladen"
+
 msgctxt "disk"
 msgid "None"
 msgstr "Keine"
@@ -3809,6 +3828,12 @@ msgstr "„{name}“ existiert bereits und liegt im Papierkorb. Stellen Sie die 
 msgid "“{name}” already exists. Use another name."
 msgstr "„{name}“ existiert bereits. Verwenden Sie einen anderen Namen."
 
+msgid "A program to create ISO images, such as xorriso, is missing."
+msgstr "Ein Programm zum Erstellen von ISO-Images, etwa xorriso, fehlt."
+
+msgid "These images are for 64-bit Linux machines (x86_64). Change the system or the virtualization."
+msgstr "Diese Images sind für 64-Bit-Linux-Maschinen (x86_64). Ändern Sie das System oder die Virtualisierung."
+
 msgid "Reading the disk…"
 msgstr "Datenträger wird gelesen …"
 
@@ -3831,6 +3856,12 @@ msgstr " Die Maschine verwendet und ändert genau diese Datei."
 msgid " Snapshots need a copy, because this format does not allow them."
 msgstr " Für Snapshots ist eine Kopie nötig, da dieses Format sie nicht unterstützt."
 
+msgid "Official image, already installed. It is kept in your downloads folder, so it can be used for more machines, and is not downloaded again while there is no newer one."
+msgstr "Offizielles, bereits installiertes Image. Es bleibt in Ihrem Download-Ordner, damit es für weitere Maschinen genutzt werden kann, und wird erst wieder heruntergeladen, wenn es ein neueres gibt."
+
+msgid "Reading the list of images…"
+msgstr "Liste der Images wird gelesen …"
+
 msgid "Recognizing the image…"
 msgstr "Image wird erkannt …"
 
@@ -3849,6 +3880,9 @@ msgstr "KVM, hardwarebeschleunigt"
 
 msgid "QEMU, software emulation"
 msgstr "QEMU, Software-Emulation"
+
+msgid "Images can only be downloaded for this computer's user connection."
+msgstr "Images können nur für die Benutzerverbindung dieses Computers heruntergeladen werden."
 
 msgid "QEMU/KVM — remote over SSH"
 msgstr "QEMU/KVM — entfernt über SSH"
@@ -3902,9 +3936,6 @@ msgstr "Geben Sie Tastatur und Region in der Form „es-MX“ oder „en-US“ a
 
 msgid "To install without questions you have to accept the Windows license terms."
 msgstr "Für die Installation ohne Rückfragen müssen Sie die Windows-Lizenzbedingungen akzeptieren."
-
-msgid "A program to create ISO images, such as xorriso, is missing."
-msgstr "Ein Programm zum Erstellen von ISO-Images, etwa xorriso, fehlt."
 
 #, python-brace-format
 msgid "Could not create the answer disk: {error}"

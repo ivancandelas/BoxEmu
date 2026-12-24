@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 11:16-0600\n"
+"POT-Creation-Date: 2026-12-24 11:37-0600\n"
 "Language: zh_CN\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -342,6 +342,18 @@ msgstr "无法保存 UEFI 启动配置：{exc}"
 #, python-brace-format
 msgid "The disks were restored, but not the UEFI boot configuration: {exc}"
 msgstr "磁盘已恢复，但 UEFI 启动配置未恢复：{exc}"
+
+#, python-brace-format
+msgid "The list of images could not be read: {exc}"
+msgstr "无法读取镜像列表：{exc}"
+
+#, python-brace-format
+msgid "The download of {name} is damaged and was deleted. Try again."
+msgstr "{name} 的下载文件已损坏并已删除。请重试。"
+
+#, python-brace-format
+msgid "{name} could not be downloaded: {exc}"
+msgstr "无法下载 {name}：{exc}"
 
 msgid "This computer has a single processor, so it cannot be shared out."
 msgstr "本机只有一个处理器，无法进行分配。"
@@ -2748,6 +2760,10 @@ msgid "There is no QEMU connection available."
 msgstr "没有可用的 QEMU 连接。"
 
 #, python-brace-format
+msgid "Creating “{name}” with {image}"
+msgstr "正在使用 {image} 创建“{name}”"
+
+#, python-brace-format
 msgid "Copying the disk of “{name}”"
 msgstr "正在复制“{name}”的磁盘"
 
@@ -3695,6 +3711,9 @@ msgstr "新建"
 msgid "Use one I already have"
 msgstr "使用已有的磁盘"
 
+msgid "Download a system ready to use"
+msgstr "下载可直接使用的系统"
+
 msgctxt "disk"
 msgid "None"
 msgstr "无"
@@ -3802,6 +3821,12 @@ msgstr "“{name}”已存在且位于回收站中。请将其恢复、永久删
 msgid "“{name}” already exists. Use another name."
 msgstr "“{name}”已存在。请使用其他名称。"
 
+msgid "A program to create ISO images, such as xorriso, is missing."
+msgstr "缺少用于创建 ISO 镜像的程序，例如 xorriso。"
+
+msgid "These images are for 64-bit Linux machines (x86_64). Change the system or the virtualization."
+msgstr "这些镜像适用于 64 位 Linux 虚拟机（x86_64）。请更改系统或虚拟化方式。"
+
 msgid "Reading the disk…"
 msgstr "正在读取磁盘…"
 
@@ -3824,6 +3849,12 @@ msgstr " 虚拟机将直接使用并修改该文件。"
 msgid " Snapshots need a copy, because this format does not allow them."
 msgstr " 此格式不支持快照，如需快照请使用副本。"
 
+msgid "Official image, already installed. It is kept in your downloads folder, so it can be used for more machines, and is not downloaded again while there is no newer one."
+msgstr "官方镜像，系统已安装。它会保存在您的下载文件夹中，可用于更多虚拟机；没有更新的版本时不会重新下载。"
+
+msgid "Reading the list of images…"
+msgstr "正在读取镜像列表…"
+
 msgid "Recognizing the image…"
 msgstr "正在识别镜像…"
 
@@ -3842,6 +3873,9 @@ msgstr "KVM，硬件加速"
 
 msgid "QEMU, software emulation"
 msgstr "QEMU，软件模拟"
+
+msgid "Images can only be downloaded for this computer's user connection."
+msgstr "只能为此计算机的用户连接下载镜像。"
 
 msgid "QEMU/KVM — remote over SSH"
 msgstr "QEMU/KVM — 通过 SSH 远程连接"
@@ -3895,9 +3929,6 @@ msgstr "请按“es-MX”或“en-US”的格式填写键盘和区域。"
 
 msgid "To install without questions you have to accept the Windows license terms."
 msgstr "要无人值守安装，必须接受 Windows 许可条款。"
-
-msgid "A program to create ISO images, such as xorriso, is missing."
-msgstr "缺少用于创建 ISO 镜像的程序，例如 xorriso。"
 
 #, python-brace-format
 msgid "Could not create the answer disk: {error}"

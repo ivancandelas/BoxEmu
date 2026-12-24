@@ -254,7 +254,7 @@ class ContainerHost:
             return None
 
     def media(self) -> list:
-        """Imágenes (una por etiqueta) y volúmenes, con los contenedores que los usan."""
+        """Imágenes (una por etiqueta) y volúmenes, con los contenedores que los usan. Sin lo que ocupan los volúmenes."""
         from .media import IMAGE, VOLUME, Medium
         images, volumes = {}, {}
         for c in json.loads(self._call("GET", "/containers/json", all=1)):
@@ -263,17 +263,21 @@ class ContainerHost:
             for m in c.get("Mounts") or []:
                 if m.get("Type") == "volume":
                     volumes.setdefault(m.get("Name"), set()).add(name)
-        data, found, place = json.loads(self._call("GET", "/system/df", 60)), [], self.scheme.capitalize()
-        for i in data.get("Images") or []:
+        found, place = [], self.scheme.capitalize()
+        for i in json.loads(self._call("GET", "/images/json")):
             tags = [t for t in i.get("RepoTags") or [] if "<none>" not in t]
             for tag in tags or [i["Id"]]:
                 found.append(Medium(IMAGE, self.uri, tag, tag if tags else tr("Untagged ({i})", i=i["Id"][-12:]),
                                     place, i.get("Size", -1), used_by=tuple(sorted(images.get(i["Id"], ())))))
-        for v in data.get("Volumes") or []:
-            found.append(Medium(VOLUME, self.uri, v["Name"], v["Name"], place,
-                                (v.get("UsageData") or {}).get("Size", -1),
+        for v in json.loads(self._call("GET", "/volumes")).get("Volumes") or []:
+            found.append(Medium(VOLUME, self.uri, v["Name"], v["Name"], place, -1,
                                 used_by=tuple(sorted(volumes.get(v["Name"], ())))))
         return found
+
+    def volume_sizes(self) -> dict[str, int]:
+        """Lo que ocupa cada volumen. Tarda: el motor recorre todos sus archivos."""
+        data = json.loads(self._call("GET", "/system/df", 120, type="volume"))
+        return {v["Name"]: (v.get("UsageData") or {}).get("Size", -1) for v in data.get("Volumes") or []}
 
     # --- Redes ----------------------------------------------------------------------------
     can_network = True

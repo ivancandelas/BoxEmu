@@ -17,7 +17,7 @@ from boxemu.importer import Cancelled
 class UpdatesTest(unittest.TestCase):
     def ask(self, answer):
         """Lo que devuelve latest() con esa respuesta, y la petición que hizo."""
-        with mock.patch("urllib.request.urlopen", **answer) as urlopen:
+        with mock.patch("boxemu.download._opener.open", **answer) as urlopen:
             try:
                 return updates.latest()
             finally:
@@ -88,7 +88,7 @@ class InstallTest(unittest.TestCase):
         def answer(request, timeout):
             self.urls.append(request.full_url)
             return io.BytesIO(json.dumps(info).encode() if len(self.urls) == 1 else body)
-        with mock.patch("urllib.request.urlopen", answer):
+        with mock.patch("boxemu.download._opener.open", answer):
             updates.install("9.0", **kw)
 
     def left(self):
@@ -115,7 +115,7 @@ class InstallTest(unittest.TestCase):
                 with self.assertRaises(error):
                     self.install(body, **kw)
                 self.assertEqual((self.image.read_bytes(), self.left()), (before, ["boxemu.appimage", "enlace"]))
-        with mock.patch("urllib.request.urlopen", side_effect=urllib.error.URLError("sin red")), \
+        with mock.patch("boxemu.download._opener.open", side_effect=urllib.error.URLError("sin red")), \
                 self.assertRaises(BackendError):
             updates.install("9.0")
 

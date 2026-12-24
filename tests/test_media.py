@@ -1,4 +1,5 @@
 import tempfile
+import threading
 import unittest
 from dataclasses import replace
 from pathlib import Path
@@ -31,6 +32,22 @@ class MediaTest(unittest.TestCase):
         self.assertEqual([(m.uri, m.used_by) for m in items], [("a", ("vm",))])
         self.assertIn("lo usa vm", media.delete(hosts, [A])[0])  # se comprueba de nuevo, no se confía en la lista
         self.assertEqual(hosts[0].deleted, [])
+
+    def test_slow_connection_does_not_hide_the_rest(self):
+        shown = threading.Event()
+
+        class Slow(FakeHost):
+            def media(self):
+                return [*super().media()] if shown.wait(10) else []
+        parts = []
+
+        def partial(result):
+            parts.append([m.name for m in result[0]])
+            shown.set()
+        hosts = [Slow("b", replace(A, uri="b", id="/d/y", name="y")), FakeHost("a", A), FakeHost("c", broken=True)]
+        items, problems = media.collect(hosts, partial)
+        self.assertIn(["x"], parts)
+        self.assertEqual(([m.name for m in items], len(problems)), (["x", "y"], 1))
 
     def test_delete(self):
         host = FakeHost("a", A)
