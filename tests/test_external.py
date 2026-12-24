@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from boxemu.backend import CRASHED, OFF, PAUSED, RUNNING, SAVED, BackendError
+from boxemu.backend import CRASHED, OFF, PAUSED, RUNNING, SAVED, BackendError, read_tail
 from boxemu.external import (LOOSE, LooseQemuHost, VirtualBoxHost, describe_qemu, describe_vbox, is_loose_qemu,
                              parse_vbox)
 
@@ -41,6 +41,16 @@ elif sys.argv[1] == "showvminfo": print(info.replace("poweroff", state))
 elif sys.argv[1] == "startvm":
     print("VBoxManage: error: fallo VERR_VMX_IN_VMX_ROOT_MODE", file=sys.stderr); sys.exit(1)
 '''
+
+
+class LogTest(unittest.TestCase):
+    def test_only_the_end(self):
+        with tempfile.NamedTemporaryFile() as file:
+            path = Path(file.name)
+            path.write_text("ñandú\nb\n")
+            self.assertEqual(read_tail(path), "ñandú\nb\n")
+            path.write_text("primera\nñandú\núltima\n")
+            self.assertEqual(read_tail(path, 14), "última\n")  # sin líneas ni letras a medias
 
 
 class ExternalTest(unittest.TestCase):

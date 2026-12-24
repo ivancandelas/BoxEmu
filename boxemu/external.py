@@ -17,7 +17,7 @@ import threading
 from dataclasses import dataclass
 from pathlib import Path
 
-from .backend import CRASHED, OFF, PAUSED, RUNNING, SAVED, STATE_TEXT, STOPPING, BackendError
+from .backend import CRASHED, OFF, PAUSED, RUNNING, SAVED, STATE_TEXT, STOPPING, BackendError, read_tail
 from .coexist import pin_process
 from .domxml import guess_os
 from .i18n import tr
@@ -81,7 +81,7 @@ class ExternalHost:
         if not vm.log:
             return tr("This machine does not keep a log that BoxEmu can read.")
         try:
-            return Path(vm.log).read_text(errors="replace")[-200_000:]
+            return read_tail(vm.log)
         except OSError as exc:
             return tr("Could not read {log}: {error}", log=vm.log, error=exc.strerror)
 

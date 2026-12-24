@@ -23,6 +23,7 @@ from boxemu.cloudimages import CloudImage
 from boxemu.advice import Machine
 from boxemu.coexist import Coexist
 from boxemu.containers import DOCKER, Container
+from boxemu.hosts import open_host
 from boxemu.domxml import DomainConfig, Forward, Nic, SharedFolder, UsbFilter, new_domain
 from boxemu.media import VOLUME, Medium
 from boxemu.usage import Load
@@ -231,6 +232,82 @@ class GuiTest(unittest.TestCase):
         self.assertTrue(wait_for(lambda: item("a1").parent() is window.groups[uri]))
         window.toast.button.click()  # deshacer
         self.assertTrue(wait_for(lambda: item("a1").parent().text(0) == item("a2").parent().text(0) == "Pares"))
+
+    def test_opens_as_it_was_left(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        saved, uri = QSettings(folder.name + "/s.ini", QSettings.IniFormat), "test:///default"
+
+        def window():
+            made = MainWindow([uri])
+            self.addCleanup(made.close)
+            made.settings = saved
+            made._recall()
+            return made
+        first = window()
+        self.assertTrue(wait_for(lambda: first.items))
+        first.timer.stop()
+        key = next(iter(first.items))
+        first.tree.select(first.items[key])
+        first._filter(Filter("tes", "machines", frozenset(["running"]), frozenset(["test"])))
+        first._remember()
+        second = window()
+        self.assertEqual(second.filters[1].value(), Filter("", "machines", frozenset(["running"]), frozenset(["test"])))
+        self.assertTrue(wait_for(lambda: second.current_vm()))
+        second.timer.stop()
+        self.assertEqual((second.current_vm().key, second._last), (key, None))
+
+        gone = window()
+        gone._last = (uri, "ya no existe")
+        self.assertTrue(wait_for(lambda: gone.items))
+        gone.timer.stop()
+        self.assertIsNone(gone.current_vm())
+        gone._remember()
+        self.assertIn(key[1], saved.value("machine"))  # su conexión podría contestar otro día
+        gone.tree.select(gone.items[key])
+        gone._refreshed()
+        self.assertIsNone(gone._last)  # ya se eligió otra: no se cambia bajo el ratón
+        for bad in ("{", "[]", "3", '["raro", 1, 2]'):
+            saved.setValue("filter", bad), saved.setValue("machine", bad)
+            window()
+
+    def test_live_log(self):
+        window = MainWindow([])
+        self.addCleanup(window.close)
+        window.resize(700, 400)
+        log, text = window.log, "\n".join(f"línea {n}" for n in range(300))
+        window._show_log(text, False)
+        bar = log.verticalScrollBar()
+        self.assertEqual(bar.value(), bar.maximum())
+        window._show_log(text + "\nnueva", True)
+        self.assertTrue(log.toPlainText().endswith("299\nnueva"))
+        self.assertEqual(bar.value(), bar.maximum())  # sigue el final
+        bar.setValue(10)
+        cursor = log.textCursor()
+        cursor.setPosition(0)
+        cursor.setPosition(7, cursor.MoveMode.KeepAnchor)
+        log.setTextCursor(cursor)
+        bar.setValue(10)
+        window._show_log(text + "\nnueva\notra", True)
+        self.assertEqual((log.textCursor().selectedText(), bar.value()), ("línea 0", 10))
+        window._show_log("otro registro", True)
+        self.assertTrue(log.toPlainText().endswith("otra"))  # se está copiando
+        window._show_log("de otra máquina", False)
+        self.assertEqual(log.toPlainText(), "de otra máquina")
+
+    def test_autostart(self):
+        host = open_host("test:///default")
+        uuid = host.list_vms()[0].uuid
+        self.addCleanup(lambda: host._dom(uuid).setAutostart(False))
+        for on in (True, False):
+            cfg = host.editable_config(uuid)
+            self.assertEqual(cfg.autostart, not on)
+            dialog = settings(cfg)
+            dialog.autostart.setChecked(on)
+            dialog._save()
+            host.apply_config(uuid, cfg)
+            self.assertEqual(host.editable_config(uuid).autostart, on)
+        self.assertIsNone(settings(new_domain("v", "linux", 1024, 1)).cfg.autostart)
 
     def test_settings_hide_qemu_pages_for_other_hypervisors(self):
         def visible(cfg):

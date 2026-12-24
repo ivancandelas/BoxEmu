@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 12:25-0600\n"
+"POT-Creation-Date: 2026-12-24 12:39-0600\n"
 "Language: zh_CN\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -3394,6 +3394,15 @@ msgstr "⚠ 虚拟机正在运行：更改将在关机并重新启动后生效�
 msgid "Description:"
 msgstr "描述："
 
+msgid "Start it automatically"
+msgstr "自动启动"
+
+msgid "It starts once each time you log in: when BoxEmu or another program first connects to your user's machines."
+msgstr "每次登录后启动一次：当 BoxEmu 或其他程序首次连接到您用户的虚拟机时。"
+
+msgid "It starts when the computer starts."
+msgstr "计算机启动时启动。"
+
 msgid "Drag to change the order"
 msgstr "拖动可更改顺序"
 
@@ -4093,6 +4102,9 @@ msgstr ""
 "单独按下可释放键盘和鼠标。\n"
 "\n"
 "与其他键组合：F 全屏，C 缩放模式，G 自动适应，A 适应窗口，E 截屏，P 暂停，T 快照，S 保存状态，H 关机，R 重启，Del Ctrl+Alt+Del，Q 关闭。"
+
+#~ msgid "It starts when BoxEmu or another program connects to your user's machines, not when the computer starts."
+#~ msgstr "在 BoxEmu 或其他程序连接到您用户的虚拟机时启动，而不是在计算机启动时。"
 
 #~ msgid "Update group"
 #~ msgstr "更新分组"

@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 12:25-0600\n"
+"POT-Creation-Date: 2026-12-24 12:39-0600\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -3402,6 +3402,15 @@ msgstr "⚠ Die Maschine läuft: Änderungen werden nach Herunterfahren und erne
 msgid "Description:"
 msgstr "Beschreibung:"
 
+msgid "Start it automatically"
+msgstr "Automatisch starten"
+
+msgid "It starts once each time you log in: when BoxEmu or another program first connects to your user's machines."
+msgstr "Sie startet einmal pro Anmeldung: wenn BoxEmu oder ein anderes Programm sich zum ersten Mal mit den Maschinen Ihres Benutzers verbindet."
+
+msgid "It starts when the computer starts."
+msgstr "Sie startet, wenn der Computer startet."
+
 msgid "Drag to change the order"
 msgstr "Zum Ändern der Reihenfolge ziehen"
 
@@ -4101,6 +4110,9 @@ msgstr ""
 "Allein drücken, um Tastatur und Maus freizugeben.\n"
 "\n"
 "Mit einer weiteren Taste: F Vollbild, C skalierter Modus, G automatisch anpassen, A Fenster anpassen, E Bildschirmfoto, P anhalten, T Snapshot, S Zustand speichern, H herunterfahren, R neu starten, Entf Strg+Alt+Entf, Q schließen."
+
+#~ msgid "It starts when BoxEmu or another program connects to your user's machines, not when the computer starts."
+#~ msgstr "Sie startet, wenn BoxEmu oder ein anderes Programm sich mit den Maschinen Ihres Benutzers verbindet, nicht beim Start des Computers."
 
 #~ msgid "Update group"
 #~ msgstr "Gruppe aktualisieren"

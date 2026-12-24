@@ -266,6 +266,8 @@ class DomainConfig:
         _sub(el, "source", path=log, append="off")
         _sub(el, "target", type="virtio", name=channel)
 
+    autostart: bool | None = None  # no va en el XML; lo pone Host.editable_config(). None: no se admite
+
     @property
     def group(self) -> str:
         """Grupo que le puso BoxEmu 0.16 o anterior; los de ahora los lleva groups.py."""

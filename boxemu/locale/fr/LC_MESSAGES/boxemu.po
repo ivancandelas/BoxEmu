@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 12:25-0600\n"
+"POT-Creation-Date: 2026-12-24 12:39-0600\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -3402,6 +3402,15 @@ msgstr "⚠ La machine est en marche : les modifications s’appliqueront aprè
 msgid "Description:"
 msgstr "Description :"
 
+msgid "Start it automatically"
+msgstr "La démarrer automatiquement"
+
+msgid "It starts once each time you log in: when BoxEmu or another program first connects to your user's machines."
+msgstr "Elle démarre une fois par ouverture de session : quand BoxEmu ou un autre programme se connecte pour la première fois aux machines de votre utilisateur."
+
+msgid "It starts when the computer starts."
+msgstr "Elle démarre au démarrage de l’ordinateur."
+
 msgid "Drag to change the order"
 msgstr "Faites glisser pour changer l’ordre"
 
@@ -4101,6 +4110,9 @@ msgstr ""
 "Appuyez dessus seule pour libérer le clavier et la souris.\n"
 "\n"
 "Avec une autre touche : F plein écran, C mode mis à l’échelle, G adaptation automatique, A adapter la fenêtre, E capture, P pause, T instantané, S enregistrer l’état, H éteindre, R redémarrer, Suppr Ctrl+Alt+Suppr, Q fermer."
+
+#~ msgid "It starts when BoxEmu or another program connects to your user's machines, not when the computer starts."
+#~ msgstr "Elle démarre quand BoxEmu ou un autre programme se connecte aux machines de votre utilisateur, pas au démarrage de l’ordinateur."
 
 #~ msgid "Update group"
 #~ msgstr "Mettre à jour le groupe"

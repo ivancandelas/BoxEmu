@@ -210,6 +210,12 @@ class SettingsDialog(QDialog):
         form.addRow(tr("Name:"), self.name)
         form.addRow(tr("System type:"), self.os)
         form.addRow(tr("Description:"), self.description)
+        self.autostart = QCheckBox(tr("Start it automatically"), checked=bool(self.cfg.autostart))
+        if self.cfg.autostart is not None:
+            form.addRow("", self.autostart)
+            form.addRow("", QLabel(tr("It starts once each time you log in: when BoxEmu or another program first connects to "
+                                      "your user's machines.") if self.session else tr("It starts when the computer starts."),
+                                   wordWrap=True, objectName="dim"))
         return page
 
     def _system(self):
@@ -482,6 +488,8 @@ class SettingsDialog(QDialog):
         if self.os.currentData() != c.os_id:
             c.os_id = self.os.currentData()
         c.memory, c.cpus = self.memory.value(), self.cpus.value()
+        if c.autostart is not None:
+            c.autostart = self.autostart.isChecked()
         c.set_nics([n for n in (p.value() for p in self.nic_pages) if n])
         if not c.is_qemu:
             return self.accept()

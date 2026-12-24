@@ -87,7 +87,8 @@ connects containers.
 
 Select several with Ctrl or Shift to start, shut down, group or trash them together, and drag machines onto a group to
 move them. Machine → New group… creates one, and so does dropping a machine on another; a group can mix QEMU/KVM, VirtualBox and
-Docker. Right-click a group to start or shut it down as a whole. In full screen,
+Docker. Right-click a group to start or shut it down as a whole. QEMU/KVM machines can start automatically: Settings → General.
+In full screen,
 move the mouse to the top edge to see the bar with the menus.
 
 To emulate ARM install `qemu-system-arm` and `qemu-efi-aarch64`; it will appear under

@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 12:25-0600\n"
+"POT-Creation-Date: 2026-12-24 12:39-0600\n"
 "Language: ja\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -3394,6 +3394,15 @@ msgstr "⚠ マシンは実行中です。変更はシャットダウンして�
 msgid "Description:"
 msgstr "説明:"
 
+msgid "Start it automatically"
+msgstr "自動的に起動する"
+
+msgid "It starts once each time you log in: when BoxEmu or another program first connects to your user's machines."
+msgstr "ログインのたびに一度だけ、BoxEmu などのプログラムがユーザーのマシンに最初に接続したときに起動します。"
+
+msgid "It starts when the computer starts."
+msgstr "コンピューターの起動時に起動します。"
+
 msgid "Drag to change the order"
 msgstr "ドラッグして順序を変更"
 
@@ -4093,6 +4102,9 @@ msgstr ""
 "単独で押すと、キーボードとマウスを解放します。\n"
 "\n"
 "他のキーとの組み合わせ: F 全画面表示、C スケーリングモード、G 自動調整、A ウィンドウを合わせる、E スクリーンショット、P 一時停止、T スナップショット、S 状態を保存、H シャットダウン、R 再起動、Del Ctrl+Alt+Del、Q 閉じる。"
+
+#~ msgid "It starts when BoxEmu or another program connects to your user's machines, not when the computer starts."
+#~ msgstr "コンピューターの起動時ではなく、BoxEmu などのプログラムがユーザーのマシンに接続したときに起動します。"
 
 #~ msgid "Update group"
 #~ msgstr "グループを更新"

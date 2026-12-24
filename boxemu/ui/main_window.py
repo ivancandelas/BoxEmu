@@ -1,4 +1,5 @@
 """Ventana principal: lista con detalle o tabla, e inicio con el resumen del equipo."""
+import json
 import re
 import shutil
 import threading
@@ -6,8 +7,8 @@ import time
 from functools import partial
 from pathlib import Path
 
-from PySide6.QtCore import QItemSelectionModel, QProcess, QSettings, QSize, QStandardPaths, Qt, QTimer, QUrl
-from PySide6.QtGui import QAction, QActionGroup, QColor, QDesktopServices, QFontDatabase, QIcon, QPainter, QPen
+from PySide6.QtCore import QByteArray, QItemSelectionModel, QProcess, QSettings, QSize, QStandardPaths, Qt, QTimer, QUrl
+from PySide6.QtGui import QAction, QActionGroup, QColor, QDesktopServices, QFontDatabase, QIcon, QPainter, QPen, QTextCursor
 from PySide6.QtWidgets import (QApplication, QFileDialog, QFrame, QHBoxLayout, QInputDialog, QLabel, QMainWindow,
                                QMenu, QMessageBox, QPlainTextEdit, QSplitter, QStackedWidget, QStyle,
                                QStyledItemDelegate, QTabWidget, QToolButton, QTreeWidgetItem,
@@ -136,6 +137,7 @@ class MainWindow(QMainWindow):
         self.sets = Groups(default_path().with_name("groups.json") if self._persist else None)
         self._found: dict[str, list] = {}  # lo último consultado, con lo que está en la papelera
         self._tasks, self._closing, self._want = {}, False, None
+        self._last = None  # máquina elegida la última vez, hasta que aparezca
         self._updated = ""  # versión recién instalada, a falta de reiniciar
 
         self._build_actions()
@@ -147,8 +149,7 @@ class MainWindow(QMainWindow):
         if self._persist:
             self._offer_engines()
             self.set_view(self.settings.value("view", LIST, int))
-            if geometry := self.settings.value("geometry"):
-                self.restoreGeometry(geometry)
+            self._recall()
         self._sync()
         self.timer = QTimer(self, interval=POLL_MS)
         self.timer.timeout.connect(lambda: self.refresh(False))
@@ -391,6 +392,30 @@ class MainWindow(QMainWindow):
             self.settings.setValue("view", view)
         self._sync()
 
+    def _remember(self):
+        self.settings.setValue("geometry", self.saveGeometry())
+        now, vm = self.filters[LIST].value(), self.current_vm()
+        self.settings.setValue("filter", json.dumps([now.chip, sorted(now.states), sorted(now.kinds)]))
+        if vm:
+            self.settings.setValue("machine", json.dumps(vm.key))
+        elif not self._last:  # si su conexión no llegó a contestar, se intentará la próxima vez
+            self.settings.remove("machine")
+
+    def _recall(self):
+        """El filtro y la máquina de la última vez. El texto buscado no: escondería máquinas sin que se note por qué."""
+        self.restoreGeometry(self.settings.value("geometry") or QByteArray())
+        try:
+            chip, states, kinds = json.loads(self.settings.value("filter") or "")
+            if chip in self.filters[LIST].chips:
+                self._filter(Filter("", chip, frozenset(states), frozenset(kinds)))
+        except (ValueError, TypeError):
+            pass
+        try:
+            uri, uuid = json.loads(self.settings.value("machine") or "")
+            self._last = uri, uuid
+        except (ValueError, TypeError):
+            pass
+
     def closeEvent(self, event):
         if self._tasks:  # cerrar ahora dejaría archivos a medias
             event.ignore()
@@ -401,7 +426,7 @@ class MainWindow(QMainWindow):
                     row.stopping() if row.can_cancel else None
             return
         if self._persist:
-            self.settings.setValue("geometry", self.saveGeometry())
+            self._remember()
         if not self.coexist.active:  # si hay de los dos tipos encendidas, siguen separadas
             for host in self.hosts.values():
                 if hasattr(host, "hold_service"):
@@ -816,6 +841,15 @@ class MainWindow(QMainWindow):
         if self._want in self.items:
             self._want, key = None, self._want
             self.go_to(key)
+            self._last = None
+        if self._last:
+            chosen = self.tree.selectedItems()
+            if chosen and chosen != [self.tree.topLevelItem(0)] or self.table.checked():
+                self._last = None  # ya se eligió otra cosa
+            elif self._last in self.items:
+                last, self._last = self.items[self._last], None
+                if self._matches(last.data(0, VM_ROLE)):
+                    self.tree.select(last)
         count = len(self.trash.items)
         self.trash_button.setText(tr("Trash ({count})", count=count))
         self.trash_button.setVisible(bool(count))
@@ -1045,7 +1079,7 @@ class MainWindow(QMainWindow):
                 run_async(lambda: (host.snapshots(vm.uuid), host.snapshot_limit(vm.config)), partial(self._show_snapshots, vm),
                           lambda exc: self.statusBar().showMessage(str(exc), 8000))
         elif self.tabs.currentWidget() is self.log and not self._log_busy and (
-                force or vm.is_container or self.log.property("vm") != vm.key):
+                force or self.log.property("vm") != vm.key or self.isVisible() and not self.isMinimized()):
             self._log_busy = True
 
             def show(text):
@@ -1053,14 +1087,31 @@ class MainWindow(QMainWindow):
                 current = self.current_vm()
                 if not current or current.key != vm.key:
                     return self._load_tab()  # se eligió otra mientras tanto
-                bar, same = self.log.verticalScrollBar(), self.log.property("vm") == vm.key
+                same = self.log.property("vm") == vm.key
                 self.log.setProperty("vm", vm.key)
-                if same and text == self.log.toPlainText():
-                    return
-                place = bar.value() if same and bar.value() < bar.maximum() else None
-                self.log.setPlainText(text)
-                bar.setValue(bar.maximum() if place is None else place)
+                self._show_log(text, same)
             run_async(lambda: host.log_text(vm), show, lambda exc: show(str(exc)))
+
+    def _show_log(self, text, same):
+        """same: sigue siendo la misma máquina, y se respeta lo que se esté leyendo o copiando."""
+        old = self.log.toPlainText()
+        if same and text == old:
+            return
+        bar, cursor = self.log.verticalScrollBar(), self.log.textCursor()
+        place = bar.value() if same and bar.value() < bar.maximum() else None
+        if same and old and text.startswith(old):  # solo creció: se añade lo nuevo sin perder la selección
+            chosen = cursor.anchor(), cursor.position()
+            tail = QTextCursor(self.log.document())
+            tail.movePosition(QTextCursor.End)
+            tail.insertText(text[len(old):])
+            cursor.setPosition(chosen[0])
+            cursor.setPosition(chosen[1], QTextCursor.KeepAnchor)
+            self.log.setTextCursor(cursor)
+        elif same and cursor.hasSelection():
+            return  # cambió entero; se espera a que terminen de copiar
+        else:
+            self.log.setPlainText(text)
+        bar.setValue(bar.maximum() if place is None else place)
 
     def _show_snapshots(self, vm, found):
         current = self.current_vm()

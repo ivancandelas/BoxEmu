@@ -49,6 +49,15 @@ class BackendError(Exception):
     pass
 
 
+def read_tail(path, size=200_000) -> str:
+    """El final de un registro, sin leerlo entero: se consulta cada pocos segundos."""
+    with open(path, "rb") as file:
+        end = file.seek(0, os.SEEK_END)
+        file.seek(max(0, end - size))
+        data = file.read(size)
+    return (data.split(b"\n", 1)[-1] if end > size else data).decode(errors="replace")
+
+
 @dataclass(frozen=True)
 class VM:
     uri: str
@@ -459,7 +468,7 @@ class Host:
         if not path:
             return tr("The log is not available for this connection.")
         try:
-            return path.read_text(errors="replace")[-200_000:]
+            return read_tail(path)
         except OSError as exc:
             return tr("Could not read {path}: {error}", path=path, error=exc.strerror)
 
@@ -1031,8 +1040,13 @@ class Host:
 
     def editable_config(self, uuid) -> DomainConfig:
         # SECURE conserva las contraseñas VNC/SPICE al redefinir.
-        return DomainConfig(self._dom(uuid).XMLDesc(
-            libvirt.VIR_DOMAIN_XML_INACTIVE | libvirt.VIR_DOMAIN_XML_SECURE))
+        dom = self._dom(uuid)
+        cfg = DomainConfig(dom.XMLDesc(libvirt.VIR_DOMAIN_XML_INACTIVE | libvirt.VIR_DOMAIN_XML_SECURE))
+        try:
+            cfg.autostart = bool(dom.autostart())
+        except libvirt.libvirtError:  # no todos los controladores lo tienen
+            pass
+        return cfg
 
     def apply_config(self, uuid, cfg: DomainConfig, new_disks=()) -> list[str]:
         """Guarda cfg; new_disks es una lista de (GiB, bus) por crear y conectar.
@@ -1058,7 +1072,9 @@ class Host:
                 path = self.create_disk(cfg.name, gib)
                 created.append(path)
                 cfg.add_disk(path, bus)
-            self.conn.defineXML(cfg.to_xml())
+            dom = self.conn.defineXML(cfg.to_xml())
+            if cfg.autostart is not None and cfg.autostart != bool(dom.autostart()):
+                dom.setAutostart(cfg.autostart)
             if cfg.efi and not had_efi:
                 self._prepare_nvram(uuid)
         except Exception:
