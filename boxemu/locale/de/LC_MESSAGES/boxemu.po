@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 10:41-0600\n"
+"POT-Creation-Date: 2026-12-24 11:01-0600\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -2477,6 +2477,9 @@ msgstr "Ja, benachrichtigen"
 msgid "No"
 msgstr "Nein"
 
+msgid "Update now"
+msgstr "Jetzt aktualisieren"
+
 #, python-brace-format
 msgid "BoxEmu {version} is available; you have {current}"
 msgstr "BoxEmu {version} ist verfügbar; Sie haben {current}"
@@ -2486,6 +2489,17 @@ msgstr "Neuerungen ansehen"
 
 msgid "Skip this version"
 msgstr "Diese Version überspringen"
+
+#, python-brace-format
+msgid "Downloading BoxEmu {version}"
+msgstr "BoxEmu {version} wird heruntergeladen"
+
+#, python-brace-format
+msgid "BoxEmu {version} is ready"
+msgstr "BoxEmu {version} ist bereit"
+
+msgid "Restart BoxEmu to use it. Your machines and their windows stay open."
+msgstr "Starten Sie BoxEmu neu, um sie zu verwenden. Ihre Maschinen und deren Fenster bleiben geöffnet."
 
 #, python-brace-format
 msgid "You have the latest version: {version}"
@@ -3891,6 +3905,10 @@ msgid "The answer about the latest version was not understood."
 msgstr "Die Antwort zur neuesten Version wurde nicht verstanden."
 
 #, python-brace-format
+msgid "BoxEmu can download it and replace this file: {path}"
+msgstr "BoxEmu kann sie herunterladen und diese Datei ersetzen: {path}"
+
+#, python-brace-format
 msgid "Download the AppImage and replace this file with it: {path}"
 msgstr "Laden Sie das AppImage herunter und ersetzen Sie damit diese Datei: {path}"
 
@@ -3900,6 +3918,16 @@ msgstr "Laden Sie das .deb-Paket herunter und installieren Sie es mit: {command}
 
 msgid "You run BoxEmu from its source code: update it with git pull."
 msgstr "Sie führen BoxEmu aus dem Quellcode aus: Aktualisieren Sie ihn mit git pull."
+
+#, python-brace-format
+msgid "The new version could not be downloaded: {exc}"
+msgstr "Die neue Version konnte nicht heruntergeladen werden: {exc}"
+
+msgid "The download is damaged, so nothing was changed. Try again."
+msgstr "Der Download ist beschädigt, daher wurde nichts geändert. Versuchen Sie es erneut."
+
+msgid "The new version does not start on this computer, so nothing was changed."
+msgstr "Die neue Version startet auf diesem Computer nicht, daher wurde nichts geändert."
 
 #, python-brace-format
 msgid "“{name}” could not be passed to the machine: {exc}"

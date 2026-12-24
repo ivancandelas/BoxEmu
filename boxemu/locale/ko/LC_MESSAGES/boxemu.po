@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 10:41-0600\n"
+"POT-Creation-Date: 2026-12-24 11:01-0600\n"
 "Language: ko\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -2476,6 +2476,9 @@ msgstr "예, 알려 주세요"
 msgid "No"
 msgstr "아니요"
 
+msgid "Update now"
+msgstr "지금 업데이트"
+
 #, python-brace-format
 msgid "BoxEmu {version} is available; you have {current}"
 msgstr "BoxEmu {version}을(를) 사용할 수 있습니다. 현재 버전은 {current}입니다"
@@ -2485,6 +2488,17 @@ msgstr "새로운 기능 보기"
 
 msgid "Skip this version"
 msgstr "이 버전 건너뛰기"
+
+#, python-brace-format
+msgid "Downloading BoxEmu {version}"
+msgstr "BoxEmu {version} 내려받는 중"
+
+#, python-brace-format
+msgid "BoxEmu {version} is ready"
+msgstr "BoxEmu {version} 준비 완료"
+
+msgid "Restart BoxEmu to use it. Your machines and their windows stay open."
+msgstr "사용하려면 BoxEmu를 다시 시작하세요. 머신과 창은 열린 상태로 유지됩니다."
 
 #, python-brace-format
 msgid "You have the latest version: {version}"
@@ -3884,6 +3898,10 @@ msgid "The answer about the latest version was not understood."
 msgstr "최신 버전에 관한 응답을 해석할 수 없습니다."
 
 #, python-brace-format
+msgid "BoxEmu can download it and replace this file: {path}"
+msgstr "BoxEmu가 내려받아 이 파일을 교체할 수 있습니다: {path}"
+
+#, python-brace-format
 msgid "Download the AppImage and replace this file with it: {path}"
 msgstr "AppImage를 내려받아 이 파일을 교체하세요: {path}"
 
@@ -3893,6 +3911,16 @@ msgstr ".deb 패키지를 내려받아 다음 명령으로 설치하세요: {com
 
 msgid "You run BoxEmu from its source code: update it with git pull."
 msgstr "소스 코드로 BoxEmu를 실행 중입니다. git pull로 업데이트하세요."
+
+#, python-brace-format
+msgid "The new version could not be downloaded: {exc}"
+msgstr "새 버전을 내려받을 수 없습니다: {exc}"
+
+msgid "The download is damaged, so nothing was changed. Try again."
+msgstr "다운로드한 파일이 손상되어 아무것도 변경하지 않았습니다. 다시 시도하세요."
+
+msgid "The new version does not start on this computer, so nothing was changed."
+msgstr "새 버전이 이 컴퓨터에서 시작되지 않아 아무것도 변경하지 않았습니다."
 
 #, python-brace-format
 msgid "“{name}” could not be passed to the machine: {exc}"

@@ -132,6 +132,7 @@ class MainWindow(QMainWindow):
         self.trash = Trash(default_path() if self._persist else None)
         self._found: dict[str, list] = {}  # lo último consultado, con lo que está en la papelera
         self._tasks, self._closing, self._want = {}, False, None
+        self._updated = ""  # versión recién instalada, a falta de reiniciar
 
         self._build_actions()
         self._build_ui()
@@ -345,10 +346,25 @@ class MainWindow(QMainWindow):
             self._tell_version(version)
 
     def _tell_version(self, version):
+        if version == self._updated:  # ya está en su sitio: solo falta reiniciar
+            return self._tell_updated()
+        install = ((tr("Update now"), partial(self._update, version)),) if updates.can_install() else ()
         self.banner.tell(tr("BoxEmu {version} is available; you have {current}", version=version, current=__version__),
-                         updates.how_to(version),
+                         updates.how_to(version), *install,
                          (tr("See what is new"), lambda: QDesktopServices.openUrl(QUrl(updates.page(version)))),
                          (tr("Skip this version"), lambda: self.settings.setValue("updates_skip", version)))
+
+    def _update(self, version):
+        def done(_):
+            self._updated = version
+            self._tell_updated()
+        self._run_task(tr("Downloading BoxEmu {version}", version=version),
+                       lambda *report: updates.install(version, *report), done)
+
+    def _tell_updated(self):
+        self.banner.tell(tr("BoxEmu {version} is ready", version=self._updated),
+                         tr("Restart BoxEmu to use it. Your machines and their windows stay open."),
+                         (tr("Restart BoxEmu"), self.restart))
 
     def check_updates(self):
         """La pide la persona: se consulta aunque el aviso automático esté apagado."""

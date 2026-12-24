@@ -1,12 +1,17 @@
 """Aviso de versión nueva: comparar, consultar y explicar, sin Internet."""
+import hashlib
 import io
 import json
+import os
+import tempfile
 import unittest
 import urllib.error
+from pathlib import Path
 from unittest import mock
 
 from boxemu import __version__, launcher, updates
 from boxemu.backend import BackendError
+from boxemu.importer import Cancelled
 
 
 class UpdatesTest(unittest.TestCase):
@@ -51,11 +56,68 @@ class UpdatesTest(unittest.TestCase):
     def test_how_to(self):
         with mock.patch.object(launcher, "appimage", return_value="/x/boxemu.appimage"):
             self.assertIn("/x/boxemu.appimage", updates.how_to("0.11.0"))
+            self.assertFalse(updates.can_install())  # la carpeta no existe
         with mock.patch.object(launcher, "appimage", return_value=""):
             with mock.patch.object(launcher, "packaged", return_value=True):
                 self.assertIn("sudo apt install ./boxemu_0.11.0_amd64.deb", updates.how_to("0.11.0"))
             with mock.patch.object(launcher, "packaged", return_value=False):
                 self.assertIn("git pull", updates.how_to("0.11.0"))
+
+
+@mock.patch("platform.machine", return_value="x86_64")
+class InstallTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.image = Path(folder.name) / "boxemu.appimage"
+        self.image.write_text("#!/bin/sh\nexit 0\n# vieja")
+        self.image.chmod(0o755)
+        self.link = Path(folder.name) / "enlace"
+        self.link.symlink_to(self.image)
+        patch = mock.patch.object(launcher, "appimage", return_value=str(self.link))
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def install(self, body, digest="", size=None, **kw):
+        info = {"assets": [{"name": "SHA256SUMS"}, {
+            "name": "BoxEmu-9.0-x86_64.AppImage", "size": len(body) if size is None else size,
+            "browser_download_url": "https://example.com/otro",
+            "digest": "sha256:" + (digest or hashlib.sha256(body).hexdigest())}]}
+        self.urls = []
+
+        def answer(request, timeout):
+            self.urls.append(request.full_url)
+            return io.BytesIO(json.dumps(info).encode() if len(self.urls) == 1 else body)
+        with mock.patch("urllib.request.urlopen", answer):
+            updates.install("9.0", **kw)
+
+    def left(self):
+        return sorted(p.name for p in self.image.parent.iterdir())
+
+    def test_replaces(self, _machine):
+        self.assertTrue(updates.can_install())
+        seen, body = [], b"#!/bin/sh\nexit 0\n# nueva" + b" " * 2**19
+        self.install(body, progress=seen.append)
+        self.assertEqual((self.image.read_bytes(), seen[-1]), (body, 100))
+        self.assertTrue(self.link.is_symlink() and os.access(self.image, os.X_OK))
+        self.assertEqual(self.urls[1], "https://github.com/ivancandelas/BoxEmu/releases/download/v9.0/"
+                                       "BoxEmu-9.0-x86_64.AppImage")  # nunca otra dirección
+        self.assertEqual(self.left(), ["boxemu.appimage", "enlace"])
+
+    def test_keeps_the_current_one_if_anything_fails(self, _machine):
+        good, before = b"#!/bin/sh\nexit 0\n", self.image.read_bytes()
+        for name, error, body, kw in (
+                ("suma", BackendError, good, {"digest": "0" * 64}), ("suma rara", BackendError, good, {"digest": "x"}),
+                ("cortada", BackendError, good, {"size": 99}), ("de más", BackendError, good, {"size": 3}),
+                ("no arranca", BackendError, b"#!/bin/sh\necho falta algo >&2; exit 1\n", {}),
+                ("cancelada", Cancelled, good, {"cancelled": lambda: True})):
+            with self.subTest(name):
+                with self.assertRaises(error):
+                    self.install(body, **kw)
+                self.assertEqual((self.image.read_bytes(), self.left()), (before, ["boxemu.appimage", "enlace"]))
+        with mock.patch("urllib.request.urlopen", side_effect=urllib.error.URLError("sin red")), \
+                self.assertRaises(BackendError):
+            updates.install("9.0")
 
 
 if __name__ == "__main__":

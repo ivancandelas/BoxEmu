@@ -369,6 +369,15 @@ class GuiTest(unittest.TestCase):
             self.assertEqual(latest.call_count, calls)
             window.actions_["updates"].trigger()  # a mano sí se vuelve a decir
             self.assertTrue(wait_for(banner.isVisible))
+            with mock.patch("boxemu.updates.can_install", return_value=True), \
+                    mock.patch("boxemu.updates.install") as install, mock.patch.object(window, "restart") as restart:
+                window._tell_version("99.0.0")
+                banner.buttons[0].click()
+                self.assertTrue(wait_for(lambda: window._updated))
+                self.assertEqual(install.call_args[0][0], "99.0.0")
+                window._tell_version("99.0.0")  # no vuelve a ofrecer lo que ya instaló
+                banner.buttons[0].click()
+                restart.assert_called_once()
             banner.tell("Otro aviso", "")
             saved.remove("updates_checked")
             window._watch_updates()

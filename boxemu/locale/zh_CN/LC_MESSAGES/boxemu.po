@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 10:41-0600\n"
+"POT-Creation-Date: 2026-12-24 11:01-0600\n"
 "Language: zh_CN\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -2476,6 +2476,9 @@ msgstr "是，通知我"
 msgid "No"
 msgstr "否"
 
+msgid "Update now"
+msgstr "立即更新"
+
 #, python-brace-format
 msgid "BoxEmu {version} is available; you have {current}"
 msgstr "BoxEmu {version} 已可用；您当前的版本是 {current}"
@@ -2485,6 +2488,17 @@ msgstr "查看新内容"
 
 msgid "Skip this version"
 msgstr "跳过此版本"
+
+#, python-brace-format
+msgid "Downloading BoxEmu {version}"
+msgstr "正在下载 BoxEmu {version}"
+
+#, python-brace-format
+msgid "BoxEmu {version} is ready"
+msgstr "BoxEmu {version} 已就绪"
+
+msgid "Restart BoxEmu to use it. Your machines and their windows stay open."
+msgstr "重新启动 BoxEmu 即可使用。您的虚拟机及其窗口将保持打开。"
 
 #, python-brace-format
 msgid "You have the latest version: {version}"
@@ -3884,6 +3898,10 @@ msgid "The answer about the latest version was not understood."
 msgstr "无法识别有关最新版本的响应。"
 
 #, python-brace-format
+msgid "BoxEmu can download it and replace this file: {path}"
+msgstr "BoxEmu 可以下载它并替换此文件：{path}"
+
+#, python-brace-format
 msgid "Download the AppImage and replace this file with it: {path}"
 msgstr "下载 AppImage 并用它替换此文件：{path}"
 
@@ -3893,6 +3911,16 @@ msgstr "下载 .deb 软件包并使用以下命令安装：{command}"
 
 msgid "You run BoxEmu from its source code: update it with git pull."
 msgstr "您正在从源代码运行 BoxEmu：请使用 git pull 更新。"
+
+#, python-brace-format
+msgid "The new version could not be downloaded: {exc}"
+msgstr "无法下载新版本：{exc}"
+
+msgid "The download is damaged, so nothing was changed. Try again."
+msgstr "下载的文件已损坏，因此未做任何更改。请重试。"
+
+msgid "The new version does not start on this computer, so nothing was changed."
+msgstr "新版本无法在此计算机上启动，因此未做任何更改。"
 
 #, python-brace-format
 msgid "“{name}” could not be passed to the machine: {exc}"

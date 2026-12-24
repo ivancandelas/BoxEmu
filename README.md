@@ -33,8 +33,9 @@ The first time, “Check computer” opens and tells you what is missing and how
 system. Later you can find it in the Help menu.
 
 BoxEmu asks whether you want to be told about new versions. Only if you accept does it ask GitHub, once a day and without
-sending anything about you or your machines. It tells you, but does not download or install anything. You can change it, or
-check at any time, in the Help menu.
+sending anything about you or your machines. With the
+AppImage, the notice can also update it when you ask: it downloads the new one, checks it and replaces the file. With the
+.deb package or the source code it tells you how. You can change it, or check at any time, in the Help menu.
 
 Machines in `qemu:///session` keep their disks in `~/BoxEmu VMs` (pool `boxemu`, created with the
 first machine). `qemu:///system` uses an existing pool.

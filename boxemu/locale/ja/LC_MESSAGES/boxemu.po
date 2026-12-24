@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 10:41-0600\n"
+"POT-Creation-Date: 2026-12-24 11:01-0600\n"
 "Language: ja\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -2476,6 +2476,9 @@ msgstr "はい、知らせる"
 msgid "No"
 msgstr "いいえ"
 
+msgid "Update now"
+msgstr "今すぐ更新"
+
 #, python-brace-format
 msgid "BoxEmu {version} is available; you have {current}"
 msgstr "BoxEmu {version} が利用可能です（現在は {current}）"
@@ -2485,6 +2488,17 @@ msgstr "新機能を見る"
 
 msgid "Skip this version"
 msgstr "このバージョンをスキップ"
+
+#, python-brace-format
+msgid "Downloading BoxEmu {version}"
+msgstr "BoxEmu {version} をダウンロード中"
+
+#, python-brace-format
+msgid "BoxEmu {version} is ready"
+msgstr "BoxEmu {version} の準備ができました"
+
+msgid "Restart BoxEmu to use it. Your machines and their windows stay open."
+msgstr "使用するには BoxEmu を再起動してください。マシンとそのウィンドウは開いたままです。"
 
 #, python-brace-format
 msgid "You have the latest version: {version}"
@@ -3884,6 +3898,10 @@ msgid "The answer about the latest version was not understood."
 msgstr "最新バージョンに関する応答を解釈できませんでした。"
 
 #, python-brace-format
+msgid "BoxEmu can download it and replace this file: {path}"
+msgstr "BoxEmu がダウンロードして、このファイルを置き換えることができます: {path}"
+
+#, python-brace-format
 msgid "Download the AppImage and replace this file with it: {path}"
 msgstr "AppImage をダウンロードして、このファイルと置き換えてください: {path}"
 
@@ -3893,6 +3911,16 @@ msgstr ".deb パッケージをダウンロードして、次のコマンドで�
 
 msgid "You run BoxEmu from its source code: update it with git pull."
 msgstr "ソースコードから BoxEmu を実行しています。git pull で更新してください。"
+
+#, python-brace-format
+msgid "The new version could not be downloaded: {exc}"
+msgstr "新しいバージョンをダウンロードできませんでした: {exc}"
+
+msgid "The download is damaged, so nothing was changed. Try again."
+msgstr "ダウンロードしたファイルが壊れているため、何も変更していません。もう一度お試しください。"
+
+msgid "The new version does not start on this computer, so nothing was changed."
+msgstr "新しいバージョンはこのコンピューターで起動しないため、何も変更していません。"
 
 #, python-brace-format
 msgid "“{name}” could not be passed to the machine: {exc}"

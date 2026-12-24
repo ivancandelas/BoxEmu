@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 10:41-0600\n"
+"POT-Creation-Date: 2026-12-24 11:01-0600\n"
 "Language: pl\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -2478,6 +2478,9 @@ msgstr "Tak, powiadamiaj"
 msgid "No"
 msgstr "Nie"
 
+msgid "Update now"
+msgstr "Zaktualizuj teraz"
+
 #, python-brace-format
 msgid "BoxEmu {version} is available; you have {current}"
 msgstr "Dostępny jest BoxEmu {version}; masz {current}"
@@ -2487,6 +2490,17 @@ msgstr "Zobacz nowości"
 
 msgid "Skip this version"
 msgstr "Pomiń tę wersję"
+
+#, python-brace-format
+msgid "Downloading BoxEmu {version}"
+msgstr "Pobieranie BoxEmu {version}"
+
+#, python-brace-format
+msgid "BoxEmu {version} is ready"
+msgstr "BoxEmu {version} jest gotowy"
+
+msgid "Restart BoxEmu to use it. Your machines and their windows stay open."
+msgstr "Uruchom ponownie BoxEmu, aby jej używać. Maszyny i ich okna pozostaną otwarte."
 
 #, python-brace-format
 msgid "You have the latest version: {version}"
@@ -3898,6 +3912,10 @@ msgid "The answer about the latest version was not understood."
 msgstr "Nie zrozumiano odpowiedzi o najnowszej wersji."
 
 #, python-brace-format
+msgid "BoxEmu can download it and replace this file: {path}"
+msgstr "BoxEmu może ją pobrać i zastąpić ten plik: {path}"
+
+#, python-brace-format
 msgid "Download the AppImage and replace this file with it: {path}"
 msgstr "Pobierz AppImage i zastąp nim ten plik: {path}"
 
@@ -3907,6 +3925,16 @@ msgstr "Pobierz pakiet .deb i zainstaluj go poleceniem: {command}"
 
 msgid "You run BoxEmu from its source code: update it with git pull."
 msgstr "Uruchamiasz BoxEmu z kodu źródłowego: zaktualizuj go poleceniem git pull."
+
+#, python-brace-format
+msgid "The new version could not be downloaded: {exc}"
+msgstr "Nie udało się pobrać nowej wersji: {exc}"
+
+msgid "The download is damaged, so nothing was changed. Try again."
+msgstr "Pobrany plik jest uszkodzony, więc niczego nie zmieniono. Spróbuj ponownie."
+
+msgid "The new version does not start on this computer, so nothing was changed."
+msgstr "Nowa wersja nie uruchamia się na tym komputerze, więc niczego nie zmieniono."
 
 #, python-brace-format
 msgid "“{name}” could not be passed to the machine: {exc}"

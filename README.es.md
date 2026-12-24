@@ -33,8 +33,9 @@ La primera vez se abre «Verificar equipo», que indica qué falta y cómo resol
 sistema. Después está en el menú Ayuda.
 
 BoxEmu pregunta si quieres que te avise de las versiones nuevas. Solo si aceptas consulta a GitHub, una vez al día y sin
-enviar nada sobre ti ni tus máquinas. Avisa, pero no descarga ni instala nada. Se cambia, o se consulta en cualquier
-momento, en el menú Ayuda.
+enviar nada sobre ti ni tus máquinas. Con el AppImage, el aviso también puede actualizarlo cuando se lo
+pidas: descarga el nuevo, lo comprueba y reemplaza el archivo. Con el paquete .deb o el código fuente, dice cómo hacerlo.
+Se cambia, o se consulta en cualquier momento, en el menú Ayuda.
 
 Las máquinas de `qemu:///session` guardan sus discos en `~/BoxEmu VMs` (pool `boxemu`,
 que se crea con la primera máquina). En `qemu:///system` se usa un pool existente.
