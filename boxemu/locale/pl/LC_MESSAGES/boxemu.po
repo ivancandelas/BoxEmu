@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 09:54-0600\n"
+"POT-Creation-Date: 2026-12-24 10:06-0600\n"
 "Language: pl\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -2384,6 +2384,9 @@ msgstr "Zakończ"
 msgid "Check computer…"
 msgstr "Sprawdź komputer…"
 
+msgid "Check for new versions…"
+msgstr "Sprawdź nowe wersje…"
+
 msgid "&File"
 msgstr "&Plik"
 
@@ -2392,6 +2395,9 @@ msgstr "&Maszyna"
 
 msgid "&Help"
 msgstr "Pomo&c"
+
+msgid "Tell me when there is a new version"
+msgstr "Powiadamiaj o nowej wersji"
 
 msgid "&View"
 msgstr "&Widok"
@@ -2453,6 +2459,35 @@ msgstr "BoxEmu jest teraz w menu programów."
 
 msgid "The applications menu could not be changed"
 msgstr "Nie można zmienić menu programów"
+
+msgid "Do you want BoxEmu to tell you when there is a new version?"
+msgstr "Czy BoxEmu ma powiadamiać o nowych wersjach?"
+
+msgid "It would ask GitHub once a day, without sending anything about you or your machines. You can change it in the Help menu."
+msgstr "Raz dziennie zapyta GitHub, nie wysyłając niczego o Tobie ani Twoich maszynach. Możesz to zmienić w menu Pomoc."
+
+msgid "Yes, tell me"
+msgstr "Tak, powiadamiaj"
+
+msgid "No"
+msgstr "Nie"
+
+#, python-brace-format
+msgid "BoxEmu {version} is available; you have {current}"
+msgstr "Dostępny jest BoxEmu {version}; masz {current}"
+
+msgid "See what is new"
+msgstr "Zobacz nowości"
+
+msgid "Skip this version"
+msgstr "Pomiń tę wersję"
+
+#, python-brace-format
+msgid "You have the latest version: {version}"
+msgstr "Masz najnowszą wersję: {version}"
+
+msgid "Check for new versions"
+msgstr "Sprawdź nowe wersje"
 
 msgid "There is work in progress. Cancel it, or wait for what cannot be cancelled, and quit?"
 msgstr "Trwają operacje. Anulować je lub poczekać na te, których nie można anulować, i zakończyć?"
@@ -3840,6 +3875,24 @@ msgstr "Brakuje programu do tworzenia obrazów ISO, takiego jak xorriso."
 #, python-brace-format
 msgid "Could not create the answer disk: {error}"
 msgstr "Nie można utworzyć dysku z odpowiedziami: {error}"
+
+#, python-brace-format
+msgid "Could not look up the latest version: {exc}"
+msgstr "Nie udało się sprawdzić najnowszej wersji: {exc}"
+
+msgid "The answer about the latest version was not understood."
+msgstr "Nie zrozumiano odpowiedzi o najnowszej wersji."
+
+#, python-brace-format
+msgid "Download the AppImage and replace this file with it: {path}"
+msgstr "Pobierz AppImage i zastąp nim ten plik: {path}"
+
+#, python-brace-format
+msgid "Download the .deb package and install it with: {command}"
+msgstr "Pobierz pakiet .deb i zainstaluj go poleceniem: {command}"
+
+msgid "You run BoxEmu from its source code: update it with git pull."
+msgstr "Uruchamiasz BoxEmu z kodu źródłowego: zaktualizuj go poleceniem git pull."
 
 msgid "While shared folders are connected, the state cannot be saved, and snapshots cannot be taken with the machine running."
 msgstr "Gdy podłączone są foldery współdzielone, nie można zapisać stanu ani tworzyć migawek przy włączonej maszynie."

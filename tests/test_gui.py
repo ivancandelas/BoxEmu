@@ -11,9 +11,9 @@ from unittest import mock
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import QSettings, Qt, QTimer
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QDialogButtonBox, QApplication, QDialog, QWidget
+from PySide6.QtWidgets import QApplication, QDialog, QDialogButtonBox, QWidget
 
 from boxemu import importer
 from boxemu.backend import Host
@@ -331,6 +331,56 @@ class GuiTest(unittest.TestCase):
         self.assertFalse(wait_for(lambda: dialog.own or dialog.disk_note.text(), 1))
         dialog.host.setCurrentIndex(1)  # el sistema no puede leer la carpeta de la persona
         self.assertEqual(dialog.disk_from.currentData(), "new")
+
+    def test_new_version_notice(self):
+        window = MainWindow([])
+        self.addCleanup(window.close)
+        self.addCleanup(window.timer.stop)
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        window.settings = saved = QSettings(folder.name + "/s.ini", QSettings.IniFormat)
+        window.auto_updates.blockSignals(True)
+        window.auto_updates.setChecked(False)
+        window.auto_updates.blockSignals(False)
+        window.show()
+        banner = window.banner
+        with mock.patch("boxemu.updates.latest", return_value="99.0.0") as latest:
+            window._watch_updates()  # primero pregunta; sin respuesta no consulta
+            self.assertTrue(banner.isVisible())
+            banner.buttons[2].click()  # cerrar no es responder
+            self.assertIsNone(saved.value("updates"))
+            window._watch_updates()
+            banner.buttons[1].click()
+            self.assertEqual(saved.value("updates"), "off")
+            window._watch_updates()
+            wait_for(lambda: False, .2)
+            self.assertFalse(banner.isVisible() or latest.called)
+            window.auto_updates.setChecked(True)
+            self.assertTrue(wait_for(banner.isVisible))
+            self.assertIn("99.0.0", banner.title.text())
+            banner.buttons[1].click()  # omitir esta versión
+            saved.remove("updates_checked")
+            window._watch_updates()
+            self.assertTrue(wait_for(lambda: saved.value("updates_checked")))
+            self.assertFalse(banner.isVisible())
+            calls = latest.call_count
+            window._watch_updates()  # ya se consultó hoy
+            wait_for(lambda: False, .2)
+            self.assertEqual(latest.call_count, calls)
+            window.actions_["updates"].trigger()  # a mano sí se vuelve a decir
+            self.assertTrue(wait_for(banner.isVisible))
+            banner.tell("Otro aviso", "")
+            saved.remove("updates_checked")
+            window._watch_updates()
+            self.assertEqual(banner.title.text(), "Otro aviso")  # no tapa lo que haya
+            banner.hide()
+            latest.return_value = "0.0.1"
+            window.actions_["updates"].trigger()
+            self.assertTrue(wait_for(window.toast.isVisible))
+            latest.side_effect = OSError("sin red")
+            window._watch_updates()  # el automático calla si falla
+            wait_for(lambda: False, .3)
+            self.assertFalse(banner.isVisible() or saved.value("updates_checked"))
 
     def test_clone_dialog(self):
         dialog = CloneDialog(None, "Debian")

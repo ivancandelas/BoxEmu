@@ -32,6 +32,10 @@ Download the package from [Releases](https://github.com/ivancandelas/BoxEmu/rele
 The first time, “Check computer” opens and tells you what is missing and how to fix it on your
 system. Later you can find it in the Help menu.
 
+BoxEmu asks whether you want to be told about new versions. Only if you accept does it ask GitHub, once a day and without
+sending anything about you or your machines. It tells you, but does not download or install anything. You can change it, or
+check at any time, in the Help menu.
+
 Machines in `qemu:///session` keep their disks in `~/BoxEmu VMs` (pool `boxemu`, created with the
 first machine). `qemu:///system` uses an existing pool.
 
@@ -116,7 +120,8 @@ its file, run the program again and add the language to `NAMES` in `boxemu/i18n.
   is in `ui/spice_screen.py`, the keyboard in `keycodes.py` and `ui/wayland.py`, the clipboard in
   `clipboard.py` and sending files in `file_transfer.py`.
 - `boxemu/microphone.py`: permission to use the microphone, for both viewers.
-- `boxemu/i18n.py` and `locale/`: language and translations; `launcher.py`: applications menu.
+- `boxemu/i18n.py` and `locale/`: language and translations; `launcher.py`: applications menu; `updates.py`: notice
+  of new versions.
 - `boxemu/ui/`: main window, creation, settings and snapshots (PySide6).
 
 ## Packages

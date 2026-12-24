@@ -11,7 +11,7 @@ ICON = Path(__file__).with_name("boxemu.svg")
 ROOT = ICON.parent.parent  # el repositorio, o la carpeta con run.py dentro de un paquete
 
 
-def _appimage() -> str:
+def appimage() -> str:
     """El archivo AppImage, solo si este BoxEmu corre desde él y no desde una terminal que él abrió."""
     image, folder = os.environ.get("APPIMAGE"), os.environ.get("APPDIR")
     return image if image and folder and ROOT.is_relative_to(Path(folder).resolve()) else ""
@@ -23,8 +23,8 @@ def command(module="", *args, detached=False) -> list[str]:
     detached: sigue vivo al cerrar BoxEmu. En una AppImage necesita su propio montaje, porque el de este
     proceso desaparece con él.
     """
-    if detached and _appimage():
-        start = [_appimage()]
+    if detached and appimage():
+        start = [appimage()]
     elif (ROOT / "run.py").exists():
         start = [sys.executable, str(ROOT / "run.py")]
     else:
@@ -32,9 +32,14 @@ def command(module="", *args, detached=False) -> list[str]:
     return [*start, *(("--module", module) if module else ()), *args]
 
 
+def packaged() -> bool:
+    """Instalado con el paquete del sistema."""
+    return ROOT.is_relative_to("/usr")
+
+
 def available() -> bool:
     """Un paquete del sistema ya trae su propia entrada en el menú."""
-    return sys.platform.startswith("linux") and not ROOT.is_relative_to("/usr")
+    return sys.platform.startswith("linux") and not packaged()
 
 
 def _data() -> Path:
@@ -101,7 +106,7 @@ def install() -> Path:
     for path in (desktop_path(), icon_path()):
         path.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(ICON, icon_path())
-    desktop_path().write_text(content(_quoted(_appimage()) if _appimage() else ""), encoding="utf-8")
+    desktop_path().write_text(content(_quoted(appimage()) if appimage() else ""), encoding="utf-8")
     os.utime(_data() / "icons/hicolor")  # avisa a los escritorios de que hay un icono nuevo
     return desktop_path()
 

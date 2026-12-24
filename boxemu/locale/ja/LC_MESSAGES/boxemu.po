@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 09:54-0600\n"
+"POT-Creation-Date: 2026-12-24 10:06-0600\n"
 "Language: ja\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -2382,6 +2382,9 @@ msgstr "終了"
 msgid "Check computer…"
 msgstr "コンピューターをチェック…"
 
+msgid "Check for new versions…"
+msgstr "新しいバージョンを確認…"
+
 msgid "&File"
 msgstr "ファイル(&F)"
 
@@ -2390,6 +2393,9 @@ msgstr "マシン(&M)"
 
 msgid "&Help"
 msgstr "ヘルプ(&H)"
+
+msgid "Tell me when there is a new version"
+msgstr "新しいバージョンがあれば知らせる"
 
 msgid "&View"
 msgstr "表示(&V)"
@@ -2451,6 +2457,35 @@ msgstr "BoxEmu をアプリケーションメニューに追加しました。"
 
 msgid "The applications menu could not be changed"
 msgstr "アプリケーションメニューを変更できませんでした"
+
+msgid "Do you want BoxEmu to tell you when there is a new version?"
+msgstr "新しいバージョンがあるときに BoxEmu からお知らせしますか？"
+
+msgid "It would ask GitHub once a day, without sending anything about you or your machines. You can change it in the Help menu."
+msgstr "1 日 1 回 GitHub に問い合わせます。あなたやマシンに関する情報は送信しません。設定はヘルプメニューで変更できます。"
+
+msgid "Yes, tell me"
+msgstr "はい、知らせる"
+
+msgid "No"
+msgstr "いいえ"
+
+#, python-brace-format
+msgid "BoxEmu {version} is available; you have {current}"
+msgstr "BoxEmu {version} が利用可能です（現在は {current}）"
+
+msgid "See what is new"
+msgstr "新機能を見る"
+
+msgid "Skip this version"
+msgstr "このバージョンをスキップ"
+
+#, python-brace-format
+msgid "You have the latest version: {version}"
+msgstr "最新バージョンです: {version}"
+
+msgid "Check for new versions"
+msgstr "新しいバージョンを確認"
 
 msgid "There is work in progress. Cancel it, or wait for what cannot be cancelled, and quit?"
 msgstr "実行中の処理があります。キャンセルするか、キャンセルできない処理の完了を待って終了しますか?"
@@ -3826,6 +3861,24 @@ msgstr "xorriso などの ISO イメージ作成プログラムがありませ�
 #, python-brace-format
 msgid "Could not create the answer disk: {error}"
 msgstr "応答ディスクを作成できませんでした: {error}"
+
+#, python-brace-format
+msgid "Could not look up the latest version: {exc}"
+msgstr "最新バージョンを確認できませんでした: {exc}"
+
+msgid "The answer about the latest version was not understood."
+msgstr "最新バージョンに関する応答を解釈できませんでした。"
+
+#, python-brace-format
+msgid "Download the AppImage and replace this file with it: {path}"
+msgstr "AppImage をダウンロードして、このファイルと置き換えてください: {path}"
+
+#, python-brace-format
+msgid "Download the .deb package and install it with: {command}"
+msgstr ".deb パッケージをダウンロードして、次のコマンドでインストールしてください: {command}"
+
+msgid "You run BoxEmu from its source code: update it with git pull."
+msgstr "ソースコードから BoxEmu を実行しています。git pull で更新してください。"
 
 msgid "While shared folders are connected, the state cannot be saved, and snapshots cannot be taken with the machine running."
 msgstr "共有フォルダーの接続中は、状態の保存や、実行中のスナップショット作成ができません。"

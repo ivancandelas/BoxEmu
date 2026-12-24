@@ -2,6 +2,7 @@
 import re
 import shutil
 import threading
+import time
 from functools import partial
 from pathlib import Path
 
@@ -23,7 +24,7 @@ from ..importer import Cancelled
 from ..system_check import own_viewer_available
 from ..trash import Trash, default_path
 from ..usage import History, Meter
-from .. import exporter, i18n, launcher
+from .. import __version__, exporter, i18n, launcher, updates
 from . import frame, theme
 from .about import AboutDialog
 from .check_dialog import CheckDialog
@@ -148,6 +149,11 @@ class MainWindow(QMainWindow):
         self.timer.timeout.connect(lambda: self.refresh(False))
         self.timer.start()
         self.refresh()
+        if self._persist:
+            self.update_timer = QTimer(self, interval=3600_000)
+            self.update_timer.timeout.connect(self._watch_updates)
+            self.update_timer.start()
+            QTimer.singleShot(4000, self, self._watch_updates)
 
     # --- Construcción ----------------------------------------------------------
     def _action(self, key, text, slot, icon_name=None, shortcut=None):
@@ -190,6 +196,7 @@ class MainWindow(QMainWindow):
         a("disconnect", tr("Remove connection"), self.remove_connection)
         a("quit", tr("Quit"), self.close, None, "Ctrl+Q")
         a("check", tr("Check computer…"), self.show_check, "system")
+        a("updates", tr("Check for new versions…"), self.check_updates)
         a("about", tr("About BoxEmu"), self.about)
         a("launcher", "", self.switch_launcher)
 
@@ -205,8 +212,12 @@ class MainWindow(QMainWindow):
             "show", "browse", None,
             "pause", "reset", "media", None, "save", "shutdown", "poweroff", "discard"])
         self._build_view_menu()
-        self.help_menu = menu(tr("&Help"), ["check", "launcher", None, "about"] if launcher.available() else [
-            "check", None, "about"])
+        self.help_menu = menu(tr("&Help"), ["check", *(["launcher"] if launcher.available() else []), None, "updates",
+                                            None, "about"])
+        self.auto_updates = QAction(tr("Tell me when there is a new version"), self, checkable=True)
+        self.auto_updates.setChecked(self.settings.value("updates") == "on")
+        self.auto_updates.toggled.connect(self.set_updates)
+        self.help_menu.insertAction(self.help_menu.actions()[-2], self.auto_updates)
         self._show_launcher()
 
     def _build_view_menu(self):
@@ -304,6 +315,49 @@ class MainWindow(QMainWindow):
         self.coexist.reserve = on
         if self._persist:
             self.settings.setValue("reserve_cpus", on)
+
+    # --- Versiones nuevas ------------------------------------------------------
+    def set_updates(self, on):
+        self.settings.setValue("updates", "on" if on else "off")
+        if on:
+            self.settings.remove("updates_checked")
+            self._watch_updates()
+
+    def _watch_updates(self):
+        """Sin un «sí» no se consulta nada. Si ya hay un aviso a la vista, se deja para la próxima vez."""
+        if self.banner.isVisible():
+            return
+        if self.settings.value("updates") is None:
+            return self.banner.tell(
+                tr("Do you want BoxEmu to tell you when there is a new version?"),
+                tr("It would ask GitHub once a day, without sending anything about you or your machines. You can change "
+                   "it in the Help menu."),
+                (tr("Yes, tell me"), partial(self.auto_updates.setChecked, True)),
+                (tr("No"), partial(self.set_updates, False)))
+        if self.auto_updates.isChecked() and updates.is_due(self.settings.value("updates_checked", 0.0, float), time.time()):
+            run_async(updates.latest, self._automatic_version, lambda exc: None)  # sin Internet: se repite en una hora
+
+    def _automatic_version(self, version):
+        if not self.auto_updates.isChecked() or self.banner.isVisible():
+            return
+        self.settings.setValue("updates_checked", time.time())
+        if updates.is_newer(version, __version__) and version != self.settings.value("updates_skip"):
+            self._tell_version(version)
+
+    def _tell_version(self, version):
+        self.banner.tell(tr("BoxEmu {version} is available; you have {current}", version=version, current=__version__),
+                         updates.how_to(version),
+                         (tr("See what is new"), lambda: QDesktopServices.openUrl(QUrl(updates.page(version)))),
+                         (tr("Skip this version"), lambda: self.settings.setValue("updates_skip", version)))
+
+    def check_updates(self):
+        """La pide la persona: se consulta aunque el aviso automático esté apagado."""
+        def show(version):
+            if updates.is_newer(version, __version__):
+                self._tell_version(version)
+            else:
+                self.toast.tell(tr("You have the latest version: {version}", version=__version__))
+        self._run(tr("Check for new versions"), updates.latest, on_done=show)
 
     def set_view(self, view):
         view = TABLE if view == TABLE else LIST
