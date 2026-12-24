@@ -228,10 +228,10 @@ class DomainConfig:
         if path:
             _sub(own, f"{{{NS}}}answers", path)
 
-    def boot_installer(self, kernel, initrd, log, channel):
+    def boot_installer(self, kernel, initrd, log, options, channel):
         """Arranca con el núcleo del instalador, que cuenta por `channel` cómo va y queda escrito en `log`."""
         os_el = self.root.find("os")
-        for tag, text in (("kernel", kernel), ("initrd", initrd), ("cmdline", "autoinstall quiet splash")):
+        for tag, text in (("kernel", kernel), ("initrd", initrd), ("cmdline", options)):
             _sub(os_el, tag, text)
         el = _sub(self.root.find("devices"), "channel", type="file")
         _sub(el, "source", path=log, append="off")

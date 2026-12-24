@@ -28,7 +28,7 @@ class OSInfo:
     memory: int = 0  # recomendados
     cpus: int = 0
     disk: int = 0
-    auto: bool = False  # Ubuntu con un instalador que admite respuestas
+    auto: str = ""  # «ubuntu» o «debian», si su instalador admite respuestas
     language: str = ""  # el de la ISO de Windows, p. ej. es-MX
 
     @property
@@ -91,12 +91,13 @@ def _read(path) -> OSInfo | None:
     media = Libosinfo.Media.create_from_location(path, None)
     db.identify_media(media)
     os_ = media.get_os()
-    ubuntu = autoinstall.release(path) if not os_ or os_.get_distro() == "ubuntu" else None
-    if not os_ and ubuntu:
-        name, version, arch = ubuntu
-        source = max((o for o in db.get_os_list().get_elements() if o.get_distro() == "ubuntu" and _version(o)
+    known = autoinstall.release(path) if not os_ or os_.get_distro() in autoinstall.INSTALLERS else None
+    auto = known[0] if known and known[3] == autoinstall.ARCH else ""
+    if not os_ and known:
+        system, name, version, arch = known
+        source = max((o for o in db.get_os_list().get_elements() if o.get_distro() == system and _version(o)
                       and _resources(o, arch)), key=_version, default=None)
-        return OSInfo(f"http://ubuntu.com/ubuntu/{version}", name, "linux", arch, auto=arch == autoinstall.ARCH,
+        return OSInfo(f"http://{system}.{'com' if system == autoinstall.UBUNTU else 'org'}/{system}/{version}", name, "linux", arch, auto=auto,
                       **_resources(source, arch) if source else {})
     if not os_:
         return None
@@ -109,7 +110,7 @@ def _read(path) -> OSInfo | None:
         source = max(same, key=_version, default=os_)
     return OSInfo(os_.get_id(), os_.get_name(), os_.get_family() or "", "" if arch == "all" else arch,
                   os_.get_eol_date_string() or "", **_resources(source, arch),
-                  auto=bool(ubuntu) and ubuntu[2] == autoinstall.ARCH,
+                  auto=auto,
                   language=media_language(media.get_volume_id() or ""))
 
 

@@ -444,7 +444,7 @@ class Host:
 
         def create(flags=0):
             if media:  # solo este arranque lleva el núcleo del instalador; la máquina guardada no cambia
-                cfg.boot_installer(*map(str, (media.kernel, media.initrd, media.log)), autoinstall.CHANNEL)
+                cfg.boot_installer(*map(str, (media.kernel, media.initrd, media.log, media.options)), autoinstall.CHANNEL)
                 self.conn.createXML(cfg.to_xml(), flags)
             else:
                 dom.createWithFlags(flags)
@@ -807,7 +807,7 @@ class Host:
             raise BackendError(problem)
         linux = isinstance(spec.answers, autoinstall.LinuxAnswers)
         if spec.os_id != ("linux" if linux else "win11") or not spec.iso or not spec.disk_gib or not self.can_import:
-            raise BackendError(tr("Unattended installation needs Windows 11 or Ubuntu, its ISO, a new disk and the user "
+            raise BackendError(tr("Unattended installation needs Windows 11, Ubuntu or Debian, its ISO, a new disk and the user "
                                   "connection."))
         path = SESSION_DIR / f"{spec.name}-respuestas.iso"
         try:
@@ -818,11 +818,12 @@ class Host:
                 build_iso(answers, path)
         except RuntimeError as exc:
             raise BackendError(str(exc)) from None
-        created.append(str(path))
-        cfg.add_disk(str(path), "sata", "cdrom")
+        cfg.answers = str(path)
+        if path.exists():  # Debian no usa disco de respuestas
+            created.append(str(path))
+            cfg.add_disk(str(path), "sata", "cdrom")
         if not linux and spec.answers.tools and (tools := self.find_virtio_win()):
             cfg.add_disk(tools, "sata", "cdrom")
-        cfg.answers = str(path)
 
     def _press_key(self, uuid):
         """El disco de Windows pide «pulsa una tecla» para arrancar; aquí no hay quien la pulse."""
@@ -841,7 +842,7 @@ class Host:
             return False
         path = Path(cfg.answers)
         for drive in cfg.disks:
-            # La ISO de Ubuntu volvería a arrancar el instalador; la de Windows pide pulsar una tecla.
+            # La ISO de Linux volvería a arrancar el instalador; la de Windows pide pulsar una tecla.
             if drive.device == "cdrom" and drive.source and (drive.source == cfg.answers or self._installer(cfg)):
                 self.change_media(uuid, drive.target, "")
         cfg = DomainConfig(dom.XMLDesc(libvirt.VIR_DOMAIN_XML_INACTIVE))
@@ -859,7 +860,7 @@ class Host:
 
     @staticmethod
     def _installer(cfg) -> autoinstall.Media | None:
-        """Lo que falta para instalar Ubuntu; None si no es el caso."""
+        """Lo que falta para instalar Ubuntu o Debian; None si no es el caso."""
         media = autoinstall.Media(cfg.answers) if cfg.answers else None
         return media if media and media.ready else None
 

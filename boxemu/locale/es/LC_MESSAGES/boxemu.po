@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 16:26-0600\n"
+"POT-Creation-Date: 2026-12-23 18:23-0600\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
 "Language: es\n"
@@ -245,8 +245,8 @@ msgstr "Ya existe una máquina llamada «{name}»."
 msgid "The ISO image does not exist: {iso}"
 msgstr "No existe la imagen ISO: {iso}"
 
-msgid "Unattended installation needs Windows 11 or Ubuntu, its ISO, a new disk and the user connection."
-msgstr "La instalación desatendida necesita Windows 11 o Ubuntu, su ISO, un disco nuevo y la conexión de usuario."
+msgid "Unattended installation needs Windows 11, Ubuntu or Debian, its ISO, a new disk and the user connection."
+msgstr "La instalación desatendida necesita Windows 11, Ubuntu o Debian, su ISO, un disco nuevo y la conexión de usuario."
 
 msgid "You can only import into this computer's user connection."
 msgstr "Solo se puede importar en la conexión de usuario de este equipo."
@@ -1570,8 +1570,8 @@ msgstr "El sistema se deduce solo del nombre del archivo."
 msgid "Unattended installation (xorriso)"
 msgstr "Instalación desatendida (xorriso)"
 
-msgid "Installs Windows 11 and Ubuntu without you answering their screens."
-msgstr "Instala Windows 11 y Ubuntu sin que respondas sus pantallas."
+msgid "Installs Windows 11, Ubuntu and Debian without you answering their screens."
+msgstr "Instala Windows 11, Ubuntu y Debian sin que respondas sus pantallas."
 
 msgid "The installer has to be answered by hand."
 msgstr "Hay que responder el instalador a mano."
@@ -3494,6 +3494,9 @@ msgstr "Instalar los complementos (pantalla, portapapeles, red)"
 msgid "I accept the Windows license terms"
 msgstr "Acepto los términos de licencia de Windows"
 
+msgid "Install the desktop (GNOME)"
+msgstr "Instalar el escritorio (GNOME)"
+
 msgid "User:"
 msgstr "Usuario:"
 
@@ -3509,8 +3512,9 @@ msgstr "Idioma y región:"
 msgid "Keyboard:"
 msgstr "Teclado:"
 
-msgid "Install Ubuntu without questions"
-msgstr "Instalar Ubuntu sin preguntas"
+#, python-brace-format
+msgid "Install {system} without questions"
+msgstr "Instalar {system} sin preguntas"
 
 msgid "Keyboard and region:"
 msgstr "Teclado y región:"
@@ -3523,6 +3527,9 @@ msgstr " Para los complementos, descarga antes virtio-win.iso en tu carpeta de d
 
 msgid "It uses the whole virtual disk and takes a while. The machine turns off when finished, and BoxEmu starts it again, ready to use."
 msgstr "Usa todo el disco virtual y tarda un rato. Al terminar, la máquina se apaga y BoxEmu la vuelve a iniciar, lista para usarse."
+
+msgid " It downloads what the image does not include, so it needs Internet."
+msgstr " Descarga lo que la imagen no incluye, así que necesita Internet."
 
 msgid "Type a name for the machine."
 msgstr "Escribe un nombre para la máquina."

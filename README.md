@@ -91,7 +91,7 @@ its file, run the program again and add the language to `NAMES` in `boxemu/i18n.
 - `boxemu/external.py`: VirtualBox and standalone QEMU.
 - `boxemu/coexist.py`: shares cores between VirtualBox and KVM.
 - `boxemu/osinfo.py`, `advice.py` and `recipes.py`: recognize systems and recommend.
-- `boxemu/unattended.py`, `boxemu/autoinstall.py`: answers to install Windows 11 and Ubuntu.
+- `boxemu/unattended.py`, `boxemu/autoinstall.py`: answers to install Windows 11, Ubuntu and Debian.
 - `boxemu/media.py`: disks and images of all connections.
 - `boxemu/networks.py`: libvirt and Docker networks.
 - `boxemu/firmware.py`: UEFI boot configuration of each snapshot.
@@ -132,8 +132,8 @@ Pushing a `v1.2.3` tag that matches `__version__` builds, tests and publishes th
 - Port forwarding is enabled by BoxEmu: if the machine was started from another tool, it applies when
   BoxEmu opens.
 - Machines can only be created on QEMU/KVM connections.
-- Unattended installation is only for Windows 11 and Ubuntu (Server, and Desktop 24.04 or later), on the user
-  connection. Ubuntu needs `xorriso`.
+- Unattended installation is only for Windows 11, Ubuntu (Server, and Desktop 24.04 or later) and Debian (netinst
+  or DVD, tried with 12 and 13), on the user connection. Ubuntu and Debian need `xorriso`; Debian, also Internet.
 - Docker networks cannot be edited: Docker does not allow it. VirtualBox networks do not appear yet.
 - VMware machines can only be imported; they are not listed or controlled yet.
 - On the system connection, cancelling a clone waits for the current disk to finish.

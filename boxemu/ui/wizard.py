@@ -266,11 +266,12 @@ class NewVMDialog(QDialog):
         questions = QWidget()
         form = QFormLayout(questions)
         form.setContentsMargins(18, 0, 0, 0)
+        self.desktop = QCheckBox(tr("Install the desktop (GNOME)"), checked=True)
         self.auto_note = QLabel(wordWrap=True, objectName="dim")
         for label, widget in ((tr("User:"), self.user), (tr("Password:"), self.password), (tr("Edition:"),
                                                                                            self.edition),
                               (tr("Language and region:"), self.language), (tr("Keyboard:"), self.keyboard),
-                              ("", self.tools), ("", self.license), ("", self.auto_note)):
+                              ("", self.desktop), ("", self.tools), ("", self.license), ("", self.auto_note)):
             form.addRow(label, widget)
         self._auto_form, self._auto_system = form, ""
         questions.hide()
@@ -285,12 +286,12 @@ class NewVMDialog(QDialog):
         return self.unattended
 
     def _can_automate(self) -> str:
-        """El sistema que se puede instalar solo: «windows», «ubuntu» o vacío."""
+        """El sistema que se puede instalar solo: «windows», «ubuntu», «debian» o vacío."""
         info, host = self._known(), self._hosts[self.host.currentIndex()][0]
         if not (info and host.can_import and self.with_disk.isChecked()):
             return ""
         if info.auto:
-            return "ubuntu"
+            return info.auto
         return "windows" if info.preset == "win11" and info.arch == "x86_64" and info.language and iso_tool() else ""
 
     def _show_unattended(self, system):
@@ -300,10 +301,11 @@ class NewVMDialog(QDialog):
             self._auto_system, windows = system, system == "windows"
             self.auto.setChecked(False)
             self.auto.setText(tr("Install Windows without questions") if windows else
-                              tr("Install Ubuntu without questions"))
+                              tr("Install {system} without questions", system=system.title()))
             for widget in (self.edition, self.tools, self.license):
                 self._auto_form.setRowVisible(widget, windows)
             self._auto_form.setRowVisible(self.language, not windows)
+            self._auto_form.setRowVisible(self.desktop, system == autoinstall.DEBIAN)
             self._auto_form.labelForField(self.keyboard).setText(tr("Keyboard and region:") if windows else tr("Keyboard:"))
             self.user.setText(system_user() if windows else autoinstall.suggest_user(system_user()))
             self.keyboard.setText(system_locale() if windows else autoinstall.host_keyboard())
@@ -315,6 +317,8 @@ class NewVMDialog(QDialog):
             else:
                 note = tr("It uses the whole virtual disk and takes a while. The machine turns off when finished, and "
                           "BoxEmu starts it again, ready to use.")
+                if system == autoinstall.DEBIAN:
+                    note += tr(" It downloads what the image does not include, so it needs Internet.")
             self.auto_note.setText(note)
         self._fit()
 
@@ -322,10 +326,10 @@ class NewVMDialog(QDialog):
         system = self._can_automate()
         if not (system and self.auto.isChecked()):
             return None
-        if system == "ubuntu":
+        if system != "windows":
             return autoinstall.LinuxAnswers(self.user.text().strip(), self.password.text(), "",
                                             self.language.text().strip(), self.keyboard.text().strip(),
-                                            autoinstall.host_timezone())
+                                            autoinstall.host_timezone(), system, self.desktop.isChecked())
         return Answers(self.user.text().strip(), self.password.text(), "", self.edition.currentData(),
                        self._known().language, self.keyboard.text().strip(), self.tools.isChecked(),
                        self.license.isChecked())

@@ -1,7 +1,8 @@
-"""Instalación desatendida de Ubuntu: respuestas, disco y núcleo del instalador. Sin Qt ni libvirt.
+"""Instalación desatendida de Ubuntu y Debian: respuestas y núcleo del instalador. Sin Qt ni libvirt.
 
-El instalador solo se salta la confirmación si el núcleo recibe «autoinstall». En vez de rehacer la ISO, se saca
-de ella el núcleo y la máquina arranca con él mientras instala; por un canal avisa si terminó o falló.
+En vez de rehacer la ISO, se saca de ella el núcleo y la máquina arranca con él mientras instala; por un canal avisa
+si terminó o falló. Ubuntu lee las respuestas de un disco y solo se salta la confirmación si el núcleo recibe
+«autoinstall». Debian las busca en su disco inicial (initrd), así que se le añaden ahí.
 """
 from __future__ import annotations
 
@@ -21,9 +22,26 @@ from .unattended import computer_name, write_iso
 
 ARCH = "x86_64"  # la única comprobada
 CHANNEL = "org.boxemu.install.0"
-KERNEL = "/casper/vmlinuz", "/casper/initrd"
 INFO = "/.disk/info"
-MARK = "/casper/install-sources.yaml"  # lo traen las ISO cuyo instalador admite respuestas
+UBUNTU, DEBIAN = "ubuntu", "debian"
+
+
+@dataclass(frozen=True)
+class Installer:
+    """Dónde está cada cosa en la ISO. `mark` solo lo traen aquellas cuyo instalador admite respuestas."""
+    pattern: str  # cómo se presenta en INFO: nombre, versión, LTS y arquitectura
+    kernel: str
+    initrd: str
+    mark: str
+    options: str
+
+
+INSTALLERS = {
+    UBUNTU: Installer(r"(Ubuntu)(?:-Server)? (\d+\.\d+)[\d.]*( LTS)?\b.* (amd64|arm64)\b", "/casper/vmlinuz",
+                      "/casper/initrd", "/casper/install-sources.yaml", "autoinstall quiet splash"),
+    DEBIAN: Installer(r"(Debian) GNU/Linux (\d+)[\d.]*() .* (amd64|arm64) (?:NETINST|DVD|CD)\b", "/install.amd/vmlinuz",
+                      "/install.amd/initrd.gz", "/install.amd/initrd.gz", "auto=true priority=critical vga=788 quiet"),
+}
 DONE, FAILED = "boxemu-done", "boxemu-error"
 RESERVED = {"root", "admin", "adm", "daemon", "bin", "sys", "sync", "games", "man", "lp", "mail", "news", "uucp", "proxy",
             "backup", "list", "irc", "nobody", "sudo", "staff", "users", "operator", "plugdev", "netdev", "systemd-network",
@@ -89,6 +107,8 @@ class LinuxAnswers:
     language: str = "en_US"
     keyboard: str = "us"  # distribución o distribución+variante
     timezone: str = "Etc/UTC"
+    system: str = UBUNTU
+    desktop: bool = True  # solo Debian: Ubuntu trae una ISO para cada caso
 
     def problem(self) -> str:
         if not re.fullmatch(r"[a-z][a-z0-9_-]{0,31}", self.user):
@@ -134,8 +154,104 @@ def _extract(iso, pairs) -> bool:
     return done.returncode == 0 and all(Path(t).is_file() for _, t in pairs)
 
 
-def release(iso) -> tuple[str, str, str] | None:
-    """(nombre, versión, arquitectura) si es un Ubuntu cuyo instalador admite respuestas; None si no.
+# main-menu[240]: WARNING **: Configuring 'partman-base' failed with error code 1
+ERROR = "main-menu.[0-9].*failed with error code"
+
+
+def cpio(files: dict[str, tuple[int, str]]) -> bytes:
+    """Archivos (permisos y contenido) en el formato del disco inicial de Linux (cpio «newc»)."""
+    out = b""
+    entries = [(name, 0o100000 | mode, text.encode()) for name, (mode, text) in files.items()]
+    for inode, (name, mode, body) in enumerate([*entries, ("TRAILER!!!", 0, b"")], 1):
+        raw = name.encode() + b"\0"
+        fields = (inode, mode, 0, 0, 1, 0, len(body), 0, 0, 0, 0, len(raw), 0)
+        for part in (b"070701" + b"".join(b"%08X" % n for n in fields) + raw, body):
+            out += part + b"\0" * (-len(part) % 4)
+    return out
+
+
+def _tell(word: str) -> str:
+    """Orden que avisa por el canal desde el instalador de Debian, que no tiene udev con nombres."""
+    return (f"modprobe virtio_console; p=$(grep -lx {CHANNEL} /sys/class/virtio-ports/*/name | head -n1); "
+            f"echo {word} > /dev/$(basename $(dirname $p))")
+
+
+def debian_files(a: LinuxAnswers) -> dict[str, tuple[int, str]]:
+    """Lo que se añade al disco inicial de Debian: las respuestas y quien vigila los errores.
+
+    El instalador no avisa de ellos: solo quedan en su registro mientras espera en pantalla. No sirve
+    preseed/early_command, que espera a que acabe todo lo que lanza.
+    """
+    watch = f"""#!/bin/sh
+while sleep 5; do
+    if grep -q '{ERROR}' /var/log/syslog; then
+        {_tell(FAILED)}
+        break
+    fi
+done </dev/null >/dev/null 2>&1 &
+"""
+    return {"preseed.cfg": (0o600, preseed(a)), "lib/debian-installer-startup.d/S99boxemu": (0o755, watch)}
+
+
+def preseed(a: LinuxAnswers) -> str:
+    """Respuestas del instalador de Debian."""
+    layout, _, variant = a.keyboard.partition("+")
+    disk = ('d=$(list-devices disk | head -n1); debconf-set partman-auto/disk "$d"; '
+            'debconf-set grub-installer/bootdev "$d"')
+    keys = (f"sed -i 's/^XKBLAYOUT=.*/XKBLAYOUT=\"{layout}\"/; s/^XKBVARIANT=.*/XKBVARIANT=\"{variant}\"/' "
+            "/target/etc/default/keyboard")
+    # A estas alturas el CD ya no está montado y apt esperaría a que alguien lo insertara. Sin red no se instalan,
+    # pero el sistema sí.
+    tools = ("sed -i 's/^deb cdrom/#&/' /target/etc/apt/sources.list; in-target apt-get update; "
+             "in-target apt-get install -y qemu-guest-agent" + (" spice-vdagent" if a.desktop else ""))
+    lines = (
+        ("debian-installer/locale", "string", f"{a.language}.UTF-8"),
+        ("keyboard-configuration/xkb-keymap", "select", layout),
+        ("netcfg/choose_interface", "select", "auto"),
+        ("netcfg/get_hostname", "string", computer_name(a.computer).lower()),
+        ("netcfg/get_domain", "string", ""),
+        ("hw-detect/load_firmware", "boolean", "false"),
+        ("apt-setup/use_mirror", "boolean", "true"),  # con el DVD no usaría ninguno, y no trae los agentes
+        ("mirror/country", "string", "manual"),
+        ("mirror/http/hostname", "string", "deb.debian.org"),
+        ("mirror/http/directory", "string", "/debian"),
+        ("mirror/http/proxy", "string", ""),
+        ("passwd/root-login", "boolean", "false"),  # el usuario queda en sudo
+        ("passwd/user-fullname", "string", a.user),
+        ("passwd/username", "string", a.user),
+        ("passwd/user-password-crypted", "password", hash_password(a.password)),
+        ("clock-setup/utc", "boolean", "true"),
+        ("time/zone", "string", a.timezone),
+        ("clock-setup/ntp", "boolean", "true"),
+        ("partman-auto/method", "string", "regular"),
+        ("partman-auto/choose_recipe", "select", "atomic"),
+        ("partman-partitioning/confirm_write_new_label", "boolean", "true"),
+        ("partman/choose_partition", "select", "finish"),
+        ("partman/confirm", "boolean", "true"),
+        ("partman/confirm_nooverwrite", "boolean", "true"),
+        ("partman-efi/non_efi_system", "boolean", "true"),
+        ("apt-setup/cdrom/set-first", "boolean", "false"),
+        ("apt-setup/disable-cdrom-entries", "boolean", "true"),
+        ("apt-setup/non-free-firmware", "boolean", "true"),
+        ("pkgsel/include", "string", "console-setup"),  # sin él, la consola se queda en teclado inglés
+        ("grub-installer/only_debian", "boolean", "true"),
+        ("grub-installer/with_other_os", "boolean", "true"),
+        ("finish-install/reboot_in_progress", "note", ""),
+        ("debian-installer/exit/poweroff", "boolean", "true"),  # el siguiente arranque ya no lleva este núcleo
+        ("partman/early_command", "string", disk),
+        ("preseed/late_command", "string", f"{keys}; {tools} || true; {_tell(DONE)}"),
+    )
+    chosen = "standard, gnome-desktop" if a.desktop else "standard"
+    # El sistema instalado vuelve a preguntar el teclado si no se da por contestada «variant», aunque vaya vacía.
+    package = "keyboard-configuration keyboard-configuration"
+    keyboard = (f"{package}/variant select \n{package}/layoutcode string {layout}\n"
+                f"{package}/variantcode string {variant}\n")
+    return "".join(f"d-i {key} {kind} {value}\n" for key, kind, value in lines) + keyboard + (
+        f"tasksel tasksel/first multiselect {chosen}\npopularity-contest popularity-contest/participate boolean false\n")
+
+
+def release(iso) -> tuple[str, str, str, str] | None:
+    """(sistema, nombre, versión, arquitectura) si el instalador de la ISO admite respuestas; None si no.
 
     Lo dice el contenido de la ISO: osinfo-db tarda en conocer las versiones nuevas.
     """
@@ -143,41 +259,62 @@ def release(iso) -> tuple[str, str, str] | None:
         return None
     with tempfile.TemporaryDirectory() as tmp:
         info = Path(tmp, "info")
-        if not _extract(iso, [(INFO, info), (MARK, Path(tmp, "m"))]):
+        if not _extract(iso, [(INFO, info)]):
             return None
-        found = re.match(r"(Ubuntu)(?:-Server)? (\d+\.\d+)[\d.]*( LTS)?\b.* (amd64|arm64)\b", info.read_text(errors="replace"))
-    if not found:
-        return None  # Kubuntu, Xubuntu… sin probar
-    return f"{found[1]} {found[2]}{found[3] or ''}", found[2], {"amd64": "x86_64", "arm64": "aarch64"}[found[4]]
+        text = info.read_text(errors="replace")
+        for system, installer in INSTALLERS.items():
+            found = re.match(installer.pattern, text)  # Kubuntu, Debian Live… sin probar
+            if found and _extract(iso, [(installer.mark, Path(tmp, "m"))]):
+                return (system, f"{found[1]} {found[2]}{found[3] or ''}", found[2],
+                        {"amd64": "x86_64", "arm64": "aarch64"}[found[4]])
+    return None
 
 
 class Media:
-    """Archivos de una instalación en curso, junto a su disco de respuestas."""
+    """Archivos de una instalación en curso: el núcleo y, en Ubuntu, su disco de respuestas (`iso`)."""
 
     def __init__(self, answers):
         self.iso = Path(answers)
         self.folder = self.iso.with_name(self.iso.name.removesuffix("-respuestas.iso") + "-instalador")
-        self.kernel, self.initrd, self.log = (self.folder / n for n in ("vmlinuz", "initrd", "estado"))
+        self.kernel, self.initrd, self.log, self._options = (
+            self.folder / n for n in ("vmlinuz", "initrd", "estado", "opciones"))
 
     def build(self, answers: LinuxAnswers, iso):
         if self.folder.exists():
             raise RuntimeError(tr("{path} already exists.", path=self.folder))
-        write_iso(self.iso, "cidata", {"user-data": user_data(answers), "meta-data": "instance-id: boxemu\n"})
+        installer = INSTALLERS[answers.system]
+        if answers.system == UBUNTU:
+            write_iso(self.iso, "cidata", {"user-data": user_data(answers), "meta-data": "instance-id: boxemu\n"})
         self.folder.mkdir(mode=0o700)
-        files = [(KERNEL[0], self.kernel), (KERNEL[1], self.initrd)]
-        if not _extract(iso, files):
+        try:
+            files = [(installer.kernel, self.kernel), (installer.initrd, self.initrd)]
+            if not _extract(iso, files):
+                raise RuntimeError(tr("The installer could not be read from the ISO image."))
+            for _, path in files:
+                path.chmod(0o600)
+            self._options.write_text(installer.options)
+            if answers.system == DEBIAN:
+                with self.initrd.open("ab") as out:  # el núcleo une los discos iniciales que van seguidos
+                    out.write(b"\0" * (-out.tell() % 4) + cpio(debian_files(answers)))
+        except BaseException:
             self.remove()
-            raise RuntimeError(tr("The installer could not be read from the ISO image."))
-        for _, path in files:
-            path.chmod(0o600)
+            raise
 
     @property
     def ready(self) -> bool:
         return self.kernel.is_file() and self.initrd.is_file()
 
     @property
+    def options(self) -> str:
+        """Parámetros del núcleo."""
+        try:
+            return self._options.read_text()
+        except OSError:
+            return INSTALLERS[UBUNTU].options  # empezada con BoxEmu 0.5.0
+
+    @property
     def state(self) -> str:
-        """Lo último que contó el instalador: DONE, FAILED o vacío."""
+        """Lo que contó el instalador: DONE, FAILED o vacío."""
         try:
             words = self.log.read_text(errors="replace").split()
         except OSError:
@@ -186,7 +323,7 @@ class Media:
 
     def remove(self):
         self.iso.unlink(missing_ok=True)
-        for path in (self.kernel, self.initrd, self.log):
+        for path in (self.kernel, self.initrd, self.log, self._options):
             path.unlink(missing_ok=True)
         try:
             self.folder.rmdir()

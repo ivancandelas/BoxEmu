@@ -740,7 +740,7 @@ class MainWindow(QMainWindow):
         if finished:
             self.statusBar().showMessage(tr("“{name}” is now installed; its answer disk was deleted.", name=vm.name),
                                          15000)
-            if not active and vm.key in self._installing:  # Ubuntu se apaga al terminar; se vio instalarse ahora
+            if not active and vm.key in self._installing:  # Linux se apaga al terminar; se vio instalarse ahora
                 self._guard([vm], lambda: self._start_vm(vm, True, False))
             self._installing.discard(vm.key)
 
