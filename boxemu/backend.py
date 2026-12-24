@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import functools
+import json
 import os
 import re
 import shutil
@@ -17,11 +18,12 @@ from urllib.parse import urlsplit
 import libvirt
 import libvirt_qemu
 
-from . import autoinstall, firmware, importer, networks, versions
+from . import autoinstall, disks, firmware, importer, networks, versions
 from .advice import Machine
 from .domxml import ARCHES, PRESETS, Disk, DomainConfig, Nic, SharedFolder, new_domain
 from .i18n import tr
 from .unattended import Answers, build_iso
+from .usage import Counters
 
 libvirt.registerErrorHandler(lambda *_: None, None)  # los errores llegan como excepciones
 
@@ -121,6 +123,8 @@ class NewVM:
     arch: str = "x86_64"
     osinfo: str = ""  # identificador de osinfo-db, si se reconoció la ISO
     answers: Answers | autoinstall.LinuxAnswers | None = None  # instalación desatendida
+    own_disk: disks.DiskInfo | None = None  # un disco que ya existe
+    copy_disk: bool = True  # con own_disk: usar una copia, sin tocar el original
 
 
 @dataclass(frozen=True)
@@ -377,15 +381,39 @@ class Host:
     def processors(self) -> int:
         return self.conn.getInfo()[2]
 
-    def counters(self) -> dict[str, tuple[float, int]]:
-        """{uuid: (segundos de procesador acumulados, bytes de memoria)} de lo encendido."""
+    def counters(self) -> dict[str, Counters]:
+        """Consumo acumulado de lo encendido, por uuid."""
+        def total(stats, kind, *names):
+            """(entrada, salida) de todos los discos o adaptadores; None si no se sabe."""
+            sums = [[v for k, v in stats.items() if re.fullmatch(rf"{kind}\.\d+\.{name}", k)] for name in names]
+            return tuple(map(sum, sums)) if all(sums) else None
         found = {}
         for dom, stats in self.conn.getAllDomainStats(
-                libvirt.VIR_DOMAIN_STATS_CPU_TOTAL | libvirt.VIR_DOMAIN_STATS_BALLOON):
+                libvirt.VIR_DOMAIN_STATS_CPU_TOTAL | libvirt.VIR_DOMAIN_STATS_BALLOON
+                | libvirt.VIR_DOMAIN_STATS_BLOCK | libvirt.VIR_DOMAIN_STATS_INTERFACE):
             if "cpu.time" in stats:
                 memory = stats.get("balloon.rss") or stats.get("balloon.current", 0)
-                found[dom.UUIDString()] = stats["cpu.time"] / 1e9, memory * 1024
+                found[dom.UUIDString()] = Counters(
+                    stats["cpu.time"] / 1e9, memory * 1024, total(stats, "block", r"rd\.bytes", r"wr\.bytes"),
+                    total(stats, "net", r"rx\.bytes", r"tx\.bytes") or self._guest_traffic(dom))
         return found
+
+    @staticmethod
+    def _guest_traffic(dom) -> tuple[int, int] | None:
+        """Con la red NAT de usuario, solo el agente del invitado sabe cuánto se ha transmitido."""
+        try:
+            root = ET.fromstring(dom.XMLDesc())
+            if not any(t.get("name") == "org.qemu.guest_agent.0" and t.get("state") == "connected"
+                       for t in root.findall("devices/channel/target")):
+                return None
+            macs = {m.get("address", "").lower() for m in root.findall("devices/interface/mac")}
+            nics = json.loads(libvirt_qemu.qemuAgentCommand(dom, '{"execute": "guest-network-get-interfaces"}', 1, 0))
+        except (libvirt.libvirtError, ValueError):
+            return None  # se apagó, o el agente no responde
+        # Solo los adaptadores de la máquina: sus redes internas contarían dos veces.
+        used = [n["statistics"] for n in nics.get("return", [])
+                if n.get("hardware-address", "").lower() in macs and n.get("statistics")]
+        return (sum(n["rx-bytes"] for n in used), sum(n["tx-bytes"] for n in used)) if used else None
 
     def machine(self) -> Machine:
         """Capacidad del equipo y lo que tiene libre ahora mismo."""
@@ -756,10 +784,12 @@ class Host:
         if any(d.name() == name for d in self.conn.listAllDomains()):
             raise BackendError(tr("A machine named “{name}” already exists.", name=name))
 
-    def create(self, spec: NewVM) -> str:
+    def create(self, spec: NewVM, progress=None, cancelled=None) -> str:
         self._check_name(spec.name)
         if spec.iso and self.local and not Path(spec.iso).is_file():
             raise BackendError(tr("The ISO image does not exist: {iso}", iso=spec.iso))
+        if spec.own_disk:
+            self._check_own_disk(spec)
         networks = self.networks() if not self.session else []
         network = "default" if "default" in networks or not networks else networks[0]
         cfg = new_domain(spec.name, spec.os_id, spec.memory, spec.cpus, virt=spec.virt, arch=spec.arch,
@@ -771,6 +801,13 @@ class Host:
                 path = self.create_disk(spec.name, spec.disk_gib, spec.pool)
                 created.append(path)
                 cfg.add_disk(path, PRESETS[spec.os_id].bus if spec.arch == "x86_64" else "virtio")
+            elif spec.own_disk:
+                bus = PRESETS[spec.os_id].bus if spec.arch == "x86_64" else "virtio"
+                if spec.copy_disk:
+                    created.append(self._copy_own_disk(spec, progress, cancelled))
+                    cfg.add_disk(created[0], bus)
+                else:
+                    cfg.add_disk(spec.own_disk.path, bus, fmt=spec.own_disk.format)
             cfg.add_disk(spec.iso, "sata" if spec.arch == "x86_64" else "scsi", "cdrom")
             if spec.answers:
                 self._add_answers(cfg, spec, created)
@@ -780,6 +817,31 @@ class Host:
             if cfg.answers:
                 self._forget_answers(cfg.answers)
             raise
+
+    def _check_own_disk(self, spec):
+        if not self.can_import:
+            raise BackendError(tr("An existing disk can only be used on this computer's user connection."))
+        path = os.path.realpath(spec.own_disk.path)
+        disks.probe(path)  # pudo encenderse o borrarse desde que se eligió
+        if spec.copy_disk:
+            return
+        if not spec.own_disk.direct:
+            raise BackendError(tr("That disk has to be copied to be used."))
+        users = [dom.name() for dom in self.conn.listAllDomains()
+                 if path in map(os.path.realpath, self._all_disk_paths(dom))]
+        if users:
+            raise BackendError(tr("“{name}” already uses that disk. Make a copy of it instead.", name=", ".join(users)))
+        if disks.has_children(path) or path in map(os.path.realpath, self._backing_files([path]).values()):
+            raise BackendError(tr("Other disks derive from this one; changing it would damage them."))
+
+    def _copy_own_disk(self, spec, progress, cancelled) -> str:
+        pool = self._pool(spec.pool)
+        folder = Path(ET.fromstring(pool.XMLDesc()).findtext("target/path"))
+        importer.require_space(folder, importer.check_disk(spec.own_disk.source))
+        target = folder / ET.fromstring(self._volume_xml(pool, spec.name, 1)).findtext("name")
+        importer.convert_disk(spec.own_disk.source, target, progress, cancelled)
+        self._refresh(pool)
+        return str(target)
 
     def _define_new(self, cfg) -> str:
         uuid = self.conn.defineXML(cfg.to_xml()).UUIDString()

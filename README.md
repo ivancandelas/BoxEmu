@@ -52,6 +52,10 @@ When creating, a “Recommended” panel explains what suits you. For machines i
 `osinfo-db` (`gir1.2-libosinfo-1.0`) and adapts to your computer; for containers it suggests ports,
 volumes and limits based on the image, which you can search for on Docker Hub.
 
+A machine can also be created from a disk you already have (qcow2, raw, VDI, VMDK or VHD), such as a
+cloud image. BoxEmu reads what it is, turns on UEFI if the disk needs it, and works on a copy or on the
+file itself; disks from other programs are always copied.
+
 Deleting moves the machine or container to the trash: it is hidden, stays intact and can be recovered
 instantly. It is only erased from there. Clones show their progress and can be cancelled.
 
@@ -59,6 +63,9 @@ Windows 11 can be installed without answering questions: BoxEmu offers it when y
 (needs `xorriso`). The window has two views: list with details (Ctrl+1) and a table to act on several
 at once (Ctrl+2). Home sums up what is running and how much it uses, Ctrl+K finds any action, and
 “View” has the light, dark and system themes.
+
+“Filter”, next to the search box, narrows the list by status and type. The “Usage” tab of each machine
+and container has charts of its processor, memory, disk and network over the last five minutes.
 
 “Disks and images” shows, enlarges and deletes disks, ISO files, images and volumes; whatever is in use
 cannot be deleted. “Networks” shows, creates, edits and deletes libvirt and Docker networks, and
@@ -93,6 +100,7 @@ its file, run the program again and add the language to `NAMES` in `boxemu/i18n.
 - `boxemu/osinfo.py`, `advice.py` and `recipes.py`: recognize systems and recommend.
 - `boxemu/unattended.py`, `boxemu/autoinstall.py`: answers to install Windows 11, Ubuntu, Debian,
   Fedora and FreeBSD.
+- `boxemu/disks.py`: recognizes a disk that already exists.
 - `boxemu/media.py`: disks and images of all connections.
 - `boxemu/networks.py`: libvirt and Docker networks.
 - `boxemu/firmware.py`: UEFI boot configuration of each snapshot.
@@ -133,6 +141,10 @@ Pushing a `v1.2.3` tag that matches `__version__` builds, tests and publishes th
 - Port forwarding is enabled by BoxEmu: if the machine was started from another tool, it applies when
   BoxEmu opens.
 - Machines can only be created on QEMU/KVM connections.
+- An existing disk can only be used on the user connection. One made of several files must keep them in the
+  same folder.
+- The usage charts start when BoxEmu opens and pause while its window is hidden. Network usage of a machine
+  with the default NAT needs `qemu-guest-agent` inside it; VirtualBox and standalone QEMU do not show it.
 - Unattended installation is only for Windows 11, Ubuntu (Server, and Desktop 24.04 or later), Debian (tried with 12
   and 13), Fedora (tried with 44 and 45) and FreeBSD (tried with 15.2), on the user connection. All but Windows need
   `xorriso`. Debian and Fedora need Internet and their “netinst” or DVD image, not the live one. FreeBSD needs its

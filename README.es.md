@@ -52,6 +52,10 @@ Al crear, un panel «Recomendado» explica qué conviene. Para máquinas reconoc
 `osinfo-db` (`gir1.2-libosinfo-1.0`) y se ajusta a tu equipo; para contenedores propone puertos,
 volúmenes y límites según la imagen, que puedes buscar en Docker Hub.
 
+También se puede crear una máquina con un disco que ya tienes (qcow2, raw, VDI, VMDK o VHD), como una
+imagen de nube. BoxEmu lee qué es, activa UEFI si el disco lo necesita y trabaja con una copia o con el
+mismo archivo; los discos de otros programas siempre se copian.
+
 Al eliminar, la máquina o el contenedor va a la papelera: se oculta, sigue intacto y se recupera al
 instante. Solo se borra desde ahí. Los clones muestran su avance y se pueden cancelar.
 
@@ -59,6 +63,9 @@ Windows 11 se puede instalar sin responder preguntas: BoxEmu lo ofrece al elegir
 (necesita `xorriso`). La ventana tiene dos vistas: lista con detalle (Ctrl+1) y tabla para actuar sobre varias a la vez
 (Ctrl+2). El inicio resume qué corre y cuánto consume, Ctrl+K busca cualquier acción y en «Ver» se
 elige tema claro, oscuro o el del sistema.
+
+«Filtrar», junto al buscador, reduce la lista por estado y por tipo. La pestaña «Consumo» de cada máquina
+y contenedor tiene gráficas de su procesador, memoria, disco y red de los últimos cinco minutos.
 
 En «Discos e imágenes» se ven, agrandan y eliminan discos, ISO,
 imágenes y volúmenes; lo que está en uso no se puede borrar. En «Redes» se ven, crean,
@@ -90,7 +97,9 @@ su archivo, vuelve a ejecutar el programa y añade el idioma a `NAMES` en `boxem
 - `boxemu/external.py`: VirtualBox y QEMU suelto.
 - `boxemu/coexist.py`: reparto de núcleos entre VirtualBox y KVM.
 - `boxemu/osinfo.py`, `advice.py` y `recipes.py`: reconocer sistemas y recomendar.
-- `boxemu/unattended.py`: respuestas para instalar Windows 11.
+- `boxemu/unattended.py`, `boxemu/autoinstall.py`: respuestas para instalar Windows 11, Ubuntu, Debian,
+  Fedora y FreeBSD.
+- `boxemu/disks.py`: reconoce un disco que ya existe.
 - `boxemu/media.py`: discos e imágenes de todas las conexiones.
 - `boxemu/networks.py`: redes de libvirt y Docker.
 - `boxemu/firmware.py`: configuración de arranque UEFI de cada instantánea.
@@ -129,7 +138,15 @@ Al subir una etiqueta `v1.2.3` igual a `__version__` se construye, prueba y publ
 - El reenvío de puertos lo activa BoxEmu: con la máquina iniciada desde otra herramienta,
   se aplica al abrir BoxEmu.
 - Crear máquinas solo funciona en conexiones QEMU/KVM.
-- La instalación automática es solo para Windows 11, en la conexión de usuario.
+- Un disco existente solo se puede usar en la conexión de usuario. Si se compone de varios archivos, deben
+  estar en la misma carpeta.
+- Las gráficas de consumo empiezan al abrir BoxEmu y se detienen mientras su ventana está oculta. La red de
+  una máquina con el NAT predeterminado necesita `qemu-guest-agent` dentro; VirtualBox y QEMU suelto no la muestran.
+- La instalación automática es solo para Windows 11, Ubuntu (Server, y Desktop 24.04 o posterior), Debian (probado
+  con 12 y 13), Fedora (probado con 44 y 45) y FreeBSD (probado con 15.2), en la conexión de usuario. Todos menos
+  Windows necesitan `xorriso`. Debian y Fedora necesitan Internet y su imagen «netinst» o DVD, no la live. FreeBSD
+  necesita su imagen «disc1» o DVD y, mientras instala, espacio para una copia de ella; no trae escritorio.
+- OpenBSD se reconoce, pero su instalador se responde a mano.
 - Las redes de Docker no se editan: Docker no lo permite. Las de VirtualBox todavía no aparecen.
 - De VMware solo se importan máquinas; todavía no se listan ni se controlan.
 - En la conexión del sistema, cancelar un clon espera a que termine el disco en curso.

@@ -17,7 +17,7 @@ from pathlib import Path
 
 from boxemu import containers, media
 from boxemu.backend import OFF, PAUSED, RUNNING, BackendError
-from boxemu.containers import DOCKER, ContainerHost, decode_log, parse_container, status_text
+from boxemu.containers import _disk_traffic, _net_traffic, DOCKER, ContainerHost, decode_log, parse_container, status_text
 from boxemu.importer import Cancelled
 from boxemu.recipes import Mount, NewContainer, Port, suggest_port
 
@@ -134,7 +134,8 @@ class DockerTest(unittest.TestCase):
         self.assertEqual(c.mounts[0][0], "/datos")
         time.sleep(0.5)
         self.assertEqual(sorted(host.log_text(c).split("\n")), ["", "hola ñ", "mal"])
-        seconds, memory = host.counters()[cid]
+        seconds, memory, _, net = host.counters()[cid]
+        self.assertEqual(len(net), 2)
         self.assertGreaterEqual(seconds, 0)
         self.assertGreater(memory, 0)
         command = host.terminal_command(cid)
@@ -219,6 +220,18 @@ class DockerTest(unittest.TestCase):
         self.assertTrue(host.image_details(image))
         with self.assertRaisesRegex(BackendError, "No existe|denied|not exist"):
             host.pull("boxemu-no-existe/nada:1")
+
+
+class TrafficTest(unittest.TestCase):
+    def test_disk_layers_are_not_added(self):
+        def entry(minor, op, value):
+            return {"major": 8, "minor": minor, "op": op, "value": value}
+        stats = {"blkio_stats": {"io_service_bytes_recursive": [
+            entry(0, "read", 10), entry(0, "write", 4), entry(1, "Read", 10), entry(1, "Write", 4)]},
+            "networks": {"eth0": {"rx_bytes": 1, "tx_bytes": 2}, "eth1": {"rx_bytes": 10, "tx_bytes": 20}}}
+        self.assertEqual((_disk_traffic(stats), _net_traffic(stats)), ((10, 4), (11, 22)))
+        self.assertEqual((_disk_traffic({"blkio_stats": {"io_service_bytes_recursive": None}}), _net_traffic({})),
+                         (None, None))
 
 
 if __name__ == "__main__":

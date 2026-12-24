@@ -387,7 +387,7 @@ def _read_vmx(path):
 
 
 # --- Discos ---------------------------------------------------------------------------------
-def _qemu_img(*args) -> str:
+def qemu_img(*args) -> str:
     try:
         run = subprocess.run(["qemu-img", *args], capture_output=True, text=True, timeout=120)
     except FileNotFoundError:
@@ -402,7 +402,7 @@ def _qemu_img(*args) -> str:
 def check_disk(disk: SourceDisk) -> int:
     """Valida un disco y devuelve los bytes que puede ocupar su copia."""
     folder = disk.path.parent.resolve()
-    for layer in json.loads(_qemu_img("info", "--backing-chain", "--output=json", disk.spec)):
+    for layer in json.loads(qemu_img("info", "--backing-chain", "--output=json", disk.spec)):
         data = layer.get("format-specific", {}).get("data", {})
         extents = data.get("extents", []) if isinstance(data, dict) else []
         names = [layer["filename"], layer.get("full-backing-filename"),
@@ -416,7 +416,7 @@ def check_disk(disk: SourceDisk) -> int:
             if name.startswith("json:") or not Path(name).resolve().is_relative_to(folder):
                 raise ApplianceError(tr("The disk {name} points outside its folder: {name2}", name=disk.name,
                                         name2=name))
-    return json.loads(_qemu_img("measure", "--output=json", "-O", "qcow2", disk.spec))["required"]
+    return json.loads(qemu_img("measure", "--output=json", "-O", "qcow2", disk.spec))["required"]
 
 
 def convert_disk(disk: SourceDisk, target: Path, progress=None, cancelled=None):

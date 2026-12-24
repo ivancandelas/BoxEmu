@@ -1,5 +1,7 @@
 """Pruebas de la interfaz sin pantalla, con el controlador «test» de libvirt."""
 import os
+import shutil
+import subprocess
 import tempfile
 import time
 import unittest
@@ -19,6 +21,7 @@ from boxemu.advice import Machine
 from boxemu.coexist import Coexist
 from boxemu.containers import DOCKER, Container
 from boxemu.domxml import DomainConfig, Forward, Nic, SharedFolder, new_domain
+from boxemu.usage import Load
 from boxemu.ui import theme
 from boxemu.ui.check_dialog import CheckDialog
 from boxemu.ui.command_dialog import CommandDialog
@@ -26,7 +29,8 @@ from boxemu.ui.container_settings import ContainerSettingsDialog
 from boxemu.ui.import_dialog import ImportDialog
 from boxemu.ui.main_window import VM_ROLE, MainWindow
 from boxemu.ui.settings import ForwardsDialog, SettingsDialog
-from boxemu.ui.widgets import confirm
+from boxemu.ui.usage_view import UsageView, ceiling
+from boxemu.ui.widgets import Filter, confirm
 from boxemu.ui.wizard import NewVMDialog
 from tests.test_container_config import current
 from tests.test_containers import FakeDocker, fake_host
@@ -252,6 +256,80 @@ class GuiTest(unittest.TestCase):
         dialog.edit.setText("nada de nada")
         self.assertFalse(dialog.none.isHidden())
         dialog.close()
+
+    def test_filter_by_state_and_kind(self):
+        window = MainWindow(["test:///default"])
+        self.addCleanup(window.close)
+        self.addCleanup(window.timer.stop)
+        window._add_host(DOCKER)
+        window.hosts[DOCKER] = fake_host(self)
+        window.refresh()
+        self.assertTrue(wait_for(lambda: {k[0] for k in window.items} == {"test:///default", DOCKER}))
+        window.timer.stop()
+        shown = lambda: {k[0] for k, i in window.items.items() if not i.isHidden()}
+        bar, other = window.filters
+        kinds = {key for group, key in bar.checks if group == "kind"}
+        self.assertEqual(kinds, {"docker", "test"})
+        bar.checks["kind", "docker"].trigger()
+        self.assertEqual(shown(), {DOCKER})
+        self.assertTrue(other.checks["kind", "docker"].isChecked())  # la tabla filtra igual
+        self.assertIn("(1)", other.more.text())
+        bar.checks["kind", "docker"].trigger()
+        bar.checks["state", "off"].trigger()
+        self.assertNotIn("test:///default", shown())  # esa máquina está encendida
+        bar.checks["state", "running"].trigger()
+        self.assertIn("test:///default", shown())
+        bar.clear.trigger()
+        self.assertEqual((shown(), bar.value()), ({"test:///default", DOCKER}, Filter()))
+
+    def test_usage_tab(self):
+        view = UsageView()
+        view.resize(900, 500)
+        vm = SimpleNamespace(active=True, can=None, is_container=False)
+        samples = [(t, Load(None if t == -8 else 20.0 + t, 2**30, (1024.0, 0.0), None)) for t in (-8, -4, 0)]
+        view.show_usage(vm, samples)
+        cpu, disk, net = (view.charts[k] for k in ("cpu", "disk", "net"))
+        self.assertEqual((cpu.values[0].text(), disk.values[0].text()), ("20,0 %", "1 KB/s"))
+        self.assertIn("qemu-guest-agent", net.note.text())
+        self.assertTrue(net.plot.isHidden())
+        view._point(-5)
+        self.assertEqual(cpu.values[0].text(), "16,0 %")
+        view.grab()  # dibuja sin errores
+        view.show_usage(SimpleNamespace(active=False), [])
+        self.assertFalse(view.off.isHidden())
+        self.assertEqual([ceiling(p, 10, 10) for p in (0, 10, 11, 60)], [10, 10, 20, 100])
+        self.assertEqual([ceiling(p, 1024, 1024) for p in (0, 1500, 3 * 2**20)], [1024, 2048, 4 * 2**20])
+
+    @unittest.skipUnless(shutil.which("qemu-img"), "falta qemu-img")
+    def test_new_vm_with_own_disk(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        path = Path(tmp.name, "freebsd-14.img")
+        subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", path, "1G"], check=True)
+        host = Host("qemu:///session")
+        dialog = NewVMDialog(None, [(host, "A", [("x86_64", "kvm")], {"p": 500}, Machine(65536, 32)),
+                                    (Host("qemu:///system"), "B", [("x86_64", "kvm")], {"p": 500}, Machine(65536, 32))])
+        dialog.disk_from.setCurrentIndex(dialog.disk_from.findData("own"))
+        dialog.name.setText("m")
+        dialog.create_only.click()
+        self.assertFalse(dialog.problem.isHidden())  # falta elegirlo
+        dialog.name.clear()
+        dialog.own_disk.edit.setText(str(path))
+        self.assertTrue(wait_for(lambda: dialog.own))
+        self.assertEqual((dialog.name.text(), dialog.os.currentData()), ("freebsd-14", "bsd"))
+        self.assertNotIn("20 GB", dialog.panel.text.text())  # no se recomienda un disco que no se crea
+        spec = dialog.result_spec()[1]
+        self.assertEqual((spec.own_disk.format, spec.copy_disk, spec.disk_gib), ("qcow2", False, 0))
+        path.with_suffix(".vdi").write_bytes(b"")
+        dialog.own_disk.edit.setText(str(path.with_suffix(".vdi")))
+        self.assertTrue(wait_for(lambda: "disco virtual" in dialog.disk_note.text()))
+        self.assertIsNone(dialog.result_spec()[1].own_disk)
+        dialog.own_disk.edit.setText(str(path))
+        dialog._probe_disk()
+        dialog.own_disk.edit.clear()  # se borra mientras se lee
+        self.assertFalse(wait_for(lambda: dialog.own or dialog.disk_note.text(), 1))
+        dialog.host.setCurrentIndex(1)  # el sistema no puede leer la carpeta de la persona
+        self.assertEqual(dialog.disk_from.currentData(), "new")
 
     def test_failures_are_told_with_a_fix(self):
         window = MainWindow(["test:///default"])

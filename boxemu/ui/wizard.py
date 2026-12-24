@@ -8,7 +8,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, 
                                QFormLayout, QFrame, QHBoxLayout, QLabel, QLineEdit, QPushButton, QScrollArea,
                                QSizePolicy, QSlider, QSpinBox, QVBoxLayout, QWidget)
 
-from .. import autoinstall
+from .. import autoinstall, disks
 from ..advice import Machine, recommend, size, warnings
 from ..backend import Host, NewVM
 from ..containers import DOCKER, PODMAN
@@ -111,6 +111,7 @@ def mode_switch(dialog, current, available) -> QWidget:
     return bar
 
 
+NEW_DISK, OWN_DISK, NO_DISK = "new", "own", "none"
 ISO_FILTER = tr("Optical disc images (*.iso);;All files (*)")
 
 
@@ -139,7 +140,7 @@ class Recommended(QFrame):
     def show_tips(self, name, tips):
         self.title.setText(tr("Recommended for {name}", name=name))
         self.text.setText("\n".join(f"{label}: {text(tips[field].value)}. {tips[field].why}"
-                                    for field, (label, text) in self._units.items()))
+                                    for field, (label, text) in self._units.items() if field in tips))
 
 
 def warning_label():
@@ -160,8 +161,10 @@ class NewVMDialog(QDialog):
         super().__init__(parent, windowTitle=tr("New virtual machine"))
         self._hosts, self._names = hosts, names or {}
         self._os_touched = self._guest_touched = self._setting = self._name_touched = False
+        self._probing = ""  # disco que se está leyendo
         self._touched = set()  # valores que cambió la persona: ya no se tocan solos
         self.info: OSInfo | None = None  # sistema reconocido en la ISO
+        self.own: disks.DiskInfo | None = None  # el disco elegido, si sirve
         self.start_now = True
         self._build(containers)
         self._fields = {"memory": self.memory, "cpus": self.cpus, "disk": self.disk}
@@ -171,7 +174,11 @@ class NewVMDialog(QDialog):
         self.host.currentIndexChanged.connect(self._host_changed)
         self.guest.currentIndexChanged.connect(self._guest_changed)
         self.pool.currentIndexChanged.connect(self._recommend)
-        self.with_disk.toggled.connect(self._check)
+        self.disk_from.currentIndexChanged.connect(self._disk_from_changed)
+        self.own_disk.edit.textChanged.connect(self._own_disk_changed)
+        self.copy_disk.toggled.connect(self._explain_disk)
+        self._disk_timer = QTimer(self, singleShot=True, interval=400)
+        self._disk_timer.timeout.connect(self._probe_disk)
         self.os.currentIndexChanged.connect(self._apply_preset)
         self._iso_timer = QTimer(self, singleShot=True, interval=400)
         self._iso_timer.timeout.connect(self._identify)
@@ -188,26 +195,35 @@ class NewVMDialog(QDialog):
             self.host.addItem(entry[1])
         for p in PRESETS.values():
             self.os.addItem(os_icon(p.id), p.label, p.id)
+        self.disk_from = QComboBox()
+        for text, key in ((tr("Create a new one"), NEW_DISK), (tr("Use one I already have"), OWN_DISK),
+                          (trc("disk", "None"), NO_DISK)):
+            self.disk_from.addItem(text, key)
+        self.own_disk = FilePicker(tr("Choose disk"), disks.FILTER)
+        self.own_disk.edit.setPlaceholderText(tr("Disk image: qcow2, raw, VDI, VMDK or VHD"))
+        self.copy_disk = QCheckBox(tr("Work on a copy and leave the original untouched"))
+        self.disk_note = QLabel(wordWrap=True, textFormat=Qt.PlainText, objectName="dim")
         top = QFormLayout()
         for label, widget in ((tr("ISO image:"), self.iso), ("", self.found), (tr("System:"), self.os),
-                              (tr("Name:"), self.name)):
+                              (tr("Name:"), self.name), (tr("Hard disk:"), self.disk_from), ("", self.own_disk),
+                              ("", self.copy_disk), ("", self.disk_note)):
             top.addRow(label, widget)
+        self.top = top
+        for widget in (self.own_disk, self.copy_disk, self.disk_note):
+            top.setRowVisible(widget, False)
         self.panel = Recommended({"memory": (tr("Memory"), size), "cpus": (tr("Processors"), str),
                                   "disk": (tr("Disk"), lambda n: f"{n} GB")})
 
         self.memory = SliderSpin(128, 128, " MB", 128)  # el máximo lo pone _host_changed
         self.cpus = SliderSpin(1, 1)
-        self.with_disk = QCheckBox(tr("Create a virtual hard disk"), checked=True)
         self.disk, self.pool = SliderSpin(1, 2048, " GB"), QComboBox()
-        for widget in (self.disk, self.pool):
-            self.with_disk.toggled.connect(widget.setEnabled)
         self.efi = QCheckBox(tr("Enable UEFI"))
         self.efi.setToolTip(tr("With UEFI, snapshots of a running machine need libvirt {version} or later.",
                                 version=".".join(map(str, UEFI))))
         options = QWidget()
         form = QFormLayout(options)
         form.setContentsMargins(18, 0, 0, 0)
-        for label, widget in ((tr("Memory:"), self.memory), (tr("Processors:"), self.cpus), ("", self.with_disk),
+        for label, widget in ((tr("Memory:"), self.memory), (tr("Processors:"), self.cpus),
                               (tr("Disk size:"), self.disk), (tr("Store in pool:"), self.pool),
                               (tr("Connection:"), self.host), (tr("Virtualization:"), self.guest), ("", self.efi)):
             form.addRow(label, widget)
@@ -288,7 +304,7 @@ class NewVMDialog(QDialog):
     def _can_automate(self) -> str:
         """El sistema que se puede instalar solo: «windows», «ubuntu», «debian», «fedora», «freebsd» o vacío."""
         info, host = self._known(), self._hosts[self.host.currentIndex()][0]
-        if not (info and host.can_import and self.with_disk.isChecked()):
+        if not (info and host.can_import and self.disk_from.currentData() == NEW_DISK):
             return ""
         if info.auto:
             return info.auto
@@ -339,7 +355,7 @@ class NewVMDialog(QDialog):
     def _finish(self, start):
         """Crea la máquina si no falta nada; si falta, dice qué."""
         answers = self.answers()
-        problem = self._name_problem() or (answers.problem() if answers else "")
+        problem = self._name_problem() or self._disk_problem() or (answers.problem() if answers else "")
         self.problem.setText(problem)
         self.problem.setVisible(bool(problem))
         if not problem:
@@ -356,12 +372,20 @@ class NewVMDialog(QDialog):
                        name=name) if taken[name] else tr("“{name}” already exists. Use another name.", name=name))
         return ""
 
+    def _disk_problem(self) -> str:
+        if self.disk_from.currentData() != OWN_DISK or self.own:
+            return ""
+        if self._disk_timer.isActive() or self._probing:
+            return tr("Reading the disk…")
+        return self.disk_note.text() or tr("Choose the disk to use.")
+
     def _name_edited(self, text):
         self._name_touched = bool(text)
         self._guess()
 
     def _suggest_name(self):
-        path = self.iso.edit.text().strip()
+        path = self.iso.edit.text().strip() or (
+            self.own_disk.edit.text().strip() if self.disk_from.currentData() == OWN_DISK else "")
         if self._name_touched or not path:
             return
         base = self.info.name if self.info else Path(path).stem
@@ -370,6 +394,64 @@ class NewVMDialog(QDialog):
         while name in taken:
             name, n = f"{base} {n}", n + 1
         self.name.setText(name)
+
+    # --- Un disco que ya existe ---------------------------------------------------------
+    def _disk_from_changed(self, *_):
+        own = self.disk_from.currentData() == OWN_DISK
+        self.top.setRowVisible(self.own_disk, own)
+        for widget in (self.disk, self.pool):
+            widget.setEnabled(self.disk_from.currentData() == NEW_DISK or own and widget is self.pool)
+        self._own_disk_changed()
+        self._recommend()
+        self._fit()
+
+    def _own_disk_changed(self, *_):
+        self.own, self._probing = None, ""  # lo que se estuviera leyendo ya no cuenta
+        self._explain_disk()
+        self._suggest_name()
+        self._guess()
+        self._disk_timer.start()
+
+    def _probe_disk(self):
+        path = self.own_disk.edit.text().strip()
+        if not path or self.disk_from.currentData() != OWN_DISK:
+            return
+        self._probing = path
+        self._explain_disk()
+
+        def done(found):
+            if self._probing != path or self.own_disk.edit.text().strip() != path:
+                return  # se eligió otro mientras tanto
+            self._probing = ""
+            self.own = found if isinstance(found, disks.DiskInfo) else None
+            if self.own:
+                self.copy_disk.setEnabled(self.own.direct)
+                self.copy_disk.setChecked(not self.own.direct)
+                if self.own.uefi and self.efi.isEnabled():
+                    self.efi.setChecked(True)
+            self._explain_disk("" if self.own else str(found))
+        run_async(lambda: disks.probe(path), done, done)
+
+    def _explain_disk(self, problem=""):
+        text = problem if isinstance(problem, str) else ""  # también llega el estado de la casilla
+        if self.own:
+            text = tr("{size} disk, {format} format.", size=size(self.own.size // 2**20),
+                      format={"vpc": "VHD"}.get(self.own.format, self.own.format.upper()))
+            if self.own.uefi and self.efi.isChecked():
+                text += tr(" It starts with UEFI, which is now enabled.")
+            if not self.own.direct:
+                text += tr(" It is not in BoxEmu's format or cannot be written to, so a copy is used.")
+            elif not self.copy_disk.isChecked():
+                text += tr(" The machine will use and change that same file.")
+                if self.own.format == "raw":
+                    text += tr(" Snapshots need a copy, because this format does not allow them.")
+        elif self._probing:
+            text = tr("Reading the disk…")
+        own = self.disk_from.currentData() == OWN_DISK
+        self.disk_note.setText(text)
+        self.top.setRowVisible(self.disk_note, own and bool(text))
+        self.top.setRowVisible(self.copy_disk, own and bool(self.own))
+        self._fit()
 
     # --- Reconocer el sistema ---------------------------------------------------------
     def _iso_changed(self, *_):
@@ -408,7 +490,7 @@ class NewVMDialog(QDialog):
 
     def _guess(self, *_):
         found = self.info.preset if self.info else guess_os(
-            f"{self.name.text()} {self.iso.edit.text().rsplit('/', 1)[-1]}")
+            " ".join((self.name.text(), *(p.edit.text().rsplit("/", 1)[-1] for p in (self.iso, self.own_disk)))))
         if found and not self._os_touched:
             self.os.setCurrentIndex(self.os.findData(found))
 
@@ -441,7 +523,8 @@ class NewVMDialog(QDialog):
         info = self._known()
         self.tips = recommend(self.os.currentData(), info, self._machine())
         name = info.name if info else PRESETS[self.os.currentData()].label
-        self.panel.show_tips(name, self.tips)
+        fresh = self.disk_from.currentData() == NEW_DISK
+        self.panel.show_tips(name, {k: t for k, t in self.tips.items() if k != "disk" or fresh})
         for field in self._fields:
             if field not in self._touched:
                 self._set(field)
@@ -451,14 +534,14 @@ class NewVMDialog(QDialog):
         arch, virt = self.guest.currentData() or ("x86_64", "kvm")
         found = warnings(self._known(), self._machine(), memory=self.memory.value(),
                          cpus=self.cpus.value(), arch=arch, virt=virt,
-                         disk=self.disk.value() if self.with_disk.isChecked() else 0)
+                         disk=self.disk.value() if self.disk_from.currentData() == NEW_DISK else 0)
         for label, texts in ((self.general_warning, found["general"]),
                              (self.hardware_warning, found["hardware"]),
                              (self.disk_warning, found["disk"])):
             label.setText("\n".join(texts))
             label.setVisible(bool(texts))
         differs = {n for n, w in self._fields.items() if w.value() != self.tips[n].value}
-        if not self.with_disk.isChecked():
+        if self.disk_from.currentData() != NEW_DISK:
             differs.discard("disk")
         self.panel.apply.setVisible(bool(differs))
         named = bool(self.name.text().strip())
@@ -484,6 +567,12 @@ class NewVMDialog(QDialog):
         self.pool.clear()
         self.pool.addItems(list(pools))
         self.pool.blockSignals(False)
+        own = self.disk_from.model().item(self.disk_from.findData(OWN_DISK))
+        own.setEnabled(host.can_import)  # en otras conexiones el archivo no está al alcance de la máquina
+        own.setToolTip("" if host.can_import else tr(
+            "An existing disk can only be used on this computer's user connection."))
+        if not host.can_import and self.disk_from.currentData() == OWN_DISK:
+            self.disk_from.setCurrentIndex(0)
         self._guest_changed()
         self._iso_changed()
 
@@ -505,20 +594,21 @@ class NewVMDialog(QDialog):
             self.efi.setChecked(True)
 
     def _apply_preset(self, *_):
-        self.efi.setChecked(PRESETS[self.os.currentData()].efi)
+        self.efi.setChecked(PRESETS[self.os.currentData()].efi or bool(self.own and self.own.uefi))
         self._update_efi()
         self._recommend()
 
     def result_spec(self) -> tuple[Host, NewVM]:
         arch, virt = self.guest.currentData()
-        info = self._known()
+        info, disk = self._known(), self.disk_from.currentData()
         return self._hosts[self.host.currentIndex()][0], NewVM(
             name=self.name.text().strip(), os_id=self.os.currentData(),
             memory=self.memory.value(), cpus=self.cpus.value(),
-            disk_gib=self.disk.value() if self.with_disk.isChecked() else 0,
+            disk_gib=self.disk.value() if disk == NEW_DISK else 0,
             iso=self.iso.edit.text().strip(), efi=self.efi.isChecked(),
             pool=self.pool.currentText(), virt=virt, arch=arch, osinfo=info.id if info else "",
-            answers=self.answers())
+            answers=self.answers(), own_disk=self.own if disk == OWN_DISK else None,
+            copy_disk=self.copy_disk.isChecked())
 
 
 CONNECTIONS = [

@@ -1,0 +1,121 @@
+"""Reconocer un disco virtual que ya existe, para crear una máquina con él. Sin Qt ni libvirt."""
+from __future__ import annotations
+
+import json
+import os
+import struct
+import tempfile
+from dataclasses import dataclass
+from pathlib import Path
+
+try:
+    import fcntl
+except ImportError:  # Windows
+    fcntl = None
+
+from .i18n import tr
+from .importer import DISK_FORMATS, ApplianceError, SourceDisk, check_disk, qemu_img
+
+FILTER = tr("Disks (*.qcow2 *.img *.raw *.vdi *.vmdk *.vhd *.vhdx)") + ";;" + tr("All files (*)")
+DIRECT = ("qcow2", "raw")  # los demás son de otros programas: se usa una copia convertida
+FORMATS = (*DIRECT, "vdi", "vmdk", "vhdx", "vpc")
+_PACKED = (b"\x1f\x8b", b"\xfd7zXZ\x00", b"\x28\xb5\x2f\xfd", b"BZh", b"PK\x03\x04", b"7z\xbc\xaf\x27\x1c")
+_ESP = bytes.fromhex("28732ac11ff8d211ba4b00a0c93ec93b")  # partición de arranque UEFI, en GPT
+
+
+@dataclass(frozen=True)
+class DiskInfo:
+    path: str
+    format: str
+    size: int  # bytes que ve la máquina
+    uefi: bool = False  # solo arranca con UEFI
+    writable: bool = True
+
+    @property
+    def direct(self) -> bool:
+        """Se puede usar el archivo tal cual, sin copiarlo."""
+        return self.format in DIRECT and self.writable
+
+    @property
+    def source(self) -> SourceDisk:
+        return SourceDisk(Path(self.path), self.format, Path(self.path).name)
+
+
+def only_uefi(start: bytes) -> bool:
+    """start: los primeros 34 sectores. Con código de arranque en el primero, también sirve BIOS."""
+    if len(start) < 512 or start[510:512] != b"\x55\xaa" or any(start[:440]):
+        return False
+    if start[512:520] == b"EFI PART":
+        return any(start[n:n + 16] == _ESP for n in range(1024, len(start), 128))
+    return any(start[446 + 16 * n + 4] == 0xEF for n in range(4))
+
+
+def has_children(path) -> bool:
+    """Si otro qcow2 de la misma carpeta usa este disco como base: modificarlo dañaría al otro."""
+    path = os.path.realpath(path)
+    for file in Path(path).parent.iterdir():
+        try:
+            if not file.is_file():
+                continue
+            with file.open("rb") as f:
+                head = f.read(20)
+                if len(head) < 20 or head[:4] != b"QFI\xfb":
+                    continue
+                where, length = struct.unpack(">QI", head[8:20])
+                f.seek(where)
+                base = f.read(min(length, 4096)) if where else b""
+        except OSError:
+            continue  # no se deja leer: tampoco es de esta persona
+        if base and os.path.realpath(file.parent / os.fsdecode(base)) == path:
+            return True
+    return False
+
+
+def _being_written(f) -> bool:
+    """QEMU marca con un cerrojo el byte 101 de los discos que modifica; qemu-img no avisa si son raw."""
+    if not hasattr(fcntl, "F_OFD_GETLK"):
+        return False
+    ask = struct.pack("hhqqi4x", fcntl.F_WRLCK, os.SEEK_SET, 101, 1, 0)
+    try:
+        return struct.unpack("hhqqi4x", fcntl.fcntl(f, fcntl.F_OFD_GETLK, ask))[0] != fcntl.F_UNLCK
+    except OSError:
+        return False
+
+
+def _start(spec) -> bytes:
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp, "inicio")
+        qemu_img("dd", "-O", "raw", "bs=512", "count=34", f"if={spec}", f"of={out}")
+        return out.read_bytes()
+
+
+def probe(path) -> DiskInfo:
+    """Lee qué es ese archivo, sin cambiarlo. ApplianceError explica por qué no sirve."""
+    file = Path(path)
+    if not file.is_file():
+        raise ApplianceError(tr("That file does not exist."))
+    if file.suffix.lower() in (".ova", ".ovf", ".vbox", ".vmx"):
+        raise ApplianceError(tr("That is a whole machine, not a disk. Use New → Import."))
+    try:
+        with file.open("rb") as f:
+            head = f.read(512)
+            f.seek(16 * 2048 + 1)
+            optical = f.read(5) == b"CD001"
+            busy = _being_written(f)
+    except OSError as exc:
+        raise ApplianceError(tr("Could not read {path}: {error}", path=path, error=exc.strerror)) from None
+    if head.startswith(_PACKED):
+        raise ApplianceError(tr("That file is compressed. Extract it and choose the disk inside."))
+    if optical:
+        raise ApplianceError(tr("That is an optical disc image. Choose it in “ISO image”."))
+    if busy:
+        raise ApplianceError(tr("Another machine is using that disk. Turn it off first."))
+    info = json.loads(qemu_img("info", "--output=json", str(file)))
+    fmt = info["format"]
+    if fmt == "raw":  # un .vhd de tamaño fijo solo se distingue por el final
+        fmt = "vpc" if DISK_FORMATS.get(file.suffix.lower()) == "vpc" else "raw"
+    if fmt not in FORMATS or not info["virtual-size"]:
+        raise ApplianceError(tr("That file is not a virtual disk that can be used."))
+    disk = DiskInfo(str(file), fmt, info["virtual-size"], writable=os.access(file, os.R_OK | os.W_OK))
+    check_disk(disk.source)  # que no dependa de archivos de otra carpeta
+    return DiskInfo(disk.path, fmt, disk.size, only_uefi(_start(disk.source.spec)), disk.writable)

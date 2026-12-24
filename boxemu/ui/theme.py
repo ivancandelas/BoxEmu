@@ -6,9 +6,9 @@ from PySide6.QtWidgets import QApplication
 SYSTEM, LIGHT, DARK = "system", "light", "dark"
 _COLORS = {
     LIGHT: dict(window="#f8f9f7", base="#ffffff", line="#dcdfd9", ink="#1d2422", dim="#5d6863", accent="#0d6b5f",
-                soft="#dff0ec", on="#ffffff", warn="#fff3d6", hover="#eef2ef", bad="#b3261e"),
+                soft="#dff0ec", on="#ffffff", warn="#fff3d6", hover="#eef2ef", bad="#b3261e", series1="#0f8f80", series2="#d95f0e"),
     DARK: dict(window="#1a1f1e", base="#1f2423", line="#3b4340", ink="#e9edeb", dim="#a3aeaa", accent="#5cc9b6",
-               soft="#1f3f3a", on="#0c1f1b", warn="#3a3017", hover="#29302e", bad="#ff8a80"),
+               soft="#1f3f3a", on="#0c1f1b", warn="#3a3017", hover="#29302e", bad="#ff8a80", series1="#1f9e8c", series2="#d9691a"),
 }
 _STYLE = """
 QToolTip {{ color: {ink}; background: {base}; border: 1px solid {line}; }}

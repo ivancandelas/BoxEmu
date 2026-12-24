@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 21:31-0600\n"
+"POT-Creation-Date: 2026-12-23 21:49-0600\n"
 "Language: zh_CN\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -239,6 +239,16 @@ msgstr "名为“{name}”的虚拟机已存在。"
 msgid "The ISO image does not exist: {iso}"
 msgstr "ISO 镜像不存在：{iso}"
 
+msgid "An existing disk can only be used on this computer's user connection."
+msgstr "现有磁盘只能在此计算机的用户连接中使用。"
+
+msgid "That disk has to be copied to be used."
+msgstr "必须复制该磁盘才能使用。"
+
+#, python-brace-format
+msgid "“{name}” already uses that disk. Make a copy of it instead."
+msgstr "“{name}”已在使用该磁盘。请改为创建副本。"
+
 msgid "Unattended installation needs Windows 11, Ubuntu, Debian, Fedora or FreeBSD, its ISO, a new disk and the user connection."
 msgstr "无人值守安装需要 Windows 11、Ubuntu、Debian、Fedora 或 FreeBSD 及其 ISO、一块新磁盘和用户连接。"
 
@@ -412,6 +422,30 @@ msgstr "应用这些更改后，容器一启动就会停止。"
 #, python-brace-format
 msgid "The program “{scheme}” is missing."
 msgstr "缺少程序“{scheme}”。"
+
+msgid "Disks (*.qcow2 *.img *.raw *.vdi *.vmdk *.vhd *.vhdx)"
+msgstr "磁盘 (*.qcow2 *.img *.raw *.vdi *.vmdk *.vhd *.vhdx)"
+
+msgid "All files (*)"
+msgstr "所有文件 (*)"
+
+msgid "That file does not exist."
+msgstr "该文件不存在。"
+
+msgid "That is a whole machine, not a disk. Use New → Import."
+msgstr "这是一台完整的虚拟机，而不是磁盘。请使用“新建”→“导入”。"
+
+msgid "That file is compressed. Extract it and choose the disk inside."
+msgstr "该文件是压缩文件。请解压并选择其中的磁盘。"
+
+msgid "That is an optical disc image. Choose it in “ISO image”."
+msgstr "这是光盘镜像。请在“ISO 镜像”中选择它。"
+
+msgid "Another machine is using that disk. Turn it off first."
+msgstr "另一台虚拟机正在使用该磁盘。请先将其关闭。"
+
+msgid "That file is not a virtual disk that can be used."
+msgstr "该文件不是可用的虚拟磁盘。"
 
 msgid "Linux (64-bit)"
 msgstr "Linux（64 位）"
@@ -2367,6 +2401,9 @@ msgstr "删除"
 msgid "Details"
 msgstr "详情"
 
+msgid "Usage"
+msgstr "资源使用"
+
 msgid "Snapshots"
 msgstr "快照"
 
@@ -2565,6 +2602,10 @@ msgstr "新建虚拟机"
 
 msgid "There is no QEMU connection available."
 msgstr "没有可用的 QEMU 连接。"
+
+#, python-brace-format
+msgid "Copying the disk of “{name}”"
+msgstr "正在复制“{name}”的磁盘"
 
 msgid "Create machine"
 msgstr "创建虚拟机"
@@ -3234,9 +3275,6 @@ msgstr "最大容量（GB）："
 msgid "Choose disk"
 msgstr "选择磁盘"
 
-msgid "Disks (*.qcow2 *.img *.raw *.vdi *.vmdk *.vhdx)"
-msgstr "磁盘 (*.qcow2 *.img *.raw *.vdi *.vmdk *.vhdx)"
-
 #, python-brace-format
 msgid "Adapter {value}"
 msgstr "网卡 {value}"
@@ -3390,6 +3428,50 @@ msgstr "BoxEmu 中没有它的连接。"
 msgid "{name}: could not delete {path}"
 msgstr "{name}：无法删除 {path}"
 
+#, python-brace-format
+msgid "{size}/s"
+msgstr "{size}/秒"
+
+#, python-brace-format
+msgid "{n} min ago"
+msgstr "{n} 分钟前"
+
+msgid "now"
+msgstr "现在"
+
+msgctxt "disk"
+msgid "Read"
+msgstr "读取"
+
+msgctxt "disk"
+msgid "Written"
+msgstr "写入"
+
+msgctxt "network"
+msgid "Received"
+msgstr "接收"
+
+msgctxt "network"
+msgid "Sent"
+msgstr "发送"
+
+msgid "Turn it on to see how much it uses."
+msgstr "开机后可查看资源使用情况。"
+
+msgid "There is no data."
+msgstr "没有数据。"
+
+msgid "With this kind of network, the traffic is only known if qemu-guest-agent is running inside the machine."
+msgstr "对于这种网络，只有虚拟机内运行 qemu-guest-agent 时才能得知流量。"
+
+#, python-brace-format
+msgid "The last {n} minutes, while BoxEmu is open."
+msgstr "最近 {n} 分钟（BoxEmu 打开期间）。"
+
+#, python-brace-format
+msgid "{n} s ago"
+msgstr "{n} 秒前"
+
 msgid "Cancelling and deleting the unfinished work…"
 msgstr "正在取消并删除未完成的内容…"
 
@@ -3408,6 +3490,13 @@ msgstr "虚拟机"
 
 msgid "Containers"
 msgstr "容器"
+
+msgctxt "search"
+msgid "Filter"
+msgstr "筛选"
+
+msgid "Clear filters"
+msgstr "清除筛选"
 
 msgid "More"
 msgstr "更多"
@@ -3441,14 +3530,30 @@ msgstr "为 {name} 推荐"
 msgid "Suggested when you choose the image"
 msgstr "选择镜像后给出建议"
 
+msgid "Create a new one"
+msgstr "新建"
+
+msgid "Use one I already have"
+msgstr "使用已有的磁盘"
+
+msgctxt "disk"
+msgid "None"
+msgstr "无"
+
+msgid "Disk image: qcow2, raw, VDI, VMDK or VHD"
+msgstr "磁盘镜像：qcow2、raw、VDI、VMDK 或 VHD"
+
+msgid "Work on a copy and leave the original untouched"
+msgstr "使用副本，保持原文件不变"
+
 msgid "ISO image:"
 msgstr "ISO 镜像："
 
 msgid "System:"
 msgstr "系统："
 
-msgid "Create a virtual hard disk"
-msgstr "创建虚拟硬盘"
+msgid "Hard disk:"
+msgstr "硬盘："
 
 #, python-brace-format
 msgid "With UEFI, snapshots of a running machine need libvirt {version} or later."
@@ -3532,6 +3637,28 @@ msgstr "“{name}”已存在且位于回收站中。请将其恢复、永久删
 msgid "“{name}” already exists. Use another name."
 msgstr "“{name}”已存在。请使用其他名称。"
 
+msgid "Reading the disk…"
+msgstr "正在读取磁盘…"
+
+msgid "Choose the disk to use."
+msgstr "请选择要使用的磁盘。"
+
+#, python-brace-format
+msgid "{size} disk, {format} format."
+msgstr "{size} 磁盘，{format} 格式。"
+
+msgid " It starts with UEFI, which is now enabled."
+msgstr " 它通过 UEFI 启动，现已启用 UEFI。"
+
+msgid " It is not in BoxEmu's format or cannot be written to, so a copy is used."
+msgstr " 它不是 BoxEmu 使用的格式或不可写入，因此将使用副本。"
+
+msgid " The machine will use and change that same file."
+msgstr " 虚拟机将直接使用并修改该文件。"
+
+msgid " Snapshots need a copy, because this format does not allow them."
+msgstr " 此格式不支持快照，如需快照请使用副本。"
+
 msgid "Recognizing the image…"
 msgstr "正在识别镜像…"
 
@@ -3541,9 +3668,6 @@ msgstr "已识别：{name}"
 
 msgid "The system in this image was not recognized. Choose it below."
 msgstr "无法识别此镜像中的系统。请在下方选择。"
-
-msgid "That file does not exist."
-msgstr "该文件不存在。"
 
 msgid ". It is a live image: to install without questions, use the “netinst” one."
 msgstr "。这是 Live 映像：如需免问答安装，请使用“netinst”映像。"

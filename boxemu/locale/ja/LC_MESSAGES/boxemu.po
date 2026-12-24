@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 21:31-0600\n"
+"POT-Creation-Date: 2026-12-23 21:49-0600\n"
 "Language: ja\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -239,6 +239,16 @@ msgstr "「{name}」という名前のマシンはすでに存在します。"
 msgid "The ISO image does not exist: {iso}"
 msgstr "ISO イメージが存在しません: {iso}"
 
+msgid "An existing disk can only be used on this computer's user connection."
+msgstr "既存のディスクは、このコンピューターのユーザー接続でのみ使用できます。"
+
+msgid "That disk has to be copied to be used."
+msgstr "このディスクを使うにはコピーが必要です。"
+
+#, python-brace-format
+msgid "“{name}” already uses that disk. Make a copy of it instead."
+msgstr "「{name}」がすでにこのディスクを使用しています。代わりにコピーを作成してください。"
+
 msgid "Unattended installation needs Windows 11, Ubuntu, Debian, Fedora or FreeBSD, its ISO, a new disk and the user connection."
 msgstr "無人インストールには、Windows 11、Ubuntu、Debian、Fedora または FreeBSD とその ISO、新しいディスク、ユーザー接続が必要です。"
 
@@ -412,6 +422,30 @@ msgstr "この変更を加えると、コンテナーは起動直後に停止し
 #, python-brace-format
 msgid "The program “{scheme}” is missing."
 msgstr "プログラム「{scheme}」がありません。"
+
+msgid "Disks (*.qcow2 *.img *.raw *.vdi *.vmdk *.vhd *.vhdx)"
+msgstr "ディスク (*.qcow2 *.img *.raw *.vdi *.vmdk *.vhd *.vhdx)"
+
+msgid "All files (*)"
+msgstr "すべてのファイル (*)"
+
+msgid "That file does not exist."
+msgstr "そのファイルは存在しません。"
+
+msgid "That is a whole machine, not a disk. Use New → Import."
+msgstr "これはディスクではなくマシン全体です。「新規」→「インポート」を使ってください。"
+
+msgid "That file is compressed. Extract it and choose the disk inside."
+msgstr "このファイルは圧縮されています。展開して中のディスクを選んでください。"
+
+msgid "That is an optical disc image. Choose it in “ISO image”."
+msgstr "これは光学ディスクのイメージです。「ISO イメージ」で選んでください。"
+
+msgid "Another machine is using that disk. Turn it off first."
+msgstr "別のマシンがこのディスクを使用中です。先に電源を切ってください。"
+
+msgid "That file is not a virtual disk that can be used."
+msgstr "このファイルは使用できる仮想ディスクではありません。"
 
 msgid "Linux (64-bit)"
 msgstr "Linux (64 ビット)"
@@ -2367,6 +2401,9 @@ msgstr "削除"
 msgid "Details"
 msgstr "詳細"
 
+msgid "Usage"
+msgstr "使用状況"
+
 msgid "Snapshots"
 msgstr "スナップショット"
 
@@ -2565,6 +2602,10 @@ msgstr "新しいマシン"
 
 msgid "There is no QEMU connection available."
 msgstr "利用できる QEMU 接続がありません。"
+
+#, python-brace-format
+msgid "Copying the disk of “{name}”"
+msgstr "「{name}」のディスクをコピー中"
 
 msgid "Create machine"
 msgstr "マシンを作成"
@@ -3234,9 +3275,6 @@ msgstr "最大サイズ (GB):"
 msgid "Choose disk"
 msgstr "ディスクを選択"
 
-msgid "Disks (*.qcow2 *.img *.raw *.vdi *.vmdk *.vhdx)"
-msgstr "ディスク (*.qcow2 *.img *.raw *.vdi *.vmdk *.vhdx)"
-
 #, python-brace-format
 msgid "Adapter {value}"
 msgstr "アダプター {value}"
@@ -3390,6 +3428,50 @@ msgstr "接続が BoxEmu にありません。"
 msgid "{name}: could not delete {path}"
 msgstr "{name}: {path} を削除できませんでした"
 
+#, python-brace-format
+msgid "{size}/s"
+msgstr "{size}/秒"
+
+#, python-brace-format
+msgid "{n} min ago"
+msgstr "{n} 分前"
+
+msgid "now"
+msgstr "現在"
+
+msgctxt "disk"
+msgid "Read"
+msgstr "読み取り"
+
+msgctxt "disk"
+msgid "Written"
+msgstr "書き込み"
+
+msgctxt "network"
+msgid "Received"
+msgstr "受信"
+
+msgctxt "network"
+msgid "Sent"
+msgstr "送信"
+
+msgid "Turn it on to see how much it uses."
+msgstr "電源を入れると使用状況が表示されます。"
+
+msgid "There is no data."
+msgstr "データがありません。"
+
+msgid "With this kind of network, the traffic is only known if qemu-guest-agent is running inside the machine."
+msgstr "この種類のネットワークでは、マシン内で qemu-guest-agent が動作している場合のみ通信量がわかります。"
+
+#, python-brace-format
+msgid "The last {n} minutes, while BoxEmu is open."
+msgstr "直近 {n} 分間（BoxEmu を開いている間）。"
+
+#, python-brace-format
+msgid "{n} s ago"
+msgstr "{n} 秒前"
+
 msgid "Cancelling and deleting the unfinished work…"
 msgstr "キャンセルして、未完了の作業を削除中…"
 
@@ -3408,6 +3490,13 @@ msgstr "マシン"
 
 msgid "Containers"
 msgstr "コンテナー"
+
+msgctxt "search"
+msgid "Filter"
+msgstr "絞り込み"
+
+msgid "Clear filters"
+msgstr "絞り込みを解除"
 
 msgid "More"
 msgstr "その他"
@@ -3441,14 +3530,30 @@ msgstr "{name} の推奨値"
 msgid "Suggested when you choose the image"
 msgstr "イメージを選ぶと提案されます"
 
+msgid "Create a new one"
+msgstr "新規作成"
+
+msgid "Use one I already have"
+msgstr "既存のものを使う"
+
+msgctxt "disk"
+msgid "None"
+msgstr "なし"
+
+msgid "Disk image: qcow2, raw, VDI, VMDK or VHD"
+msgstr "ディスクイメージ: qcow2、raw、VDI、VMDK、VHD"
+
+msgid "Work on a copy and leave the original untouched"
+msgstr "コピーを使い、元のファイルは変更しない"
+
 msgid "ISO image:"
 msgstr "ISO イメージ:"
 
 msgid "System:"
 msgstr "システム:"
 
-msgid "Create a virtual hard disk"
-msgstr "仮想ハードディスクを作成する"
+msgid "Hard disk:"
+msgstr "ハードディスク:"
 
 #, python-brace-format
 msgid "With UEFI, snapshots of a running machine need libvirt {version} or later."
@@ -3532,6 +3637,28 @@ msgstr "「{name}」はすでに存在し、ゴミ箱にあります。復元す
 msgid "“{name}” already exists. Use another name."
 msgstr "「{name}」はすでに存在します。別の名前を使用してください。"
 
+msgid "Reading the disk…"
+msgstr "ディスクを読み取り中…"
+
+msgid "Choose the disk to use."
+msgstr "使用するディスクを選んでください。"
+
+#, python-brace-format
+msgid "{size} disk, {format} format."
+msgstr "{size} のディスク、{format} 形式。"
+
+msgid " It starts with UEFI, which is now enabled."
+msgstr " UEFI で起動するため、UEFI を有効にしました。"
+
+msgid " It is not in BoxEmu's format or cannot be written to, so a copy is used."
+msgstr " BoxEmu の形式ではないか書き込みできないため、コピーを使用します。"
+
+msgid " The machine will use and change that same file."
+msgstr " マシンはこのファイルをそのまま使用し、変更します。"
+
+msgid " Snapshots need a copy, because this format does not allow them."
+msgstr " この形式はスナップショットに対応していないため、使うにはコピーが必要です。"
+
 msgid "Recognizing the image…"
 msgstr "イメージを認識中…"
 
@@ -3541,9 +3668,6 @@ msgstr "認識結果: {name}"
 
 msgid "The system in this image was not recognized. Choose it below."
 msgstr "このイメージのシステムを認識できませんでした。下で選択してください。"
-
-msgid "That file does not exist."
-msgstr "そのファイルは存在しません。"
 
 msgid ". It is a live image: to install without questions, use the “netinst” one."
 msgstr "。ライブイメージです。質問なしでインストールするには「netinst」イメージを使用してください。"

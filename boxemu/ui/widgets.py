@@ -1,13 +1,35 @@
 """Controles compartidos por las vistas de la ventana principal."""
+from typing import NamedTuple
+
 from PySide6.QtCore import QEvent, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QTextLayout
 from PySide6.QtWidgets import (QApplication, QButtonGroup, QFrame, QHBoxLayout, QLabel, QLineEdit, QMenu, QProgressBar,
                                QMessageBox, QPushButton, QSizePolicy, QToolButton, QVBoxLayout, QWidget)
 
 from ..i18n import tr, trc
-from .icons import icon
+from ..backend import OFF, PAUSED, RUNNING, SAVED, STATE_TEXT
+from .icons import icon, kind_label
 
 ALL, ON, MACHINES, CONTAINERS = "all", "on", "machines", "containers"
+ATTENTION = "attention"
+
+
+class Filter(NamedTuple):
+    text: str = ""
+    chip: str = ALL
+    states: frozenset = frozenset()  # vacío: cualquiera
+    kinds: frozenset = frozenset()
+
+
+class CheckMenu(QMenu):
+    """Sigue abierto al marcar, para elegir varias cosas de una vez."""
+
+    def mouseReleaseEvent(self, event):
+        action = self.actionAt(event.position().toPoint())
+        if action and action.isCheckable():
+            action.trigger()
+        else:
+            super().mouseReleaseEvent(event)
 
 
 def tool(text="", icon_name=None, slot=None, primary=False, tip="") -> QToolButton:
@@ -205,7 +227,7 @@ class Expander(QToolButton):
 
 
 class FilterBar(QWidget):
-    changed = Signal(str, str)
+    changed = Signal(object)  # Filter
 
     def __init__(self, vertical):
         super().__init__()
@@ -227,25 +249,69 @@ class FilterBar(QWidget):
             row.addStretch()
         layout = QVBoxLayout(self) if vertical else QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.addWidget(self.text)
+        self.menu, self.checks = CheckMenu(self), {}
+        self.more = tool(trc("search", "Filter"))
+        self.more.setPopupMode(QToolButton.InstantPopup)
+        self.more.setMenu(self.menu)
+        self._kinds, self._states = frozenset(), frozenset()
+        self.set_kinds(())
+        search = QHBoxLayout()
+        search.addWidget(self.text, 1)
+        search.addWidget(self.more)
+        layout.addLayout(search)
         layout.addLayout(row)
         if not vertical:
             self.text.setFixedWidth(260)
             layout.addStretch()
         self.text.textChanged.connect(self._emit)
 
-    def value(self):
-        return self.text.text(), next(k for k, chip in self.chips.items() if chip.isChecked())
+    def set_kinds(self, kinds):
+        """Los tipos que hay ahora mismo; lo elegido se conserva."""
+        wanted = [*sorted({*kinds, *self._kinds}, key=lambda k: kind_label(k)[0].lower())]
+        if self.checks and wanted == [key for group, key in self.checks if group == "kind"]:
+            return
+        self.menu.clear()
+        self.checks = {}
+        self.clear = self.menu.addAction(tr("Clear filters"), lambda: self.changed.emit(Filter()))
+        for group, title, entries in (
+                ("state", tr("Status"), [(s, STATE_TEXT[s]) for s in (RUNNING, PAUSED, SAVED, OFF)]
+                 + [(ATTENTION, tr("Need attention"))]),
+                ("kind", tr("Type"), [(k, kind_label(k)[0]) for k in wanted])):
+            if entries:
+                self.menu.addSection(title)
+            for key, label in entries:
+                action = self.checks[group, key] = self.menu.addAction(label)
+                action.setCheckable(True)
+                action.triggered.connect(self._checked)
+        self._show_checks()
+
+    def _checked(self, *_):
+        self._states, self._kinds = (frozenset(k for (g, k), a in self.checks.items() if g == group and a.isChecked())
+                                     for group in ("state", "kind"))
+        self._emit()
+
+    def _show_checks(self):
+        for (group, key), action in self.checks.items():
+            action.setChecked(key in (self._states if group == "state" else self._kinds))
+        count = len(self._states) + len(self._kinds)
+        self.more.setText(trc("search", "Filter") + (f" ({count})" if count else ""))
+        self.clear.setEnabled(self.value() != Filter())
+
+    def value(self) -> Filter:
+        return Filter(self.text.text(), next(k for k, chip in self.chips.items() if chip.isChecked()), self._states,
+                      self._kinds)
 
     def _emit(self, *_):
-        self.changed.emit(*self.value())
+        self.changed.emit(self.value())
 
-    def set_value(self, text, kind):
+    def set_value(self, wanted: Filter):
         """Sin avisar: lo usa la otra vista para quedar igual."""
         self.blockSignals(True)
-        if self.text.text() != text:
-            self.text.setText(text)
-        self.chips[kind].setChecked(True)
+        if self.text.text() != wanted.text:
+            self.text.setText(wanted.text)
+        self.chips[wanted.chip].setChecked(True)
+        self._states, self._kinds = wanted.states, wanted.kinds
+        self._show_checks()
         self.blockSignals(False)
 
 

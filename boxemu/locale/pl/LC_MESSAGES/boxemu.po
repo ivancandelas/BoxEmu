@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 21:31-0600\n"
+"POT-Creation-Date: 2026-12-23 21:49-0600\n"
 "Language: pl\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -239,6 +239,16 @@ msgstr "Maszyna o nazwie „{name}” już istnieje."
 msgid "The ISO image does not exist: {iso}"
 msgstr "Obraz ISO nie istnieje: {iso}"
 
+msgid "An existing disk can only be used on this computer's user connection."
+msgstr "Istniejącego dysku można użyć tylko w połączeniu użytkownika na tym komputerze."
+
+msgid "That disk has to be copied to be used."
+msgstr "Aby użyć tego dysku, trzeba go skopiować."
+
+#, python-brace-format
+msgid "“{name}” already uses that disk. Make a copy of it instead."
+msgstr "„{name}” już używa tego dysku. Zamiast tego utwórz jego kopię."
+
 msgid "Unattended installation needs Windows 11, Ubuntu, Debian, Fedora or FreeBSD, its ISO, a new disk and the user connection."
 msgstr "Instalacja nienadzorowana wymaga systemu Windows 11, Ubuntu, Debian, Fedora lub FreeBSD, jego obrazu ISO, nowego dysku i połączenia użytkownika."
 
@@ -412,6 +422,30 @@ msgstr "Po tych zmianach kontener zatrzymuje się zaraz po uruchomieniu."
 #, python-brace-format
 msgid "The program “{scheme}” is missing."
 msgstr "Brakuje programu „{scheme}”."
+
+msgid "Disks (*.qcow2 *.img *.raw *.vdi *.vmdk *.vhd *.vhdx)"
+msgstr "Dyski (*.qcow2 *.img *.raw *.vdi *.vmdk *.vhd *.vhdx)"
+
+msgid "All files (*)"
+msgstr "Wszystkie pliki (*)"
+
+msgid "That file does not exist."
+msgstr "Ten plik nie istnieje."
+
+msgid "That is a whole machine, not a disk. Use New → Import."
+msgstr "To cała maszyna, a nie dysk. Użyj Nowy → Importuj."
+
+msgid "That file is compressed. Extract it and choose the disk inside."
+msgstr "Ten plik jest skompresowany. Rozpakuj go i wybierz dysk ze środka."
+
+msgid "That is an optical disc image. Choose it in “ISO image”."
+msgstr "To obraz płyty optycznej. Wybierz go w polu „Obraz ISO”."
+
+msgid "Another machine is using that disk. Turn it off first."
+msgstr "Inna maszyna używa tego dysku. Najpierw ją wyłącz."
+
+msgid "That file is not a virtual disk that can be used."
+msgstr "Ten plik nie jest dyskiem wirtualnym, którego można użyć."
 
 msgid "Linux (64-bit)"
 msgstr "Linux (64-bitowy)"
@@ -2369,6 +2403,9 @@ msgstr "Usuń"
 msgid "Details"
 msgstr "Szczegóły"
 
+msgid "Usage"
+msgstr "Zużycie"
+
 msgid "Snapshots"
 msgstr "Migawki"
 
@@ -2571,6 +2608,10 @@ msgstr "Nowa maszyna"
 
 msgid "There is no QEMU connection available."
 msgstr "Brak dostępnego połączenia QEMU."
+
+#, python-brace-format
+msgid "Copying the disk of “{name}”"
+msgstr "Kopiowanie dysku „{name}”"
 
 msgid "Create machine"
 msgstr "Utwórz maszynę"
@@ -3246,9 +3287,6 @@ msgstr "Maksymalny rozmiar (GB):"
 msgid "Choose disk"
 msgstr "Wybierz dysk"
 
-msgid "Disks (*.qcow2 *.img *.raw *.vdi *.vmdk *.vhdx)"
-msgstr "Dyski (*.qcow2 *.img *.raw *.vdi *.vmdk *.vhdx)"
-
 #, python-brace-format
 msgid "Adapter {value}"
 msgstr "Karta {value}"
@@ -3404,6 +3442,50 @@ msgstr "jego połączenia nie ma w BoxEmu."
 msgid "{name}: could not delete {path}"
 msgstr "{name}: nie można usunąć {path}"
 
+#, python-brace-format
+msgid "{size}/s"
+msgstr "{size}/s"
+
+#, python-brace-format
+msgid "{n} min ago"
+msgstr "{n} min temu"
+
+msgid "now"
+msgstr "teraz"
+
+msgctxt "disk"
+msgid "Read"
+msgstr "Odczyt"
+
+msgctxt "disk"
+msgid "Written"
+msgstr "Zapis"
+
+msgctxt "network"
+msgid "Received"
+msgstr "Odebrane"
+
+msgctxt "network"
+msgid "Sent"
+msgstr "Wysłane"
+
+msgid "Turn it on to see how much it uses."
+msgstr "Włącz, aby zobaczyć zużycie."
+
+msgid "There is no data."
+msgstr "Brak danych."
+
+msgid "With this kind of network, the traffic is only known if qemu-guest-agent is running inside the machine."
+msgstr "Przy tym rodzaju sieci ruch jest znany tylko wtedy, gdy w maszynie działa qemu-guest-agent."
+
+#, python-brace-format
+msgid "The last {n} minutes, while BoxEmu is open."
+msgstr "Ostatnie {n} minut, gdy BoxEmu jest otwarty."
+
+#, python-brace-format
+msgid "{n} s ago"
+msgstr "{n} s temu"
+
 msgid "Cancelling and deleting the unfinished work…"
 msgstr "Anulowanie i usuwanie niedokończonych danych…"
 
@@ -3422,6 +3504,13 @@ msgstr "Maszyny"
 
 msgid "Containers"
 msgstr "Kontenery"
+
+msgctxt "search"
+msgid "Filter"
+msgstr "Filtruj"
+
+msgid "Clear filters"
+msgstr "Wyczyść filtry"
 
 msgid "More"
 msgstr "Więcej"
@@ -3455,14 +3544,30 @@ msgstr "Zalecane dla {name}"
 msgid "Suggested when you choose the image"
 msgstr "Zostanie zaproponowany po wybraniu obrazu"
 
+msgid "Create a new one"
+msgstr "Utwórz nowy"
+
+msgid "Use one I already have"
+msgstr "Użyj posiadanego"
+
+msgctxt "disk"
+msgid "None"
+msgstr "Brak"
+
+msgid "Disk image: qcow2, raw, VDI, VMDK or VHD"
+msgstr "Obraz dysku: qcow2, raw, VDI, VMDK lub VHD"
+
+msgid "Work on a copy and leave the original untouched"
+msgstr "Pracuj na kopii i pozostaw oryginał bez zmian"
+
 msgid "ISO image:"
 msgstr "Obraz ISO:"
 
 msgid "System:"
 msgstr "System:"
 
-msgid "Create a virtual hard disk"
-msgstr "Utwórz wirtualny dysk twardy"
+msgid "Hard disk:"
+msgstr "Dysk twardy:"
 
 #, python-brace-format
 msgid "With UEFI, snapshots of a running machine need libvirt {version} or later."
@@ -3546,6 +3651,28 @@ msgstr "„{name}” już istnieje i jest w koszu. Odzyskaj, usuń na zawsze lub
 msgid "“{name}” already exists. Use another name."
 msgstr "„{name}” już istnieje. Użyj innej nazwy."
 
+msgid "Reading the disk…"
+msgstr "Odczytywanie dysku…"
+
+msgid "Choose the disk to use."
+msgstr "Wybierz dysk, którego chcesz użyć."
+
+#, python-brace-format
+msgid "{size} disk, {format} format."
+msgstr "Dysk {size}, format {format}."
+
+msgid " It starts with UEFI, which is now enabled."
+msgstr " Uruchamia się z UEFI, które zostało włączone."
+
+msgid " It is not in BoxEmu's format or cannot be written to, so a copy is used."
+msgstr " Nie jest w formacie BoxEmu lub nie można na nim zapisywać, dlatego używana jest kopia."
+
+msgid " The machine will use and change that same file."
+msgstr " Maszyna będzie używać tego pliku i go zmieniać."
+
+msgid " Snapshots need a copy, because this format does not allow them."
+msgstr " Migawki wymagają kopii, ponieważ ten format ich nie obsługuje."
+
 msgid "Recognizing the image…"
 msgstr "Rozpoznawanie obrazu…"
 
@@ -3555,9 +3682,6 @@ msgstr "Rozpoznano: {name}"
 
 msgid "The system in this image was not recognized. Choose it below."
 msgstr "Nie rozpoznano systemu w tym obrazie. Wybierz go poniżej."
-
-msgid "That file does not exist."
-msgstr "Ten plik nie istnieje."
 
 msgid ". It is a live image: to install without questions, use the “netinst” one."
 msgstr ". To obraz live: aby zainstalować bez pytań, użyj obrazu „netinst”."

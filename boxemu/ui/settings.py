@@ -9,9 +9,11 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, 
                                QTreeWidgetItem,
                                QVBoxLayout, QWidget)
 
+from .. import disks
 from ..domxml import (MAX_MONITORS, MULTI_MONITOR, PRESETS, WINDOWS_SHARE_COMMAND, DomainConfig, Forward, Nic, SharedFolder,
                       suggest_share_name)
 from ..i18n import tr, trc
+from ..importer import ApplianceError
 from .details import NIC_KINDS
 from .icons import icon, os_icon
 from .wizard import ISO_FILTER, SliderSpin
@@ -329,12 +331,14 @@ class SettingsDialog(QDialog):
             self._reload_disks()
 
     def _existing_disk(self):
-        path = QFileDialog.getOpenFileName(self, tr("Choose disk"), "",
-                                           tr("Disks (*.qcow2 *.img *.raw *.vdi *.vmdk *.vhdx)"))[0]
-        if path:
-            fmt = {".img": "raw", ".raw": "raw"}.get(Path(path).suffix, Path(path).suffix[1:])
-            self.cfg.add_disk(path, self._bus(), fmt=fmt)
-            self._reload_disks()
+        path = QFileDialog.getOpenFileName(self, tr("Choose disk"), "", disks.FILTER)[0]
+        if not path:
+            return
+        try:
+            self.cfg.add_disk(path, self._bus(), fmt=disks.probe(path).format)
+        except ApplianceError as exc:
+            QMessageBox.warning(self, tr("Choose disk"), str(exc))
+        self._reload_disks()
 
     def _new_optical(self):
         self.cfg.add_disk("", "sata" if "q35" in self.cfg.machine else "scsi", "cdrom")

@@ -5,6 +5,7 @@ Solo corre con BOXEMU_QEMU_TESTS=1.
 import os
 import random
 import socket
+import shutil
 import subprocess
 import tempfile
 import time
@@ -14,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from pathlib import Path
 
-from boxemu import backend, firmware, importer, media
+from boxemu import backend, disks, firmware, importer, media
 from boxemu.importer import Cancelled
 from boxemu.backend import SESSION, BackendError, Host, NewVM
 from boxemu.domxml import Forward, Nic, SharedFolder
@@ -50,6 +51,65 @@ class QemuTest(unittest.TestCase):
 
     def new(self, os_id="linux", **kw):
         return self.host.create(NewVM(self.tag, os_id, 512, 1, 1, **kw))
+
+    def test_own_disk(self):
+        h, folder = self.host, Path(self.tmp.name) / "míos"
+        folder.mkdir()
+        mine = {}
+        for fmt in ("qcow2", "raw", "vdi"):
+            mine[fmt] = folder / f"disco, con espacio.{fmt}"
+            subprocess.run(["qemu-img", "create", "-q", "-f", fmt, mine[fmt], "64M"], check=True)
+        found = {fmt: disks.probe(path) for fmt, path in mine.items()}
+        before = mine["vdi"].read_bytes()
+
+        def spec(name, fmt, copy):
+            return NewVM(self.tag + name, "linux", 256, 1, 0, own_disk=found[fmt], copy_disk=copy)
+        direct = h.create(spec("a", "raw", False))
+        disk = h.get(direct).config.disks[0]
+        self.assertEqual((disk.source, disk.format), (str(mine["raw"]), "raw"))
+        with self.assertRaisesRegex(BackendError, self.tag + "a"):  # dos máquinas dañarían el mismo disco
+            h.create(spec("b", "raw", False))
+        with self.assertRaises(BackendError):
+            h.create(spec("b", "vdi", False))
+
+        pool = Path(self.tmp.name)  # un disco del que depende otro
+        shutil.copy(mine["qcow2"], pool / "base.qcow2")
+        subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", "-b", pool / "base.qcow2", "-F", "qcow2",
+                        pool / "hijo.qcow2"], check=True)
+        found["base"] = disks.probe(pool / "base.qcow2")
+        with self.assertRaisesRegex(BackendError, "derivan"):
+            h.create(spec("b", "base", False))
+
+        steps = []
+        copied = h.create(spec("c", "vdi", True), steps.append, lambda: False)
+        disk = h.get(copied).config.disks[0]
+        self.assertEqual((Path(disk.source).parent, disk.format), (Path(self.tmp.name), "qcow2"))
+        self.assertEqual(mine["vdi"].read_bytes(), before)
+        files = self.files()
+        with self.assertRaises(Cancelled):
+            h.create(spec("d", "vdi", True), None, lambda: True)
+        self.assertEqual(self.files(), files)
+
+        h.start(direct)
+        time.sleep(1)
+        with self.assertRaisesRegex(importer.ApplianceError, "usando ese disco"):  # se encendió tras elegirlo
+            h.create(spec("e", "raw", True))
+        load = h.counters()[direct]
+        self.assertGreater(load.cpu, 0)
+        self.assertEqual((len(load.disk), load.net), (2, None))  # NAT de usuario y sin agente
+        with self.assertRaisesRegex(importer.ApplianceError, "usando ese disco"):
+            disks.probe(mine["raw"])
+        h.power_off(direct)
+        self.assertEqual(disks.probe(mine["raw"]).format, "raw")
+        h.start(copied)
+        time.sleep(1)
+        with self.assertRaisesRegex(importer.ApplianceError, "usando ese disco"):
+            disks.probe(h.get(copied).config.disks[0].source)
+        h.power_off(copied)
+        with self.assertRaises(backend.libvirt.libvirtError):  # lo que advierte el asistente
+            h.take_snapshot(direct, "s", "")
+        h.delete(direct, with_disks=True)
+        self.assertTrue(mine["raw"].exists())  # está fuera de las carpetas de BoxEmu
 
     def test_import_ova(self):
         folder = Path(self.tmp.name) / "origen"

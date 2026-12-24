@@ -19,6 +19,7 @@ from .backend import OFF, PAUSED, RUNNING, BackendError
 from .i18n import tr, trc
 from .importer import Cancelled
 from .recipes import NewContainer, split_image
+from .usage import Counters
 
 DOCKER, PODMAN = "docker:///system", "podman:///session"
 API = "/v1.41"  # la admiten Docker 20.10 o posterior y Podman 4 o posterior
@@ -38,6 +39,21 @@ def socket_path(uri: str) -> str:
 
 def is_container_uri(uri: str) -> bool:
     return uri.partition(":")[0] in ("docker", "podman")
+
+
+def _disk_traffic(stats) -> tuple[int, int] | None:
+    """(leído, escrito). Con LVM o cifrado el mismo dato aparece en cada capa: se toma la que más tiene."""
+    layers = {}
+    for e in (stats.get("blkio_stats") or {}).get("io_service_bytes_recursive") or []:
+        layer = layers.setdefault((e.get("major"), e.get("minor")), {})
+        layer[e.get("op", "").lower()] = e.get("value", 0)
+    pairs = [(v.get("read", 0), v.get("write", 0)) for v in layers.values()]
+    return max(pairs, key=sum) if pairs else None
+
+
+def _net_traffic(stats) -> tuple[int, int] | None:
+    nets = (stats.get("networks") or {}).values()
+    return (sum(n.get("rx_bytes", 0) for n in nets), sum(n.get("tx_bytes", 0) for n in nets)) if nets else None
 
 
 @dataclass(frozen=True)
@@ -207,8 +223,8 @@ class ContainerHost:
     def processors() -> int:
         return os.cpu_count() or 1
 
-    def counters(self) -> dict[str, tuple[float, int]]:
-        """{id: (segundos de procesador acumulados, bytes de memoria)} de lo encendido."""
+    def counters(self) -> dict[str, Counters]:
+        """Consumo acumulado de lo encendido, por id."""
         found = {}
         for c in json.loads(self._call("GET", "/containers/json")):
             try:
@@ -220,7 +236,7 @@ class ContainerHost:
             memory = s.get("memory_stats") or {}
             cache = (memory.get("stats") or {}).get("inactive_file", 0)  # como «docker stats»
             seconds = ((s.get("cpu_stats") or {}).get("cpu_usage") or {}).get("total_usage", 0) / 1e9
-            found[c["Id"]] = seconds, max(0, memory.get("usage", 0) - cache)
+            found[c["Id"]] = Counters(seconds, max(0, memory.get("usage", 0) - cache), _disk_traffic(s), _net_traffic(s))
         return found
 
     def images(self) -> list[str]:

@@ -43,6 +43,7 @@ _SVG = {
     "tip": _line(ORANGE, '<path d="M17 34c0-6-7-8-7-17a14 14 0 0 1 28 0c0 9-7 11-7 17zM18 40h12M21 45h6"/>'),
     "clone": _line(BLUE, '<rect x="5" y="5" width="26" height="26" rx="3"/><rect x="17" y="17" width="26" height="26" rx="3"/>'),
     "home": f'<path d="M4 25L24 6l20 19" fill="none" stroke="{BLUE}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 25v17h10V30h8v12h10V25L24 12z" fill="{BLUE}"/>',
+    "usage": _line(GREEN, '<path d="M5 5v38h38M11 33l8-12 8 7 13-18"/>'),
     "current": f'<circle cx="24" cy="24" r="12" fill="{GREEN}"/>',
 }
 _OS = {"linux": ("#d9a514", "L"), "win11": ("#0a78d4", "11"), "win10": ("#1f8fe0", "10"),

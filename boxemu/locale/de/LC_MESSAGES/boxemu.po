@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 21:31-0600\n"
+"POT-Creation-Date: 2026-12-23 21:49-0600\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -239,6 +239,16 @@ msgstr "Eine Maschine namens „{name}“ existiert bereits."
 msgid "The ISO image does not exist: {iso}"
 msgstr "Das ISO-Image existiert nicht: {iso}"
 
+msgid "An existing disk can only be used on this computer's user connection."
+msgstr "Ein vorhandener Datenträger kann nur in der Benutzerverbindung dieses Computers verwendet werden."
+
+msgid "That disk has to be copied to be used."
+msgstr "Dieser Datenträger muss kopiert werden, um ihn zu verwenden."
+
+#, python-brace-format
+msgid "“{name}” already uses that disk. Make a copy of it instead."
+msgstr "„{name}“ verwendet diesen Datenträger bereits. Erstellen Sie stattdessen eine Kopie."
+
 msgid "Unattended installation needs Windows 11, Ubuntu, Debian, Fedora or FreeBSD, its ISO, a new disk and the user connection."
 msgstr "Die unbeaufsichtigte Installation benötigt Windows 11, Ubuntu, Debian, Fedora oder FreeBSD, dessen ISO, eine neue Festplatte und die Benutzerverbindung."
 
@@ -412,6 +422,30 @@ msgstr "Mit diesen Änderungen stoppt der Container gleich nach dem Start."
 #, python-brace-format
 msgid "The program “{scheme}” is missing."
 msgstr "Das Programm „{scheme}“ fehlt."
+
+msgid "Disks (*.qcow2 *.img *.raw *.vdi *.vmdk *.vhd *.vhdx)"
+msgstr "Datenträger (*.qcow2 *.img *.raw *.vdi *.vmdk *.vhd *.vhdx)"
+
+msgid "All files (*)"
+msgstr "Alle Dateien (*)"
+
+msgid "That file does not exist."
+msgstr "Diese Datei existiert nicht."
+
+msgid "That is a whole machine, not a disk. Use New → Import."
+msgstr "Das ist eine ganze Maschine, kein Datenträger. Verwenden Sie Neu → Importieren."
+
+msgid "That file is compressed. Extract it and choose the disk inside."
+msgstr "Diese Datei ist komprimiert. Entpacken Sie sie und wählen Sie den enthaltenen Datenträger."
+
+msgid "That is an optical disc image. Choose it in “ISO image”."
+msgstr "Das ist ein Abbild einer optischen Disc. Wählen Sie es unter „ISO-Image“."
+
+msgid "Another machine is using that disk. Turn it off first."
+msgstr "Eine andere Maschine verwendet diesen Datenträger. Schalten Sie sie zuerst aus."
+
+msgid "That file is not a virtual disk that can be used."
+msgstr "Diese Datei ist kein verwendbarer virtueller Datenträger."
 
 msgid "Linux (64-bit)"
 msgstr "Linux (64-Bit)"
@@ -2368,6 +2402,9 @@ msgstr "Löschen"
 msgid "Details"
 msgstr "Details"
 
+msgid "Usage"
+msgstr "Auslastung"
+
 msgid "Snapshots"
 msgstr "Snapshots"
 
@@ -2568,6 +2605,10 @@ msgstr "Neue Maschine"
 
 msgid "There is no QEMU connection available."
 msgstr "Keine QEMU-Verbindung verfügbar."
+
+#, python-brace-format
+msgid "Copying the disk of “{name}”"
+msgstr "Datenträger von „{name}“ wird kopiert"
 
 msgid "Create machine"
 msgstr "Maschine erstellen"
@@ -3240,9 +3281,6 @@ msgstr "Maximale Größe (GB):"
 msgid "Choose disk"
 msgstr "Festplatte wählen"
 
-msgid "Disks (*.qcow2 *.img *.raw *.vdi *.vmdk *.vhdx)"
-msgstr "Festplatten (*.qcow2 *.img *.raw *.vdi *.vmdk *.vhdx)"
-
 #, python-brace-format
 msgid "Adapter {value}"
 msgstr "Adapter {value}"
@@ -3397,6 +3435,50 @@ msgstr "die zugehörige Verbindung ist nicht in BoxEmu."
 msgid "{name}: could not delete {path}"
 msgstr "{name}: {path} konnte nicht gelöscht werden"
 
+#, python-brace-format
+msgid "{size}/s"
+msgstr "{size}/s"
+
+#, python-brace-format
+msgid "{n} min ago"
+msgstr "vor {n} Min."
+
+msgid "now"
+msgstr "jetzt"
+
+msgctxt "disk"
+msgid "Read"
+msgstr "Gelesen"
+
+msgctxt "disk"
+msgid "Written"
+msgstr "Geschrieben"
+
+msgctxt "network"
+msgid "Received"
+msgstr "Empfangen"
+
+msgctxt "network"
+msgid "Sent"
+msgstr "Gesendet"
+
+msgid "Turn it on to see how much it uses."
+msgstr "Schalten Sie sie ein, um die Auslastung zu sehen."
+
+msgid "There is no data."
+msgstr "Keine Daten vorhanden."
+
+msgid "With this kind of network, the traffic is only known if qemu-guest-agent is running inside the machine."
+msgstr "Bei dieser Netzwerkart ist der Datenverkehr nur bekannt, wenn qemu-guest-agent in der Maschine läuft."
+
+#, python-brace-format
+msgid "The last {n} minutes, while BoxEmu is open."
+msgstr "Die letzten {n} Minuten, solange BoxEmu geöffnet ist."
+
+#, python-brace-format
+msgid "{n} s ago"
+msgstr "vor {n} s"
+
 msgid "Cancelling and deleting the unfinished work…"
 msgstr "Wird abgebrochen, unfertige Daten werden gelöscht …"
 
@@ -3415,6 +3497,13 @@ msgstr "Maschinen"
 
 msgid "Containers"
 msgstr "Container"
+
+msgctxt "search"
+msgid "Filter"
+msgstr "Filter"
+
+msgid "Clear filters"
+msgstr "Filter löschen"
 
 msgid "More"
 msgstr "Mehr"
@@ -3448,14 +3537,30 @@ msgstr "Empfohlen für {name}"
 msgid "Suggested when you choose the image"
 msgstr "Wird bei der Image-Auswahl vorgeschlagen"
 
+msgid "Create a new one"
+msgstr "Neue erstellen"
+
+msgid "Use one I already have"
+msgstr "Vorhandene verwenden"
+
+msgctxt "disk"
+msgid "None"
+msgstr "Keine"
+
+msgid "Disk image: qcow2, raw, VDI, VMDK or VHD"
+msgstr "Datenträgerabbild: qcow2, raw, VDI, VMDK oder VHD"
+
+msgid "Work on a copy and leave the original untouched"
+msgstr "Mit einer Kopie arbeiten und das Original unverändert lassen"
+
 msgid "ISO image:"
 msgstr "ISO-Image:"
 
 msgid "System:"
 msgstr "System:"
 
-msgid "Create a virtual hard disk"
-msgstr "Virtuelle Festplatte erstellen"
+msgid "Hard disk:"
+msgstr "Festplatte:"
 
 #, python-brace-format
 msgid "With UEFI, snapshots of a running machine need libvirt {version} or later."
@@ -3539,6 +3644,28 @@ msgstr "„{name}“ existiert bereits und liegt im Papierkorb. Stellen Sie die 
 msgid "“{name}” already exists. Use another name."
 msgstr "„{name}“ existiert bereits. Verwenden Sie einen anderen Namen."
 
+msgid "Reading the disk…"
+msgstr "Datenträger wird gelesen …"
+
+msgid "Choose the disk to use."
+msgstr "Wählen Sie den zu verwendenden Datenträger."
+
+#, python-brace-format
+msgid "{size} disk, {format} format."
+msgstr "Datenträger mit {size}, Format {format}."
+
+msgid " It starts with UEFI, which is now enabled."
+msgstr " Er startet mit UEFI, das nun aktiviert ist."
+
+msgid " It is not in BoxEmu's format or cannot be written to, so a copy is used."
+msgstr " Er hat nicht das Format von BoxEmu oder ist schreibgeschützt, daher wird eine Kopie verwendet."
+
+msgid " The machine will use and change that same file."
+msgstr " Die Maschine verwendet und ändert genau diese Datei."
+
+msgid " Snapshots need a copy, because this format does not allow them."
+msgstr " Für Snapshots ist eine Kopie nötig, da dieses Format sie nicht unterstützt."
+
 msgid "Recognizing the image…"
 msgstr "Image wird erkannt …"
 
@@ -3548,9 +3675,6 @@ msgstr "Erkannt: {name}"
 
 msgid "The system in this image was not recognized. Choose it below."
 msgstr "Das System in diesem Image wurde nicht erkannt. Wählen Sie es unten aus."
-
-msgid "That file does not exist."
-msgstr "Diese Datei existiert nicht."
 
 msgid ". It is a live image: to install without questions, use the “netinst” one."
 msgstr ". Es ist ein Live-Abbild: Für die Installation ohne Rückfragen das „netinst“-Abbild verwenden."

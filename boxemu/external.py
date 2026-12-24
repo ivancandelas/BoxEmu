@@ -21,7 +21,7 @@ from .backend import CRASHED, OFF, PAUSED, RUNNING, SAVED, STATE_TEXT, STOPPING,
 from .coexist import pin_process
 from .domxml import guess_os
 from .i18n import tr
-from .usage import process_load
+from .usage import Counters, process_load
 
 VBOX, LOOSE = "vbox:///user", "process:///qemu"
 
@@ -73,7 +73,7 @@ class ExternalHost:
     def _pids(self) -> dict[str, int]:
         return {}
 
-    def counters(self) -> dict[str, tuple[float, int]]:
+    def counters(self) -> dict[str, Counters]:
         loads = {uuid: process_load(pid) for uuid, pid in self._pids().items()}
         return {uuid: load for uuid, load in loads.items() if load}
 

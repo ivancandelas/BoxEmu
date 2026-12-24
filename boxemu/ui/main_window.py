@@ -21,7 +21,7 @@ from ..i18n import LANGUAGE, tr, trc, trn
 from ..importer import Cancelled
 from ..system_check import own_viewer_available
 from ..trash import Trash, default_path
-from ..usage import Meter
+from ..usage import History, Meter
 from .. import i18n, launcher
 from . import frame, theme
 from .about import AboutDialog
@@ -31,7 +31,7 @@ from .container_dialog import ContainerDialog
 from .container_settings import ContainerSettingsDialog
 from .details import DetailsView
 from .icons import STATE_COLORS, draw_kind, engine_icon, icon, item_icon, kind_label
-from .home import HomeView
+from .home import HomeView, needs_attention
 from .hub_dialog import HubDialog
 from .import_dialog import ImportDialog
 from .media_dialog import MediaDialog
@@ -41,8 +41,9 @@ from .snapshots import SnapshotsView
 from .table_view import TableView, public_ports, show_load
 from .tasks import on_ui, run_async
 from .trash_dialog import TrashDialog
-from .widgets import (ALL, CONTAINERS, MACHINES, ON, ActionBar, Banner, FilterBar, Gauge, ShortButton, TaskRow, Toast,
-                      can_draw, confirm, tool)
+from .usage_view import UsageView
+from .widgets import (ATTENTION, CONTAINERS, MACHINES, ON, ActionBar, Banner, Filter, FilterBar, Gauge,
+                      ShortButton, TaskRow, Toast, can_draw, confirm, tool)
 from .wizard import ISO_FILTER, ConnectionDialog, NewVMDialog
 
 HOST_LABELS = {SESSION: tr("QEMU/KVM — user"), SYSTEM: tr("QEMU/KVM — system"),
@@ -122,6 +123,7 @@ class MainWindow(QMainWindow):
         self._installing = set()  # instalaciones desatendidas que se han visto en marcha
         self.coexist = Coexist()
         self.coexist.reserve = self.settings.value("reserve_cpus", True, bool)
+        self.history = History()
         self.meter, self.loads, self._measuring, self._equipment = Meter(), {}, set(), None
 
         self.trash = Trash(default_path() if self._persist else None)
@@ -377,6 +379,8 @@ class MainWindow(QMainWindow):
         self.log.setFont(QFontDatabase.systemFont(QFontDatabase.FixedFont))
         self.tabs = QTabWidget(documentMode=True, objectName="tabs")
         self.tabs.addTab(self.details, icon("notes"), tr("Details"))
+        self.usage = UsageView()
+        self.tabs.addTab(self.usage, icon("usage"), tr("Usage"))
         self.tabs.addTab(self.snaps, icon("snapshot"), tr("Snapshots"))
         self.tabs.addTab(self.log, icon("general"), tr("Log"))
         self.tabs.tabBar().setDrawBase(False)
@@ -509,22 +513,25 @@ class MainWindow(QMainWindow):
 
     # --- Búsqueda -------------------------------------------------------------------
     def _matches(self, vm) -> bool:
-        text, kind = self.filters[LIST].value()
-        if kind == ON and not vm.active or kind == MACHINES and vm.is_container \
-                or kind == CONTAINERS and not vm.is_container:
+        text, chip, states, kinds = self.filters[LIST].value()
+        if chip == ON and not vm.active or chip == MACHINES and vm.is_container \
+                or chip == CONTAINERS and not vm.is_container or kinds and vm.kind not in kinds:
+            return False
+        state = {STOPPING: RUNNING, CRASHED: OFF}.get(vm.state, vm.state)
+        if states and state not in states and not (ATTENTION in states and needs_attention(vm)):
             return False
         where = plain(" ".join((vm.name, kind_label(vm.kind)[0], vm.group, vm.text, public_ports(vm),
                                 getattr(vm, "image", ""))))
         return all(word in where for word in plain(text).split())
 
-    def _filter(self, text, kind):
+    def _filter(self, wanted):
         for bar in self.filters:
-            bar.set_value(text, kind)
+            bar.set_value(wanted)
         self._apply_filter()
         self._update_table()
 
     def _apply_filter(self):
-        filtering, found = self.filters[LIST].value() != ("", ALL), False
+        filtering, found = self.filters[LIST].value() != Filter(), False
         self.tree.topLevelItem(0).setHidden(filtering)
         for uri, root in self.groups.items():
             any_here = False
@@ -552,7 +559,7 @@ class MainWindow(QMainWindow):
         if key not in self.items:
             return
         if self.items[key].isHidden():
-            self._filter("", ALL)
+            self._filter(Filter())
         self.tree.setCurrentItem(self.items[key])
 
     def search_command(self):
@@ -657,6 +664,8 @@ class MainWindow(QMainWindow):
 
         def done(found=None):
             self._measuring.discard(uri)
+            if found is not None:
+                self.history.add(uri, found)
             self.loads = {k: v for k, v in self.loads.items() if k[0] != uri} | (found or {})
             self._show_loads()
         run_async(lambda: self.meter.read(host), done, lambda _: done())  # sin datos no se muestra
@@ -668,6 +677,8 @@ class MainWindow(QMainWindow):
         total = limits.memory * 2**20 if limits else self._equipment.memory_total if self._equipment else 0
         show_load(self.cpu, self.memory, vm, load, total)
         self.table.show_load(vm, load, total)
+        if vm and self.tabs.currentWidget() is self.usage:
+            self.usage.show_usage(vm, self.history.of(vm.key))
         if self.pages.currentIndex() == TABLE:
             self._update_table()
         elif self.right.currentWidget() is self.welcome:
@@ -701,6 +712,8 @@ class MainWindow(QMainWindow):
         count = len(self.trash.items)
         self.trash_button.setText(tr("Trash ({count})", count=count))
         self.trash_button.setVisible(bool(count))
+        for bar in self.filters:
+            bar.set_kinds(vm.kind for vm in self._vms())
         self._apply_filter()
         self._update_table()
         self._sync()
@@ -858,7 +871,7 @@ class MainWindow(QMainWindow):
         self.head_name.setText(vm.name)
         self.head_state.setText(f"{vm.text}  ·  {kind_label(vm.kind)[0]}")
         self.action_bar.sync(busy)
-        self.tabs.setTabVisible(1, vm.is_qemu)
+        self.tabs.setTabVisible(self.tabs.indexOf(self.snaps), vm.is_qemu)
         self.details.show_vm(vm, self.hosts[vm.uri].limits)
         self._show_loads()
         if self.pages.currentIndex() == LIST:
@@ -885,7 +898,9 @@ class MainWindow(QMainWindow):
         if vm is None:
             return
         host = self.hosts[vm.uri]
-        if self.tabs.currentWidget() is self.snaps:
+        if self.tabs.currentWidget() is self.usage:
+            self.usage.show_usage(vm, self.history.of(vm.key))
+        elif self.tabs.currentWidget() is self.snaps:
             token = (vm.key, vm.snapshots, vm.state)
             if force or token != self._snap_token:
                 self._snap_token = token
@@ -1152,7 +1167,11 @@ class MainWindow(QMainWindow):
                     self.refresh()
                     if dialog.start_now:
                         self._guard([vm], lambda: self._start_vm(vm, True, False))
-                self._run(tr("Create machine"), lambda: host.get(host.create(spec)), on_done=created)
+                if spec.own_disk and spec.copy_disk:
+                    self._run_task(tr("Copying the disk of “{name}”", name=spec.name),
+                                   lambda *report: host.get(host.create(spec, *report)), created)
+                else:
+                    self._run(tr("Create machine"), lambda: host.get(host.create(spec)), on_done=created)
             dialog.accepted.connect(create)
             dialog.open()
         self._run(tr("Querying connections"), probe, on_done=show)
