@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 10:06-0600\n"
+"POT-Creation-Date: 2026-12-24 10:23-0600\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
 "Language: es\n"
@@ -1261,6 +1261,9 @@ msgstr "Marca un dispositivo para pasarlo a la máquina. Mientras tanto, este eq
 
 msgid "No USB devices connected."
 msgstr "No hay dispositivos USB conectados."
+
+msgid "Unmount and pass it"
+msgstr "Desmontar y pasarlo"
 
 msgid "Shared folders"
 msgstr "Carpetas compartidas"
@@ -3893,6 +3896,17 @@ msgstr "Descarga el paquete .deb e instálalo con: {command}"
 
 msgid "You run BoxEmu from its source code: update it with git pull."
 msgstr "Usas BoxEmu desde su código fuente: actualízalo con git pull."
+
+#, python-brace-format
+msgid "“{folder}” could not be unmounted, so the device was not passed to the machine. Close whatever is using it and try again."
+msgstr "No se pudo desmontar «{folder}», así que el dispositivo no se pasó a la máquina. Cierra lo que lo esté usando e inténtalo de nuevo."
+
+#, python-brace-format
+msgid "“{name}” is in use on this computer: {folders}"
+msgstr "«{name}» está en uso en este equipo: {folders}"
+
+msgid "It will be unmounted first, so that nothing is lost. Save and close the files you have open on it."
+msgstr "Primero se desmontará, para que no se pierda nada. Guarda y cierra los archivos que tengas abiertos en él."
 
 msgid "While shared folders are connected, the state cannot be saved, and snapshots cannot be taken with the machine running."
 msgstr "Con carpetas compartidas conectadas no se puede guardar el estado ni tomar instantáneas con la máquina encendida."

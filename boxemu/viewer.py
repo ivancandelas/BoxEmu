@@ -29,6 +29,7 @@ from .backend import (CRASHED, OFF, PAUSED, RUNNING, SAVED, STATE_TEXT, STOPPING
 from .i18n import tr, trc  # noqa: E402
 from .launcher import APP_ID, ICON  # noqa: E402
 from .microphone import Microphone  # noqa: E402
+from .usb import UsbDevices, mounted, mounted_text, unmount  # noqa: E402
 from .domxml import (PRESETS, WINDOWS_SHARE_COMMAND, SharedFolder, automount_text,  # noqa: E402
                      drive_text, suggest_share_name)
 
@@ -70,7 +71,7 @@ class VMWindow(Gtk.ApplicationWindow):
         self.set_default_size(1024, 768)
         self.set_icon_from_file(str(ICON))
 
-        self.session = SpiceClientGLib.Session()
+        self.session, self.usb = SpiceClientGLib.Session(), None
         # Antes que los widgets: ellos conectan los canales, y cada canal pide su
         # descriptor en ese mismo instante.
         on_signal(self.session, "channel-new", self._on_channel)
@@ -453,7 +454,10 @@ class VMWindow(Gtk.ApplicationWindow):
         self._cancel_hide()
         if not self._closing:
             self._closing = True
-            self.session.disconnect()
+            if self.usb:
+                self.usb.close(self.session.disconnect, lambda: GLib.MainContext.default().iteration(False))
+            else:
+                self.session.disconnect()
             self.destroy()
 
     # --- Teclado y ratón ------------------------------------------------------------------
@@ -640,11 +644,67 @@ class VMWindow(Gtk.ApplicationWindow):
         area.set_property("margin", 12)
         if self.vm.config.root.find("devices/redirdev") is None:
             area.add(Gtk.Label(label=tr("This machine has no USB redirection slots.")))
+            stop = lambda: None  # noqa: E731
         else:
-            area.add(SpiceClientGtk.UsbDeviceWidget.new(self.session, None))
+            stop = self._usb_rows(area)
         dialog.show_all()
         dialog.run()
+        stop()
         dialog.destroy()
+
+    def _usb_rows(self, area):
+        """Una casilla por dispositivo; devuelve la función que deja de actualizarlas."""
+        try:
+            if self.usb is None:
+                self.usb = UsbDevices(SpiceClientGLib.UsbDeviceManager.get(self.session), GObject.Object.connect)
+        except GLib.Error as exc:
+            area.add(Gtk.Label(label=exc.message))
+            return lambda: None
+        usb = self.usb
+        area.set_spacing(10)
+        area.add(Gtk.Label(label=tr("Check a device to pass it to the machine. In the meantime this computer stops "
+                                    "seeing it."), wrap=True, xalign=0, max_width_chars=60))
+        rows = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        area.add(rows)
+
+        def fill():
+            for child in rows.get_children():
+                child.destroy()
+            for device, name in usb.listed():
+                box = Gtk.CheckButton(label=name, active=usb.manager.is_device_connected(device))
+                box.handler = box.connect("toggled", self._toggle_usb, usb, device, name)
+                rows.add(box)
+            if not rows.get_children():
+                rows.add(Gtk.Label(label=tr("No USB devices connected."), xalign=0))
+            rows.show_all()
+        fill()
+        return usb.watch(fill)
+
+    def _toggle_usb(self, box, usb, device, name):
+        if not box.get_active():
+            return usb.manager.disconnect_device(device)
+
+        def settle(done):
+            box.set_sensitive(True)
+            with box.handler_block(box.handler):
+                box.set_active(done)
+
+        def failed(exc):
+            settle(False)
+            self._dialog(Gtk.MessageType.ERROR, tr("USB devices"), getattr(exc, "message", str(exc)))
+
+        def finished(source, result):
+            try:
+                source.connect_device_finish(result)
+            except GLib.Error as exc:
+                return failed(exc)
+            usb.passed.add(usb.address(device))
+            settle(True)
+        mounts = mounted(usb.address(device))
+        if mounts and not self._confirm(tr("Unmount and pass it"), "\n\n".join(mounted_text(name, mounts))):
+            return settle(False)
+        box.set_sensitive(False)
+        run_async(lambda: unmount(mounts), lambda _: usb.manager.connect_device_async(device, None, finished), failed)
 
     def _panel(self, title):
         dialog = Gtk.Dialog(title=title, transient_for=self, modal=True)

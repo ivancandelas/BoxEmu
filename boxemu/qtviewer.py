@@ -32,10 +32,11 @@ from .ui import theme
 from .ui.about import AboutDialog
 from .ui.frame import Frame, remember, wanted
 from .ui.icons import app_icon
-from .ui.spice_screen import GObject, Spice, SpiceScreen, on_signal
+from .ui.spice_screen import Spice, SpiceScreen, on_signal
 from .ui.tasks import on_ui, run_async
 from .ui.wayland import ShortcutInhibitor
 from .ui.widgets import confirm
+from .usb import UsbDevices, mounted, mounted_text, unmount
 
 HOST_NAME = tr("Right Ctrl")
 CTRL_ALT = [K.CTRL, K.ALT]
@@ -52,6 +53,7 @@ class VMWindow(QMainWindow):
         self.host, self.uuid, self.vm = host, uuid, host.get(uuid)
         self._closing = self._busy = self._polling = self._lost = False
         self._note, self._note_end = "", 0.0
+        self.usb = None
         self.inhibitor, self._captured = None, False
         self.settings = QSettings("boxemu", "boxemu")
         if first:
@@ -429,7 +431,10 @@ class VMWindow(QMainWindow):
             else:
                 for window in list(self.group):
                     window._quit()
-                self.session.disconnect()
+                if self.usb:
+                    self.usb.close(self.session.disconnect, lambda: GLib.MainContext.default().iteration(False))
+                else:
+                    self.session.disconnect()
             self.close()
 
     # --- Teclado --------------------------------------------------------------------------
@@ -692,45 +697,67 @@ class VMWindow(QMainWindow):
         if not self._usb_slots():
             column.addWidget(QLabel(tr("This machine has no USB redirection slots.")))
             return dialog.open()
-        manager = Spice.UsbDeviceManager.get(self.session)
+        try:
+            usb = self._usb_devices()
+        except GLib.Error as exc:
+            column.addWidget(QLabel(exc.message, wordWrap=True))
+            return dialog.open()
         column.addWidget(QLabel(tr("Check a device to pass it to the machine. In the meantime this computer stops "
                                    "seeing it."), wordWrap=True))
         rows = QVBoxLayout()
         column.addLayout(rows)
 
-        def fill(*_):
+        def fill():
             while rows.count():
                 rows.takeAt(0).widget().deleteLater()
-            devices = manager.get_devices()
-            for device in devices:
-                box = QCheckBox(device.get_description("%s %s %s"))
-                box.setChecked(manager.is_device_connected(device))
-                box.toggled.connect(partial(self._toggle_usb, manager, device, box))
+            for device, name in usb.listed():
+                box = QCheckBox(name)
+                box.setChecked(usb.manager.is_device_connected(device))
+                box.toggled.connect(partial(self._toggle_usb, usb, device, name, box))
                 rows.addWidget(box)
-            if not devices:
+            if not rows.count():
                 rows.addWidget(QLabel(tr("No USB devices connected.")))
         fill()
-        # Lo que se conecte o desconecte con el diálogo abierto también aparece.
-        signals = [on_signal(manager, name, fill) for name in ("device-added", "device-removed")]
-        dialog.finished.connect(lambda _=0: [GObject.Object.disconnect(manager, n) for n in signals])
+        stop = usb.watch(fill)  # lo que se conecte o desconecte con el diálogo abierto también aparece
+        dialog.finished.connect(lambda _=0: stop())
         dialog.open()
 
-    def _toggle_usb(self, manager, device, box, on):
+    def _usb_devices(self):
+        """Uno por conexión: lo comparten todas las ventanas de la máquina."""
+        owner = self.first or self
+        if owner.usb is None:
+            owner.usb = UsbDevices(Spice.UsbDeviceManager.get(self.session), on_signal)
+        return owner.usb
+
+    def _toggle_usb(self, usb, device, name, box, on):
         if not on:
-            return manager.disconnect_device(device)
+            return usb.manager.disconnect_device(device)
+
+        def settle(done):
+            try:
+                box.setEnabled(True)
+                box.blockSignals(True)
+                box.setChecked(done)
+                box.blockSignals(False)
+            except RuntimeError:
+                pass  # el diálogo ya se cerró
+
+        def failed(exc):
+            settle(False)
+            QMessageBox.warning(self, tr("USB devices"), getattr(exc, "message", str(exc)))
 
         def finished(source, result):
             try:
                 source.connect_device_finish(result)
-            except Exception as exc:  # GLib.Error
-                try:
-                    box.blockSignals(True)
-                    box.setChecked(False)
-                    box.blockSignals(False)
-                except RuntimeError:
-                    pass  # el diálogo ya se cerró
-                QMessageBox.warning(self, tr("USB devices"), getattr(exc, "message", str(exc)))
-        manager.connect_device_async(device, None, finished)
+            except GLib.Error as exc:
+                return failed(exc)
+            usb.passed.add(usb.address(device))
+            settle(True)
+        mounts = mounted(usb.address(device))
+        if mounts and not confirm(self, tr("USB devices"), *mounted_text(name, mounts), tr("Unmount and pass it")):
+            return settle(False)
+        box.setEnabled(False)
+        run_async(lambda: unmount(mounts), lambda _: usb.manager.connect_device_async(device, None, finished), failed)
 
     def shares_dialog(self):
         dialog, column = self._panel(tr("Shared folders"))

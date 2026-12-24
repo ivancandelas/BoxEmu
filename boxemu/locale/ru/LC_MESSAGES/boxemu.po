@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 10:06-0600\n"
+"POT-Creation-Date: 2026-12-24 10:23-0600\n"
 "Language: ru\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1255,6 +1255,9 @@ msgstr "Отметьте устройство, чтобы передать ег�
 
 msgid "No USB devices connected."
 msgstr "Нет подключённых USB-устройств."
+
+msgid "Unmount and pass it"
+msgstr "Размонтировать и передать"
 
 msgid "Shared folders"
 msgstr "Общие папки"
@@ -3893,6 +3896,17 @@ msgstr "Скачайте пакет .deb и установите его кома
 
 msgid "You run BoxEmu from its source code: update it with git pull."
 msgstr "Вы запускаете BoxEmu из исходного кода: обновите его командой git pull."
+
+#, python-brace-format
+msgid "“{folder}” could not be unmounted, so the device was not passed to the machine. Close whatever is using it and try again."
+msgstr "Не удалось размонтировать «{folder}», поэтому устройство не передано машине. Закройте то, что его использует, и повторите попытку."
+
+#, python-brace-format
+msgid "“{name}” is in use on this computer: {folders}"
+msgstr "«{name}» используется на этом компьютере: {folders}"
+
+msgid "It will be unmounted first, so that nothing is lost. Save and close the files you have open on it."
+msgstr "Сначала оно будет размонтировано, чтобы ничего не потерялось. Сохраните и закройте открытые на нём файлы."
 
 msgid "While shared folders are connected, the state cannot be saved, and snapshots cannot be taken with the machine running."
 msgstr "Пока подключены общие папки, нельзя сохранить состояние и делать снимки работающей машины."

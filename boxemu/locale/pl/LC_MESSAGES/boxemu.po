@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 10:06-0600\n"
+"POT-Creation-Date: 2026-12-24 10:23-0600\n"
 "Language: pl\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1255,6 +1255,9 @@ msgstr "Zaznacz urządzenie, aby przekazać je do maszyny. W tym czasie ten komp
 
 msgid "No USB devices connected."
 msgstr "Brak podłączonych urządzeń USB."
+
+msgid "Unmount and pass it"
+msgstr "Odmontuj i przekaż"
 
 msgid "Shared folders"
 msgstr "Foldery współdzielone"
@@ -3893,6 +3896,17 @@ msgstr "Pobierz pakiet .deb i zainstaluj go poleceniem: {command}"
 
 msgid "You run BoxEmu from its source code: update it with git pull."
 msgstr "Uruchamiasz BoxEmu z kodu źródłowego: zaktualizuj go poleceniem git pull."
+
+#, python-brace-format
+msgid "“{folder}” could not be unmounted, so the device was not passed to the machine. Close whatever is using it and try again."
+msgstr "Nie udało się odmontować „{folder}”, więc urządzenie nie zostało przekazane maszynie. Zamknij to, co go używa, i spróbuj ponownie."
+
+#, python-brace-format
+msgid "“{name}” is in use on this computer: {folders}"
+msgstr "„{name}” jest używane na tym komputerze: {folders}"
+
+msgid "It will be unmounted first, so that nothing is lost. Save and close the files you have open on it."
+msgstr "Najpierw zostanie odmontowane, aby nic nie zginęło. Zapisz i zamknij otwarte na nim pliki."
 
 msgid "While shared folders are connected, the state cannot be saved, and snapshots cannot be taken with the machine running."
 msgstr "Gdy podłączone są foldery współdzielone, nie można zapisać stanu ani tworzyć migawek przy włączonej maszynie."

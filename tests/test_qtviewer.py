@@ -23,6 +23,7 @@ except (ImportError, ValueError) as exc:
 
 import libvirt
 
+from boxemu.backend import BackendError
 from boxemu import __version__
 from boxemu.domxml import new_domain
 from boxemu.i18n import tr
@@ -275,25 +276,56 @@ class ViewerTest(unittest.TestCase):
 
     def test_usb_list_is_live(self):
         class Manager(GObject.Object):
-            __gsignals__ = {n: (GObject.SignalFlags.RUN_FIRST, None, ()) for n in ("device-added", "device-removed")}
-            devices = []
+            __gsignals__ = {n: (GObject.SignalFlags.RUN_FIRST, None, (object,))
+                            for n in ("device-added", "device-removed")}
+            joined = ()
 
             def get_devices(self):
-                return self.devices
+                raise AssertionError("desde Python libera dos veces cada dispositivo")
 
-            def is_device_connected(self, _device):
-                return False
-        manager = Manager()
+            def is_device_connected(self, device):
+                return device in self.joined
+
+            def connect_device_async(self, device, _cancel, done):
+                self.joined = (device,)
+                done(self, None)
+
+            def connect_device_finish(self, _result):
+                return True
+
+            def disconnect_device(self, _device):
+                self.joined = ()
+
+        def device(name, address):
+            return SimpleNamespace(get_description=lambda f: f"{name} {address}" if "%d" in f else name)
+        manager, stick = Manager(), device("Memoria de prueba", "2-12")
         with mock.patch.object(self.window, "_usb_slots", lambda: True), \
                 mock.patch.object(Spice.UsbDeviceManager, "get", lambda _s: manager):
             self.window.usb_dialog()
         dialog = app.activeModalWidget()
         self.assertTrue(any(tr("No USB devices connected.") == x.text() for x in dialog.findChildren(QLabel)))
-        manager.devices = [SimpleNamespace(get_description=lambda _f: "Memoria de prueba")]
-        GObject.Object.emit(manager, "device-added")
-        self.assertEqual([b.text() for b in dialog.findChildren(QCheckBox)], ["Memoria de prueba"])
+        GObject.Object.emit(manager, "device-added", stick)
+        box, = dialog.findChildren(QCheckBox)
+        self.assertEqual(box.text(), "Memoria de prueba")
+        with mock.patch("boxemu.qtviewer.mounted", return_value=[("/dev/sdz1", "/media/a")]), \
+                mock.patch("boxemu.qtviewer.unmount") as unmount, \
+                mock.patch("boxemu.qtviewer.confirm", return_value=False) as ask:
+            box.click()  # montada y no se acepta: no se toca
+            self.assertFalse(box.isChecked() or manager.joined or unmount.called)
+            ask.return_value = True
+            unmount.side_effect = BackendError("ocupada")
+            with mock.patch("boxemu.qtviewer.QMessageBox.warning") as warning:
+                box.click()
+                self.assertTrue(wait_for(lambda: warning.called))
+            self.assertFalse(box.isChecked() or manager.joined)  # si no se pudo desmontar, tampoco
+            unmount.side_effect = None
+            box.click()
+            self.assertTrue(wait_for(lambda: manager.joined))
+            self.assertTrue(box.isChecked() and box.isEnabled())
+        box.click()
+        self.assertFalse(manager.joined)
         dialog.reject()
-        GObject.Object.emit(manager, "device-removed")  # cerrado: ya no escucha
+        GObject.Object.emit(manager, "device-removed", stick)  # cerrado: ya no escucha
 
     def test_about(self):
         text = AboutDialog(self.window).text.text()

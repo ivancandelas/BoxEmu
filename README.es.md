@@ -172,6 +172,9 @@ Al subir una etiqueta `v1.2.3` igual a `__version__` se construye, prueba y publ
   no lee si usa UEFI: activa EFI ahí antes de iniciarla.
 - Los clones enlazados solo funcionan en la conexión de usuario y con máquinas sin instantáneas. Comparten un disco de
   solo lectura (`*.boxemu-base.qcow2`) que debe quedarse en su carpeta; se borra con la última máquina que lo usa.
+- Los dispositivos USB se pasan a mano cada vez, con la ventana de la máquina abierta (Dispositivos → USB). Si está montado,
+  BoxEmu pregunta y lo desmonta antes, con `udisksctl`. Si el proceso de la ventana muere de golpe, desenchúfalo y
+  vuelve a conectarlo.
 - Faltan: filtros USB.
 
 ## Licencia

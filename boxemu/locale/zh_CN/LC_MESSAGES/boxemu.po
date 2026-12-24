@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 10:06-0600\n"
+"POT-Creation-Date: 2026-12-24 10:23-0600\n"
 "Language: zh_CN\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1253,6 +1253,9 @@ msgstr "勾选设备即可将其传给虚拟机。在此期间本机将无法看
 
 msgid "No USB devices connected."
 msgstr "未连接 USB 设备。"
+
+msgid "Unmount and pass it"
+msgstr "卸载并传递"
 
 msgid "Shared folders"
 msgstr "共享文件夹"
@@ -3879,6 +3882,17 @@ msgstr "下载 .deb 软件包并使用以下命令安装：{command}"
 
 msgid "You run BoxEmu from its source code: update it with git pull."
 msgstr "您正在从源代码运行 BoxEmu：请使用 git pull 更新。"
+
+#, python-brace-format
+msgid "“{folder}” could not be unmounted, so the device was not passed to the machine. Close whatever is using it and try again."
+msgstr "无法卸载“{folder}”，因此设备未传递给虚拟机。请关闭正在使用它的程序后重试。"
+
+#, python-brace-format
+msgid "“{name}” is in use on this computer: {folders}"
+msgstr "“{name}”正在此计算机上使用：{folders}"
+
+msgid "It will be unmounted first, so that nothing is lost. Save and close the files you have open on it."
+msgstr "将先卸载它，以免丢失任何内容。请保存并关闭其中打开的文件。"
 
 msgid "While shared folders are connected, the state cannot be saved, and snapshots cannot be taken with the machine running."
 msgstr "连接共享文件夹时，无法保存状态，也无法在虚拟机运行时生成快照。"
