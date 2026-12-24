@@ -408,8 +408,9 @@ class VMWindow(Gtk.ApplicationWindow):
         self._syncing = False
         self.display.set_opacity(0.5 if vm.state == PAUSED else 1.0)
         cfg = vm.config
-        # Las máquinas UEFI solo admiten instantáneas estando apagadas.
-        self.snapshot_item.set_sensitive(not cfg.efi)
+        limit = self.host.snapshot_limit(cfg)
+        self.snapshot_item.set_sensitive(not limit)
+        self.snapshot_item.set_tooltip_text(limit or None)
         disks = [d for d in cfg.disks if d.device == "disk"]
         drives = [d for d in cfg.disks if d.device == "cdrom"]
         for key, lines, on in (

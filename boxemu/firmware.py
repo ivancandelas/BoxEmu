@@ -7,6 +7,7 @@ from __future__ import annotations
 import hashlib
 import os
 import shutil
+import subprocess
 import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -25,6 +26,26 @@ def nvram(xml) -> Path | None:
     source = el.find("source")
     path = (source.get("file") if source is not None else el.text or "").strip()
     return Path(path) if path else None
+
+
+def machine_file(uuid) -> Path:
+    """Junto a los de libvirt, que lo borra con la máquina. Con el UUID: no cambia al renombrarla."""
+    base = os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config"
+    return Path(base, "libvirt/qemu/nvram", f"{uuid}_VARS.qcow2")
+
+
+def create(template, path: Path):
+    """Configuración sin estrenar en qcow2, el único formato que cabe en una instantánea encendida."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    handle, temp = tempfile.mkstemp(dir=path.parent, prefix=".boxemu-")
+    os.close(handle)
+    try:
+        subprocess.run(["qemu-img", "convert", "-f", "raw", "-O", "qcow2", str(template), temp], check=True,
+                       capture_output=True, timeout=30)
+        os.replace(temp, path)
+    except BaseException:
+        Path(temp).unlink(missing_ok=True)
+        raise
 
 
 def kept(uuid, snap) -> Path:

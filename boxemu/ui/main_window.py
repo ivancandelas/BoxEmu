@@ -889,7 +889,7 @@ class MainWindow(QMainWindow):
             token = (vm.key, vm.snapshots, vm.state)
             if force or token != self._snap_token:
                 self._snap_token = token
-                run_async(lambda: host.snapshots(vm.uuid), partial(self._show_snapshots, vm),
+                run_async(lambda: (host.snapshots(vm.uuid), host.snapshot_limit(vm.config)), partial(self._show_snapshots, vm),
                           lambda exc: self.statusBar().showMessage(str(exc), 8000))
         elif self.tabs.currentWidget() is self.log and not self._log_busy and (
                 force or vm.is_container or self.log.property("vm") != vm.key):
@@ -909,10 +909,10 @@ class MainWindow(QMainWindow):
                 bar.setValue(bar.maximum() if place is None else place)
             run_async(lambda: host.log_text(vm), show, lambda exc: show(str(exc)))
 
-    def _show_snapshots(self, vm, snaps):
+    def _show_snapshots(self, vm, found):
         current = self.current_vm()
         if current and current.key == vm.key:
-            self.snaps.show_snapshots(vm, snaps)
+            self.snaps.show_snapshots(vm, *found)
 
     # --- Ejecución de operaciones ---------------------------------------------------
     def _run(self, title, work, key=None, on_done=None):

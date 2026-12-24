@@ -5,6 +5,7 @@ import functools
 import os
 import re
 import shutil
+import subprocess
 import threading
 import time
 import xml.etree.ElementTree as ET
@@ -203,6 +204,7 @@ class Host:
         self.uri = uri
         self._conn = None
         self._forward_lock = threading.Lock()
+        self._libvirt: tuple[int, int] | None = None
         self.cpus: dict | None = None  # reparto con VirtualBox; ver coexist.py
         self.limits: Machine | None = None  # se consulta con el primer sondeo
 
@@ -485,7 +487,9 @@ class Host:
         self._dom(uuid).destroy()
 
     def _version(self) -> tuple[int, int]:
-        return versions.of_libvirt(self.conn.getLibVersion())
+        if self._libvirt is None:
+            self._libvirt = versions.of_libvirt(self.conn.getLibVersion())
+        return self._libvirt
 
     def shares_limit(self) -> str:
         """Por qué no se guarda el estado con carpetas conectadas; vacío si se puede."""
@@ -766,12 +770,37 @@ class Host:
             cfg.add_disk(spec.iso, "sata" if spec.arch == "x86_64" else "scsi", "cdrom")
             if spec.answers:
                 self._add_answers(cfg, spec, created)
-            return self.conn.defineXML(cfg.to_xml()).UUIDString()
+            return self._define_new(cfg)
         except Exception:
             self._delete_volumes(created)
             if cfg.answers:
                 self._forget_answers(cfg.answers)
             raise
+
+    def _define_new(self, cfg) -> str:
+        uuid = self.conn.defineXML(cfg.to_xml()).UUIDString()
+        try:
+            self._prepare_nvram(uuid)
+        except (OSError, subprocess.SubprocessError, libvirt.libvirtError):
+            self._dom(uuid).undefineFlags(libvirt.VIR_DOMAIN_UNDEFINE_NVRAM)
+            firmware.machine_file(uuid).unlink(missing_ok=True)
+            raise
+        return uuid
+
+    def _prepare_nvram(self, uuid):
+        """Con un libvirt que lo aproveche, la configuración UEFI de una máquina sin estrenar va en qcow2.
+
+        Así admite instantáneas encendida. libvirt no convierte su plantilla: hay que crear el archivo antes.
+        """
+        cfg = self.editable_config(uuid)  # libvirt ya anotó aquí el firmware que eligió
+        template = cfg.nvram_template()
+        if not (self.session and self.local and self._version() >= versions.UEFI and Path(template).is_file()
+                and shutil.which("qemu-img")):
+            return
+        path = firmware.machine_file(uuid)
+        firmware.create(template, path)
+        cfg.use_nvram(path)
+        self.conn.defineXML(cfg.to_xml())
 
     def _add_answers(self, cfg, spec, created):
         if problem := spec.answers.problem():
@@ -874,7 +903,7 @@ class Host:
                 cfg.add_disk(str(folder / name), "sata")
             cfg.add_disk("", "sata", "cdrom")
             self._refresh(pool)
-            return self.conn.defineXML(cfg.to_xml()).UUIDString()
+            return self._define_new(cfg)
         except BaseException:
             for path in created:
                 path.unlink(missing_ok=True)
@@ -894,7 +923,7 @@ class Host:
         """
         dom = self._dom(uuid)
         before = {(n.mac, f) for n in self.editable_config(uuid).nics for f in n.forwards}
-        old_name = dom.name()
+        old_name, had_efi = dom.name(), self.editable_config(uuid).efi
         created, renamed = [], False
         try:
             if cfg.name != old_name:
@@ -911,6 +940,8 @@ class Host:
                 created.append(path)
                 cfg.add_disk(path, bus)
             self.conn.defineXML(cfg.to_xml())
+            if cfg.efi and not had_efi:
+                self._prepare_nvram(uuid)
         except Exception:
             self._delete_volumes(created)
             if renamed:
@@ -1096,6 +1127,7 @@ class Host:
         dom.undefineFlags(flags)
         if self.session and self.local:
             firmware.forget_all(uuid)
+            firmware.machine_file(uuid).unlink(missing_ok=True)  # quedaría si se desactivó UEFI
         if answers:
             self._forget_answers(answers)
         return self._delete_volumes(disks)
@@ -1115,7 +1147,7 @@ class Host:
                 mapping[disk.source] = self._copy_volume(src, name, disk.format or "qcow2", report, cancelled)
                 if cancelled and cancelled():
                     raise importer.Cancelled
-            return self.conn.defineXML(cfg.make_clone(name, mapping).to_xml()).UUIDString()
+            return self._define_new(cfg.make_clone(name, mapping))
         except BaseException:
             self._delete_volumes(mapping.values())
             raise
@@ -1184,9 +1216,13 @@ class Host:
                 snap.delete()
                 raise BackendError(tr("The UEFI boot configuration could not be saved: {exc}", exc=exc)) from None
 
+    def snapshot_limit(self, cfg: DomainConfig) -> str:
+        """Por qué solo admite instantáneas apagada; vacío si no hay límite."""
+        return versions.uefi_limit(self._version(), cfg.nvram_format == "qcow2") if cfg.efi else ""
+
     def _uefi_limit(self, dom) -> str:
-        el = ET.fromstring(dom.XMLDesc(libvirt.VIR_DOMAIN_XML_INACTIVE)).find("os/nvram")
-        return versions.uefi_limit(self._version(), el is not None and el.get("format") == "qcow2")
+        return versions.uefi_limit(self._version(), DomainConfig(
+            dom.XMLDesc(libvirt.VIR_DOMAIN_XML_INACTIVE)).nvram_format == "qcow2")
 
     def _nvram(self, dom) -> Path | None:
         if not (self.session and self.local):

@@ -41,7 +41,7 @@ def wait_for(done, ms=3000):
 
 class FakeHost:
     def __init__(self):
-        self.calls, self.state = [], "running"
+        self.calls, self.state, self.limit = [], "running", "hace falta otra versión"
         self.config = new_domain("prueba", "linux", 512, 1)
 
         def lookup(_uuid):
@@ -51,6 +51,9 @@ class FakeHost:
     def get(self, _uuid):
         return SimpleNamespace(name="prueba", state=self.state, active=self.state != "off", config=self.config,
                                snapshots=0)
+
+    def snapshot_limit(self, cfg):
+        return self.limit if cfg.efi else ""
 
     def __getattr__(self, name):
         return lambda *args: self.calls.append((name, *args))
@@ -107,6 +110,14 @@ class ViewerTest(unittest.TestCase):
         QTimer.singleShot(100, enter)
         self.window.close()
         self.assertTrue(wait_for(lambda: "save_state" in [c[0] for c in self.host.calls]))
+
+    def test_uefi_snapshot_depends_on_the_host(self):
+        self.host.config = new_domain("prueba", "linux", 512, 1, efi=True)
+        for limit in (self.host.limit, ""):
+            self.host.limit = limit
+            self.window._polled(self.host.get("u"))
+            self.assertEqual(self.window.snapshot_act.isEnabled(), not limit)
+            self.assertIn(limit, self.window.snapshot_act.toolTip())
 
     def test_saving_shows_progress(self):
         self.window._do("Guardando", "save_state")

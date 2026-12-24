@@ -178,6 +178,7 @@ class VMWindow(QMainWindow):
         file = menu(tr("File"))
         item(file, tr("Close…"), self.close, Qt.Key_Q, "Q")
         machine = menu(tr("Machine"))
+        self.machine_menu = machine
         self.snapshot_act = item(machine, tr("Take snapshot…"), self.take_snapshot, Qt.Key_T, "T")
         machine.addSeparator()
         self.pause_act = item(machine, tr("Pause"), self.set_paused, Qt.Key_P, "P", False)
@@ -382,7 +383,10 @@ class VMWindow(QMainWindow):
         self.pause_act.setChecked(vm.state == PAUSED)
         self.pause_act.blockSignals(False)
         self.screen.set_dim(vm.state == PAUSED or self._lost)
-        self.snapshot_act.setEnabled(not cfg.efi)  # las UEFI solo las admiten apagadas
+        limit = self.host.snapshot_limit(cfg)
+        self.snapshot_act.setEnabled(not limit)
+        self.snapshot_act.setToolTip(limit)
+        self.machine_menu.setToolTipsVisible(bool(limit))  # sin límite, repetirían el texto
         drives = [d for d in cfg.disks if d.device == "cdrom"]
         for key, on, tip in (
                 ("cd", any(d.source for d in drives), [Path(d.source).name or tr("Empty drive") for d in drives]),

@@ -319,6 +319,30 @@ class DomainConfig:
             os_el.attrib.pop("firmware", None)
 
     @property
+    def nvram_format(self) -> str:
+        """Formato del archivo con la configuración de arranque; vacío si no se indica."""
+        el = self.root.find("os/nvram")
+        return el.get("format", "") if el is not None else ""
+
+    def nvram_template(self) -> str:
+        """Plantilla raw de la que saldría la configuración de arranque; vacío si no hace falta o no se sabe."""
+        el = self.root.find("os/nvram")
+        if el is None or not self.efi or self.root.find("os/loader") is None:
+            return ""
+        return el.get("template", "") if el.get("templateFormat", "raw") == "raw" else ""
+
+    def use_nvram(self, path):
+        """Fija el firmware ya elegido, con su configuración en un archivo qcow2 que ya existe."""
+        os_el = self.root.find("os")
+        os_el.attrib.pop("firmware", None)  # si libvirt volviera a elegir, buscaría uno que venga en qcow2
+        for tag in ("firmware", "nvram"):
+            for old in os_el.findall(tag):
+                os_el.remove(old)
+        el = ET.Element("nvram", format="qcow2")
+        el.text = str(path)
+        os_el.insert(list(os_el).index(os_el.find("loader")) + 1, el)
+
+    @property
     def tpm(self) -> bool:
         return self.root.find("devices/tpm") is not None
 

@@ -138,10 +138,11 @@ Pushing a `v1.2.3` tag that matches `__version__` builds, tests and publishes th
 - VMware machines can only be imported; they are not listed or controlled yet.
 - On the system connection, cancelling a clone waits for the current disk to finish.
 - Only public images are downloaded from Docker Hub.
-- With shared folders connected you cannot save the state or take snapshots while running; in the guest,
-  user 1000 can write, not root.
-- With UEFI, snapshots require the machine to be powered off; they include its boot configuration (NVRAM) only
-  in `qemu:///session`, and never the TPM.
+- With shared folders connected you cannot save the state or take snapshots while running, unless you
+  have libvirt 11.3 and virtiofsd 1.13 or later; in the guest, user 1000 can write, not root.
+- With UEFI, snapshots require the machine to be powered off, unless libvirt is 10.10 or later and the
+  machine was created in BoxEmu with it, on the user connection. Otherwise they
+  include its boot configuration (NVRAM) only in `qemu:///session`, and never the TPM.
 - A UEFI clone gets a new NVRAM and TPM; a Windows with BitLocker will ask for the key.
 - Missing: automatic mounting of folders, USB filters, exporting to OVA and linked clones.
 

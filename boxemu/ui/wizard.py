@@ -18,6 +18,7 @@ from ..hosts import open_host
 from ..i18n import tr, trc
 from ..osinfo import OSInfo, identify
 from ..unattended import EDITIONS, Answers, iso_tool, system_locale, system_user
+from ..versions import UEFI
 from .icons import icon, os_icon
 from .tasks import run_async
 from .widgets import Expander, tool
@@ -201,7 +202,8 @@ class NewVMDialog(QDialog):
         for widget in (self.disk, self.pool):
             self.with_disk.toggled.connect(widget.setEnabled)
         self.efi = QCheckBox(tr("Enable UEFI"))
-        self.efi.setToolTip(tr("With UEFI, snapshots can only be taken while the machine is powered off."))
+        self.efi.setToolTip(tr("With UEFI, snapshots of a running machine need libvirt {version} or later.",
+                                version=".".join(map(str, UEFI))))
         options = QWidget()
         form = QFormLayout(options)
         form.setContentsMargins(18, 0, 0, 0)

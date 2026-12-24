@@ -42,7 +42,7 @@ class SnapshotsView(QWidget):
 
     def __init__(self):
         super().__init__()
-        self._vm, self._names, self._boot = None, [], set()
+        self._vm, self._names, self._boot, self._limit = None, [], set(), ""
         self.buttons = {}
         bar = QHBoxLayout()
         for key, text, icon_name, slot in (
@@ -70,7 +70,8 @@ class SnapshotsView(QWidget):
         self.buttons["restore"].setEnabled(bool(self._selected()))
         self.buttons["delete"].setEnabled(bool(self._selected()))
 
-    def show_snapshots(self, vm: VM, snaps):
+    def show_snapshots(self, vm: VM, snaps, limit=""):
+        self._limit = limit  # vacío: libvirt incluye el arranque UEFI
         self._vm, self._names = vm, [s.name for s in snaps]
         self._boot = {s.name for s in snaps if s.boot}
         previous = self._selected()
@@ -96,7 +97,7 @@ class SnapshotsView(QWidget):
 
     def _take(self):
         vm = self._vm
-        dialog = TakeDialog(self, len(self._names), vm.config.efi and vm.uri != SESSION)
+        dialog = TakeDialog(self, len(self._names), bool(self._limit) and vm.uri != SESSION)
         if dialog.exec():
             self.take.emit(vm, dialog.name.text().strip(), dialog.description.toPlainText().strip())
 

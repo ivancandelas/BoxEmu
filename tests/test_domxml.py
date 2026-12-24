@@ -1,4 +1,5 @@
 import unittest
+import xml.etree.ElementTree as ET
 
 from dataclasses import replace
 
@@ -110,6 +111,22 @@ class DomXmlTest(unittest.TestCase):
         clone = cfg.make_clone("c", {"/a.qcow2": "/b.qcow2"})
         self.assertEqual((clone.name, clone.disks[0].source, clone.nics[0].mac), ("c", "/b.qcow2", ""))
         self.assertEqual(cfg.disks[0].source, "/a.qcow2")
+
+    def test_nvram_in_qcow2(self):
+        cfg = new_domain("u", "win11", 2048, 2)
+        self.assertEqual((cfg.nvram_format, cfg.nvram_template()), ("", ""))  # libvirt aún no eligió
+        os_el = cfg.root.find("os")
+        loader = ET.SubElement(os_el, "loader", readonly="yes", secure="yes", type="pflash")
+        loader.text = "/usr/share/OVMF/CODE.fd"
+        ET.SubElement(os_el, "nvram", template="/usr/share/OVMF/VARS.fd", templateFormat="raw", format="raw")
+        self.assertEqual(cfg.nvram_template(), "/usr/share/OVMF/VARS.fd")
+        cfg.use_nvram("/n/u.qcow2")
+        self.assertEqual((cfg.nvram_format, cfg.efi, cfg.root.findtext("os/nvram")), ("qcow2", True, "/n/u.qcow2"))
+        self.assertIsNone(os_el.get("firmware"))
+        self.assertEqual(loader.get("secure"), "yes")
+        self.assertEqual(cfg.nvram_template(), "")
+        clone = cfg.make_clone("c", {})
+        self.assertIsNone(clone.root.find("os/nvram"))  # no comparte el archivo con la original
 
 
 if __name__ == "__main__":
