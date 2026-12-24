@@ -57,7 +57,8 @@ cloud image. BoxEmu reads what it is, turns on UEFI if the disk needs it, and wo
 file itself; disks from other programs are always copied.
 
 Deleting moves the machine or container to the trash: it is hidden, stays intact and can be recovered
-instantly. It is only erased from there. Clones show their progress and can be cancelled.
+instantly. It is only erased from there. Full clones show their progress and can be cancelled;
+linked ones are ready at once and only take up what changes.
 
 Windows 11 can be installed without answering questions: BoxEmu offers it when you choose its ISO
 (needs `xorriso`). The window has two views: list with details (Ctrl+1) and a table to act on several
@@ -168,7 +169,9 @@ Pushing a `v1.2.3` tag that matches `__version__` builds, tests and publishes th
 - Exporting was tried with VirtualBox 7.2, not with VMware. Only x86 machines on this computer; snapshots, the TPM,
   shared folders and port forwarding are not included, and its networks become NAT. VirtualBox does not read
   whether it uses UEFI: turn on EFI there before starting it.
-- Missing: USB filters and linked clones.
+- Linked clones only work on the user connection and with machines without snapshots. They share a read-only disk
+  (`*.boxemu-base.qcow2`) that must stay in its folder; it is erased with the last machine that uses it.
+- Missing: USB filters.
 
 ## License
 

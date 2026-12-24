@@ -238,6 +238,60 @@ class QemuTest(unittest.TestCase):
         self.assertEqual(self.files(), before)  # sin restos
         self.assertNotIn(self.tag + "-d", [v.name for v in h.list_vms()])
 
+    def test_linked_clone(self):
+        h, u, start = self.host, self.new(), self.files()
+        disk = Path(h.get(u).config.disks[0].source)
+        write = lambda path, mark: subprocess.run(["qemu-io", "-f", "qcow2", "-c", f"write -P {mark} 0 64k", path],
+                                                  check=True, stdout=subprocess.DEVNULL)
+        holds = lambda path, mark: "failed" not in subprocess.run(
+            ["qemu-io", "-f", "qcow2", "-r", "-c", f"read -P {mark} 0 64k", path], text=True, capture_output=True).stdout
+        write(disk, 1)
+        a = h.linked_clone(u, self.tag + "-a")
+        b = h.linked_clone(u, self.tag + "-b")  # sin cambios en la original comparten la misma base
+        disk_a, disk_b = (Path(h.get(x).config.disks[0].source) for x in (a, b))
+        bases = [f for f in Path(self.tmp.name).iterdir() if f.name.endswith(disks.BASE)]
+        self.assertEqual(len(bases), 1)
+        self.assertFalse(os.access(bases[0], os.W_OK))
+        self.assertLess(disk_a.stat().st_size, 2**20)
+        write(disk, 2)
+        write(disk_a, 3)
+        self.assertTrue(holds(disk, 2) and holds(disk_a, 3) and holds(disk_b, 1))  # cada una, lo suyo
+        for x in (u, a, b):  # las tres a la vez
+            h.start(x)
+        time.sleep(1)
+        self.assertEqual({h.get(x).state for x in (u, a, b)}, {backend.RUNNING})
+        for x in (u, a, b):
+            h.power_off(x)
+        self.assertEqual(next(m for m in h.media() if m.id == str(bases[0])).used_by != (), True)
+        full = h.clone(a, self.tag + "-f")  # la copia completa ya no depende de nadie
+        disk_f = Path(h.get(full).config.disks[0].source)
+        self.assertTrue(holds(disk_f, 3))
+        self.assertNotIn("backing-filename", importer.qemu_img("info", "--output=json", str(disk_f)))
+        h.delete(full, with_disks=True)
+        self.assertEqual(h.delete(u, with_disks=True), [])  # borrar la original no afecta a los clones
+        self.assertTrue(holds(disk_a, 3) and holds(disk_b, 1))
+        h.delete(a, with_disks=True)
+        self.assertTrue(bases[0].exists())
+        h.delete(b, with_disks=True)
+        self.assertEqual([f for f in self.files() if f not in start], [])  # la base se va con la última
+
+    def test_linked_clone_chain_and_limits(self):
+        h, u = self.host, self.new()
+        disk = h.get(u).config.disks[0].source
+        a = h.linked_clone(u, self.tag + "-a")
+        subprocess.run(["qemu-io", "-f", "qcow2", "-c", "write -P 5 0 64k", disk], check=True, stdout=subprocess.DEVNULL)
+        b = h.linked_clone(u, self.tag + "-b")  # ya cambió: hace falta otra base sobre la primera
+        self.assertEqual(sum(f.endswith(disks.BASE) for f in map(str, self.files())), 2)
+        for x in (a, u):
+            h.delete(x, with_disks=True)
+        self.assertEqual(sum(f.endswith(disks.BASE) for f in map(str, self.files())), 2)
+        h.take_snapshot(b, "s")
+        self.assertIn("instantáneas", h.linked_clone_problem(b))
+        with self.assertRaises(BackendError):
+            h.linked_clone(b, self.tag + "-c")
+        h.delete(b, with_disks=True)
+        self.assertEqual(sum(f.endswith(disks.BASE) for f in map(str, self.files())), 0)
+
     def test_port_forwarding(self):
         h, u = self.host, self.new()
         port = random.randrange(20000, 32000)  # fuera del rango efímero

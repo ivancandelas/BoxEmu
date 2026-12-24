@@ -13,7 +13,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QDialog, QWidget
+from PySide6.QtWidgets import QDialogButtonBox, QApplication, QDialog, QWidget
 
 from boxemu import importer
 from boxemu.backend import Host
@@ -29,6 +29,7 @@ from boxemu.ui.container_settings import ContainerSettingsDialog
 from boxemu.ui.import_dialog import ImportDialog
 from boxemu.ui.main_window import VM_ROLE, MainWindow
 from boxemu.ui.settings import ForwardsDialog, SettingsDialog
+from boxemu.ui.clone_dialog import CloneDialog
 from boxemu.ui.usage_view import UsageView, ceiling
 from boxemu.ui.widgets import Filter, confirm
 from boxemu.ui.wizard import NewVMDialog
@@ -330,6 +331,13 @@ class GuiTest(unittest.TestCase):
         self.assertFalse(wait_for(lambda: dialog.own or dialog.disk_note.text(), 1))
         dialog.host.setCurrentIndex(1)  # el sistema no puede leer la carpeta de la persona
         self.assertEqual(dialog.disk_from.currentData(), "new")
+
+    def test_clone_dialog(self):
+        dialog = CloneDialog(None, "Debian")
+        self.assertTrue(dialog.full.isChecked() and dialog.linked.isEnabled())
+        dialog.name.setText("  ")
+        self.assertFalse(dialog.box.button(QDialogButtonBox.Ok).isEnabled())
+        self.assertFalse(CloneDialog(None, "Debian", "No se puede.").linked.isEnabled())
 
     def test_export(self):
         window = MainWindow(["test:///default"])

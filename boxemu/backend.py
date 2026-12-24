@@ -18,6 +18,7 @@ from urllib.parse import urlsplit
 import libvirt
 import libvirt_qemu
 
+
 from . import autoinstall, disks, exporter, firmware, importer, networks, versions
 from .advice import Machine
 from .domxml import ARCHES, PRESETS, Disk, DomainConfig, Nic, SharedFolder, new_domain
@@ -1211,7 +1212,76 @@ class Host:
             firmware.machine_file(uuid).unlink(missing_ok=True)  # quedaría si se desactivó UEFI
         if answers:
             self._forget_answers(answers)
-        return self._delete_volumes(disks)
+        backing = self._backing_files(disks) if disks else {}
+        failed = self._delete_volumes(disks)
+        self._delete_unused_bases([backing.get(d) for d in disks if d not in failed], backing)
+        return failed
+
+    def _delete_unused_bases(self, bases, backing):
+        """Las que creó BoxEmu para clones enlazados se borran cuando nadie más depende de ellas."""
+        for base in filter(None, bases):
+            while base and base.endswith(disks.BASE) and Path(base).exists():
+                if disks.has_children(base) or base in self._backing_files([base]).values() or any(
+                        base in self._all_disk_paths(dom) for dom in self.conn.listAllDomains()):
+                    break
+                if self._delete_volumes([base]):
+                    break
+                base = backing.get(base)
+
+    def linked_clone_problem(self, uuid) -> str:
+        """Por qué no se puede clonar compartiendo el disco; vacío si se puede."""
+        dom = self._dom(uuid)
+        if not self.can_import:
+            return tr("Linked clones only work on this computer's user connection.")
+        if dom.isActive() or dom.hasManagedSaveImage():
+            return tr("Shut down the machine before cloning it.")
+        own = [d for d in self.editable_config(uuid).disks if d.device == "disk" and d.source]
+        if not own:
+            return tr("The machine has no hard disks.")
+        others = {p for d in self.conn.listAllDomains() if d.UUIDString() != uuid for p in self._all_disk_paths(d)}
+        for disk in own:
+            path = Path(disk.source)
+            if disk.format != "qcow2" or not path.is_file() or not self._in_pool(path):
+                return tr("Its disk is not in BoxEmu's format or is in a folder that BoxEmu does not manage. Make a full "
+                          "clone.")
+            if disk.source in others or disks.has_children(path) \
+                    or disk.source in self._backing_files([disk.source]).values():
+                return tr("Another machine depends on its disk. Make a full clone.")
+            if dom.snapshotNum() or json.loads(importer.qemu_img("info", "--output=json", disk.source)).get("snapshots"):
+                return tr("It has snapshots, and with a linked clone they could no longer be restored. Make a full clone "
+                          "or delete them first.")
+        return ""
+
+    def _in_pool(self, path) -> bool:
+        try:
+            return self._find_volume(str(path)) is not None and os.access(path.parent, os.W_OK)
+        except libvirt.libvirtError:
+            return False
+
+    def linked_clone(self, uuid, name) -> str:
+        """Clon que comparte el disco actual: cada máquina guarda aparte solo lo que cambie."""
+        self._check_name(name)
+        if problem := self.linked_clone_problem(uuid):
+            raise BackendError(problem)
+        cfg, mapping = self.editable_config(uuid), {}
+        try:
+            for disk in cfg.disks:
+                if disk.device != "disk" or not disk.source:
+                    continue
+                base = disks.freeze(Path(disk.source))
+                pool = self._find_volume(disk.source).storagePoolLookupByVolume()
+                new = base.with_name(ET.fromstring(self._volume_xml(pool, name, 1)).findtext("name"))
+                disks.derive(base, new)
+                mapping[disk.source] = str(new)
+                self._refresh(pool)
+            if stale := [el for el in cfg.root.findall("devices/disk") if el.find("backingStore") is not None]:
+                for el in stale:  # describiría la cadena anterior
+                    el.remove(el.find("backingStore"))
+                self.conn.defineXML(cfg.to_xml())
+            return self._define_new(cfg.make_clone(name, mapping))
+        except BaseException:
+            self._delete_volumes(mapping.values())  # la original sigue igual, sobre su base
+            raise
 
     def clone(self, uuid, name, progress=None, cancelled=None) -> str:
         """Clon completo: copia los discos y genera UUID y MAC nuevos."""
@@ -1281,7 +1351,8 @@ class Host:
             with _watching(look):
                 return pool.createXMLFrom(xml, src).path()
         target = Path(folder, ET.fromstring(xml).findtext("name"))
-        importer.require_space(Path(folder), src.info()[2])
+        importer.require_space(Path(folder), json.loads(importer.qemu_img(  # incluye lo que esté en sus bases
+            "measure", "--output=json", "-O", fmt, "-f", fmt, src.path()))["required"])
         importer.copy_disk(["-f", fmt, src.path()], src.name(), target, fmt, progress, cancelled)
         self._refresh(pool)
         return str(target)

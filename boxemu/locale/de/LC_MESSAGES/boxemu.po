@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 09:40-0600\n"
+"POT-Creation-Date: 2026-12-24 09:54-0600\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -277,8 +277,23 @@ msgstr "„{name}“ wird beim nächsten Start verbunden: {exc}"
 msgid "Shut down the machine before deleting it."
 msgstr "Fahren Sie die Maschine herunter, bevor Sie sie löschen."
 
+msgid "Linked clones only work on this computer's user connection."
+msgstr "Verknüpfte Klone funktionieren nur in der Benutzerverbindung dieses Computers."
+
 msgid "Shut down the machine before cloning it."
 msgstr "Fahren Sie die Maschine herunter, bevor Sie sie klonen."
+
+msgid "The machine has no hard disks."
+msgstr "Die Maschine hat keine Festplatten."
+
+msgid "Its disk is not in BoxEmu's format or is in a folder that BoxEmu does not manage. Make a full clone."
+msgstr "Der Datenträger hat nicht das Format von BoxEmu oder liegt in einem Ordner, den BoxEmu nicht verwaltet. Erstellen Sie eine vollständige Kopie."
+
+msgid "Another machine depends on its disk. Make a full clone."
+msgstr "Eine andere Maschine hängt von diesem Datenträger ab. Erstellen Sie eine vollständige Kopie."
+
+msgid "It has snapshots, and with a linked clone they could no longer be restored. Make a full clone or delete them first."
+msgstr "Sie hat Snapshots, die sich mit einem verknüpften Klon nicht mehr wiederherstellen ließen. Erstellen Sie eine vollständige Kopie oder löschen Sie sie zuerst."
 
 msgid "Shut down the machine before exporting it."
 msgstr "Fahren Sie die Maschine vor dem Exportieren herunter."
@@ -721,9 +736,6 @@ msgstr "Die Datei existiert nicht: {path}"
 #, python-brace-format
 msgid "The file is damaged or cannot be understood: {exc}"
 msgstr "Die Datei ist beschädigt oder unverständlich: {exc}"
-
-msgid "The machine has no hard disks."
-msgstr "Die Maschine hat keine Festplatten."
 
 msgid "It uses UEFI: a new firmware is created. If it does not boot, choose the disk in the boot menu (Esc when powering on)."
 msgstr "Verwendet UEFI: Es wird eine neue Firmware erstellt. Falls sie nicht bootet, wählen Sie die Festplatte im Bootmenü (Esc beim Einschalten)."
@@ -1829,6 +1841,28 @@ msgstr ""
 "Alles Fehlende installieren:\n"
 "{install_command}"
 
+msgid "Clone machine"
+msgstr "Maschine klonen"
+
+#, python-brace-format
+msgid "{name} clone"
+msgstr "{name}-Klon"
+
+msgid "Full copy"
+msgstr "Vollständige Kopie"
+
+msgid "Linked clone"
+msgstr "Verknüpfter Klon"
+
+msgid "Independent from the original. It takes as long and as much space as its disks."
+msgstr "Unabhängig vom Original. Dauer und Platzbedarf entsprechen dessen Datenträgern."
+
+msgid "Ready at once, and it only takes up what changes. Both machines share the current disk, so keep it in its folder."
+msgstr "Sofort bereit und belegt nur, was sich ändert. Beide Maschinen teilen sich den aktuellen Datenträger, lassen Sie ihn daher in seinem Ordner."
+
+msgid "Clone"
+msgstr "Klonen"
+
 msgid "Search for an action"
 msgstr "Aktion suchen"
 
@@ -2687,16 +2721,6 @@ msgstr "Die Einstellungen von „{name}“ wurden gespeichert."
 msgid "“{name}” was recreated. The previous one is in the trash."
 msgstr "„{name}“ wurde neu erstellt. Der bisherige Container liegt im Papierkorb."
 
-msgid "Clone machine"
-msgstr "Maschine klonen"
-
-msgid "Name of the full clone:"
-msgstr "Name des vollständigen Klons:"
-
-#, python-brace-format
-msgid "{name} clone"
-msgstr "{name}-Klon"
-
 #, python-brace-format
 msgid "“{name}” is ready."
 msgstr "„{name}“ ist bereit."
@@ -2704,6 +2728,9 @@ msgstr "„{name}“ ist bereit."
 #, python-brace-format
 msgid "Cloning “{name}”"
 msgstr "„{name}“ wird geklont"
+
+msgid "Querying the machine"
+msgstr "Maschine wird abgefragt"
 
 msgid "Export machine"
 msgstr "Maschine exportieren"

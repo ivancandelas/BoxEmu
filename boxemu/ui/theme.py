@@ -88,6 +88,7 @@ def _apply():
     for role in (QPalette.WindowText, QPalette.Text, QPalette.ButtonText):
         p.setColor(QPalette.Disabled, role, QColor(c["dim"]))
     app.setPalette(p)
+    app.font()  # antes que la fija: si no, Qt deja la monoespaciada como letra de toda la aplicación
     app.setStyleSheet(_STYLE.format(**c, mono=QFontDatabase.systemFont(QFontDatabase.FixedFont).family()))
 
 

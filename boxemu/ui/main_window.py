@@ -27,6 +27,7 @@ from .. import exporter, i18n, launcher
 from . import frame, theme
 from .about import AboutDialog
 from .check_dialog import CheckDialog
+from .clone_dialog import CloneDialog
 from .command_dialog import CommandDialog, plain
 from .container_dialog import ContainerDialog
 from .container_settings import ContainerSettingsDialog
@@ -1258,14 +1259,24 @@ class MainWindow(QMainWindow):
 
     def clone_vm(self):
         vm, host = self.current_vm(), self.current_host()
-        name, ok = QInputDialog.getText(self, tr("Clone machine"), tr("Name of the full clone:"),
-                                        text=tr("{name} clone", name=vm.name))
-        if ok and name.strip():
+
+        def show(problem):
+            if self._dialog_open():
+                return
+            dialog = CloneDialog(self, vm.name, problem)
+            if not dialog.exec():
+                return
+            name = dialog.name.text().strip()
+
             def cloned(uuid):
                 self._want = (vm.uri, uuid)
-                self.toast.tell(tr("“{name}” is ready.", name=name.strip()))
-            self._run_task(tr("Cloning “{name}”", name=vm.name), lambda progress, cancelled: host.clone(
-                vm.uuid, name.strip(), progress, cancelled), cloned)
+                self.toast.tell(tr("“{name}” is ready.", name=name))
+            if dialog.linked.isChecked():
+                self._run(tr("Clone machine"), lambda: host.linked_clone(vm.uuid, name), vm.key, cloned)
+            else:
+                self._run_task(tr("Cloning “{name}”", name=vm.name),
+                               lambda *report: host.clone(vm.uuid, name, *report), cloned)
+        self._run(tr("Querying the machine"), lambda: host.linked_clone_problem(vm.uuid), on_done=show)
 
     def export_vm(self):
         vm, host = self.current_vm(), self.current_host()

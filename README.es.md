@@ -57,7 +57,8 @@ imagen de nube. BoxEmu lee qué es, activa UEFI si el disco lo necesita y trabaj
 mismo archivo; los discos de otros programas siempre se copian.
 
 Al eliminar, la máquina o el contenedor va a la papelera: se oculta, sigue intacto y se recupera al
-instante. Solo se borra desde ahí. Los clones muestran su avance y se pueden cancelar.
+instante. Solo se borra desde ahí. Los clones completos muestran su avance y se pueden
+cancelar; los enlazados quedan listos al momento y solo ocupan lo que cambie.
 
 Windows 11 se puede instalar sin responder preguntas: BoxEmu lo ofrece al elegir su ISO
 (necesita `xorriso`). La ventana tiene dos vistas: lista con detalle (Ctrl+1) y tabla para actuar sobre varias a la vez
@@ -164,7 +165,9 @@ Al subir una etiqueta `v1.2.3` igual a `__version__` se construye, prueba y publ
 - Exportar se probó con VirtualBox 7.2, no con VMware. Solo máquinas x86 de este equipo; no se incluyen las instantáneas,
   el TPM, las carpetas compartidas ni el reenvío de puertos, y sus redes pasan a NAT. VirtualBox
   no lee si usa UEFI: activa EFI ahí antes de iniciarla.
-- Faltan: filtros USB y clones enlazados.
+- Los clones enlazados solo funcionan en la conexión de usuario y con máquinas sin instantáneas. Comparten un disco de
+  solo lectura (`*.boxemu-base.qcow2`) que debe quedarse en su carpeta; se borra con la última máquina que lo usa.
+- Faltan: filtros USB.
 
 ## Licencia
 

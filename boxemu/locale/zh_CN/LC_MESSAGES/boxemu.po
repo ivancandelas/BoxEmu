@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 09:40-0600\n"
+"POT-Creation-Date: 2026-12-24 09:54-0600\n"
 "Language: zh_CN\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -277,8 +277,23 @@ msgstr "“{name}”将在下次启动时连接：{exc}"
 msgid "Shut down the machine before deleting it."
 msgstr "删除虚拟机前请先将其关机。"
 
+msgid "Linked clones only work on this computer's user connection."
+msgstr "链接克隆只能在此计算机的用户连接中使用。"
+
 msgid "Shut down the machine before cloning it."
 msgstr "克隆虚拟机前请先将其关机。"
+
+msgid "The machine has no hard disks."
+msgstr "该虚拟机没有硬盘。"
+
+msgid "Its disk is not in BoxEmu's format or is in a folder that BoxEmu does not manage. Make a full clone."
+msgstr "其磁盘不是 BoxEmu 的格式，或位于 BoxEmu 不管理的文件夹中。请创建完整副本。"
+
+msgid "Another machine depends on its disk. Make a full clone."
+msgstr "另一台虚拟机依赖其磁盘。请创建完整副本。"
+
+msgid "It has snapshots, and with a linked clone they could no longer be restored. Make a full clone or delete them first."
+msgstr "它有快照，创建链接克隆后将无法恢复。请创建完整副本或先删除快照。"
 
 msgid "Shut down the machine before exporting it."
 msgstr "导出前请先关闭虚拟机。"
@@ -721,9 +736,6 @@ msgstr "文件不存在：{path}"
 #, python-brace-format
 msgid "The file is damaged or cannot be understood: {exc}"
 msgstr "文件已损坏或无法识别：{exc}"
-
-msgid "The machine has no hard disks."
-msgstr "该虚拟机没有硬盘。"
 
 msgid "It uses UEFI: a new firmware is created. If it does not boot, choose the disk in the boot menu (Esc when powering on)."
 msgstr "它使用 UEFI：将创建新的固件配置。如果无法启动，请在启动菜单中选择磁盘（开机时按 Esc）。"
@@ -1828,6 +1840,28 @@ msgstr ""
 "安装所有缺失项：\n"
 "{install_command}"
 
+msgid "Clone machine"
+msgstr "克隆虚拟机"
+
+#, python-brace-format
+msgid "{name} clone"
+msgstr "{name} 克隆"
+
+msgid "Full copy"
+msgstr "完整副本"
+
+msgid "Linked clone"
+msgstr "链接克隆"
+
+msgid "Independent from the original. It takes as long and as much space as its disks."
+msgstr "独立于原虚拟机。所需时间和空间取决于其磁盘大小。"
+
+msgid "Ready at once, and it only takes up what changes. Both machines share the current disk, so keep it in its folder."
+msgstr "立即可用，只占用更改部分的空间。两台虚拟机共享当前磁盘，因此请勿将其移出所在文件夹。"
+
+msgid "Clone"
+msgstr "克隆"
+
 msgid "Search for an action"
 msgstr "搜索操作"
 
@@ -2684,16 +2718,6 @@ msgstr "“{name}”的设置已保存。"
 msgid "“{name}” was recreated. The previous one is in the trash."
 msgstr "“{name}”已重新创建。原容器在回收站中。"
 
-msgid "Clone machine"
-msgstr "克隆虚拟机"
-
-msgid "Name of the full clone:"
-msgstr "完整克隆的名称："
-
-#, python-brace-format
-msgid "{name} clone"
-msgstr "{name} 克隆"
-
 #, python-brace-format
 msgid "“{name}” is ready."
 msgstr "“{name}”已就绪。"
@@ -2701,6 +2725,9 @@ msgstr "“{name}”已就绪。"
 #, python-brace-format
 msgid "Cloning “{name}”"
 msgstr "正在克隆“{name}”"
+
+msgid "Querying the machine"
+msgstr "正在查询虚拟机"
 
 msgid "Export machine"
 msgstr "导出虚拟机"

@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 09:40-0600\n"
+"POT-Creation-Date: 2026-12-24 09:54-0600\n"
 "Language: ja\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -277,8 +277,23 @@ msgstr "「{name}」は次回の起動時に接続されます: {exc}"
 msgid "Shut down the machine before deleting it."
 msgstr "削除する前にマシンをシャットダウンしてください。"
 
+msgid "Linked clones only work on this computer's user connection."
+msgstr "リンククローンは、このコンピューターのユーザー接続でのみ使用できます。"
+
 msgid "Shut down the machine before cloning it."
 msgstr "クローンを作成する前にマシンをシャットダウンしてください。"
+
+msgid "The machine has no hard disks."
+msgstr "このマシンにはハードディスクがありません。"
+
+msgid "Its disk is not in BoxEmu's format or is in a folder that BoxEmu does not manage. Make a full clone."
+msgstr "ディスクが BoxEmu の形式ではないか、BoxEmu が管理していないフォルダーにあります。完全コピーを作成してください。"
+
+msgid "Another machine depends on its disk. Make a full clone."
+msgstr "別のマシンがこのディスクに依存しています。完全コピーを作成してください。"
+
+msgid "It has snapshots, and with a linked clone they could no longer be restored. Make a full clone or delete them first."
+msgstr "スナップショットがあり、リンククローンを作成すると復元できなくなります。完全コピーを作成するか、先に削除してください。"
 
 msgid "Shut down the machine before exporting it."
 msgstr "エクスポートする前にマシンをシャットダウンしてください。"
@@ -721,9 +736,6 @@ msgstr "ファイルが存在しません: {path}"
 #, python-brace-format
 msgid "The file is damaged or cannot be understood: {exc}"
 msgstr "ファイルが破損しているか、解釈できません: {exc}"
-
-msgid "The machine has no hard disks."
-msgstr "このマシンにはハードディスクがありません。"
 
 msgid "It uses UEFI: a new firmware is created. If it does not boot, choose the disk in the boot menu (Esc when powering on)."
 msgstr "UEFI を使用しているため、新しいファームウェアが作成されます。起動しない場合は、ブートメニュー (電源投入時に Esc) でディスクを選択してください。"
@@ -1828,6 +1840,28 @@ msgstr ""
 "不足しているものをすべてインストール:\n"
 "{install_command}"
 
+msgid "Clone machine"
+msgstr "マシンのクローン作成"
+
+#, python-brace-format
+msgid "{name} clone"
+msgstr "{name} のクローン"
+
+msgid "Full copy"
+msgstr "完全コピー"
+
+msgid "Linked clone"
+msgstr "リンククローン"
+
+msgid "Independent from the original. It takes as long and as much space as its disks."
+msgstr "元のマシンから独立しています。ディスクの容量に応じた時間と空き領域が必要です。"
+
+msgid "Ready at once, and it only takes up what changes. Both machines share the current disk, so keep it in its folder."
+msgstr "すぐに使えて、変更分の容量しか使いません。両方のマシンが現在のディスクを共有するため、フォルダーから移動しないでください。"
+
+msgid "Clone"
+msgstr "クローン"
+
 msgid "Search for an action"
 msgstr "操作を検索"
 
@@ -2684,16 +2718,6 @@ msgstr "「{name}」の設定を保存しました。"
 msgid "“{name}” was recreated. The previous one is in the trash."
 msgstr "「{name}」を再作成しました。元のコンテナーはゴミ箱にあります。"
 
-msgid "Clone machine"
-msgstr "マシンのクローン作成"
-
-msgid "Name of the full clone:"
-msgstr "完全クローンの名前:"
-
-#, python-brace-format
-msgid "{name} clone"
-msgstr "{name} のクローン"
-
 #, python-brace-format
 msgid "“{name}” is ready."
 msgstr "「{name}」の準備ができました。"
@@ -2701,6 +2725,9 @@ msgstr "「{name}」の準備ができました。"
 #, python-brace-format
 msgid "Cloning “{name}”"
 msgstr "「{name}」のクローンを作成中"
+
+msgid "Querying the machine"
+msgstr "マシンを確認中"
 
 msgid "Export machine"
 msgstr "マシンのエクスポート"

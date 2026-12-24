@@ -19,6 +19,7 @@ from .importer import DISK_FORMATS, ApplianceError, SourceDisk, check_disk, qemu
 FILTER = tr("Disks (*.qcow2 *.img *.raw *.vdi *.vmdk *.vhd *.vhdx)") + ";;" + tr("All files (*)")
 DIRECT = ("qcow2", "raw")  # los demás son de otros programas: se usa una copia convertida
 FORMATS = (*DIRECT, "vdi", "vmdk", "vhdx", "vpc")
+BASE = ".boxemu-base.qcow2"  # discos que comparten los clones enlazados; solo los crea BoxEmu
 _PACKED = (b"\x1f\x8b", b"\xfd7zXZ\x00", b"\x28\xb5\x2f\xfd", b"BZh", b"PK\x03\x04", b"7z\xbc\xaf\x27\x1c")
 _ESP = bytes.fromhex("28732ac11ff8d211ba4b00a0c93ec93b")  # partición de arranque UEFI, en GPT
 
@@ -69,6 +70,42 @@ def has_children(path) -> bool:
         if base and os.path.realpath(file.parent / os.fsdecode(base)) == path:
             return True
     return False
+
+
+def untouched(path) -> bool:
+    """Un disco derivado en el que todavía no se ha escrito nada: es igual que su base."""
+    info = json.loads(qemu_img("info", "--output=json", str(path)))
+    return bool(info.get("backing-filename")) and not any(
+        part["depth"] == 0 for part in json.loads(qemu_img("map", "--output=json", str(path))))
+
+
+def derive(base, path):
+    """Disco nuevo que solo guarda lo que cambie respecto a base."""
+    qemu_img("create", "-q", "-f", "qcow2", "-b", str(base), "-F", "qcow2", str(path))
+
+
+def freeze(path: Path) -> Path:
+    """Convierte el disco en una base de solo lectura y deja en su sitio uno derivado. Devuelve la base."""
+    if untouched(path):  # ya se hizo antes y no ha cambiado: así la cadena no crece
+        base = Path(json.loads(qemu_img("info", "--output=json", str(path)))["full-backing-filename"])
+        if base.name.endswith(BASE):
+            return base
+    stem = path.name.removesuffix(".qcow2")
+    base, n = path.with_name(stem + BASE), 1
+    while base.exists():
+        base, n = path.with_name(f"{stem}-{n}{BASE}"), n + 1
+    fresh = path.with_name(f".{base.name}.new")
+    os.link(path, base)  # con dos nombres para el mismo archivo, un corte a la mitad no deja a nadie sin disco
+    try:
+        derive(base, fresh)
+        os.chmod(base, 0o444)
+        os.replace(fresh, path)
+    except BaseException:
+        fresh.unlink(missing_ok=True)
+        os.chmod(path, 0o600)
+        base.unlink()
+        raise
+    return base
 
 
 def _being_written(f) -> bool:

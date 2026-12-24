@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 09:40-0600\n"
+"POT-Creation-Date: 2026-12-24 09:54-0600\n"
 "Language: pl\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -277,8 +277,23 @@ msgstr "„{name}” zostanie podłączony przy następnym uruchomieniu: {exc}"
 msgid "Shut down the machine before deleting it."
 msgstr "Przed usunięciem maszyny wyłącz ją."
 
+msgid "Linked clones only work on this computer's user connection."
+msgstr "Połączone klony działają tylko w połączeniu użytkownika na tym komputerze."
+
 msgid "Shut down the machine before cloning it."
 msgstr "Przed sklonowaniem maszyny wyłącz ją."
+
+msgid "The machine has no hard disks."
+msgstr "Maszyna nie ma dysków twardych."
+
+msgid "Its disk is not in BoxEmu's format or is in a folder that BoxEmu does not manage. Make a full clone."
+msgstr "Dysk nie jest w formacie BoxEmu lub znajduje się w folderze, którym BoxEmu nie zarządza. Utwórz pełną kopię."
+
+msgid "Another machine depends on its disk. Make a full clone."
+msgstr "Inna maszyna zależy od tego dysku. Utwórz pełną kopię."
+
+msgid "It has snapshots, and with a linked clone they could no longer be restored. Make a full clone or delete them first."
+msgstr "Ma migawki, których przy połączonym klonie nie dałoby się już przywrócić. Utwórz pełną kopię lub najpierw je usuń."
 
 msgid "Shut down the machine before exporting it."
 msgstr "Zamknij maszynę przed eksportem."
@@ -721,9 +736,6 @@ msgstr "Plik nie istnieje: {path}"
 #, python-brace-format
 msgid "The file is damaged or cannot be understood: {exc}"
 msgstr "Plik jest uszkodzony lub niezrozumiały: {exc}"
-
-msgid "The machine has no hard disks."
-msgstr "Maszyna nie ma dysków twardych."
 
 msgid "It uses UEFI: a new firmware is created. If it does not boot, choose the disk in the boot menu (Esc when powering on)."
 msgstr "Używa UEFI: zostanie utworzone nowe oprogramowanie układowe. Jeśli się nie uruchomi, wybierz dysk w menu rozruchu (Esc przy włączaniu)."
@@ -1830,6 +1842,28 @@ msgstr ""
 "Zainstaluj wszystko, czego brakuje:\n"
 "{install_command}"
 
+msgid "Clone machine"
+msgstr "Sklonuj maszynę"
+
+#, python-brace-format
+msgid "{name} clone"
+msgstr "{name} klon"
+
+msgid "Full copy"
+msgstr "Pełna kopia"
+
+msgid "Linked clone"
+msgstr "Połączony klon"
+
+msgid "Independent from the original. It takes as long and as much space as its disks."
+msgstr "Niezależna od oryginału. Zajmuje tyle czasu i miejsca, ile jej dyski."
+
+msgid "Ready at once, and it only takes up what changes. Both machines share the current disk, so keep it in its folder."
+msgstr "Gotowy od razu i zajmuje tylko to, co się zmieni. Obie maszyny współdzielą bieżący dysk, więc nie przenoś go z jego folderu."
+
+msgid "Clone"
+msgstr "Klonuj"
+
 msgid "Search for an action"
 msgstr "Wyszukaj działanie"
 
@@ -2690,16 +2724,6 @@ msgstr "Zapisano ustawienia „{name}”."
 msgid "“{name}” was recreated. The previous one is in the trash."
 msgstr "Utworzono ponownie „{name}”. Poprzedni kontener jest w koszu."
 
-msgid "Clone machine"
-msgstr "Sklonuj maszynę"
-
-msgid "Name of the full clone:"
-msgstr "Nazwa pełnego klonu:"
-
-#, python-brace-format
-msgid "{name} clone"
-msgstr "{name} klon"
-
 #, python-brace-format
 msgid "“{name}” is ready."
 msgstr "„{name}” – gotowe."
@@ -2707,6 +2731,9 @@ msgstr "„{name}” – gotowe."
 #, python-brace-format
 msgid "Cloning “{name}”"
 msgstr "Klonowanie „{name}”"
+
+msgid "Querying the machine"
+msgstr "Sprawdzanie maszyny"
 
 msgid "Export machine"
 msgstr "Eksport maszyny"

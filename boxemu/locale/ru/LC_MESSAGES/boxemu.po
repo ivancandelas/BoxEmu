@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 09:40-0600\n"
+"POT-Creation-Date: 2026-12-24 09:54-0600\n"
 "Language: ru\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -277,8 +277,23 @@ msgstr "«{name}»: подключение произойдёт при след�
 msgid "Shut down the machine before deleting it."
 msgstr "Перед удалением машины завершите её работу."
 
+msgid "Linked clones only work on this computer's user connection."
+msgstr "Связанные клоны работают только в пользовательском подключении этого компьютера."
+
 msgid "Shut down the machine before cloning it."
 msgstr "Перед клонированием машины завершите её работу."
+
+msgid "The machine has no hard disks."
+msgstr "У машины нет жёстких дисков."
+
+msgid "Its disk is not in BoxEmu's format or is in a folder that BoxEmu does not manage. Make a full clone."
+msgstr "Диск не в формате BoxEmu или находится в папке, которой BoxEmu не управляет. Сделайте полную копию."
+
+msgid "Another machine depends on its disk. Make a full clone."
+msgstr "От этого диска зависит другая машина. Сделайте полную копию."
+
+msgid "It has snapshots, and with a linked clone they could no longer be restored. Make a full clone or delete them first."
+msgstr "У неё есть снимки, которые со связанным клоном нельзя будет восстановить. Сделайте полную копию или сначала удалите их."
 
 msgid "Shut down the machine before exporting it."
 msgstr "Выключите машину перед экспортом."
@@ -721,9 +736,6 @@ msgstr "Файл не существует: {path}"
 #, python-brace-format
 msgid "The file is damaged or cannot be understood: {exc}"
 msgstr "Файл повреждён или не распознаётся: {exc}"
-
-msgid "The machine has no hard disks."
-msgstr "У машины нет жёстких дисков."
 
 msgid "It uses UEFI: a new firmware is created. If it does not boot, choose the disk in the boot menu (Esc when powering on)."
 msgstr "Машина использует UEFI: будет создана новая прошивка. Если она не загрузится, выберите диск в меню загрузки (Esc при включении)."
@@ -1830,6 +1842,28 @@ msgstr ""
 "Установить всё недостающее:\n"
 "{install_command}"
 
+msgid "Clone machine"
+msgstr "Клонирование машины"
+
+#, python-brace-format
+msgid "{name} clone"
+msgstr "Клон {name}"
+
+msgid "Full copy"
+msgstr "Полная копия"
+
+msgid "Linked clone"
+msgstr "Связанный клон"
+
+msgid "Independent from the original. It takes as long and as much space as its disks."
+msgstr "Не зависит от оригинала. Занимает столько же времени и места, сколько её диски."
+
+msgid "Ready at once, and it only takes up what changes. Both machines share the current disk, so keep it in its folder."
+msgstr "Готов сразу и занимает только место для изменений. Обе машины используют общий текущий диск, поэтому не перемещайте его из папки."
+
+msgid "Clone"
+msgstr "Клонировать"
+
 msgid "Search for an action"
 msgstr "Поиск действия"
 
@@ -2690,16 +2724,6 @@ msgstr "Настройки «{name}» сохранены."
 msgid "“{name}” was recreated. The previous one is in the trash."
 msgstr "«{name}» пересоздан. Прежний находится в корзине."
 
-msgid "Clone machine"
-msgstr "Клонирование машины"
-
-msgid "Name of the full clone:"
-msgstr "Имя полного клона:"
-
-#, python-brace-format
-msgid "{name} clone"
-msgstr "Клон {name}"
-
 #, python-brace-format
 msgid "“{name}” is ready."
 msgstr "«{name}»: готово."
@@ -2707,6 +2731,9 @@ msgstr "«{name}»: готово."
 #, python-brace-format
 msgid "Cloning “{name}”"
 msgstr "Клонирование «{name}»"
+
+msgid "Querying the machine"
+msgstr "Запрос данных машины"
 
 msgid "Export machine"
 msgstr "Экспорт машины"
