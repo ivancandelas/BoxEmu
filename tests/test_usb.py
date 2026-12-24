@@ -9,6 +9,7 @@ from unittest import mock
 
 from boxemu import usb
 from boxemu.backend import BackendError
+from boxemu.domxml import UsbFilter, new_domain
 
 
 class MountedTest(unittest.TestCase):
@@ -16,7 +17,7 @@ class MountedTest(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name)
-        for target, name in (("SYS", ""), ("MOUNTS", "mountinfo")):
+        for target, name in (("SYS", ""), ("MOUNTS", "mountinfo"), ("UDEV", "udev")):
             patch = mock.patch.object(usb, target, self.root / name)
             patch.start()
             self.addCleanup(patch.stop)
@@ -83,6 +84,95 @@ class MountedTest(unittest.TestCase):
         started = time.monotonic()
         devices.close(disconnect, lambda: None, 0.1)  # nunca se queda esperando
         self.assertLess(time.monotonic() - started, 1)
+
+    def describe(self, folder, **files):
+        for name, text in files.items():
+            (folder / name).write_text(text + "\n")
+
+    def test_identify(self):
+        self.describe(self.stick, idVendor="0951", idProduct="1666", serial="A1", manufacturer="Kingston",
+                      product="DataTraveler", bDeviceClass="00")
+        self.describe(self.hub, idVendor="03f0", idProduct="079d", bDeviceClass="09")
+        keyboard, network = self.device("2-3", 2, 3), self.device("2-4", 2, 4)
+        self.describe(keyboard, idVendor="3151", idProduct="5006", dev="189:5", bDeviceClass="00")
+        (keyboard / "2-3:1.0").mkdir()
+        self.describe(keyboard / "2-3:1.0", bInterfaceClass="03", bInterfaceProtocol="01")
+        (self.root / "udev").mkdir()
+        (self.root / "udev/c189:5").write_text("E:ID_VENDOR_FROM_DATABASE=Acme\nE:ID_MODEL_FROM_DATABASE=Acme K1\n")
+        self.describe(network, idVendor="0bda", idProduct="8153", bDeviceClass="00")
+        (network / "2-4:1.0/net").mkdir(parents=True)
+        self.assertEqual([(d.id.name, d.role) for d in usb.connected()],
+                         [("0bda:8153", usb.NETWORK), ("Acme K1", usb.INPUT), ("Kingston DataTraveler", "")])
+        self.assertEqual(usb.identify((2, 12)).id, UsbFilter("0951", "1666", "A1"))
+        self.assertIsNone(usb.identify((9, 9)))
+        self.assertIsNone(usb.question("Memoria", (2, 12)))
+        self.assertIn("Acme K1", usb.question("Acme K1", (2, 3))[0])
+        self.assertIsNotNone(usb.question("Red", (2, 4)))
+
+    def test_filters_are_saved(self):
+        cfg = new_domain("m", "linux", 1024, 1)
+        self.assertEqual((cfg.usb_filters, cfg.usb_slots), ([], 3))
+        cfg.usb_filters = [UsbFilter("0951", "1666", "A1", "Memoria"), UsbFilter("3151", "5006")]
+        again = type(cfg)(cfg.to_xml())
+        self.assertEqual([(f.serial, f.name) for f in again.usb_filters], [("A1", "Memoria"), ("", "")])
+        again.usb_filters = []
+        self.assertEqual(type(cfg)(again.to_xml()).usb_filters, [])
+
+    def automatic(self, filters, held=False):
+        """Un equipo con la memoria conectada, sin esperas ni hilos."""
+        self.describe(self.stick, idVendor="0951", idProduct="1666", serial="A1", product="Memoria")
+        manager, slots, told = mock.Mock(), {}, []
+        manager.is_device_connected.return_value = False
+        manager.connect_device_async.side_effect = lambda device, _cancel, done: done(manager, None)
+        devices = usb.UsbDevices(manager, lambda _m, name, slot: slots.__setitem__(name, slot))
+        stick = SimpleNamespace(get_description=lambda f: "Memoria" + (" 2-12" if "%d" in f else ""))
+
+        def run(work, done, failed):
+            try:
+                result = work()
+            except Exception as exc:
+                return failed(exc)
+            done(result)
+        for patch in (mock.patch("boxemu.usb._held_by_another", return_value=held),
+                      mock.patch("boxemu.usb.unmount")):
+            self.unmount = patch.start()
+            self.addCleanup(patch.stop)
+        devices.automate(lambda: filters, run, lambda _ms, slot: slot(), told.append)
+        return manager, slots, stick, told, devices
+
+    def test_passed_by_itself(self):
+        wanted = [UsbFilter("0951", "1666", "A1")]
+        self.mounts("90 22 8:33 / /media/a rw - exfat /dev/sdz1 rw\n")
+        manager, slots, stick, told, devices = self.automatic(wanted)
+        slots["device-added"](None, stick)
+        self.assertEqual((manager.connect_device_async.call_count, devices.passed, len(told)), (1, {(2, 12)}, 1))
+        self.unmount.assert_called_once_with([("/dev/sdz1", "/media/a")])  # nunca sin desmontar
+        slots["device-added"](None, stick)  # devuelto al equipo: no se le vuelve a quitar
+        self.assertEqual(manager.connect_device_async.call_count, 1)
+
+    def test_not_passed(self):
+        for filters, held in (([], False), ([UsbFilter("0951", "1666", "OTRA")], False),
+                              ([UsbFilter("0951", "1666", "A1")], True)):
+            with self.subTest(filters=filters, held=held):
+                manager, slots, stick, told, _devices = self.automatic(filters, held)
+                slots["device-added"](None, stick)
+                self.assertEqual((manager.connect_device_async.called, told), (False, []))
+
+    def test_waits_for_the_channels_and_explains(self):
+        wanted = [UsbFilter("0951", "1666", "A1")]
+        manager, slots, stick, told, _devices = self.automatic(wanted)
+        manager.can_redirect_device.side_effect = [RuntimeError("todavía no"), True]
+        slots["device-added"](None, stick)
+        self.assertTrue(manager.connect_device_async.called)
+        manager, slots, stick, told, _devices = self.automatic(wanted)
+        manager.can_redirect_device.side_effect = RuntimeError("sin ranuras")
+        slots["device-added"](None, stick)
+        self.assertFalse(manager.connect_device_async.called)
+        self.assertIn("sin ranuras", told[0])
+        manager, slots, stick, told, _devices = self.automatic(wanted)
+        self.unmount.side_effect = BackendError("ocupada")
+        slots["device-added"](None, stick)
+        self.assertEqual((manager.connect_device_async.called, told), (False, ["ocupada"]))
 
     def test_unmount(self):
         done = subprocess.CompletedProcess([], 0, "", "")

@@ -15,12 +15,12 @@ from PySide6.QtCore import QSettings, Qt, QTimer
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QDialog, QDialogButtonBox, QWidget
 
-from boxemu import importer
+from boxemu import importer, usb
 from boxemu.backend import Host
 from boxemu.advice import Machine
 from boxemu.coexist import Coexist
 from boxemu.containers import DOCKER, Container
-from boxemu.domxml import DomainConfig, Forward, Nic, SharedFolder, new_domain
+from boxemu.domxml import DomainConfig, Forward, Nic, SharedFolder, UsbFilter, new_domain
 from boxemu.usage import Load
 from boxemu.ui import theme
 from boxemu.ui.check_dialog import CheckDialog
@@ -113,7 +113,7 @@ class GuiTest(unittest.TestCase):
         self.assertEqual(visible(DomainConfig(
             "<domain type='lxc'><name>c</name><memory>524288</memory><vcpu>1</vcpu></domain>")),
             ["general", "system", "network"])
-        self.assertEqual(len(visible(new_domain("v", "linux", 1024, 1))), 7)
+        self.assertEqual(len(visible(new_domain("v", "linux", 1024, 1))), 8)
 
     def test_settings_without_changes_keep_the_xml(self):
         cfg = new_domain("v", "win11", 4096, 2)
@@ -381,6 +381,24 @@ class GuiTest(unittest.TestCase):
             window._watch_updates()  # el automático calla si falla
             wait_for(lambda: False, .3)
             self.assertFalse(banner.isVisible() or saved.value("updates_checked"))
+
+    def test_usb_settings(self):
+        stick = usb.Device((2, 12), UsbFilter("0951", "1666", "A1", "Memoria"))
+        keyboard = usb.Device((1, 3), UsbFilter("3151", "5006", "", "Teclado"), usb.INPUT)
+        cfg = DomainConfig(new_domain("m", "linux", 1024, 1).to_xml())
+        gone = UsbFilter("046d", "08e3", "", "Cámara")
+        cfg.usb_filters = [gone]
+        with mock.patch("boxemu.usb.connected", return_value=[stick, keyboard, keyboard]), \
+                mock.patch("boxemu.ui.settings.confirm", return_value=False) as ask:
+            dialog = settings(cfg)
+            rows = [dialog.usb_list.item(i) for i in range(dialog.usb_list.count())]
+            self.assertEqual(len(rows), 3)
+            rows[0].setCheckState(Qt.Checked)
+            ask.assert_not_called()
+            rows[1].setCheckState(Qt.Checked)  # el teclado se pregunta
+            self.assertEqual((ask.call_count, rows[1].checkState()), (1, Qt.Unchecked))
+            dialog._save()
+        self.assertEqual(cfg.usb_filters, [stick.id, gone])
 
     def test_clone_dialog(self):
         dialog = CloneDialog(None, "Debian")

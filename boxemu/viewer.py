@@ -29,7 +29,7 @@ from .backend import (CRASHED, OFF, PAUSED, RUNNING, SAVED, STATE_TEXT, STOPPING
 from .i18n import tr, trc  # noqa: E402
 from .launcher import APP_ID, ICON  # noqa: E402
 from .microphone import Microphone  # noqa: E402
-from .usb import UsbDevices, mounted, mounted_text, unmount  # noqa: E402
+from .usb import UsbDevices, identify, question, role_question  # noqa: E402
 from .domxml import (PRESETS, WINDOWS_SHARE_COMMAND, SharedFolder, automount_text,  # noqa: E402
                      drive_text, suggest_share_name)
 
@@ -114,6 +114,11 @@ class VMWindow(Gtk.ApplicationWindow):
         self.display.grab_focus()
         # Sin puerto de red: libvirt entrega un descriptor por cada canal.
         self.session.open_fd(-1)
+        if self.vm.config.usb_slots:
+            try:
+                self._usb_devices()  # desde ya, por si hay dispositivos que se pasan solos
+            except GLib.Error:
+                pass  # se explica al abrir la lista
         GLib.timeout_add(1000, self._poll)
 
     # --- SPICE -----------------------------------------------------------------
@@ -642,7 +647,7 @@ class VMWindow(Gtk.ApplicationWindow):
         dialog.add_button(tr("Close"), Gtk.ResponseType.CLOSE)
         area = dialog.get_content_area()
         area.set_property("margin", 12)
-        if self.vm.config.root.find("devices/redirdev") is None:
+        if not self.vm.config.usb_slots:
             area.add(Gtk.Label(label=tr("This machine has no USB redirection slots.")))
             stop = lambda: None  # noqa: E731
         else:
@@ -655,12 +660,10 @@ class VMWindow(Gtk.ApplicationWindow):
     def _usb_rows(self, area):
         """Una casilla por dispositivo; devuelve la función que deja de actualizarlas."""
         try:
-            if self.usb is None:
-                self.usb = UsbDevices(SpiceClientGLib.UsbDeviceManager.get(self.session), GObject.Object.connect)
+            usb = self._usb_devices()
         except GLib.Error as exc:
             area.add(Gtk.Label(label=exc.message))
             return lambda: None
-        usb = self.usb
         area.set_spacing(10)
         area.add(Gtk.Label(label=tr("Check a device to pass it to the machine. In the meantime this computer stops "
                                     "seeing it."), wrap=True, xalign=0, max_width_chars=60))
@@ -673,12 +676,42 @@ class VMWindow(Gtk.ApplicationWindow):
             for device, name in usb.listed():
                 box = Gtk.CheckButton(label=name, active=usb.manager.is_device_connected(device))
                 box.handler = box.connect("toggled", self._toggle_usb, usb, device, name)
-                rows.add(box)
+                row = Gtk.Box(spacing=24)
+                row.pack_start(box, True, True, 0)
+                if known := identify(usb.address(device)):
+                    always = Gtk.CheckButton(label=tr("Always pass it"), active=known.id in usb.filters,
+                                             tooltip_text=tr("Whenever this window is open and the device is plugged in"))
+                    always.handler = always.connect("toggled", self._always_usb, usb, known)
+                    row.pack_end(always, False, False, 0)
+                rows.add(row)
             if not rows.get_children():
                 rows.add(Gtk.Label(label=tr("No USB devices connected."), xalign=0))
             rows.show_all()
         fill()
         return usb.watch(fill)
+
+    def _usb_devices(self):
+        if self.usb is None:
+            self.usb = UsbDevices(SpiceClientGLib.UsbDeviceManager.get(self.session), GObject.Object.connect)
+            self.usb.automate(lambda: self.host.editable_config(self.uuid).usb_filters, run_async,
+                              lambda ms, slot: GLib.timeout_add(ms, lambda: slot() and False), self._say)
+        return self.usb
+
+    def _say(self, text, seconds=15):
+        """Aviso temporal en la barra; después vuelve el estado de la máquina."""
+        self._note, self._note_end = text, time.monotonic() + seconds
+        self._message(text)
+
+    def _always_usb(self, box, usb, device):
+        on = box.get_active()
+        ask = role_question(device.id.name, device.role) if on else None
+        if ask and not self._confirm(ask[2], "\n\n".join(ask[:2])):
+            with box.handler_block(box.handler):
+                box.set_active(False)
+            return
+        run_async(lambda: self.host.set_usb_filter(self.uuid, device.id, on),
+                  lambda filters: setattr(usb, "filters", filters),
+                  lambda exc: self._dialog(Gtk.MessageType.ERROR, tr("USB devices"), explain(exc)))
 
     def _toggle_usb(self, box, usb, device, name):
         if not box.get_active():
@@ -693,18 +726,11 @@ class VMWindow(Gtk.ApplicationWindow):
             settle(False)
             self._dialog(Gtk.MessageType.ERROR, tr("USB devices"), getattr(exc, "message", str(exc)))
 
-        def finished(source, result):
-            try:
-                source.connect_device_finish(result)
-            except GLib.Error as exc:
-                return failed(exc)
-            usb.passed.add(usb.address(device))
-            settle(True)
-        mounts = mounted(usb.address(device))
-        if mounts and not self._confirm(tr("Unmount and pass it"), "\n\n".join(mounted_text(name, mounts))):
+        ask = question(name, usb.address(device))
+        if ask and not self._confirm(ask[2], "\n\n".join(ask[:2])):
             return settle(False)
         box.set_sensitive(False)
-        run_async(lambda: unmount(mounts), lambda _: usb.manager.connect_device_async(device, None, finished), failed)
+        usb.pass_on(device, run_async, lambda: settle(True), failed)
 
     def _panel(self, title):
         dialog = Gtk.Dialog(title=title, transient_for=self, modal=True)

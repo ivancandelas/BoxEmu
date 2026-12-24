@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 10:23-0600\n"
+"POT-Creation-Date: 2026-12-24 10:41-0600\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1252,11 +1252,14 @@ msgstr "Diese Maschine hat keine Plätze für die USB-Umleitung."
 msgid "Check a device to pass it to the machine. In the meantime this computer stops seeing it."
 msgstr "Haken Sie ein Gerät an, um es an die Maschine durchzureichen. Währenddessen sieht dieser Computer es nicht mehr."
 
+msgid "Always pass it"
+msgstr "Immer übergeben"
+
+msgid "Whenever this window is open and the device is plugged in"
+msgstr "Immer wenn dieses Fenster geöffnet und das Gerät angeschlossen ist"
+
 msgid "No USB devices connected."
 msgstr "Keine USB-Geräte angeschlossen."
-
-msgid "Unmount and pass it"
-msgstr "Aushängen und übergeben"
 
 msgid "Shared folders"
 msgstr "Gemeinsame Ordner"
@@ -3419,6 +3422,14 @@ msgid "Mount it automatically when the machine starts"
 msgstr "Beim Start der Maschine automatisch einbinden"
 
 #, python-brace-format
+msgid "{name} (not connected)"
+msgstr "{name} (nicht angeschlossen)"
+
+#, python-brace-format
+msgid "The ones you tick are passed to this machine by themselves, when its window is open and they are plugged in. In the meantime this computer stops seeing them. Up to {n} at a time."
+msgstr "Die markierten Geräte werden automatisch an diese Maschine übergeben, wenn ihr Fenster geöffnet ist und sie angeschlossen sind. Solange sieht dieser Computer sie nicht. Bis zu {n} gleichzeitig."
+
+#, python-brace-format
 msgid ""
 "Install WinFsp and the virtio-win tools. Then, just once, in PowerShell as administrator:\n"
 "{windows_share_command}\n"
@@ -3891,6 +3902,14 @@ msgid "You run BoxEmu from its source code: update it with git pull."
 msgstr "Sie führen BoxEmu aus dem Quellcode aus: Aktualisieren Sie ihn mit git pull."
 
 #, python-brace-format
+msgid "“{name}” could not be passed to the machine: {exc}"
+msgstr "„{name}“ konnte nicht an die Maschine übergeben werden: {exc}"
+
+#, python-brace-format
+msgid "“{name}” was passed to the machine"
+msgstr "„{name}“ wurde an die Maschine übergeben"
+
+#, python-brace-format
 msgid "“{folder}” could not be unmounted, so the device was not passed to the machine. Close whatever is using it and try again."
 msgstr "„{folder}“ konnte nicht ausgehängt werden, daher wurde das Gerät nicht an die Maschine übergeben. Schließen Sie, was es verwendet, und versuchen Sie es erneut."
 
@@ -3900,6 +3919,26 @@ msgstr "„{name}“ wird auf diesem Computer verwendet: {folders}"
 
 msgid "It will be unmounted first, so that nothing is lost. Save and close the files you have open on it."
 msgstr "Es wird zuerst ausgehängt, damit nichts verloren geht. Speichern und schließen Sie die darauf geöffneten Dateien."
+
+msgid "Unmount and pass it"
+msgstr "Aushängen und übergeben"
+
+#, python-brace-format
+msgid "“{name}” is a keyboard or mouse of this computer"
+msgstr "„{name}“ ist eine Tastatur oder Maus dieses Computers"
+
+msgid "This computer will stop using it until you return it or close the machine window. Make sure you have another one."
+msgstr "Dieser Computer verwendet das Gerät nicht mehr, bis Sie es zurückgeben oder das Fenster der Maschine schließen. Stellen Sie sicher, dass Sie ein weiteres haben."
+
+msgid "Pass it anyway"
+msgstr "Trotzdem übergeben"
+
+#, python-brace-format
+msgid "“{name}” is a network adapter of this computer"
+msgstr "„{name}“ ist ein Netzwerkadapter dieses Computers"
+
+msgid "This computer will stop using it until you return it or close the machine window. If it is your only connection, you will have no network."
+msgstr "Dieser Computer verwendet das Gerät nicht mehr, bis Sie es zurückgeben oder das Fenster der Maschine schließen. Wenn es Ihre einzige Verbindung ist, haben Sie kein Netzwerk mehr."
 
 msgid "While shared folders are connected, the state cannot be saved, and snapshots cannot be taken with the machine running."
 msgstr "Solange gemeinsame Ordner verbunden sind, kann weder der Zustand gespeichert noch bei laufender Maschine ein Snapshot erstellt werden."

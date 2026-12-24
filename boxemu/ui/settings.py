@@ -10,13 +10,14 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, 
                                QTreeWidgetItem,
                                QVBoxLayout, QWidget)
 
-from .. import disks
+from .. import disks, usb
 from ..domxml import (MAX_MONITORS, MULTI_MONITOR, PRESETS, WINDOWS_SHARE_COMMAND, DomainConfig, Forward, Nic,
                       SharedFolder, automount_text, suggest_share_name)
 from ..i18n import tr, trc
 from ..importer import ApplianceError
 from .details import NIC_KINDS
 from .icons import icon, os_icon
+from .widgets import confirm
 from .wizard import ISO_FILTER, SliderSpin
 
 BOOT = {"cdrom": tr("Optical"), "hd": tr("Hard disk"), "network": tr("Network"), "fd": tr("Floppy")}
@@ -168,7 +169,7 @@ class SettingsDialog(QDialog):
                 ("general", tr("General"), self._general), ("system", tr("System"), self._system),
                 ("display", tr("Display"), self._display), ("storage", tr("Storage"), self._storage),
                 ("audio", tr("Audio"), self._audio), ("network", tr("Network"), self._network),
-                ("shares", tr("Shared folders"), self._shares)):
+                ("shares", tr("Shared folders"), self._shares), ("usb", tr("USB devices"), self._usb)):
             self.stack.addWidget(build())
             self.pages.append(key)
             item = QListWidgetItem(icon(key), title)
@@ -393,6 +394,35 @@ class SettingsDialog(QDialog):
         self._reload_shares()
         return page
 
+    def _usb(self):
+        page = QWidget()
+        layout, slots = QVBoxLayout(page), self.cfg.usb_slots
+        self.usb_list = QListWidget()
+        known, used = usb.connected(), self.cfg.usb_filters
+        present = [device.id for device in known]
+        for device in known + [usb.Device((0, 0), f) for f in used if f not in present]:
+            if device.id in [self.usb_list.item(i).data(Qt.UserRole).id for i in range(self.usb_list.count())]:
+                continue  # dos iguales y sin número de serie: es el mismo filtro
+            item = QListWidgetItem(device.id.name if device.id in present else
+                                   tr("{name} (not connected)", name=device.id.name))
+            item.setData(Qt.UserRole, device)
+            item.setFlags(item.flags() | Qt.ItemIsUserCheckable)
+            item.setCheckState(Qt.Checked if device.id in used else Qt.Unchecked)
+            self.usb_list.addItem(item)
+        self.usb_list.itemChanged.connect(self._usb_ticked)
+        self.usb_list.setEnabled(bool(slots))
+        text = tr("The ones you tick are passed to this machine by themselves, when its window is open and they are "
+                  "plugged in. In the meantime this computer stops seeing them. Up to {n} at a time.", n=slots)
+        layout.addWidget(QLabel(text if slots else tr("This machine has no USB redirection slots."), wordWrap=True))
+        layout.addWidget(self.usb_list)
+        return page
+
+    def _usb_ticked(self, item):
+        device = item.data(Qt.UserRole)
+        ask = usb.role_question(device.id.name, device.role) if item.checkState() == Qt.Checked else None
+        if ask and not confirm(self, tr("USB devices"), *ask):
+            item.setCheckState(Qt.Unchecked)
+
     def _reload_shares(self):
         self.share_list.clear()
         for share in self.shares:
@@ -461,4 +491,6 @@ class SettingsDialog(QDialog):
         c.efi, c.tpm = self.efi.isChecked(), self.tpm.isChecked()
         c.video, c.sound = self.video.currentData(), self.sound.currentData()
         c.monitors = self.monitors.value()
+        items = [self.usb_list.item(i) for i in range(self.usb_list.count())]
+        c.usb_filters = [i.data(Qt.UserRole).id for i in items if i.checkState() == Qt.Checked]
         self.accept()

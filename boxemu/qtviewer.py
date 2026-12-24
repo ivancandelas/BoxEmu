@@ -36,7 +36,7 @@ from .ui.spice_screen import Spice, SpiceScreen, on_signal
 from .ui.tasks import on_ui, run_async
 from .ui.wayland import ShortcutInhibitor
 from .ui.widgets import confirm
-from .usb import UsbDevices, mounted, mounted_text, unmount
+from .usb import UsbDevices, identify, question, role_question
 
 HOST_NAME = tr("Right Ctrl")
 CTRL_ALT = [K.CTRL, K.ALT]
@@ -112,6 +112,11 @@ class VMWindow(QMainWindow):
         self.screen.setFocus()
         if not first:
             self.session.open_fd(-1)  # sin puerto de red: libvirt entrega un descriptor por canal
+            if self._usb_slots():
+                try:
+                    self._usb_devices()  # desde ya, por si hay dispositivos que se pasan solos
+                except GLib.Error:
+                    pass  # se explica al abrir la lista
         self.timer = QTimer(self, interval=1000, timeout=self._poll)
         self.timer.start()
 
@@ -690,7 +695,7 @@ class VMWindow(QMainWindow):
         column.addLayout(row)
 
     def _usb_slots(self):
-        return self.vm.config.root.find("devices/redirdev") is not None
+        return self.vm.config.usb_slots
 
     def usb_dialog(self):
         dialog, column = self._panel(tr("USB devices"))
@@ -711,10 +716,20 @@ class VMWindow(QMainWindow):
             while rows.count():
                 rows.takeAt(0).widget().deleteLater()
             for device, name in usb.listed():
-                box = QCheckBox(name)
+                holder, box, always = QWidget(), QCheckBox(name), QCheckBox(tr("Always pass it"))
                 box.setChecked(usb.manager.is_device_connected(device))
                 box.toggled.connect(partial(self._toggle_usb, usb, device, name, box))
-                rows.addWidget(box)
+                known = identify(usb.address(device))
+                always.setVisible(bool(known))
+                always.setToolTip(tr("Whenever this window is open and the device is plugged in"))
+                if known:
+                    always.setChecked(known.id in usb.filters)
+                    always.toggled.connect(partial(self._always_usb, usb, known, always))
+                row = QHBoxLayout(holder)
+                row.setContentsMargins(0, 0, 0, 0)
+                row.addWidget(box, 1)
+                row.addWidget(always)
+                rows.addWidget(holder)
             if not rows.count():
                 rows.addWidget(QLabel(tr("No USB devices connected.")))
         fill()
@@ -727,7 +742,20 @@ class VMWindow(QMainWindow):
         owner = self.first or self
         if owner.usb is None:
             owner.usb = UsbDevices(Spice.UsbDeviceManager.get(self.session), on_signal)
+            owner.usb.automate(lambda: self.host.editable_config(self.uuid).usb_filters, run_async,
+                               lambda ms, slot: QTimer.singleShot(ms, owner, slot), lambda text: owner._say(text, 15000))
         return owner.usb
+
+    def _always_usb(self, usb, device, box, on):
+        ask = role_question(device.id.name, device.role) if on else None
+        if ask and not confirm(self, tr("USB devices"), *ask):
+            box.blockSignals(True)
+            box.setChecked(False)
+            box.blockSignals(False)
+            return
+        run_async(lambda: self.host.set_usb_filter(self.uuid, device.id, on),
+                  lambda filters: setattr(usb, "filters", filters),
+                  lambda exc: QMessageBox.warning(self, tr("USB devices"), explain(exc)))
 
     def _toggle_usb(self, usb, device, name, box, on):
         if not on:
@@ -746,18 +774,11 @@ class VMWindow(QMainWindow):
             settle(False)
             QMessageBox.warning(self, tr("USB devices"), getattr(exc, "message", str(exc)))
 
-        def finished(source, result):
-            try:
-                source.connect_device_finish(result)
-            except GLib.Error as exc:
-                return failed(exc)
-            usb.passed.add(usb.address(device))
-            settle(True)
-        mounts = mounted(usb.address(device))
-        if mounts and not confirm(self, tr("USB devices"), *mounted_text(name, mounts), tr("Unmount and pass it")):
+        ask = question(name, usb.address(device))
+        if ask and not confirm(self, tr("USB devices"), *ask):
             return settle(False)
         box.setEnabled(False)
-        run_async(lambda: unmount(mounts), lambda _: usb.manager.connect_device_async(device, None, finished), failed)
+        usb.pass_on(device, run_async, lambda: settle(True), failed)
 
     def shares_dialog(self):
         dialog, column = self._panel(tr("Shared folders"))

@@ -176,9 +176,9 @@ Pushing a `v1.2.3` tag that matches `__version__` builds, tests and publishes th
   whether it uses UEFI: turn on EFI there before starting it.
 - Linked clones only work on the user connection and with machines without snapshots. They share a read-only disk
   (`*.boxemu-base.qcow2`) that must stay in its folder; it is erased with the last machine that uses it.
-- USB devices are passed by hand each time, with the machine window open (Devices → USB). If the device is mounted, BoxEmu
-  asks and unmounts it first, with `udisksctl`. If the window process is killed, unplug the device and plug it in again.
-- Missing: USB filters.
+- USB devices are passed with the machine window open: by hand (Devices → USB) or by themselves, if you tick “Always pass
+  it” there or in Settings. If the device is mounted, BoxEmu unmounts it first, with `udisksctl`. If the window process is
+  killed, unplug the device and plug it in again.
 
 ## License
 

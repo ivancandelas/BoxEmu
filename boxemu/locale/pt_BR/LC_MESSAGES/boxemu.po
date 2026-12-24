@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 10:23-0600\n"
+"POT-Creation-Date: 2026-12-24 10:41-0600\n"
 "Language: pt_BR\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1252,11 +1252,14 @@ msgstr "Esta máquina não tem slots de redirecionamento USB."
 msgid "Check a device to pass it to the machine. In the meantime this computer stops seeing it."
 msgstr "Marque um dispositivo para passá-lo para a máquina. Enquanto isso, este computador deixa de vê-lo."
 
+msgid "Always pass it"
+msgstr "Sempre passar"
+
+msgid "Whenever this window is open and the device is plugged in"
+msgstr "Sempre que esta janela estiver aberta e o dispositivo conectado"
+
 msgid "No USB devices connected."
 msgstr "Nenhum dispositivo USB conectado."
-
-msgid "Unmount and pass it"
-msgstr "Desmontar e passar"
 
 msgid "Shared folders"
 msgstr "Pastas compartilhadas"
@@ -3419,6 +3422,14 @@ msgid "Mount it automatically when the machine starts"
 msgstr "Montar automaticamente ao iniciar a máquina"
 
 #, python-brace-format
+msgid "{name} (not connected)"
+msgstr "{name} (não conectado)"
+
+#, python-brace-format
+msgid "The ones you tick are passed to this machine by themselves, when its window is open and they are plugged in. In the meantime this computer stops seeing them. Up to {n} at a time."
+msgstr "Os que você marcar passam sozinhos para esta máquina quando a janela dela está aberta e eles estão conectados. Enquanto isso, este computador deixa de vê-los. Até {n} por vez."
+
+#, python-brace-format
 msgid ""
 "Install WinFsp and the virtio-win tools. Then, just once, in PowerShell as administrator:\n"
 "{windows_share_command}\n"
@@ -3891,6 +3902,14 @@ msgid "You run BoxEmu from its source code: update it with git pull."
 msgstr "Você executa o BoxEmu pelo código-fonte: atualize-o com git pull."
 
 #, python-brace-format
+msgid "“{name}” could not be passed to the machine: {exc}"
+msgstr "Não foi possível passar “{name}” para a máquina: {exc}"
+
+#, python-brace-format
+msgid "“{name}” was passed to the machine"
+msgstr "“{name}” foi passado para a máquina"
+
+#, python-brace-format
 msgid "“{folder}” could not be unmounted, so the device was not passed to the machine. Close whatever is using it and try again."
 msgstr "Não foi possível desmontar “{folder}”, então o dispositivo não foi passado para a máquina. Feche o que o estiver usando e tente novamente."
 
@@ -3900,6 +3919,26 @@ msgstr "“{name}” está em uso neste computador: {folders}"
 
 msgid "It will be unmounted first, so that nothing is lost. Save and close the files you have open on it."
 msgstr "Primeiro ele será desmontado, para que nada se perca. Salve e feche os arquivos abertos nele."
+
+msgid "Unmount and pass it"
+msgstr "Desmontar e passar"
+
+#, python-brace-format
+msgid "“{name}” is a keyboard or mouse of this computer"
+msgstr "“{name}” é um teclado ou mouse deste computador"
+
+msgid "This computer will stop using it until you return it or close the machine window. Make sure you have another one."
+msgstr "Este computador deixará de usá-lo até você devolvê-lo ou fechar a janela da máquina. Verifique se você tem outro."
+
+msgid "Pass it anyway"
+msgstr "Passar mesmo assim"
+
+#, python-brace-format
+msgid "“{name}” is a network adapter of this computer"
+msgstr "“{name}” é um adaptador de rede deste computador"
+
+msgid "This computer will stop using it until you return it or close the machine window. If it is your only connection, you will have no network."
+msgstr "Este computador deixará de usá-lo até você devolvê-lo ou fechar a janela da máquina. Se for sua única conexão, você ficará sem rede."
 
 msgid "While shared folders are connected, the state cannot be saved, and snapshots cannot be taken with the machine running."
 msgstr "Com pastas compartilhadas conectadas, não é possível salvar o estado nem criar snapshots com a máquina ligada."

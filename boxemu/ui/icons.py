@@ -37,6 +37,7 @@ _SVG = {
     "audio": _line(ORANGE, '<path d="M6 18v12h8l11 9V9l-11 9zM32 17q5 7 0 14M37 11q10 13 0 26"/>'),
     "network": _line(GREEN, '<rect x="17" y="5" width="14" height="11" rx="2"/><rect x="4" y="32" width="14" height="11" rx="2"/><rect x="30" y="32" width="14" height="11" rx="2"/><path d="M24 16v8M11 32v-8h26v8"/>'),
     "shares": f'<path d="M4 12h15l4 5h21v22H4z" fill="{ORANGE}"/><path d="M4 21h40v18H4z" fill="#f2b04c"/>',
+    "usb": _line("#7a5cc9", '<path d="M16 4h16v12H16zM12 16h24v18a10 10 0 0 1-10 10h-4a10 10 0 0 1-10-10zM21 10h1M27 10h1"/>'),
     "preview": _line(BLUE, '<path d="M3 24q21-28 42 0-21 28-42 0z"/><circle cx="24" cy="24" r="6"/>'),
     "notes": _line(ORANGE, '<path d="M10 5h20l8 8v30H10zM17 20h14M17 28h14M17 36h8"/>'),
     "cd": f'<circle cx="24" cy="24" r="19" fill="{GRAY}"/><circle cx="24" cy="24" r="6" fill="#fff"/>',

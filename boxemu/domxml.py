@@ -110,6 +110,15 @@ class Nic:
     origin: int | None = None  # posición en el XML; None = adaptador nuevo
 
 
+@dataclass(frozen=True)
+class UsbFilter:
+    """Un dispositivo USB que se pasa solo a la máquina."""
+    vendor: str  # identificadores en hexadecimal: 0951, 1666
+    product: str
+    serial: str = ""  # vacío: el dispositivo no tiene; vale cualquiera de ese modelo
+    name: str = field(default="", compare=False)
+
+
 FSTAB, FSTAB_MARK = "io.systemd.credential.binary:fstab.extra=", "# BoxEmu"
 
 
@@ -271,6 +280,26 @@ class DomainConfig:
             own.remove(old)
         if name:
             _sub(own, f"{{{NS}}}group", name)
+
+    @property
+    def usb_filters(self) -> list[UsbFilter]:
+        return [UsbFilter(el.get("vendor", ""), el.get("product", ""), el.get("serial", ""), el.get("name", ""))
+                for el in self.root.iterfind(f"metadata/{{{NS}}}vm/{{{NS}}}usb")]
+
+    @usb_filters.setter
+    def usb_filters(self, filters):
+        if list(filters) == self.usb_filters:
+            return
+        own, tag = self._own_metadata(), f"{{{NS}}}usb"
+        for old in own.findall(tag):
+            own.remove(old)
+        for f in filters:
+            _sub(own, tag, vendor=f.vendor, product=f.product, serial=f.serial, name=f.name)
+
+    @property
+    def usb_slots(self) -> int:
+        """Dispositivos USB que se le pueden pasar a la vez con SPICE."""
+        return len(self.root.findall("devices/redirdev"))
 
     def _own_metadata(self):
         meta = self._ensure("metadata")

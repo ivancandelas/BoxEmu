@@ -6,12 +6,24 @@ import re
 import subprocess
 import time
 from pathlib import Path
+from typing import NamedTuple
 
 from .backend import BackendError
+from .domxml import UsbFilter
 from .i18n import tr
 
 SYS = Path("/sys")
 MOUNTS = Path("/proc/self/mountinfo")
+UDEV = Path("/run/udev/data")
+INPUT, NETWORK = "input", "network"
+SETTLE = 2000  # ms desde que se conecta: el escritorio aún puede estar montándolo
+
+
+class Device(NamedTuple):
+    """Lo que el equipo sabe de un dispositivo USB."""
+    address: tuple[int, int]
+    id: UsbFilter
+    role: str = ""  # INPUT o NETWORK: el equipo lo echaría de menos
 
 
 class UsbDevices:
@@ -24,6 +36,8 @@ class UsbDevices:
     def __init__(self, manager, listen):
         self.manager, self._devices, self._watchers = manager, {}, []
         self.passed = set()  # direcciones de los que se pasaron alguna vez
+        self.filters: list[UsbFilter] = []  # los que se pasan solos
+        self._seen, self._automatic, self._closed = set(), None, False
         listen(manager, "device-added", lambda _m, device: self._changed(device, True))
         listen(manager, "device-removed", lambda _m, device: self._changed(device, False))
 
@@ -32,6 +46,10 @@ class UsbDevices:
         self._devices.pop(address, None)
         if added:
             self._devices[address] = device
+            self._consider(address)
+        self._notify()
+
+    def _notify(self):
         for watcher in list(self._watchers):
             watcher()
 
@@ -46,12 +64,71 @@ class UsbDevices:
         bus, number = device.get_description("%s %s %s %d-%d").rsplit(" ", 1)[1].split("-")
         return int(bus), int(number)
 
+    def pass_on(self, device, run, done, failed):
+        """Lo desmonta si hace falta y lo pasa. run(trabajo, bien, mal) corre el trabajo fuera de la interfaz."""
+        address = self.address(device)
+        self._seen.add(address)
+
+        def finished(source, result):
+            try:
+                source.connect_device_finish(result)
+            except Exception as exc:  # GLib.Error
+                return failed(exc)
+            self.passed.add(address)
+            done()
+        run(lambda: unmount(mounted(address)), lambda _: self.manager.connect_device_async(device, None, finished),
+            failed)
+
+    # --- Los que se pasan solos --------------------------------------------------------
+    def automate(self, filters, run, later, tell):
+        """filters() los consulta, y puede tardar; later(ms, función); tell(texto) informa."""
+        self._automatic = filters, run, later, tell
+        for address in self._devices:
+            self._consider(address)
+
+    def _consider(self, address):
+        """Una sola vez por conexión: si la persona lo devuelve al equipo, no se le vuelve a quitar."""
+        if self._automatic and address not in self._seen:
+            self._seen.add(address)
+            filters, run, later, _tell = self._automatic
+
+            def wanted():
+                found, device = filters(), identify(address)
+                return found, bool(device and device.id in found and not _held_by_another(address))
+
+            def answered(result):
+                self.filters = result[0]
+                self._notify()
+                if result[1]:
+                    self._try(address, 30)
+            later(SETTLE, lambda: self._closed or run(wanted, answered, lambda _exc: None))
+
+    def _try(self, address, attempts):
+        device = self._devices.get(address)
+        if self._closed or device is None or self.manager.is_device_connected(device):
+            return
+        _filters, run, later, tell = self._automatic
+        name = device.get_description("%s %s")
+        try:  # recién abierta la ventana, los canales USB tardan un poco en estar listos
+            self.manager.can_redirect_device(device)
+        except Exception as exc:  # GLib.Error
+            if attempts:
+                return later(1000, lambda: self._try(address, attempts - 1))
+            return tell(tr("“{name}” could not be passed to the machine: {exc}", name=name,
+                           exc=getattr(exc, "message", exc)))
+
+        def done():
+            self._notify()
+            tell(tr("“{name}” was passed to the machine", name=name))
+        self.pass_on(device, run, done, lambda exc: tell(getattr(exc, "message", str(exc))))
+
     def close(self, disconnect, step, seconds=3.0):
         """Antes de terminar el proceso: devuelve los dispositivos y espera a que el equipo los recupere.
 
         SPICE los suelta en segundo plano, también si la máquina se apagó con ellos. Si el proceso termina antes, el
         equipo no vuelve a verlos hasta desenchufarlos. disconnect cierra la sesión; step atiende los eventos.
         """
+        self._closed = True
         for device in self._devices.values():
             if self.manager.is_device_connected(device):
                 self.manager.disconnect_device(device)
@@ -79,6 +156,60 @@ def _folders(address) -> list[Path]:
         except (OSError, ValueError):
             pass  # las interfaces no tienen dirección
     return found
+
+
+def _read(path) -> str:
+    try:
+        return path.read_text(errors="replace").strip()
+    except OSError:
+        return ""
+
+
+def _describe(folder) -> Device:
+    vendor, product = _read(folder / "idVendor"), _read(folder / "idProduct")
+    # El nombre lo da el propio dispositivo; si calla, el catálogo del sistema.
+    catalog = dict(line[2:].partition("=")[::2] for line in _read(UDEV / f"c{_read(folder / 'dev')}").splitlines()
+                   if line.startswith("E:"))
+    maker = _read(folder / "manufacturer") or catalog.get("ID_VENDOR_FROM_DATABASE", "")
+    model = _read(folder / "product") or catalog.get("ID_MODEL_FROM_DATABASE", "")
+    name = (model if model.casefold().startswith(maker.casefold()) else f"{maker} {model}").strip()
+    name = name or f"{vendor}:{product}"
+    role = ""
+    for part in folder.glob("*:*"):
+        if (part / "net").is_dir():
+            role = NETWORK
+        elif _read(part / "bInterfaceClass") == "03" and _read(part / "bInterfaceProtocol") in ("01", "02"):
+            role = role or INPUT  # teclado o ratón
+    return Device((int(_read(folder / "busnum")), int(_read(folder / "devnum"))),
+                  UsbFilter(vendor, product, _read(folder / "serial"), name), role)
+
+
+def identify(address) -> Device | None:
+    return next(map(_describe, _folders(address)), None)
+
+
+def connected() -> list[Device]:
+    """Los que hay ahora en el equipo, sin concentradores."""
+    found = []
+    for folder in (SYS / "bus/usb/devices").glob("*"):
+        if _read(folder / "busnum") and _read(folder / "bDeviceClass") != "09":
+            try:
+                found.append(_describe(folder))
+            except ValueError:
+                pass  # se desconectó mientras tanto
+    return sorted(found, key=lambda d: (d.id.name.casefold(), d.address))
+
+
+def _held_by_another(address) -> bool:
+    """Otra ventana de BoxEmu ya lo pasó a su máquina: no se le quita."""
+    node = "/dev/bus/usb/{:03}/{:03}".format(*address)
+    for process in Path("/proc").glob("[0-9]*/fd"):
+        try:
+            if process.parent.name != str(os.getpid()) and any(os.readlink(f) == node for f in process.iterdir()):
+                return True
+        except OSError:
+            continue  # de otra persona, o ya terminó
+    return False
 
 
 def _without_driver(address) -> bool:
@@ -142,7 +273,25 @@ def unmount(mounts):
                                   "Close whatever is using it and try again.", folder=folder) + f"\n\n{error}")
 
 
-def mounted_text(name, mounts) -> tuple[str, str]:
-    """La pregunta antes de pasarlo, y lo que ocurrirá."""
-    return (tr("“{name}” is in use on this computer: {folders}", name=name, folders=", ".join(f for _b, f in mounts)),
-            tr("It will be unmounted first, so that nothing is lost. Save and close the files you have open on it."))
+def question(name, address) -> tuple[str, str, str] | None:
+    """Lo que hay que confirmar antes de pasarlo: pregunta, explicación y botón. Nada si no afecta al equipo."""
+    mounts = mounted(address)
+    if mounts:
+        return (tr("“{name}” is in use on this computer: {folders}", name=name,
+                   folders=", ".join(folder for _block, folder in mounts)),
+                tr("It will be unmounted first, so that nothing is lost. Save and close the files you have open on it."),
+                tr("Unmount and pass it"))
+    device = identify(address)
+    return role_question(name, device.role) if device else None
+
+
+def role_question(name, role) -> tuple[str, str, str] | None:
+    if role == INPUT:
+        return (tr("“{name}” is a keyboard or mouse of this computer", name=name),
+                tr("This computer will stop using it until you return it or close the machine window. Make sure you "
+                   "have another one."), tr("Pass it anyway"))
+    if role == NETWORK:
+        return (tr("“{name}” is a network adapter of this computer", name=name),
+                tr("This computer will stop using it until you return it or close the machine window. If it is your "
+                   "only connection, you will have no network."), tr("Pass it anyway"))
+    return None

@@ -1027,6 +1027,13 @@ class Host:
             cfg.group = name.strip()
             self.conn.defineXML(cfg.to_xml())
 
+    def set_usb_filter(self, uuid, device, on) -> list:
+        """Añade o quita un dispositivo de los que se pasan solos; devuelve cómo quedan."""
+        cfg = self.editable_config(uuid)
+        cfg.usb_filters = [f for f in cfg.usb_filters if f != device] + ([device] if on else [])
+        self.conn.defineXML(cfg.to_xml())
+        return cfg.usb_filters
+
     # --- Integración con el invitado ---------------------------------------------------
     def share_idmap(self, os_id) -> list[tuple[int, int, int]]:
         """Correspondencia de usuarios para virtiofs sin privilegios.

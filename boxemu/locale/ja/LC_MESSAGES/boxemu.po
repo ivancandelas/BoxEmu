@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 10:23-0600\n"
+"POT-Creation-Date: 2026-12-24 10:41-0600\n"
 "Language: ja\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1251,11 +1251,14 @@ msgstr "このマシンには USB リダイレクトのスロットがありま�
 msgid "Check a device to pass it to the machine. In the meantime this computer stops seeing it."
 msgstr "マシンに接続するデバイスにチェックを入れてください。接続中は、このコンピューターからは使用できなくなります。"
 
+msgid "Always pass it"
+msgstr "常に渡す"
+
+msgid "Whenever this window is open and the device is plugged in"
+msgstr "このウィンドウが開いていてデバイスが接続されているとき"
+
 msgid "No USB devices connected."
 msgstr "USB デバイスは接続されていません。"
-
-msgid "Unmount and pass it"
-msgstr "アンマウントして渡す"
 
 msgid "Shared folders"
 msgstr "共有フォルダー"
@@ -3413,6 +3416,14 @@ msgid "Mount it automatically when the machine starts"
 msgstr "マシンの起動時に自動的にマウントする"
 
 #, python-brace-format
+msgid "{name} (not connected)"
+msgstr "{name}（未接続）"
+
+#, python-brace-format
+msgid "The ones you tick are passed to this machine by themselves, when its window is open and they are plugged in. In the meantime this computer stops seeing them. Up to {n} at a time."
+msgstr "チェックしたデバイスは、マシンのウィンドウが開いていて接続されているとき、自動的にこのマシンに渡されます。その間、このコンピューターからは見えなくなります。同時に {n} 台までです。"
+
+#, python-brace-format
 msgid ""
 "Install WinFsp and the virtio-win tools. Then, just once, in PowerShell as administrator:\n"
 "{windows_share_command}\n"
@@ -3884,6 +3895,14 @@ msgid "You run BoxEmu from its source code: update it with git pull."
 msgstr "ソースコードから BoxEmu を実行しています。git pull で更新してください。"
 
 #, python-brace-format
+msgid "“{name}” could not be passed to the machine: {exc}"
+msgstr "「{name}」をマシンに渡せませんでした: {exc}"
+
+#, python-brace-format
+msgid "“{name}” was passed to the machine"
+msgstr "「{name}」をマシンに渡しました"
+
+#, python-brace-format
 msgid "“{folder}” could not be unmounted, so the device was not passed to the machine. Close whatever is using it and try again."
 msgstr "「{folder}」をアンマウントできなかったため、デバイスはマシンに渡されませんでした。使用中のものを閉じて、もう一度お試しください。"
 
@@ -3893,6 +3912,26 @@ msgstr "「{name}」はこのコンピューターで使用中です: {folders}"
 
 msgid "It will be unmounted first, so that nothing is lost. Save and close the files you have open on it."
 msgstr "何も失われないように、先にアンマウントします。開いているファイルを保存して閉じてください。"
+
+msgid "Unmount and pass it"
+msgstr "アンマウントして渡す"
+
+#, python-brace-format
+msgid "“{name}” is a keyboard or mouse of this computer"
+msgstr "「{name}」はこのコンピューターのキーボードまたはマウスです"
+
+msgid "This computer will stop using it until you return it or close the machine window. Make sure you have another one."
+msgstr "返却するかマシンのウィンドウを閉じるまで、このコンピューターでは使えなくなります。別のものがあることを確認してください。"
+
+msgid "Pass it anyway"
+msgstr "それでも渡す"
+
+#, python-brace-format
+msgid "“{name}” is a network adapter of this computer"
+msgstr "「{name}」はこのコンピューターのネットワークアダプターです"
+
+msgid "This computer will stop using it until you return it or close the machine window. If it is your only connection, you will have no network."
+msgstr "返却するかマシンのウィンドウを閉じるまで、このコンピューターでは使えなくなります。唯一の接続の場合、ネットワークが使えなくなります。"
 
 msgid "While shared folders are connected, the state cannot be saved, and snapshots cannot be taken with the machine running."
 msgstr "共有フォルダーの接続中は、状態の保存や、実行中のスナップショット作成ができません。"

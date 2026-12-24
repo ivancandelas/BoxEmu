@@ -23,7 +23,9 @@ except (ImportError, ValueError) as exc:
 
 import libvirt
 
+from boxemu import usb
 from boxemu.backend import BackendError
+from boxemu.domxml import UsbFilter
 from boxemu import __version__
 from boxemu.domxml import new_domain
 from boxemu.i18n import tr
@@ -301,18 +303,21 @@ class ViewerTest(unittest.TestCase):
         manager, stick = Manager(), device("Memoria de prueba", "2-12")
         with mock.patch.object(self.window, "_usb_slots", lambda: True), \
                 mock.patch.object(Spice.UsbDeviceManager, "get", lambda _s: manager):
+            self.window.usb = None  # la del equipo de verdad, creada al abrir la ventana
             self.window.usb_dialog()
         dialog = app.activeModalWidget()
         self.assertTrue(any(tr("No USB devices connected.") == x.text() for x in dialog.findChildren(QLabel)))
         GObject.Object.emit(manager, "device-added", stick)
-        box, = dialog.findChildren(QCheckBox)
-        self.assertEqual(box.text(), "Memoria de prueba")
-        with mock.patch("boxemu.qtviewer.mounted", return_value=[("/dev/sdz1", "/media/a")]), \
-                mock.patch("boxemu.qtviewer.unmount") as unmount, \
-                mock.patch("boxemu.qtviewer.confirm", return_value=False) as ask:
+        box, always = dialog.findChildren(QCheckBox)
+        self.assertEqual((box.text(), always.isVisible()), ("Memoria de prueba", False))  # el equipo no lo conoce
+        ask = ("¿Seguro?", "Detalle", "Pasar")
+        with mock.patch("boxemu.qtviewer.question", return_value=ask), \
+                mock.patch("boxemu.usb.mounted", return_value=[("/dev/sdz1", "/media/a")]), \
+                mock.patch("boxemu.usb.unmount") as unmount, \
+                mock.patch("boxemu.qtviewer.confirm", return_value=False) as confirm:
             box.click()  # montada y no se acepta: no se toca
             self.assertFalse(box.isChecked() or manager.joined or unmount.called)
-            ask.return_value = True
+            confirm.return_value = True
             unmount.side_effect = BackendError("ocupada")
             with mock.patch("boxemu.qtviewer.QMessageBox.warning") as warning:
                 box.click()
@@ -326,6 +331,21 @@ class ViewerTest(unittest.TestCase):
         self.assertFalse(manager.joined)
         dialog.reject()
         GObject.Object.emit(manager, "device-removed", stick)  # cerrado: ya no escucha
+
+    def test_always_pass(self):
+        known = usb.Device((2, 12), UsbFilter("0951", "1666", "A1", "Memoria"))
+        keyboard = usb.Device((1, 3), UsbFilter("3151", "5006", "", "Teclado"), usb.INPUT)
+        box, devices = QCheckBox(checkable=True), SimpleNamespace(filters=[])
+        with mock.patch.object(self.window.host, "set_usb_filter", create=True, return_value=[known.id]) as save, \
+                mock.patch("boxemu.qtviewer.confirm", return_value=False) as confirm:
+            self.window._always_usb(devices, known, box, True)
+            self.assertTrue(wait_for(lambda: devices.filters))
+            save.assert_called_once_with(self.window.uuid, known.id, True)
+            confirm.assert_not_called()
+            box.setChecked(True)
+            self.window._always_usb(devices, keyboard, box, True)  # el teclado se pregunta
+            self.assertFalse(box.isChecked())
+            self.assertEqual((confirm.call_count, save.call_count), (1, 1))
 
     def test_about(self):
         text = AboutDialog(self.window).text.text()

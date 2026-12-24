@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 10:23-0600\n"
+"POT-Creation-Date: 2026-12-24 10:41-0600\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1252,11 +1252,14 @@ msgstr "Cette machine n’a aucun emplacement de redirection USB."
 msgid "Check a device to pass it to the machine. In the meantime this computer stops seeing it."
 msgstr "Cochez un périphérique pour le rediriger vers la machine. Pendant ce temps, cet ordinateur ne le voit plus."
 
+msgid "Always pass it"
+msgstr "Toujours passer"
+
+msgid "Whenever this window is open and the device is plugged in"
+msgstr "Chaque fois que cette fenêtre est ouverte et que le périphérique est branché"
+
 msgid "No USB devices connected."
 msgstr "Aucun périphérique USB connecté."
-
-msgid "Unmount and pass it"
-msgstr "Démonter et passer"
 
 msgid "Shared folders"
 msgstr "Dossiers partagés"
@@ -3419,6 +3422,14 @@ msgid "Mount it automatically when the machine starts"
 msgstr "La monter automatiquement au démarrage de la machine"
 
 #, python-brace-format
+msgid "{name} (not connected)"
+msgstr "{name} (non branché)"
+
+#, python-brace-format
+msgid "The ones you tick are passed to this machine by themselves, when its window is open and they are plugged in. In the meantime this computer stops seeing them. Up to {n} at a time."
+msgstr "Ceux que vous cochez passent automatiquement à cette machine quand sa fenêtre est ouverte et qu’ils sont branchés. Pendant ce temps, cet ordinateur ne les voit plus. Jusqu’à {n} à la fois."
+
+#, python-brace-format
 msgid ""
 "Install WinFsp and the virtio-win tools. Then, just once, in PowerShell as administrator:\n"
 "{windows_share_command}\n"
@@ -3891,6 +3902,14 @@ msgid "You run BoxEmu from its source code: update it with git pull."
 msgstr "Vous exécutez BoxEmu depuis son code source : mettez-le à jour avec git pull."
 
 #, python-brace-format
+msgid "“{name}” could not be passed to the machine: {exc}"
+msgstr "Impossible de passer « {name} » à la machine : {exc}"
+
+#, python-brace-format
+msgid "“{name}” was passed to the machine"
+msgstr "« {name} » a été passé à la machine"
+
+#, python-brace-format
 msgid "“{folder}” could not be unmounted, so the device was not passed to the machine. Close whatever is using it and try again."
 msgstr "Impossible de démonter « {folder} » ; le périphérique n’a donc pas été passé à la machine. Fermez ce qui l’utilise et réessayez."
 
@@ -3900,6 +3919,26 @@ msgstr "« {name} » est utilisé sur cet ordinateur : {folders}"
 
 msgid "It will be unmounted first, so that nothing is lost. Save and close the files you have open on it."
 msgstr "Il sera d’abord démonté, pour que rien ne soit perdu. Enregistrez et fermez les fichiers que vous y avez ouverts."
+
+msgid "Unmount and pass it"
+msgstr "Démonter et passer"
+
+#, python-brace-format
+msgid "“{name}” is a keyboard or mouse of this computer"
+msgstr "« {name} » est un clavier ou une souris de cet ordinateur"
+
+msgid "This computer will stop using it until you return it or close the machine window. Make sure you have another one."
+msgstr "Cet ordinateur ne l’utilisera plus tant que vous ne le rendrez pas ou ne fermerez pas la fenêtre de la machine. Assurez-vous d’en avoir un autre."
+
+msgid "Pass it anyway"
+msgstr "Passer quand même"
+
+#, python-brace-format
+msgid "“{name}” is a network adapter of this computer"
+msgstr "« {name} » est une carte réseau de cet ordinateur"
+
+msgid "This computer will stop using it until you return it or close the machine window. If it is your only connection, you will have no network."
+msgstr "Cet ordinateur ne l’utilisera plus tant que vous ne le rendrez pas ou ne fermerez pas la fenêtre de la machine. Si c’est votre seule connexion, vous n’aurez plus de réseau."
 
 msgid "While shared folders are connected, the state cannot be saved, and snapshots cannot be taken with the machine running."
 msgstr "Tant que des dossiers partagés sont connectés, il est impossible d’enregistrer l’état ou de prendre un instantané avec la machine en marche."
