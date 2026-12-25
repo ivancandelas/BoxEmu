@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 11:11-0600\n"
+"POT-Creation-Date: 2026-12-25 13:17-0600\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -154,6 +154,20 @@ msgstr "Das Installationsprogramm konnte nicht aus dem ISO-Abbild gelesen werden
 #, python-brace-format
 msgid "Could not read {path}: {error}"
 msgstr "{path} konnte nicht gelesen werden: {error}"
+
+msgid "Automatic %Y-%m-%d %H.%M.%S"
+msgstr "Automatisch %Y-%m-%d %H.%M.%S"
+
+msgid "Taken by BoxEmu"
+msgstr "Von BoxEmu erstellt"
+
+#, python-brace-format
+msgid "Old automatic snapshots could not be deleted: {problem}"
+msgstr "Alte automatische Snapshots konnten nicht gelöscht werden: {problem}"
+
+#, python-brace-format
+msgid "The automatic snapshot could not be taken: {problem}"
+msgstr "Der automatische Snapshot konnte nicht erstellt werden: {problem}"
 
 msgid "Running"
 msgstr "Läuft"
@@ -344,6 +358,10 @@ msgstr "Alle Netzwerkadapter werden zu NAT."
 msgid "Snapshot %Y-%m-%d %H.%M.%S"
 msgstr "Snapshot %Y-%m-%d %H.%M.%S"
 
+#, python-brace-format
+msgid "There is already a snapshot called “{name}”."
+msgstr "Es gibt bereits einen Snapshot namens „{name}“."
+
 msgid "take a snapshot while the machine is running"
 msgstr "Snapshot bei laufender Maschine erstellen"
 
@@ -351,9 +369,15 @@ msgstr "Snapshot bei laufender Maschine erstellen"
 msgid "The UEFI boot configuration could not be saved: {exc}"
 msgstr "Die UEFI-Startkonfiguration konnte nicht gespeichert werden: {exc}"
 
+msgid "This machine went back to an earlier snapshot, and with this version of libvirt deleting one could damage the others. A full clone of the machine starts without snapshots."
+msgstr "Diese Maschine wurde auf einen früheren Snapshot zurückgesetzt, und mit dieser libvirt-Version könnte das Löschen eines Snapshots die anderen beschädigen. Ein vollständiger Klon der Maschine beginnt ohne Snapshots."
+
 #, python-brace-format
 msgid "The disks were restored, but not the UEFI boot configuration: {exc}"
 msgstr "Die Festplatten wurden wiederhergestellt, die UEFI-Startkonfiguration jedoch nicht: {exc}"
+
+msgid "With this version of libvirt, a snapshot whose name has spaces or accents can only be deleted with the machine powered off."
+msgstr "Mit dieser libvirt-Version kann ein Snapshot, dessen Name Leerzeichen oder Akzente enthält, nur bei ausgeschalteter Maschine gelöscht werden."
 
 #, python-brace-format
 msgid "The list of images could not be read: {exc}"
@@ -2745,6 +2769,18 @@ msgstr "Snapshot von „{name}“ wird erstellt: Die Maschine reagiert bis zum A
 msgid "Taking a snapshot of “{name}”"
 msgstr "Snapshot von „{name}“ wird erstellt"
 
+#, python-brace-format
+msgid "Old automatic snapshots of “{name}” could not be deleted"
+msgstr "Alte automatische Snapshots von „{name}“ konnten nicht gelöscht werden"
+
+#, python-brace-format
+msgid "Automatic snapshot of “{name}”: it stops responding until it finishes"
+msgstr "Automatischer Snapshot von „{name}“: Die Maschine reagiert bis zum Abschluss nicht"
+
+#, python-brace-format
+msgid "Automatic snapshot of “{name}”"
+msgstr "Automatischer Snapshot von „{name}“"
+
 msgid "Whatever uses them will stop responding in the meantime."
 msgstr "Alles, was darauf zugreift, erhält währenddessen keine Antwort."
 
@@ -3588,14 +3624,65 @@ msgstr "angehalten"
 msgid "powered off"
 msgstr "ausgeschaltet"
 
+msgid "Before each start"
+msgstr "Vor jedem Start"
+
+msgid "Every hour"
+msgstr "Jede Stunde"
+
+msgid "Every 4 hours"
+msgstr "Alle 4 Stunden"
+
+msgid "Every day"
+msgstr "Jeden Tag"
+
+msgid "Every week"
+msgstr "Jede Woche"
+
 msgid "UEFI machine: the disks are saved, but not the firmware's boot configuration (NVRAM)."
 msgstr "UEFI-Maschine: Die Festplatten werden gesichert, nicht aber die Bootkonfiguration der Firmware (NVRAM)."
+
+#, python-brace-format
+msgid "Automatic snapshots of “{name}”"
+msgstr "Automatische Snapshots von „{name}“"
+
+msgid "Take one:"
+msgstr "Erstellen:"
+
+msgid "Keep the last:"
+msgstr "Die letzten behalten:"
+
+msgid "This machine cannot have snapshots: one of its disks is not in qcow2 format."
+msgstr "Diese Maschine kann keine Snapshots haben: Eine ihrer Festplatten ist nicht im qcow2-Format."
+
+msgid "The ones already taken stay until you delete them."
+msgstr "Bereits erstellte bleiben erhalten, bis Sie sie löschen."
+
+msgid "It is taken with the machine powered off, so nothing is interrupted, but starting takes a little longer. If it could not be taken, the machine starts anyway and BoxEmu tells you."
+msgstr "Er wird bei ausgeschalteter Maschine erstellt und unterbricht daher nichts, der Start dauert aber etwas länger. Gelingt das nicht, startet die Maschine trotzdem und BoxEmu teilt es Ihnen mit."
+
+msgid "BoxEmu has to be open. If the machine has not been used since the last one, none is taken."
+msgstr "BoxEmu muss geöffnet sein. Wurde die Maschine seit dem letzten nicht benutzt, wird keiner erstellt."
+
+msgid "While this machine is running they cannot be taken: BoxEmu waits until it is powered off."
+msgstr "Solange diese Maschine läuft, können keine erstellt werden: BoxEmu wartet, bis sie ausgeschaltet ist."
+
+#, python-brace-format
+msgid "If the machine is running, it stops responding until the snapshot finishes, and each one can take up as much disk as its memory: {value:.1f} GB."
+msgstr "Läuft die Maschine, reagiert sie nicht, bis der Snapshot fertig ist, und jeder kann so viel Speicherplatz belegen wie ihr Arbeitsspeicher: {value:.1f} GB."
+
+msgid "When there are more than you chose, the oldest automatic one is deleted. The ones you take are never deleted."
+msgstr "Sind es mehr als gewählt, wird der älteste automatische gelöscht. Von Ihnen erstellte werden nie gelöscht."
 
 msgid "Take"
 msgstr "Erstellen"
 
 msgid "Taken"
 msgstr "Erstellt"
+
+#, python-brace-format
+msgid "Automatic: {value}…"
+msgstr "Automatisch: {value}…"
 
 msgid "%Y-%m-%d %H:%M"
 msgstr "%d.%m.%Y %H:%M"

@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 11:11-0600\n"
+"POT-Creation-Date: 2026-12-25 13:17-0600\n"
 "Language: ru\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -154,6 +154,20 @@ msgstr "Не удалось прочитать установщик из обр�
 #, python-brace-format
 msgid "Could not read {path}: {error}"
 msgstr "Не удалось прочитать {path}: {error}"
+
+msgid "Automatic %Y-%m-%d %H.%M.%S"
+msgstr "Автоматический %Y-%m-%d %H.%M.%S"
+
+msgid "Taken by BoxEmu"
+msgstr "Создан BoxEmu"
+
+#, python-brace-format
+msgid "Old automatic snapshots could not be deleted: {problem}"
+msgstr "Не удалось удалить старые автоматические снимки: {problem}"
+
+#, python-brace-format
+msgid "The automatic snapshot could not be taken: {problem}"
+msgstr "Не удалось создать автоматический снимок: {problem}"
 
 msgid "Running"
 msgstr "Работает"
@@ -344,6 +358,10 @@ msgstr "Все её сетевые адаптеры переключаются �
 msgid "Snapshot %Y-%m-%d %H.%M.%S"
 msgstr "Снимок %Y-%m-%d %H.%M.%S"
 
+#, python-brace-format
+msgid "There is already a snapshot called “{name}”."
+msgstr "Снимок с именем «{name}» уже существует."
+
 msgid "take a snapshot while the machine is running"
 msgstr "сделать снимок работающей машины"
 
@@ -351,9 +369,15 @@ msgstr "сделать снимок работающей машины"
 msgid "The UEFI boot configuration could not be saved: {exc}"
 msgstr "Не удалось сохранить конфигурацию загрузки UEFI: {exc}"
 
+msgid "This machine went back to an earlier snapshot, and with this version of libvirt deleting one could damage the others. A full clone of the machine starts without snapshots."
+msgstr "Эта машина возвращалась к более раннему снимку, и с этой версией libvirt удаление одного из них может повредить остальные. Полный клон машины начинается без снимков."
+
 #, python-brace-format
 msgid "The disks were restored, but not the UEFI boot configuration: {exc}"
 msgstr "Диски восстановлены, но конфигурация загрузки UEFI — нет: {exc}"
+
+msgid "With this version of libvirt, a snapshot whose name has spaces or accents can only be deleted with the machine powered off."
+msgstr "В этой версии libvirt снимок, в имени которого есть пробелы или нелатинские буквы, можно удалить только при выключенной машине."
 
 #, python-brace-format
 msgid "The list of images could not be read: {exc}"
@@ -2747,6 +2771,18 @@ msgstr "Создание снимка «{name}»: машина не отвеча
 msgid "Taking a snapshot of “{name}”"
 msgstr "Создание снимка «{name}»"
 
+#, python-brace-format
+msgid "Old automatic snapshots of “{name}” could not be deleted"
+msgstr "Не удалось удалить старые автоматические снимки «{name}»"
+
+#, python-brace-format
+msgid "Automatic snapshot of “{name}”: it stops responding until it finishes"
+msgstr "Автоматический снимок «{name}»: машина не отвечает до завершения"
+
+#, python-brace-format
+msgid "Automatic snapshot of “{name}”"
+msgstr "Автоматический снимок «{name}»"
+
 msgid "Whatever uses them will stop responding in the meantime."
 msgstr "Всё, что их использует, на это время перестанет отвечать."
 
@@ -3596,14 +3632,65 @@ msgstr "приостановлена"
 msgid "powered off"
 msgstr "выключена"
 
+msgid "Before each start"
+msgstr "Перед каждым запуском"
+
+msgid "Every hour"
+msgstr "Каждый час"
+
+msgid "Every 4 hours"
+msgstr "Каждые 4 часа"
+
+msgid "Every day"
+msgstr "Каждый день"
+
+msgid "Every week"
+msgstr "Каждую неделю"
+
 msgid "UEFI machine: the disks are saved, but not the firmware's boot configuration (NVRAM)."
 msgstr "Машина с UEFI: диски сохраняются, а настройки загрузки прошивки (NVRAM) — нет."
+
+#, python-brace-format
+msgid "Automatic snapshots of “{name}”"
+msgstr "Автоматические снимки «{name}»"
+
+msgid "Take one:"
+msgstr "Создавать:"
+
+msgid "Keep the last:"
+msgstr "Хранить последние:"
+
+msgid "This machine cannot have snapshots: one of its disks is not in qcow2 format."
+msgstr "Для этой машины снимки невозможны: один из её дисков не в формате qcow2."
+
+msgid "The ones already taken stay until you delete them."
+msgstr "Уже созданные останутся, пока вы их не удалите."
+
+msgid "It is taken with the machine powered off, so nothing is interrupted, but starting takes a little longer. If it could not be taken, the machine starts anyway and BoxEmu tells you."
+msgstr "Снимок создаётся при выключенной машине и ничего не прерывает, но запуск занимает чуть больше времени. Если создать его не удастся, машина всё равно запустится, а BoxEmu сообщит об этом."
+
+msgid "BoxEmu has to be open. If the machine has not been used since the last one, none is taken."
+msgstr "BoxEmu должен быть открыт. Если машину не использовали после последнего снимка, новый не создаётся."
+
+msgid "While this machine is running they cannot be taken: BoxEmu waits until it is powered off."
+msgstr "Пока эта машина работает, создавать их нельзя: BoxEmu ждёт её выключения."
+
+#, python-brace-format
+msgid "If the machine is running, it stops responding until the snapshot finishes, and each one can take up as much disk as its memory: {value:.1f} GB."
+msgstr "Если машина работает, она не отвечает до завершения снимка, и каждый может занять на диске столько же, сколько её память: {value:.1f} ГБ."
+
+msgid "When there are more than you chose, the oldest automatic one is deleted. The ones you take are never deleted."
+msgstr "Когда их больше выбранного числа, удаляется самый старый автоматический. Созданные вами никогда не удаляются."
 
 msgid "Take"
 msgstr "Сделать"
 
 msgid "Taken"
 msgstr "Сделан"
+
+#, python-brace-format
+msgid "Automatic: {value}…"
+msgstr "Автоматические: {value}…"
 
 msgid "%Y-%m-%d %H:%M"
 msgstr "%Y-%m-%d %H:%M"

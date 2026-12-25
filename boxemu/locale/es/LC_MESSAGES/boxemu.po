@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 11:11-0600\n"
+"POT-Creation-Date: 2026-12-25 13:17-0600\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
 "Language: es\n"
@@ -161,6 +161,20 @@ msgstr "No se pudo leer el instalador de la imagen ISO."
 #, python-brace-format
 msgid "Could not read {path}: {error}"
 msgstr "No se pudo leer {path}: {error}"
+
+msgid "Automatic %Y-%m-%d %H.%M.%S"
+msgstr "Automática %Y-%m-%d %H.%M.%S"
+
+msgid "Taken by BoxEmu"
+msgstr "La tomó BoxEmu"
+
+#, python-brace-format
+msgid "Old automatic snapshots could not be deleted: {problem}"
+msgstr "No se pudieron borrar las instantáneas automáticas viejas: {problem}"
+
+#, python-brace-format
+msgid "The automatic snapshot could not be taken: {problem}"
+msgstr "No se pudo tomar la instantánea automática: {problem}"
 
 msgid "Running"
 msgstr "Encendida"
@@ -351,6 +365,10 @@ msgstr "Todos sus adaptadores de red pasan a NAT."
 msgid "Snapshot %Y-%m-%d %H.%M.%S"
 msgstr "Instantánea %Y-%m-%d %H.%M.%S"
 
+#, python-brace-format
+msgid "There is already a snapshot called “{name}”."
+msgstr "Ya hay una instantánea llamada «{name}»."
+
 msgid "take a snapshot while the machine is running"
 msgstr "tomar una instantánea con la máquina encendida"
 
@@ -358,9 +376,15 @@ msgstr "tomar una instantánea con la máquina encendida"
 msgid "The UEFI boot configuration could not be saved: {exc}"
 msgstr "No se pudo guardar la configuración de arranque UEFI: {exc}"
 
+msgid "This machine went back to an earlier snapshot, and with this version of libvirt deleting one could damage the others. A full clone of the machine starts without snapshots."
+msgstr "Esta máquina volvió a una instantánea anterior, y con esta versión de libvirt borrar una podría dañar las demás. Un clon completo de la máquina empieza sin instantáneas."
+
 #, python-brace-format
 msgid "The disks were restored, but not the UEFI boot configuration: {exc}"
 msgstr "Se restauraron los discos, pero no la configuración de arranque UEFI: {exc}"
+
+msgid "With this version of libvirt, a snapshot whose name has spaces or accents can only be deleted with the machine powered off."
+msgstr "Con esta versión de libvirt, una instantánea cuyo nombre tiene espacios o acentos solo se puede eliminar con la máquina apagada."
 
 #, python-brace-format
 msgid "The list of images could not be read: {exc}"
@@ -2752,6 +2776,18 @@ msgstr "Tomando una instantánea de «{name}»: no responde hasta que termine"
 msgid "Taking a snapshot of “{name}”"
 msgstr "Tomando una instantánea de «{name}»"
 
+#, python-brace-format
+msgid "Old automatic snapshots of “{name}” could not be deleted"
+msgstr "No se pudieron borrar las instantáneas automáticas viejas de «{name}»"
+
+#, python-brace-format
+msgid "Automatic snapshot of “{name}”: it stops responding until it finishes"
+msgstr "Instantánea automática de «{name}»: no responde hasta que termine"
+
+#, python-brace-format
+msgid "Automatic snapshot of “{name}”"
+msgstr "Instantánea automática de «{name}»"
+
 msgid "Whatever uses them will stop responding in the meantime."
 msgstr "Lo que los use dejará de responder mientras tanto."
 
@@ -3595,14 +3631,65 @@ msgstr "pausada"
 msgid "powered off"
 msgstr "apagada"
 
+msgid "Before each start"
+msgstr "Antes de cada inicio"
+
+msgid "Every hour"
+msgstr "Cada hora"
+
+msgid "Every 4 hours"
+msgstr "Cada 4 horas"
+
+msgid "Every day"
+msgstr "Cada día"
+
+msgid "Every week"
+msgstr "Cada semana"
+
 msgid "UEFI machine: the disks are saved, but not the firmware's boot configuration (NVRAM)."
 msgstr "Máquina UEFI: se guardan los discos, pero no la configuración de arranque del firmware (NVRAM)."
+
+#, python-brace-format
+msgid "Automatic snapshots of “{name}”"
+msgstr "Instantáneas automáticas de «{name}»"
+
+msgid "Take one:"
+msgstr "Tomar una:"
+
+msgid "Keep the last:"
+msgstr "Conservar las últimas:"
+
+msgid "This machine cannot have snapshots: one of its disks is not in qcow2 format."
+msgstr "Esta máquina no puede tener instantáneas: uno de sus discos no está en formato qcow2."
+
+msgid "The ones already taken stay until you delete them."
+msgstr "Las que ya se tomaron se quedan hasta que las borres."
+
+msgid "It is taken with the machine powered off, so nothing is interrupted, but starting takes a little longer. If it could not be taken, the machine starts anyway and BoxEmu tells you."
+msgstr "Se toma con la máquina apagada, así que no interrumpe nada, aunque el inicio tarda un poco más. Si no se pudiera tomar, la máquina se inicia de todos modos y BoxEmu te avisa."
+
+msgid "BoxEmu has to be open. If the machine has not been used since the last one, none is taken."
+msgstr "BoxEmu tiene que estar abierto. Si la máquina no se ha usado desde la última, no se toma ninguna."
+
+msgid "While this machine is running they cannot be taken: BoxEmu waits until it is powered off."
+msgstr "Con esta máquina encendida no se pueden tomar: BoxEmu espera a que se apague."
+
+#, python-brace-format
+msgid "If the machine is running, it stops responding until the snapshot finishes, and each one can take up as much disk as its memory: {value:.1f} GB."
+msgstr "Si la máquina está encendida, no responde hasta que termine la instantánea, y cada una puede ocupar tanto disco como su memoria: {value:.1f} GB."
+
+msgid "When there are more than you chose, the oldest automatic one is deleted. The ones you take are never deleted."
+msgstr "Cuando hay más de las que elegiste, se borra la automática más vieja. Las que tomas tú nunca se borran."
 
 msgid "Take"
 msgstr "Tomar"
 
 msgid "Taken"
 msgstr "Tomada"
+
+#, python-brace-format
+msgid "Automatic: {value}…"
+msgstr "Automáticas: {value}…"
 
 msgid "%Y-%m-%d %H:%M"
 msgstr "%d/%m/%Y %H:%M"

@@ -28,7 +28,7 @@ from ..system_check import own_viewer_available, picture_node
 from ..groups import Groups
 from ..trash import Trash, default_path
 from ..usage import History, Meter
-from .. import __version__, exporter, i18n, launcher, updates
+from .. import __version__, autosnap, exporter, i18n, launcher, updates
 from . import frame, theme
 from .about import AboutDialog
 from .check_dialog import CheckDialog
@@ -137,6 +137,8 @@ class MainWindow(QMainWindow):
 
         self.trash = Trash(default_path() if self._persist else None)
         self.sets = Groups(default_path().with_name("groups.json") if self._persist else None)
+        self.plans = autosnap.Plans(default_path().with_name("autosnap.json") if self._persist else None)
+        self._snapping, self._snap_after = False, {}  # una automática a la vez; tras un fallo se espera
         self._found: dict[str, list] = {}  # lo último consultado, con lo que está en la papelera
         self._tasks, self._closing, self._want = {}, False, None
         self._last = None  # máquina elegida la última vez, hasta que aparezca
@@ -482,6 +484,7 @@ class MainWindow(QMainWindow):
         self.snaps.restore.connect(
             lambda vm, name: self._long(tr("Restoring “{name}”", name=vm.name), vm, "restore_snapshot", name))
         self.snaps.delete.connect(lambda vm, name: self._simple(tr("Delete"), "delete_snapshot", name, vm=vm))
+        self.snaps.automatic.connect(self.set_automatic)
         self.log = QPlainTextEdit(readOnly=True, lineWrapMode=QPlainTextEdit.NoWrap)
         self.log.setFont(QFontDatabase.systemFont(QFontDatabase.FixedFont))
         self.tabs = QTabWidget(documentMode=True, objectName="tabs")
@@ -722,6 +725,7 @@ class MainWindow(QMainWindow):
             return
         self.hosts[uri] = open_host(uri)
         self.hosts[uri].picture_node = picture_node
+        self.hosts[uri].plans = self.plans
         group = self.groups[uri] = QTreeWidgetItem([host_label(uri)])
         group.setIcon(0, engine_icon(uri))
         group.setData(0, HOST_ROLE, uri)
@@ -839,6 +843,7 @@ class MainWindow(QMainWindow):
             self._update_group(uri, self.trash.visible(uri, vms))
             self._check_coexist()
             self._refreshed()
+            self._snap_when_due(uri, vms)
 
     def _refreshed(self):
         if self._want in self.items:
@@ -1079,7 +1084,8 @@ class MainWindow(QMainWindow):
             token = (vm.key, vm.snapshots, vm.state)
             if force or token != self._snap_token:
                 self._snap_token = token
-                run_async(lambda: (host.snapshots(vm.uuid), host.snapshot_limit(vm.config)), partial(self._show_snapshots, vm),
+                run_async(lambda: (host.snapshots(vm.uuid), host.snapshot_limit(vm.config),
+                                   host.running_snapshot_limit(vm.config), self.plans.of(vm.key)), partial(self._show_snapshots, vm),
                           lambda exc: self.statusBar().showMessage(str(exc), 8000))
         elif self.tabs.currentWidget() is self.log and not self._log_busy and (
                 force or self.log.property("vm") != vm.key or self.isVisible() and not self.isMinimized()):
@@ -1215,6 +1221,49 @@ class MainWindow(QMainWindow):
         title = tr("Taking a snapshot of “{name}”: it stops responding until it finishes", name=vm.name) if vm.active \
             else tr("Taking a snapshot of “{name}”", name=vm.name)
         self._long(title, vm, "take_snapshot", name, description)
+
+    def set_automatic(self, vm, every, keep):
+        self.plans.set(vm.key, every, keep)
+        self._snap_after.pop(vm.key, None)
+        current = self.current_vm()
+        if current and current.key == vm.key:
+            self.snaps.show_plan(self.plans.of(vm.key))
+
+    def _snap_when_due(self, uri, vms):
+        """Toma la automática que toque. Las que van antes de cada inicio las toma Host.start()."""
+        self.plans.forget_missing(uri, {vm.uuid for vm in vms})
+        plans, host = self.plans.all(), self.hosts[uri]
+        for vm in self._shown.get(uri, ()):
+            plan = plans.get(vm.key)
+            if vm.can is not None or not autosnap.is_on(plan):
+                continue
+            if vm.active and not plan.used:
+                self.plans.change(vm.key, used=True)
+            running = vm.state in (RUNNING, PAUSED)
+            cfg = vm.config
+            if self._snapping or self._closing or vm.key in self._busy or time.monotonic() < self._snap_after.get(vm.key, 0) \
+                    or not (running or vm.state == OFF) or cfg.answers or not autosnap.due(
+                        plan, cfg, running=running, limit=host.running_snapshot_limit(cfg) if running else "",
+                        local=host.local):
+                continue
+            self._snap_now(host, vm)
+
+    def _snap_now(self, host, vm):
+        self._snapping, self._snap_after[vm.key] = True, time.monotonic() + autosnap.HOUR
+
+        def work(*_):
+            try:
+                return autosnap.take(host, self.plans, vm.uuid)
+            finally:
+                self._snapping = False
+
+        def done(problem):
+            self._snap_after.pop(vm.key, None)
+            if problem:
+                self.banner.tell(tr("Old automatic snapshots of “{name}” could not be deleted", name=vm.name), problem)
+        title = tr("Automatic snapshot of “{name}”: it stops responding until it finishes", name=vm.name) if vm.active \
+            else tr("Automatic snapshot of “{name}”", name=vm.name)
+        self._run_task(title, work, done, vm.key, can_cancel=False)
 
     def _long(self, title, vm, method, *args):
         """Tarda, pero libvirt no dice cuánto falta ni deja cancelarlo."""

@@ -48,6 +48,15 @@ def create(template, path: Path):
         raise
 
 
+def template(raw) -> Path:
+    """La plantilla del firmware en qcow2; la misma para todas las máquinas que usan ese firmware."""
+    name = hashlib.sha256(Path(raw).read_bytes()).hexdigest()[:32]
+    path = folder("plantillas") / f"{name}.qcow2"
+    if not path.exists():
+        create(raw, path)
+    return path
+
+
 def kept(uuid, snap) -> Path:
     # Con la fecha: otra instantánea con el mismo nombre, hecha fuera de BoxEmu, no usa esta copia.
     root = ET.fromstring(snap.getXMLDesc())

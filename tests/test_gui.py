@@ -15,9 +15,9 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtCore import QSettings, Qt, QTimer
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QDialog, QDialogButtonBox, QTreeWidgetItem, QWidget
+from PySide6.QtWidgets import QApplication, QDialog, QDialogButtonBox, QLabel, QTreeWidgetItem, QWidget
 
-from boxemu import importer, usb
+from boxemu import autosnap, importer, usb
 from boxemu.backend import BackendError, Host
 from boxemu.cloudimages import CloudImage
 from boxemu.advice import Machine
@@ -34,6 +34,7 @@ from boxemu.ui.container_settings import ContainerSettingsDialog
 from boxemu.ui.import_dialog import ImportDialog
 from boxemu.ui.main_window import VM_ROLE, MainWindow
 from boxemu.ui.media_dialog import MediaDialog
+from boxemu.ui.snapshots import EVERY, AutoDialog, SnapshotsView
 from boxemu.ui.settings import ForwardsDialog, SettingsDialog
 from boxemu.ui.clone_dialog import CloneDialog
 from boxemu.ui.usage_view import UsageView, ceiling
@@ -67,6 +68,62 @@ def settings(cfg):
 
 
 class GuiTest(unittest.TestCase):
+    def test_automatic_snapshots(self):
+        window = MainWindow(["test:///default"])
+        self.addCleanup(window.close)
+        self.assertTrue(wait_for(lambda: window._vms()))
+        vm, done = window._vms()[0], []
+        with mock.patch.object(autosnap, "take", lambda host, plans, uuid: done.append(uuid) or "ocupada"):
+            window._snap_when_due(vm.uri, window._vms())
+            self.assertFalse(window._snapping)  # nadie la pidió
+            window.set_automatic(vm, autosnap.HOUR, 3)
+            window._snap_when_due(vm.uri, window._vms())
+            self.assertFalse(window._snapping)  # aún no toca
+            window.plans.change(vm.key, since=0)
+            window._busy.add(vm.key)
+            window._snap_when_due(vm.uri, window._vms())
+            self.assertFalse(window._snapping)
+            window._busy.clear()
+            window._snap_when_due(vm.uri, window._vms())
+            self.assertTrue(wait_for(lambda: done and not window._tasks))
+            self.assertTrue(any("ocupada" in w.text() for w in window.banner.findChildren(QLabel)))
+
+        def fail(*_):
+            done.append("falló")
+            raise BackendError("sin espacio")
+        done.clear()
+        window.set_automatic(vm, None, 3)
+        window.set_automatic(vm, autosnap.HOUR, 3)
+        window.plans.change(vm.key, since=0)
+        with mock.patch.object(autosnap, "take", fail):
+            for _ in range(3):
+                window._snap_when_due(vm.uri, window._vms())
+                self.assertTrue(wait_for(lambda: not window._tasks))
+        self.assertEqual(done, ["falló"])  # no insiste en cada sondeo
+        self.assertFalse(window._snapping)
+
+    def test_automatic_snapshots_dialog(self):
+        cfg = new_domain("m", "linux", 2048, 1)
+        cfg.add_disk("/x/d.qcow2", "virtio")
+        vm = SimpleNamespace(name="m", config=cfg)
+        dialog = AutoDialog(None, vm, None)
+        self.assertIsNone(dialog.every.currentData())
+        self.assertFalse(dialog.keep.isEnabled())
+        dialog.every.setCurrentIndex(dialog.every.findData(autosnap.HOUR))
+        self.assertIn("2.0 GB", dialog.note.text())
+        dialog = AutoDialog(None, vm, autosnap.Plan(24 * autosnap.HOUR, 7), "motivo")
+        self.assertEqual((dialog.every.currentData(), dialog.keep.value()), (24 * autosnap.HOUR, 7))
+        self.assertIn("motivo", dialog.note.text())
+        dialog = AutoDialog(None, vm, autosnap.Plan(-1, 7, taken=[["a", 1]]))
+        self.assertIsNone(dialog.every.currentData())
+        self.assertTrue(dialog.note.text())
+        cfg.root.find("devices/disk/driver").set("type", "raw")
+        dialog = AutoDialog(None, vm, None)
+        self.assertFalse(dialog.every.isEnabled())
+        view = SnapshotsView()
+        view.show_snapshots(SimpleNamespace(name="m", config=cfg, uri="", key=("", "")), [], plan=autosnap.Plan(0))
+        self.assertIn(EVERY[autosnap.START], view.auto.text())
+
     def test_language_without_font_is_explained(self):
         window = MainWindow(["test:///default"])
         self.addCleanup(window.close)

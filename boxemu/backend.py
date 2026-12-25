@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import threading
 import time
+import unicodedata
 import xml.etree.ElementTree as ET
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
@@ -19,7 +20,7 @@ import libvirt
 import libvirt_qemu
 
 
-from . import autoinstall, disks, exporter, firmware, importer, networks, versions
+from . import autoinstall, autosnap, disks, exporter, firmware, importer, networks, versions
 from .advice import Machine
 from .domxml import ARCHES, PRESETS, Disk, DomainConfig, Nic, SharedFolder, new_domain
 from .i18n import tr
@@ -117,6 +118,7 @@ class Snapshot:
     state: str
     current: bool
     boot: bool = False  # guarda también el arranque UEFI
+    title: str = ""  # el que escribió la persona; name es el que admite libvirt
 
 
 @dataclass(frozen=True)
@@ -162,6 +164,37 @@ def explain(exc: Exception) -> str:
         text += (tr("\n\nHint: on the system connection QEMU runs as another user and cannot read your home folder. "
                     "Move the file to /var/lib/libvirt/images or create the machine on the user connection."))
     return text
+
+
+TITLE = "BoxEmu: "
+
+
+def _snapshot_id(title, used=()) -> str:
+    """Nombre para libvirt. Desde la 10.9, con la máquina encendida no admite espacios, acentos ni otros alfabetos."""
+    text = unicodedata.normalize("NFKD", title).encode("ascii", "ignore").decode()
+    text = re.sub(r"[^A-Za-z0-9._-]+", "_", text).strip("_")[:60]
+    text = text if text[:1].isalpha() else f"s{text}"
+    name, n = text, 1
+    while name in used:
+        n += 1
+        name = f"{text}_{n}"
+    return name
+
+
+def _split_title(snap) -> tuple[str, str]:
+    """(nombre que se ve, descripción). El que no cabe en libvirt va en la primera línea de la descripción."""
+    description = ET.fromstring(snap.getXMLDesc()).findtext("description", "")
+    first, _, rest = description.partition("\n")
+    return (first[len(TITLE):], rest) if first.startswith(TITLE) else (snap.getName(), description)
+
+
+def _is_external(snap) -> bool:
+    return any(d.get("snapshot") == "external" for d in ET.fromstring(snap.getXMLDesc()).iterfind("disks/disk"))
+
+
+def _disk_files(domain) -> dict[str, str]:
+    return {d.find("target").get("dev"): d.find("source").get("file", "")
+            for d in domain.iterfind("devices/disk") if d.find("source") is not None}
 
 
 def _optional(query) -> int:
@@ -228,6 +261,7 @@ class Host:
         self._libvirt: tuple[int, int] | None = None
         self.cpus: dict | None = None  # reparto con VirtualBox; ver coexist.py
         self.picture_node = lambda: ""  # gráfica con la que se puede ver la imagen sin copiarla; la pone la ventana
+        self.plans: autosnap.Plans | None = None  # instantáneas automáticas; las pone la ventana
         self.limits: Machine | None = None  # se consulta con el primer sondeo
 
     @property
@@ -485,9 +519,13 @@ class Host:
         if dom.isActive():
             dom.resume()
             return []
+        self._update_nvram(dom)
         cfg = DomainConfig(dom.XMLDesc(libvirt.VIR_DOMAIN_XML_INACTIVE))
         media = self._installer(cfg)
         cloud = autoinstall.Media(cfg.answers) if self._cloud_pending(cfg) else None
+        # Con un estado guardado, los discos solos no sirven: falta lo que estaba en la memoria.
+        warnings = autosnap.before_start(self, self.plans, uuid, cfg) if self.plans and not cfg.answers \
+            and not dom.hasManagedSaveImage() else []
 
         direct = bool(cfg.accel3d and self.session and self.local and not media and not cloud
                       and not dom.hasManagedSaveImage() and (node := self.picture_node()) and cfg.show_directly(node))
@@ -521,7 +559,7 @@ class Host:
             create()
         if cfg.answers and not media and not cloud and not self._installed_size(cfg):
             threading.Thread(target=self._press_key, args=(uuid,), daemon=True).start()
-        return self.sync_forwards(uuid)
+        return warnings + self.sync_forwards(uuid)
 
     def _installed_size(self, cfg) -> bool:
         """¿Ya se escribió algo en el disco? Entonces hay que arrancar de él, no del instalador."""
@@ -579,6 +617,17 @@ class Host:
     def state_limit(self, cfg: DomainConfig) -> str:
         """Por qué no se puede guardar el estado en marcha; vacío si se puede."""
         return accel3d_limit(cfg) or (self.shares_limit() if cfg.shares else "")
+
+    def running_snapshot_limit(self, cfg: DomainConfig) -> str:
+        """Por qué no se pueden tomar instantáneas en marcha; vacío si se puede."""
+        return self.state_limit(cfg) or self.snapshot_limit(cfg)
+
+    def require_snapshot_room(self, uuid):
+        """Encendida, la memoria también se guarda en el disco; si se llenara, la máquina se detendría."""
+        cfg = DomainConfig(self._dom(uuid).XMLDesc())
+        disk = next((d.source for d in cfg.disks if d.device == "disk" and d.source), "")
+        if self.local and disk and Path(disk).is_file():
+            importer.require_space(Path(disk).parent, cfg.memory * 2**20)
 
     def direct_picture(self, uuid) -> bool:
         """Cómo se inició esta vez; en la máquina guardada no consta."""
@@ -949,8 +998,16 @@ class Host:
             return
         path = firmware.machine_file(uuid)
         firmware.create(template, path)
-        cfg.use_nvram(path)
+        cfg.use_nvram(path, firmware.template(template))
         self.conn.defineXML(cfg.to_xml())
+
+    def _update_nvram(self, dom):
+        """Las que creó BoxEmu 0.21 o anterior no inician con libvirt 12: su plantilla no está en qcow2."""
+        cfg = self.editable_config(dom.UUIDString())
+        path, raw = firmware.nvram(cfg.to_xml()), cfg.nvram_template()
+        if self.session and self.local and cfg.nvram_format == "qcow2" and path and path.is_file() and Path(raw).is_file():
+            cfg.use_nvram(path, firmware.template(raw))
+            self.conn.defineXML(cfg.to_xml())
 
     @staticmethod
     def _is_cloud(spec) -> bool:
@@ -1483,10 +1540,11 @@ class Host:
         full = not self._uefi_limit(dom)
         for snap in dom.listAllSnapshots():
             root = ET.fromstring(snap.getXMLDesc())
+            title, description = _split_title(snap)
             out.append(Snapshot(
-                snap.getName(), root.findtext("parent/name", ""), root.findtext("description", ""),
+                snap.getName(), root.findtext("parent/name", ""), description,
                 int(root.findtext("creationTime", "0")), root.findtext("state", ""),
-                bool(snap.isCurrent()), full or own and firmware.has(uuid, snap)))
+                bool(snap.isCurrent()), full or own and firmware.has(uuid, snap), title))
         # La fecha solo tiene resolución de segundos: a igualdad, el padre va primero.
         parents = {s.name: s.parent for s in out}
 
@@ -1497,10 +1555,20 @@ class Host:
             return n
         return sorted(out, key=lambda s: (s.created, depth(s.name)))
 
-    def take_snapshot(self, uuid, name, description=""):
+    def take_snapshot(self, uuid, name, description="") -> int:
+        """Devuelve su fecha."""
         dom = self._dom(uuid)
+        if not dom.isActive():
+            self._update_nvram(dom)
         root = ET.Element("domainsnapshot")
-        ET.SubElement(root, "name").text = name or time.strftime(tr("Snapshot %Y-%m-%d %H.%M.%S"))
+        title = name or time.strftime(tr("Snapshot %Y-%m-%d %H.%M.%S"))
+        used = {s.getName(): _split_title(s)[0] for s in dom.listAllSnapshots()}
+        if title in used.values():
+            raise BackendError(tr("There is already a snapshot called “{name}”.", name=title))
+        name = _snapshot_id(title, used)
+        if name != title:
+            description = f"{TITLE}{title}\n{description}".strip()
+        ET.SubElement(root, "name").text = name
         if description:
             ET.SubElement(root, "description").text = description
         self._require_no_accel3d(dom)
@@ -1514,13 +1582,77 @@ class Host:
             if limit:
                 flags |= libvirt.VIR_DOMAIN_SNAPSHOT_CREATE_DISK_ONLY
                 nvram = self._nvram(dom)  # sin límite, libvirt ya la incluye
-        snap = dom.snapshotCreateXML(ET.tostring(root, encoding="unicode"), flags)
+        inside = self._disks_for_inside(dom) if flags & libvirt.VIR_DOMAIN_SNAPSHOT_CREATE_DISK_ONLY else {}
+        snap = self._snapshot_inside(dom, root, inside) if inside else \
+            dom.snapshotCreateXML(ET.tostring(root, encoding="unicode"), flags)
         if nvram:
             try:
                 firmware.keep(uuid, snap, nvram)
             except OSError as exc:  # mejor ninguna que una a la que no se pueda volver
                 snap.delete()
                 raise BackendError(tr("The UEFI boot configuration could not be saved: {exc}", exc=exc)) from None
+        return int(ET.fromstring(snap.getXMLDesc()).findtext("creationTime", "0"))
+
+    def _disks_for_inside(self, dom) -> dict[str, str]:
+        """Discos (destino: archivo) en los que BoxEmu puede guardar la instantánea; vacío si no puede en todos.
+
+        Con UEFI, libvirt anterior a 10.10 hace un archivo aparte por instantánea, y al borrar una después de haber vuelto a
+        otra puede dejar inservible una tercera (comprobado con la 10.0). Dentro del disco, como sin UEFI, no pasa.
+        """
+        if not (self.session and self.local) or any(map(_is_external, dom.listAllSnapshots())):
+            return {}  # de las dos clases a la vez, no
+        found = {}
+        for el in ET.fromstring(dom.XMLDesc(libvirt.VIR_DOMAIN_XML_INACTIVE)).iterfind("devices/disk"):
+            if el.get("device", "disk") != "disk" or el.find("readonly") is not None:
+                continue
+            driver, source = el.find("driver"), el.find("source")
+            path = source.get("file", "") if source is not None else ""
+            if driver is None or driver.get("type") != "qcow2" or not os.access(path, os.W_OK):
+                return {}
+            found[el.find("target").get("dev")] = path
+        return found
+
+    @staticmethod
+    def _snapshot_inside(dom, root, found):
+        """Lo mismo que hace libvirt sin UEFI: la guarda qemu-img y se anota en libvirt, que después sabe volver y borrarla."""
+        name, done = root.findtext("name"), []
+        ET.SubElement(root, "state").text = "shutoff"
+        ET.SubElement(root, "creationTime").text = str(int(time.time()))
+        if dom.hasCurrentSnapshot():
+            ET.SubElement(ET.SubElement(root, "parent"), "name").text = dom.snapshotCurrent().getName()
+        ET.SubElement(root, "memory", snapshot="no")
+        own = ET.fromstring(dom.XMLDesc(libvirt.VIR_DOMAIN_XML_INACTIVE | libvirt.VIR_DOMAIN_XML_SECURE))
+        listed = ET.SubElement(root, "disks")
+        for target in (el.get("dev") for el in own.iterfind("devices/disk/target")):
+            ET.SubElement(listed, "disk", name=target, snapshot="internal" if target in found else "no")
+        root.append(own)
+        try:
+            for path in found.values():
+                importer.qemu_img("snapshot", "-c", name, path)
+                done.append(path)
+            return dom.snapshotCreateXML(ET.tostring(root, encoding="unicode"), libvirt.VIR_DOMAIN_SNAPSHOT_CREATE_REDEFINE
+                                         | libvirt.VIR_DOMAIN_SNAPSHOT_CREATE_CURRENT)
+        except BaseException:
+            for path in done:
+                importer.qemu_img("snapshot", "-d", name, path)
+            raise
+
+    @staticmethod
+    def _require_no_branches(dom, snap):
+        """Con archivos aparte, tras volver a una anterior libvirt puede estropear otras al borrar: mejor no borrar ninguna."""
+        snaps = dom.listAllSnapshots()
+        if not _is_external(snap):
+            return
+        now = ET.fromstring(dom.XMLDesc(libvirt.VIR_DOMAIN_XML_INACTIVE))
+        for s in snaps:
+            made = {d.get("name"): d.find("source").get("file") for d in ET.fromstring(s.getXMLDesc()).iterfind("disks/disk")
+                    if d.get("snapshot") == "external" and d.find("source") is not None}
+            after = [ET.fromstring(c.getXMLDesc()).find("domain") for c in s.listAllChildren()]
+            users = after + ([now] if s.isCurrent() else [])
+            if len(users) != 1 or any(_disk_files(users[0]).get(name) != path for name, path in made.items()):
+                raise BackendError(tr(
+                    "This machine went back to an earlier snapshot, and with this version of libvirt deleting one could damage the "
+                    "others. A full clone of the machine starts without snapshots."))
 
     def snapshot_limit(self, cfg: DomainConfig) -> str:
         """Por qué solo admite instantáneas apagada; vacío si no hay límite."""
@@ -1535,9 +1667,16 @@ class Host:
             return None
         return firmware.nvram(dom.XMLDesc(libvirt.VIR_DOMAIN_XML_INACTIVE))
 
+    @staticmethod
+    def _snapshot(dom, name):
+        """Por su nombre en libvirt o por el que se ve."""
+        snaps = dom.listAllSnapshots()
+        return next((s for s in snaps if s.getName() == name), None) or next(
+            (s for s in snaps if _split_title(s)[0] == name), None) or dom.snapshotLookupByName(name)
+
     def restore_snapshot(self, uuid, name):
         dom = self._dom(uuid)
-        snap = dom.snapshotLookupByName(name)
+        snap = self._snapshot(dom, name)
         dom.revertToSnapshot(snap)
         nvram = self._nvram(dom)
         if nvram and not dom.isActive():
@@ -1548,9 +1687,17 @@ class Host:
                                       exc=exc)) from None
 
     def delete_snapshot(self, uuid, name):
-        snap = self._dom(uuid).snapshotLookupByName(name)
+        dom = self._dom(uuid)
+        snap = self._snapshot(dom, name)
+        self._require_no_branches(dom, snap)
         kept = firmware.kept(uuid, snap)
-        snap.delete()
+        try:
+            snap.delete()
+        except libvirt.libvirtError as exc:
+            if "Invalid job ID" not in str(exc):
+                raise
+            raise BackendError(tr("With this version of libvirt, a snapshot whose name has spaces or accents can only be deleted "
+                                  "with the machine powered off.")) from None
         if self.session and self.local:
             firmware.forget(kept)
 

@@ -220,6 +220,9 @@ class DomXmlTest(unittest.TestCase):
         self.assertEqual(cfg.nvram_template(), "")
         clone = cfg.make_clone("c", {})
         self.assertIsNone(clone.root.find("os/nvram"))  # no comparte el archivo con la original
+        cfg.use_nvram("/n/u.qcow2", "/t/p.qcow2")
+        self.assertEqual((cfg.nvram_format, cfg.nvram_template()), ("qcow2", ""))  # la plantilla ya no es raw
+        self.assertEqual(cfg.root.find("os/nvram").get("templateFormat"), "qcow2")
 
 
 if __name__ == "__main__":

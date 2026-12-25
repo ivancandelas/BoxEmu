@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 11:11-0600\n"
+"POT-Creation-Date: 2026-12-25 13:17-0600\n"
 "Language: ja\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -154,6 +154,20 @@ msgstr "ISO イメージからインストーラーを読み取れませんで�
 #, python-brace-format
 msgid "Could not read {path}: {error}"
 msgstr "{path} を読み取れませんでした: {error}"
+
+msgid "Automatic %Y-%m-%d %H.%M.%S"
+msgstr "自動 %Y-%m-%d %H.%M.%S"
+
+msgid "Taken by BoxEmu"
+msgstr "BoxEmu が作成"
+
+#, python-brace-format
+msgid "Old automatic snapshots could not be deleted: {problem}"
+msgstr "古い自動スナップショットを削除できませんでした: {problem}"
+
+#, python-brace-format
+msgid "The automatic snapshot could not be taken: {problem}"
+msgstr "自動スナップショットを作成できませんでした: {problem}"
 
 msgid "Running"
 msgstr "実行中"
@@ -344,6 +358,10 @@ msgstr "ネットワークアダプターはすべて NAT になります。"
 msgid "Snapshot %Y-%m-%d %H.%M.%S"
 msgstr "スナップショット %Y-%m-%d %H.%M.%S"
 
+#, python-brace-format
+msgid "There is already a snapshot called “{name}”."
+msgstr "「{name}」という名前のスナップショットは既にあります。"
+
 msgid "take a snapshot while the machine is running"
 msgstr "実行中のマシンのスナップショットを作成"
 
@@ -351,9 +369,15 @@ msgstr "実行中のマシンのスナップショットを作成"
 msgid "The UEFI boot configuration could not be saved: {exc}"
 msgstr "UEFI の起動設定を保存できませんでした: {exc}"
 
+msgid "This machine went back to an earlier snapshot, and with this version of libvirt deleting one could damage the others. A full clone of the machine starts without snapshots."
+msgstr "このマシンは以前のスナップショットに戻されています。このバージョンの libvirt では、1 つ削除すると他のスナップショットが壊れるおそれがあります。完全クローンはスナップショットのない状態で始まります。"
+
 #, python-brace-format
 msgid "The disks were restored, but not the UEFI boot configuration: {exc}"
 msgstr "ディスクは復元されましたが、UEFI の起動設定は復元できませんでした: {exc}"
+
+msgid "With this version of libvirt, a snapshot whose name has spaces or accents can only be deleted with the machine powered off."
+msgstr "このバージョンの libvirt では、名前に空白や英数字以外の文字を含むスナップショットは、マシンの電源がオフのときだけ削除できます。"
 
 #, python-brace-format
 msgid "The list of images could not be read: {exc}"
@@ -2743,6 +2767,18 @@ msgstr "「{name}」のスナップショットを作成中: 完了するまで�
 msgid "Taking a snapshot of “{name}”"
 msgstr "「{name}」のスナップショットを作成中"
 
+#, python-brace-format
+msgid "Old automatic snapshots of “{name}” could not be deleted"
+msgstr "「{name}」の古い自動スナップショットを削除できませんでした"
+
+#, python-brace-format
+msgid "Automatic snapshot of “{name}”: it stops responding until it finishes"
+msgstr "「{name}」の自動スナップショット: 完了するまで応答しません"
+
+#, python-brace-format
+msgid "Automatic snapshot of “{name}”"
+msgstr "「{name}」の自動スナップショット"
+
 msgid "Whatever uses them will stop responding in the meantime."
 msgstr "これらを使用しているものは、その間応答しなくなります。"
 
@@ -3580,14 +3616,65 @@ msgstr "一時停止"
 msgid "powered off"
 msgstr "電源オフ"
 
+msgid "Before each start"
+msgstr "起動するたびにその前"
+
+msgid "Every hour"
+msgstr "1 時間ごと"
+
+msgid "Every 4 hours"
+msgstr "4 時間ごと"
+
+msgid "Every day"
+msgstr "毎日"
+
+msgid "Every week"
+msgstr "毎週"
+
 msgid "UEFI machine: the disks are saved, but not the firmware's boot configuration (NVRAM)."
 msgstr "UEFI マシン: ディスクは保存されますが、ファームウェアの起動設定 (NVRAM) は保存されません。"
+
+#, python-brace-format
+msgid "Automatic snapshots of “{name}”"
+msgstr "「{name}」の自動スナップショット"
+
+msgid "Take one:"
+msgstr "作成する間隔:"
+
+msgid "Keep the last:"
+msgstr "残す数:"
+
+msgid "This machine cannot have snapshots: one of its disks is not in qcow2 format."
+msgstr "このマシンではスナップショットを使えません。qcow2 形式でないディスクがあります。"
+
+msgid "The ones already taken stay until you delete them."
+msgstr "作成済みのものは、削除するまで残ります。"
+
+msgid "It is taken with the machine powered off, so nothing is interrupted, but starting takes a little longer. If it could not be taken, the machine starts anyway and BoxEmu tells you."
+msgstr "電源オフの状態で作成するため、作業は中断されませんが、起動に少し時間がかかります。作成できなかった場合もマシンは起動し、BoxEmu がお知らせします。"
+
+msgid "BoxEmu has to be open. If the machine has not been used since the last one, none is taken."
+msgstr "BoxEmu を開いておく必要があります。前回からマシンを使っていない場合は作成しません。"
+
+msgid "While this machine is running they cannot be taken: BoxEmu waits until it is powered off."
+msgstr "このマシンの実行中は作成できません。BoxEmu は電源がオフになるまで待ちます。"
+
+#, python-brace-format
+msgid "If the machine is running, it stops responding until the snapshot finishes, and each one can take up as much disk as its memory: {value:.1f} GB."
+msgstr "マシンの実行中は、スナップショットが完了するまで応答しません。また、1 つにつき最大でメモリと同じ {value:.1f} GB のディスクを使います。"
+
+msgid "When there are more than you chose, the oldest automatic one is deleted. The ones you take are never deleted."
+msgstr "指定した数を超えると、最も古い自動スナップショットが削除されます。自分で作成したものは削除されません。"
 
 msgid "Take"
 msgstr "作成"
 
 msgid "Taken"
 msgstr "作成日時"
+
+#, python-brace-format
+msgid "Automatic: {value}…"
+msgstr "自動: {value}…"
 
 msgid "%Y-%m-%d %H:%M"
 msgstr "%Y-%m-%d %H:%M"

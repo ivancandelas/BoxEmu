@@ -75,6 +75,10 @@ Cloud images (Debian, Ubuntu, Fedora…) come installed but without a user: BoxE
 your password, language and keyboard, and enlarges the copy to the size you choose. It needs `xorriso` and an image with
 cloud-init; Debian's “nocloud” images do not have it.
 
+Snapshots can be taken by themselves: in the machine's “Snapshots” tab, “Automatic” takes one before each start, or every
+hour, 4 hours, day or week, and keeps the last ones you choose. It is off until you turn it on. Only the automatic ones are
+deleted, never the ones you take.
+
 Deleting moves the machine or container to the trash: it is hidden, stays intact and can be recovered
 instantly. It is only erased from there. Full clones show their progress and can be cancelled;
 linked ones are ready at once and only take up what changes.
@@ -129,6 +133,7 @@ its file, run the program again and add the language to `NAMES` in `boxemu/i18n.
 - `boxemu/media.py`: disks and images of all connections.
 - `boxemu/networks.py`: libvirt and Docker networks.
 - `boxemu/firmware.py`: UEFI boot configuration of each snapshot.
+- `boxemu/autosnap.py`: automatic snapshots.
 - `boxemu/trash.py`: trash.
 - `boxemu/usage.py`: usage of the computer, machines and containers.
 - `boxemu/exporter.py`: saves a machine as `.ova`.
@@ -189,6 +194,8 @@ Pushing a `v1.2.3` tag that matches `__version__` builds, tests and publishes th
   and Intel graphics, not with NVIDIA or AMD.
 - With shared folders connected you cannot save the state or take snapshots while running, unless you
   have libvirt 11.3 and virtiofsd 1.13 or later; in the guest, user 1000 can write, not root.
+- Automatic snapshots every so often need BoxEmu open. A running machine stops responding until each one finishes; those that
+  cannot be taken while running (3D, shared folders, UEFI) wait until it is powered off.
 - With UEFI, snapshots require the machine to be powered off, unless libvirt is 10.10 or later and the
   machine was created in BoxEmu with it, on the user connection. Otherwise they
   include its boot configuration (NVRAM) only in `qemu:///session`, and never the TPM.

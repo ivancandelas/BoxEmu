@@ -75,6 +75,10 @@ Las imágenes de nube (Debian, Ubuntu, Fedora…) vienen instaladas pero sin usu
 con tu contraseña, idioma y teclado, y amplía la copia al tamaño que elijas. Necesita `xorriso` y una imagen con
 cloud-init; las «nocloud» de Debian no lo traen.
 
+Las instantáneas se pueden tomar solas: en la pestaña «Instantáneas» de la máquina, «Automáticas» toma una antes de cada
+inicio, o cada hora, 4 horas, día o semana, y conserva las últimas que elijas. Está apagado hasta que lo actives. Solo se
+borran las automáticas, nunca las que tomas tú.
+
 Al eliminar, la máquina o el contenedor va a la papelera: se oculta, sigue intacto y se recupera al
 instante. Solo se borra desde ahí. Los clones completos muestran su avance y se pueden
 cancelar; los enlazados quedan listos al momento y solo ocupan lo que cambie.
@@ -128,6 +132,7 @@ su archivo, vuelve a ejecutar el programa y añade el idioma a `NAMES` en `boxem
 - `boxemu/media.py`: discos e imágenes de todas las conexiones.
 - `boxemu/networks.py`: redes de libvirt y Docker.
 - `boxemu/firmware.py`: configuración de arranque UEFI de cada instantánea.
+- `boxemu/autosnap.py`: instantáneas automáticas.
 - `boxemu/trash.py`: papelera.
 - `boxemu/usage.py`: consumo del equipo, las máquinas y los contenedores.
 - `boxemu/exporter.py`: guarda una máquina en `.ova`.
@@ -186,6 +191,8 @@ Al subir una etiqueta `v1.2.3` igual a `__version__` se construye, prueba y publ
   Probada con Fedora y gráfica Intel, no con NVIDIA ni AMD.
 - Con carpetas compartidas conectadas no se puede guardar el estado ni tomar
   instantáneas encendida; en el invitado escribe el usuario 1000, no root.
+- Las instantáneas automáticas cada cierto tiempo necesitan BoxEmu abierto. Una máquina encendida deja de responder hasta que
+  termina cada una; las que no se pueden tomar encendida (3D, carpetas compartidas, UEFI) esperan a que se apague.
 - Con UEFI, las instantáneas exigen apagar la máquina; incluyen su configuración de arranque (NVRAM) solo en
   `qemu:///session`, y nunca el TPM.
 - Un clon UEFI estrena NVRAM y TPM; un Windows con BitLocker pedirá la clave.

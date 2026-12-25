@@ -394,14 +394,20 @@ class DomainConfig:
             return ""
         return el.get("template", "") if el.get("templateFormat", "raw") == "raw" else ""
 
-    def use_nvram(self, path):
-        """Fija el firmware ya elegido, con su configuración en un archivo qcow2 que ya existe."""
+    def use_nvram(self, path, template=""):
+        """Fija el firmware ya elegido, con su configuración en un archivo qcow2 que ya existe.
+
+        template: también en qcow2. Sin ella libvirt anota la suya, que es raw, y desde la 12 se niega a iniciar (visto en la 12.9).
+        """
         os_el = self.root.find("os")
         os_el.attrib.pop("firmware", None)  # si libvirt volviera a elegir, buscaría uno que venga en qcow2
         for tag in ("firmware", "nvram"):
             for old in os_el.findall(tag):
                 os_el.remove(old)
         el = ET.Element("nvram", format="qcow2")
+        if template:
+            el.set("template", str(template))
+            el.set("templateFormat", "qcow2")
         el.text = str(path)
         os_el.insert(list(os_el).index(os_el.find("loader")) + 1, el)
 

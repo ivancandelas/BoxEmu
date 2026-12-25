@@ -15,10 +15,12 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from functools import partial
 from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
 
 import libvirt
 
-from boxemu import backend, disks, firmware, importer, media
+from boxemu import autosnap, backend, disks, firmware, importer, media
 from boxemu.importer import Cancelled
 from boxemu.backend import SESSION, BackendError, Host, NewVM
 from boxemu.domxml import Forward, Nic, SharedFolder
@@ -401,8 +403,13 @@ class QemuTest(unittest.TestCase):
                     subprocess.run(["pgrep", "-f", f"virtiofsd.*({one}|{two})"], text=True,
                                    capture_output=True).stdout.split()]
             self.assertIn(["1000", str(os.getuid()), "1"], maps)
-            for blocked in (h.save_state, lambda x: h.take_snapshot(x, "s")):
-                self.assertRaisesRegex(backend.BackendError, "carpetas compartidas", blocked, u)
+            if h.shares_limit():
+                for blocked in (h.save_state, lambda x: h.take_snapshot(x, "s")):
+                    self.assertRaisesRegex(backend.BackendError, "carpetas compartidas", blocked, u)
+            else:
+                h.take_snapshot(u, "s")
+                h.save_state(u)
+                h.start(u)
             self.assertFalse(h.guest_tools(u).agent)
             h.power_off(u)
             h.take_snapshot(u, "apagada")
@@ -443,29 +450,226 @@ class QemuTest(unittest.TestCase):
         h.start(u)
         h.power_off(u)
         nvram = h._nvram(h._dom(u))
-        first = nvram.read_bytes()
+        inside = h._version() >= backend.versions.UEFI  # la configuración es qcow2 y lleva dentro sus instantáneas
+
+        def boot():
+            if not inside:
+                return nvram.read_bytes()
+            raw = Path(self.tmp.name) / "arranque.raw"
+            subprocess.run(["qemu-img", "convert", "-O", "raw", nvram, raw], check=True)
+            return raw.read_bytes()
+        first = boot()
         h.take_snapshot(u, "buena")
         self.assertEqual([s.boot for s in h.snapshots(u)], [True, True])
-        nvram.write_bytes(b"arranque roto")
+        if inside:
+            subprocess.run(["qemu-io", "-f", "qcow2", "-c", "write -P 1 0 64k", nvram], check=True, capture_output=True)
+        else:
+            nvram.write_bytes(b"arranque roto")
+        self.assertNotEqual(boot(), first)
         h.restore_snapshot(u, "buena")
-        self.assertEqual(nvram.read_bytes(), first)
+        self.assertEqual(boot(), first)
         h.start(u)  # libvirt la acepta de vuelta
         h.power_off(u)
         h.delete_snapshot(u, "buena")
         h.restore_snapshot(u, "sin estrenar")
-        self.assertFalse(nvram.exists())
+        self.assertEqual(nvram.exists(), inside)
         h.start(u)
         h.power_off(u)
         folder = firmware.folder(u)
-        self.assertEqual(len(list(folder.iterdir())), 1)
+        self.assertEqual(len(list(folder.iterdir())) if folder.exists() else 0, 0 if inside else 1)
         h.delete(u, with_disks=True)
         self.assertFalse(folder.exists())
+
+    def test_automatic_snapshots_bios(self):
+        self._automatic(self.new())
+
+    def test_automatic_snapshots_uefi(self):
+        self._automatic(self.new(efi=True))
+
+    def test_automatic_snapshots_keep_the_data_bios(self):
+        self._automatic_data(self.new())
+
+    def test_automatic_snapshots_keep_the_data_uefi(self):
+        self._automatic_data(self.new(efi=True))
+
+    def test_separate_files_are_not_damaged(self):
+        """UEFI con libvirt viejo y sin poder guardarla dentro del disco: tras volver a una, no se borra ninguna."""
+        h, u = self.host, self.new(efi=True)
+        if not h.snapshot_limit(h.get(u).config):
+            self.skipTest("este libvirt ya las guarda dentro del disco")
+        with mock.patch.object(Host, "_disks_for_inside", lambda *_: {}):
+            for name in ("a", "b", "c"):
+                h.take_snapshot(u, name)
+            h.delete_snapshot(u, "b")  # en fila sí se puede
+            h.restore_snapshot(u, "a")
+            h.take_snapshot(u, "d")
+            for name in ("a", "c", "d"):
+                with self.assertRaises(BackendError):
+                    h.delete_snapshot(u, name)
+        h.take_snapshot(u, "e")  # sigue siendo de las otras: no se mezclan
+        self.assertTrue(backend._is_external(h._dom(u).snapshotLookupByName("e")))
+        time.sleep(1.1)
+        h.restore_snapshot(u, "c")
+
+    def test_any_name_works_while_running(self):
+        h, u = self.host, self.new()
+        h.start(u)
+        names = ["Instantánea 1", "Instantanea 1", "スナップショット", "快照 2", "con-guion.y_punto"]
+        for name in names:
+            h.take_snapshot(u, name, "línea 1\nlínea 2")
+        found = h.snapshots(u)
+        self.assertEqual([s.title for s in found], names)
+        self.assertEqual({s.description for s in found}, {"línea 1\nlínea 2"})
+        self.assertEqual({s.state for s in found}, {"running"})
+        with self.assertRaises(BackendError):
+            h.take_snapshot(u, "Instantánea 1")
+        h.restore_snapshot(u, "快照 2")
+        for snap in found:
+            h.delete_snapshot(u, snap.name)
+        self.assertEqual(h.snapshots(u), [])
+
+    def test_uefi_made_by_an_older_version_starts(self):
+        h, u = self.host, self.new(efi=True)
+        if h._version() < backend.versions.UEFI:
+            self.skipTest("este libvirt no usa la configuración en qcow2")
+        cfg = h.editable_config(u)
+        path = firmware.nvram(cfg.to_xml())
+        cfg.use_nvram(path)  # como hasta la 0.21: libvirt anota su plantilla, que es raw
+        h.conn.defineXML(cfg.to_xml())
+        self.assertTrue(h.editable_config(u).nvram_template())
+        h.take_snapshot(u, "antes")
+        h.start(u)
+        h.power_off(u)
+        self.assertEqual(firmware.nvram(h.editable_config(u).to_xml()), path)
+        copy = h.clone(u, self.tag + "-clon")
+        h.take_snapshot(copy, "sin estrenar")
+        h.start(copy)
+        h.power_off(copy)
+        self.assertNotEqual(firmware.nvram(h.editable_config(copy).to_xml()), path)
+
+    def test_repeated_snapshot_name(self):
+        h, u = self.host, self.new(efi=True)
+        h.take_snapshot(u, "igual")
+        with self.assertRaises((BackendError, libvirt.libvirtError)):
+            h.take_snapshot(u, "igual")
+        self.assertEqual(len(h.snapshots(u)), 1)
+        h.restore_snapshot(u, "igual")
+
+    def _automatic_data(self, u):
+        """Al borrar las viejas, el disco y las que quedan conservan lo que tenían."""
+        h, key = self.host, (SESSION, u)
+        h.plans = autosnap.Plans(Path(self.tmp.name) / "autosnap.json")
+        h.plans.set(key, autosnap.START, 2)
+
+        def disk(command):
+            path = h.get(u).config.disks[0].source
+            out = subprocess.run(["qemu-io", "-f", "qcow2", "-c", command, path], capture_output=True, text=True, check=True)
+            self.assertNotIn("failed", out.stdout + out.stderr)
+
+        def write(n):  # una zona que siempre cambia y otra que solo escribe ese paso
+            disk(f"write -P {n} 0 1M")
+            disk(f"write -P {n} {n}M 1M")
+
+        def check(n):
+            disk(f"read -P {n} 0 1M")
+            for step in range(1, 9):
+                disk(f"read -P {step if step <= n else 0} {step}M 1M")
+
+        def take(n):
+            before = {s.title for s in h.snapshots(u)}
+            self.assertEqual(autosnap.take(h, h.plans, u), "")
+            new, = {s.title for s in h.snapshots(u)} - before
+            held[new] = n
+            time.sleep(1.1)
+        held = {"mía": 1}
+        write(1)
+        h.take_snapshot(u, "mía")
+        for n in range(2, 6):
+            write(n)
+            take(n)
+        write(6)
+        check(6)
+        names = [s.title for s in h.snapshots(u)]
+        self.assertEqual([held[name] for name in names], [1, 4, 5])
+        h.restore_snapshot(u, names[1])
+        check(4)
+        for _ in range(3):  # la primera borra esa misma, de la que salen dos caminos
+            take(4)
+            check(4)
+            self.assertLessEqual(len(h.snapshots(u)), 3)
+        for name in [s.title for s in h.snapshots(u)][::-1]:
+            h.restore_snapshot(u, name)
+            check(held[name])
+        self.assertIn("mía", [s.title for s in h.snapshots(u)])
+        h.start(u)
+        h.power_off(u)
+        self.assertEqual(h.delete(u, with_disks=True), [])
+        self.assertEqual([f for f in self.files() if "autosnap" not in f], [])
+
+    def _automatic(self, u):
+        h, key = self.host, (SESSION, u)
+        h.plans = autosnap.Plans(Path(self.tmp.name) / "autosnap.json")
+        names = [s.title for s in h.snapshots(u)]
+        self.assertEqual(names, [])
+        h.take_snapshot(u, "mía")
+
+        def start():
+            self.assertEqual(h.start(u), [])
+            h.power_off(u)
+            time.sleep(1.1)  # el nombre lleva los segundos
+
+        def automatic():
+            found = h.snapshots(u)
+            self.assertIn("mía", [s.title for s in found])
+            return [s.title for s in found if s.title != "mía"]
+        start()
+        self.assertEqual(automatic(), [])  # apagado mientras nadie lo pida
+        h.plans.set(key, autosnap.START, 2)
+        for count in (1, 2, 2, 2):
+            before = automatic()
+            start()
+            self.assertEqual(len(automatic()), count)
+            self.assertNotEqual(automatic(), before)
+        h.restore_snapshot(u, automatic()[0])  # sirven para volver
+        # Encendida: una a la vez, borrando también las que se tomaron apagada.
+        h.plans.set(key, autosnap.HOUR, 1)
+        h.start(u)
+        cfg = h.get(u).config
+        limit = h.running_snapshot_limit(cfg)
+        self.assertEqual(bool(limit), cfg.efi and bool(h.snapshot_limit(cfg)))
+        self.assertFalse(autosnap.due(h.plans.of(key), cfg, running=True, limit=limit))
+        h.plans.change(key, since=0)
+        self.assertEqual(autosnap.due(h.plans.of(key), cfg, running=True, limit=limit), not limit)
+        if limit:
+            with self.assertRaises(BackendError):
+                autosnap.take(h, h.plans, u)
+            h.power_off(u)
+            self.assertTrue(autosnap.due(h.plans.of(key), cfg, running=False, limit=limit))
+        for _ in range(2):  # también se borra aquella a la que se volvió, de la que salían dos caminos
+            self.assertEqual(autosnap.take(h, h.plans, u), "")
+            self.assertEqual(len(automatic()), 1)
+            time.sleep(1.1)
+        self.assertEqual(h.get(u).active, not limit)
+        if not limit:
+            self.assertEqual(h.snapshots(u)[-1].state, "running")
+            h.power_off(u)
+            autosnap.take(h, h.plans, u)
+        self.assertFalse(autosnap.has_news(h.plans.of(key), h.get(u).config))  # tomarla no cuenta como uso
+        h.start(u)
+        h.power_off(u)
+        self.assertTrue(autosnap.has_news(h.plans.of(key), h.get(u).config))
+        with mock.patch.object(importer.shutil, "disk_usage", lambda _: SimpleNamespace(free=2**30)):
+            h.plans.set(key, autosnap.START, 2)
+            h.start(u)  # apagada no hace falta sitio para la memoria
+            with self.assertRaises(importer.ApplianceError):
+                h.require_snapshot_room(u)
 
     def _snapshots(self, u):
         h = self.host
         h.take_snapshot(u, "uno", "primera")
         h.take_snapshot(u, "dos")
         self.assertEqual([(s.name, s.parent) for s in h.snapshots(u)], [("uno", ""), ("dos", "uno")])
+        self.assertEqual([(s.title, s.description) for s in h.snapshots(u)], [("uno", "primera"), ("dos", "")])
         h.restore_snapshot(u, "uno")
         self.assertTrue(h.snapshots(u)[0].current)
         h.start(u)
