@@ -3,7 +3,7 @@ from datetime import date
 
 from boxemu.advice import Machine, recommend, review, size, warnings
 from boxemu.domxml import new_domain
-from boxemu.osinfo import _WINDOWS_7, OSInfo, _freedos, identify
+from boxemu.osinfo import _WINDOWS_7, OSInfo, _freedos, identify, label
 
 UBUNTU = OSInfo("http://ubuntu.com/ubuntu/24.04", "Ubuntu 24.04 LTS", "linux", "x86_64", "2029-05-31",
                 3072, 1, 20, 4096, 0, 25)
@@ -70,6 +70,16 @@ class AdviceTest(unittest.TestCase):
         self.assertEqual(review(windows, BIG), [])
         windows.tpm = False
         self.assertIn("TPM", review(windows, BIG)[0][1])
+
+    def test_newer_than_osinfo_db(self):
+        """Etiquetas reales, leídas de las ISO publicadas en diciembre de 2026."""
+        for volume, name, arch in (
+                ("Install-Leap-16.1-x86_64", "openSUSE Leap 16.1", "x86_64"), ("alpine-virt 3.25.1 x86_64", "Alpine Linux 3.25", "x86_64"),
+                ("Rocky-9-9-x86_64-dvd", "Rocky Linux 9", "x86_64"), ("AlmaLinux-10-3-x86_64-dvd", "AlmaLinux 10", "x86_64"),
+                ("Fedora-WS-Live-45", "Fedora 45", ""), ("openSUSE-Tumbleweed-NET-x86_64", "", ""), ("", "", "")):
+            found = label(volume)
+            self.assertEqual((found[1], found[3]), (name, arch))
+            self.assertEqual(bool(found[0]), bool(name))
 
     def test_osinfo_metadata(self):
         cfg = new_domain("x", "linux", 2048, 2)

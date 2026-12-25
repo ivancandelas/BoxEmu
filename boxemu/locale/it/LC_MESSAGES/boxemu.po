@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 14:35-0600\n"
+"POT-Creation-Date: 2026-12-25 16:36-0600\n"
 "Language: it\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -916,6 +916,33 @@ msgstr "Impossibile copiare {label}: {message}"
 #, python-brace-format
 msgid "Not enough space: up to {value:.1f} GB are needed and {value2:.1f} GB are free."
 msgstr "Spazio insufficiente: servono fino a {value:.1f} GB e sono liberi {value2:.1f} GB."
+
+msgid "Network installer"
+msgstr "Installatore di rete"
+
+msgid "Desktop"
+msgstr "Desktop"
+
+msgid "Server"
+msgstr "Server"
+
+msgid "Full installer"
+msgstr "Installatore completo"
+
+msgid "Minimal, text only"
+msgstr "Minimo, solo testo"
+
+msgid "Installed by typing commands"
+msgstr "Si installa digitando comandi"
+
+msgid "Small, for virtual machines"
+msgstr "Piccolo, per macchine virtuali"
+
+msgid "Standard"
+msgstr "Standard"
+
+msgid "Can be tried and installed"
+msgstr "Si può provare e installare"
 
 msgid ""
 "Usage cannot be checked on all connections, so nothing was deleted.\n"
@@ -2381,6 +2408,50 @@ msgstr "Niente di particolare."
 
 msgid "Converting disks… It may take several minutes."
 msgstr "Conversione dei dischi… Può richiedere alcuni minuti."
+
+msgid "Download an installation image"
+msgstr "Scarica un’immagine di installazione"
+
+msgid "Search: Debian, desktop, server…"
+msgstr "Cerca: Debian, desktop, server…"
+
+msgid "Contents"
+msgstr "Contenuto"
+
+msgid "Size"
+msgstr "Dimensione"
+
+msgid "Without questions"
+msgstr "Senza domande"
+
+msgid "BoxEmu can answer the installer for you."
+msgstr "BoxEmu può rispondere all’installatore al posto tuo."
+
+msgid "its page"
+msgstr "sua pagina"
+
+#, python-brace-format
+msgid "Official images, for 64-bit PCs. BoxEmu checks each one and keeps it in your downloads folder. Windows is not here because Microsoft only offers it on {link}."
+msgstr "Immagini ufficiali, per PC a 64 bit. BoxEmu le verifica e le conserva nella cartella dei download. Windows non c’è perché Microsoft lo offre solo sulla {link}."
+
+msgid "Try again"
+msgstr "Riprova"
+
+msgid "Download and use"
+msgstr "Scarica e usa"
+
+msgid "Reading the list of images…"
+msgstr "Lettura dell'elenco delle immagini…"
+
+msgid "Yes"
+msgstr "Sì"
+
+#, python-brace-format
+msgid "No answer from: {names}"
+msgstr "Nessuna risposta da: {names}"
+
+msgid "Already downloaded"
+msgstr "Già scaricata"
 
 #, python-brace-format
 msgid "{count} selected"
@@ -3869,6 +3940,9 @@ msgstr "Nessuna"
 msgid "Choose an installation image, or leave it empty"
 msgstr "Scegli un'immagine di installazione, o lascia vuoto"
 
+msgid "Download…"
+msgstr "Scarica…"
+
 msgid "Virtual machine"
 msgstr "Macchina virtuale"
 
@@ -4035,9 +4109,6 @@ msgstr " Per le istantanee serve una copia, perché questo formato non le consen
 msgid "Official image, already installed. It is kept in your downloads folder, so it can be used for more machines, and is not downloaded again while there is no newer one."
 msgstr "Immagine ufficiale, già installata. Resta nella cartella dei download, così può servire per altre macchine, e non viene scaricata di nuovo finché non ce n'è una più recente."
 
-msgid "Reading the list of images…"
-msgstr "Lettura dell'elenco delle immagini…"
-
 msgid "Floppy disk image: the machine will start from it."
 msgstr "Immagine di floppy: la macchina si avvierà da essa."
 
@@ -4062,6 +4133,9 @@ msgstr "QEMU, emulazione software"
 
 msgid "Images can only be downloaded for this computer's user connection."
 msgstr "Le immagini si possono scaricare solo per la connessione utente di questo computer."
+
+msgid "Images can only be downloaded for machines on this computer."
+msgstr "Le immagini si possono scaricare solo per le macchine di questo computer."
 
 msgid "QEMU/KVM — remote over SSH"
 msgstr "QEMU/KVM — remoto tramite SSH"

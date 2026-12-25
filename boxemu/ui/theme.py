@@ -25,6 +25,8 @@ QToolButton::menu-button {{ border: none; width: 18px; }}
 QToolButton[primary="true"], QPushButton[primary="true"] {{ background: {accent}; border-color: {accent}; color: {on};
     font-weight: bold; }}
 QToolButton[primary="true"]:hover, QPushButton[primary="true"]:hover {{ background: {accent}; border-color: {ink}; }}
+QToolButton[primary="true"]:disabled, QPushButton[primary="true"]:disabled {{ background: {line}; border-color: {line};
+    color: {dim}; }}
 QLineEdit {{ background: {base}; border: 1px solid {line}; border-radius: 6px; padding: 5px 8px; }}
 QLineEdit:focus {{ border-color: {accent}; }}
 #topBar, #strip {{ background: {window}; border-bottom: 1px solid {line}; }}

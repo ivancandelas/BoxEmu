@@ -24,6 +24,7 @@ from boxemu.advice import Machine
 from boxemu.coexist import Coexist
 from boxemu.containers import DOCKER, Container
 from boxemu.hosts import open_host
+from boxemu.isos import Iso
 from boxemu.domxml import DomainConfig, Forward, Nic, SharedFolder, UsbFilter, new_domain
 from boxemu.media import VOLUME, Medium
 from boxemu.usage import Load
@@ -32,6 +33,7 @@ from boxemu.ui.check_dialog import CheckDialog
 from boxemu.ui.command_dialog import CommandDialog
 from boxemu.ui.container_settings import ContainerSettingsDialog
 from boxemu.ui.import_dialog import ImportDialog
+from boxemu.ui.iso_dialog import IsoDialog
 from boxemu.ui.main_window import VM_ROLE, MainWindow
 from boxemu.ui.media_dialog import MediaDialog
 from boxemu.ui.snapshots import EVERY, AutoDialog, SnapshotsView
@@ -658,6 +660,60 @@ class GuiTest(unittest.TestCase):
             self.assertIsNone(dialog.result_spec()[1].answers)
         dialog.host.setCurrentIndex(1)  # el sistema no puede leer la carpeta de la persona
         self.assertEqual(dialog.disk_from.currentData(), "new")
+
+    def test_iso_catalog(self):
+        def iso(system, name, detail, body=b"x", **kw):
+            return Iso(name, f"https://example.com/{system}.iso", len(body), "0" * 64, "sha256", "", system=system, detail=detail, **kw)
+        found = [iso("Debian", "Debian 13", "Red", auto=True), iso("Ubuntu", "Ubuntu 26.04", "Escritorio"),
+                 iso("Ubuntu", "Ubuntu 26.04", "Servidor")]
+        host = SimpleNamespace(uri="qemu:///session", local=True, can_import=True)
+        away = SimpleNamespace(uri="qemu+ssh://x/system", local=False, can_import=False)
+        machine = Machine(memory=16384, free_memory=8192, cpus=8)
+        wizard = NewVMDialog(None, [(h, h.uri, [("x86_64", "kvm")], {"default": 100}, machine) for h in (host, away)])
+        self.addCleanup(wizard.deleteLater)
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch("boxemu.ui.iso_dialog.QStandardPaths.writableLocation", return_value=tmp), \
+                mock.patch("boxemu.isos.catalog", side_effect=[(found[:1], ["Ubuntu"]), (found, [])]):
+            Path(tmp, "Debian.iso").write_bytes(b"x")
+            wizard.show()
+            wizard.iso.download.click()
+            dialog = wizard.findChild(IsoDialog)
+            self.assertTrue(wait_for(lambda: dialog.list.topLevelItemCount() == 1))
+            self.assertIn("Ubuntu", dialog.status.text())
+            dialog.retry.click()
+            self.assertTrue(wait_for(lambda: dialog.list.topLevelItemCount() == 2))
+            self.assertEqual((dialog.status.text(), dialog.retry.isVisible(), dialog.get.isEnabled()), ("", False, False))
+            debian, ubuntu = (dialog.list.topLevelItem(i) for i in (0, 1))
+            self.assertNotIn("MB", debian.child(0).text(2))  # ya está
+            dialog.list.setCurrentItem(ubuntu.child(0))
+            self.assertTrue(dialog.get.isEnabled())
+            dialog.term.setText("ubuntu serv")
+            self.assertEqual([debian.isHidden(), ubuntu.child(0).isHidden(), ubuntu.child(1).isHidden(), ubuntu.isExpanded()],
+                             [True, True, False, True])
+            self.assertFalse(dialog.get.isEnabled())  # lo elegido ya no se ve
+            dialog.list.setCurrentItem(ubuntu.child(1))
+
+            def slow(iso, folder, progress, cancelled):
+                progress(50)
+                while not cancelled():
+                    time.sleep(0.01)
+                raise importer.Cancelled
+            with mock.patch("boxemu.isos.fetch", slow):
+                dialog.get.click()
+                self.assertTrue(wait_for(lambda: dialog.bar.value() == 50))
+                dialog.reject()  # la primera vez cancela, no cierra
+                self.assertTrue(wait_for(lambda: dialog.get.isEnabled()))
+            self.assertTrue(dialog.isVisible())
+            with mock.patch("boxemu.isos.fetch", side_effect=[BackendError("sin red"), Path(tmp, "Ubuntu.iso")]) as fetch:
+                dialog.get.click()
+                self.assertTrue(wait_for(lambda: "sin red" in dialog.status.text()))
+                dialog.get.click()
+                self.assertTrue(wait_for(lambda: wizard.iso.edit.text()))
+                self.assertEqual(fetch.call_args.args[0], found[2])
+            self.assertEqual((wizard.iso.edit.text(), wizard.name.text()), (str(Path(tmp, "Ubuntu.iso")), "Ubuntu"))
+        wizard.host.setCurrentIndex(1)
+        self.assertFalse(wizard.iso.download.isEnabled())
+        wizard.close()
 
     def test_new_version_notice(self):
         window = MainWindow([])

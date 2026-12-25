@@ -966,7 +966,9 @@ def main():
         window.activateWindow()
     server.newConnection.connect(show)
     window.show()
-    sys.exit(app.exec())
+    code = app.exec()
+    server.close()  # borra su archivo de la carpeta temporal
+    sys.exit(code)
 
 
 if __name__ == "__main__":

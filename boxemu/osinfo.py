@@ -83,6 +83,12 @@ def _resources(os_, arch) -> dict:
     return found
 
 
+def _latest(db, distro, arch):
+    """La última versión conocida de esa distribución que dice sus requisitos."""
+    return max((o for o in db.get_os_list().get_elements() if o.get_distro() == distro and _version(o)
+                and _resources(o, arch)), key=_version, default=None)
+
+
 def _freedos(volume: str) -> OSInfo | None:
     """FD14-LiveCD -> FreeDOS 1.4. osinfo-db solo conoce hasta la 1.3."""
     found = re.match(r"FD(\d)(\d)[-_]", volume, re.I)
@@ -91,6 +97,25 @@ def _freedos(volume: str) -> OSInfo | None:
     version = f"{found[1]}.{found[2]}"
     return OSInfo(f"http://freedos.org/freedos/{version}", f"FreeDOS {version}", "dos", "i686", min_memory=32,
                   min_cpus=1, memory=64)
+
+
+# Versiones más nuevas que osinfo-db, por la etiqueta del disco: (patrón, nombre, distribución y dominio en osinfo-db).
+_LABELS = ((r"Install-Leap-(?P<version>\d+\.\d+)-(?P<arch>\w+)", "openSUSE Leap", "opensuse", "opensuse.org"),
+           (r"alpine-\w+ (?P<version>\d+\.\d+)[\d.]* (?P<arch>\w+)", "Alpine Linux", "alpinelinux", "alpinelinux.org"),
+           (r"Rocky-(?P<version>\d+)-\d+-(?P<arch>\w+?)-", "Rocky Linux", "rocky", "rockylinux.org"),
+           (r"AlmaLinux-(?P<version>\d+)-\d+-(?P<arch>\w+?)-", "AlmaLinux", "almalinux", "almalinux.org"),
+           (r"Linux Mint (?P<version>\d+(?:\.\d+)?) .*(?P<arch>64)-?bit", "Linux Mint", "linuxmint", "linuxmint.com"),
+           (r"Fedora-.*-(?P<version>\d+)$", "Fedora", "fedora", "fedoraproject.org"))
+
+
+def label(volume: str) -> tuple[str, str, str, str]:
+    """(id, nombre, distribución, arquitectura) que dice la etiqueta; vacíos si no se conoce."""
+    for pattern, name, distro, domain in _LABELS:
+        if found := re.match(pattern, volume):
+            arch = found.groupdict().get("arch", "")
+            return (f"http://{domain}/{distro}/{found['version']}", f"{name} {found['version']}", distro,
+                    "x86_64" if arch == "64" else arch)
+    return "", "", "", ""
 
 
 # Etiquetas de las evaluaciones de Windows 7, que osinfo-db no conoce y son las que Microsoft aún ofrece.
@@ -114,22 +139,26 @@ def _read(path) -> OSInfo | None:
         system, name, version, arch = known
         if system in autoinstall.BSD:  # osinfo-db solo conoce versiones viejas: sus requisitos no sirven
             return OSInfo(f"http://{autoinstall.DOMAINS[system]}/{system}/{version}", name, system, arch, auto=auto)
-        source = max((o for o in db.get_os_list().get_elements() if o.get_distro() == system and _version(o)
-                      and _resources(o, arch)), key=_version, default=None)
+        source = _latest(db, system, arch)
         return OSInfo(f"http://{autoinstall.DOMAINS[system]}/{system}/{version}", name, "linux", arch, auto=auto,
                       **_resources(source, arch) if source else {})
     arch, volume = media.get_architecture() or "", media.get_volume_id() or ""
     if not os_ and _WINDOWS_7.match(volume):
         os_, arch = db.get_os("http://microsoft.com/win/7"), "x86_64" if "XEVAL" in volume.upper() else "i686"
+    labelled = label(volume)
+    if arch == "i686" and "x86_64" in volume:  # osinfo-db confunde el instalador por red de Tumbleweed
+        arch = "x86_64"
     if not os_:
-        return _freedos(volume)
+        id_, name, distro, arch = labelled
+        if not id_:
+            return _freedos(volume)
+        source = _latest(db, distro, arch)
+        return OSInfo(id_, name, "linux", arch, **_resources(source, arch) if source else {})
     source, name = os_, os_.get_name()
     if not _version(os_):
         # Versión más nueva que la base de datos: sirven los requisitos de la última conocida.
-        same = [o for o in db.get_os_list().get_elements()
-                if o.get_distro() == os_.get_distro() and _version(o) and _resources(o, arch)]
-        source = max(same, key=_version, default=os_)
-        name = known[1] if known else name
+        source = _latest(db, os_.get_distro(), arch) or os_
+        name = known[1] if known else labelled[1] or name
     return OSInfo(os_.get_id(), name, os_.get_family() or "", "" if arch == "all" else arch,
                   os_.get_eol_date_string() or "", **_resources(source, arch),
                   auto=auto, live=media.get_live() and not auto and os_.get_distro() in (

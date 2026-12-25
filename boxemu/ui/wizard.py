@@ -90,6 +90,16 @@ class IsoPicker(FilePicker):
         self.edit.deleteLater()
         self.edit = self.combo.lineEdit()
         self.edit.setPlaceholderText(tr("Choose an installation image, or leave it empty"))
+        self.download = QPushButton(tr("Download…"))
+        self.download.clicked.connect(self._download)
+        self.layout().addWidget(self.download)
+
+    def _download(self):
+        from .iso_dialog import IsoDialog
+        dialog = IsoDialog(self.window())
+        dialog.setAttribute(Qt.WA_DeleteOnClose)
+        dialog.accepted.connect(lambda: self.edit.setText(dialog.path))
+        dialog.open()
 
 
 def mode_switch(dialog, current, available) -> QWidget:
@@ -655,6 +665,8 @@ class NewVMDialog(QDialog):
             item.setToolTip("" if host.can_import else why)
         if not host.can_import and self.disk_from.currentData() in (OWN_DISK, CLOUD_DISK):
             self.disk_from.setCurrentIndex(0)
+        self.iso.download.setEnabled(host.local)  # en un servidor remoto la ISO tiene que estar allá
+        self.iso.download.setToolTip("" if host.local else tr("Images can only be downloaded for machines on this computer."))
         self._guest_changed()
         self._iso_changed()
 

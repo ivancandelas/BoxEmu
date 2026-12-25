@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 14:35-0600\n"
+"POT-Creation-Date: 2026-12-25 16:36-0600\n"
 "Language: zh_CN\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -915,6 +915,33 @@ msgstr "无法复制 {label}：{message}"
 #, python-brace-format
 msgid "Not enough space: up to {value:.1f} GB are needed and {value2:.1f} GB are free."
 msgstr "空间不足：最多需要 {value:.1f} GB，可用仅 {value2:.1f} GB。"
+
+msgid "Network installer"
+msgstr "网络安装程序"
+
+msgid "Desktop"
+msgstr "桌面版"
+
+msgid "Server"
+msgstr "服务器版"
+
+msgid "Full installer"
+msgstr "完整安装程序"
+
+msgid "Minimal, text only"
+msgstr "最小安装，仅文本"
+
+msgid "Installed by typing commands"
+msgstr "通过输入命令安装"
+
+msgid "Small, for virtual machines"
+msgstr "小巧，适用于虚拟机"
+
+msgid "Standard"
+msgstr "标准版"
+
+msgid "Can be tried and installed"
+msgstr "可试用和安装"
 
 msgid ""
 "Usage cannot be checked on all connections, so nothing was deleted.\n"
@@ -2380,6 +2407,50 @@ msgstr "没有特别事项。"
 
 msgid "Converting disks… It may take several minutes."
 msgstr "正在转换磁盘…可能需要几分钟。"
+
+msgid "Download an installation image"
+msgstr "下载安装映像"
+
+msgid "Search: Debian, desktop, server…"
+msgstr "搜索：Debian、桌面版、服务器版…"
+
+msgid "Contents"
+msgstr "内容"
+
+msgid "Size"
+msgstr "大小"
+
+msgid "Without questions"
+msgstr "无需应答"
+
+msgid "BoxEmu can answer the installer for you."
+msgstr "BoxEmu 可以替您回答安装程序的问题。"
+
+msgid "its page"
+msgstr "其网页"
+
+#, python-brace-format
+msgid "Official images, for 64-bit PCs. BoxEmu checks each one and keeps it in your downloads folder. Windows is not here because Microsoft only offers it on {link}."
+msgstr "适用于 64 位 PC 的官方映像。BoxEmu 会校验每个映像，并保存在您的下载文件夹中。这里没有 Windows，因为 Microsoft 只在{link}提供。"
+
+msgid "Try again"
+msgstr "重试"
+
+msgid "Download and use"
+msgstr "下载并使用"
+
+msgid "Reading the list of images…"
+msgstr "正在读取镜像列表…"
+
+msgid "Yes"
+msgstr "是"
+
+#, python-brace-format
+msgid "No answer from: {names}"
+msgstr "无响应：{names}"
+
+msgid "Already downloaded"
+msgstr "已下载"
 
 #, python-brace-format
 msgid "{count} selected"
@@ -3861,6 +3932,9 @@ msgstr "无"
 msgid "Choose an installation image, or leave it empty"
 msgstr "选择安装镜像，或留空"
 
+msgid "Download…"
+msgstr "下载…"
+
 msgid "Virtual machine"
 msgstr "虚拟机"
 
@@ -4027,9 +4101,6 @@ msgstr " 此格式不支持快照，如需快照请使用副本。"
 msgid "Official image, already installed. It is kept in your downloads folder, so it can be used for more machines, and is not downloaded again while there is no newer one."
 msgstr "官方镜像，系统已安装。它会保存在您的下载文件夹中，可用于更多虚拟机；没有更新的版本时不会重新下载。"
 
-msgid "Reading the list of images…"
-msgstr "正在读取镜像列表…"
-
 msgid "Floppy disk image: the machine will start from it."
 msgstr "软盘镜像：虚拟机将从它启动。"
 
@@ -4054,6 +4125,9 @@ msgstr "QEMU，软件模拟"
 
 msgid "Images can only be downloaded for this computer's user connection."
 msgstr "只能为此计算机的用户连接下载镜像。"
+
+msgid "Images can only be downloaded for machines on this computer."
+msgstr "只能为此计算机上的虚拟机下载映像。"
 
 msgid "QEMU/KVM — remote over SSH"
 msgstr "QEMU/KVM — 通过 SSH 远程连接"

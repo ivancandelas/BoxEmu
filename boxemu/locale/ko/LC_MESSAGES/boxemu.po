@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 14:35-0600\n"
+"POT-Creation-Date: 2026-12-25 16:36-0600\n"
 "Language: ko\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -915,6 +915,33 @@ msgstr "{label}을(를) 복사할 수 없습니다: {message}"
 #, python-brace-format
 msgid "Not enough space: up to {value:.1f} GB are needed and {value2:.1f} GB are free."
 msgstr "공간이 부족합니다. 최대 {value:.1f}GB가 필요하지만 여유 공간은 {value2:.1f}GB입니다."
+
+msgid "Network installer"
+msgstr "네트워크 설치 프로그램"
+
+msgid "Desktop"
+msgstr "데스크톱"
+
+msgid "Server"
+msgstr "서버"
+
+msgid "Full installer"
+msgstr "전체 설치 프로그램"
+
+msgid "Minimal, text only"
+msgstr "최소 구성, 텍스트 전용"
+
+msgid "Installed by typing commands"
+msgstr "명령을 입력하여 설치"
+
+msgid "Small, for virtual machines"
+msgstr "소형, 가상 머신용"
+
+msgid "Standard"
+msgstr "표준"
+
+msgid "Can be tried and installed"
+msgstr "체험 및 설치 가능"
 
 msgid ""
 "Usage cannot be checked on all connections, so nothing was deleted.\n"
@@ -2380,6 +2407,50 @@ msgstr "특이 사항 없음."
 
 msgid "Converting disks… It may take several minutes."
 msgstr "디스크 변환 중… 몇 분 정도 걸릴 수 있습니다."
+
+msgid "Download an installation image"
+msgstr "설치 이미지 다운로드"
+
+msgid "Search: Debian, desktop, server…"
+msgstr "검색: Debian, 데스크톱, 서버…"
+
+msgid "Contents"
+msgstr "내용"
+
+msgid "Size"
+msgstr "크기"
+
+msgid "Without questions"
+msgstr "질문 없이"
+
+msgid "BoxEmu can answer the installer for you."
+msgstr "BoxEmu가 설치 프로그램에 대신 답할 수 있습니다."
+
+msgid "its page"
+msgstr "자사 페이지"
+
+#, python-brace-format
+msgid "Official images, for 64-bit PCs. BoxEmu checks each one and keeps it in your downloads folder. Windows is not here because Microsoft only offers it on {link}."
+msgstr "64비트 PC용 공식 이미지입니다. BoxEmu가 각 이미지를 확인하고 다운로드 폴더에 보관합니다. Windows는 Microsoft가 {link}에서만 제공하므로 여기에 없습니다."
+
+msgid "Try again"
+msgstr "다시 시도"
+
+msgid "Download and use"
+msgstr "다운로드하여 사용"
+
+msgid "Reading the list of images…"
+msgstr "이미지 목록을 읽는 중…"
+
+msgid "Yes"
+msgstr "예"
+
+#, python-brace-format
+msgid "No answer from: {names}"
+msgstr "응답 없음: {names}"
+
+msgid "Already downloaded"
+msgstr "이미 다운로드됨"
 
 #, python-brace-format
 msgid "{count} selected"
@@ -3861,6 +3932,9 @@ msgstr "없음"
 msgid "Choose an installation image, or leave it empty"
 msgstr "설치 이미지를 선택하거나 비워 두십시오"
 
+msgid "Download…"
+msgstr "다운로드…"
+
 msgid "Virtual machine"
 msgstr "가상 머신"
 
@@ -4027,9 +4101,6 @@ msgstr " 이 형식은 스냅샷을 지원하지 않으므로 스냅샷을 쓰�
 msgid "Official image, already installed. It is kept in your downloads folder, so it can be used for more machines, and is not downloaded again while there is no newer one."
 msgstr "이미 설치된 공식 이미지입니다. 다른 머신에도 쓸 수 있도록 다운로드 폴더에 보관되며, 더 새로운 이미지가 나올 때까지 다시 내려받지 않습니다."
 
-msgid "Reading the list of images…"
-msgstr "이미지 목록을 읽는 중…"
-
 msgid "Floppy disk image: the machine will start from it."
 msgstr "플로피 디스크 이미지: 가상 머신이 이 이미지로 시작합니다."
 
@@ -4054,6 +4125,9 @@ msgstr "QEMU, 소프트웨어 에뮬레이션"
 
 msgid "Images can only be downloaded for this computer's user connection."
 msgstr "이미지는 이 컴퓨터의 사용자 연결에서만 내려받을 수 있습니다."
+
+msgid "Images can only be downloaded for machines on this computer."
+msgstr "이미지는 이 컴퓨터의 머신용으로만 다운로드할 수 있습니다."
 
 msgid "QEMU/KVM — remote over SSH"
 msgstr "QEMU/KVM — SSH를 통한 원격"

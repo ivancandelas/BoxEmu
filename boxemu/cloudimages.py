@@ -9,6 +9,7 @@ import http.client
 import json
 import re
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -79,14 +80,19 @@ def _fedora() -> list[CloudImage]:
     return sorted(found, key=lambda i: int(i.name.split()[1]), reverse=True)[:HOW_MANY]
 
 
+def is_valid(image) -> bool:
+    """Lo publicado tiene la forma esperada: el nombre no sale de la carpeta y la suma está completa."""
+    return bool(re.fullmatch(r"[\w.-]+", image.file) and re.fullmatch("[0-9a-f]+", image.digest)
+                and len(image.digest) == hashlib.new(image.algorithm).digest_size * 2)
+
+
 def catalog() -> list[CloudImage]:
     """Lo que hay ahora. Si una distribución no contesta, las demás sí salen."""
     found, errors = [], []
 
     def ask(source):
         try:
-            return [i for i in source() if re.fullmatch(r"[\w.-]+", i.file)
-                    and re.fullmatch("[0-9a-f]+", i.digest) and len(i.digest) == hashlib.new(i.algorithm).digest_size * 2]
+            return [i for i in source() if is_valid(i)]
         except (OSError, http.client.HTTPException, ValueError, KeyError, TypeError, AttributeError) as exc:
             errors.append(exc)
             return []
@@ -98,7 +104,7 @@ def catalog() -> list[CloudImage]:
     return found
 
 
-def _is(path, image, cancelled) -> bool:
+def same(path, image, cancelled=None) -> bool:
     if path.stat().st_size != image.size:
         return False
     found = hashlib.new(image.algorithm)
@@ -110,23 +116,36 @@ def _is(path, image, cancelled) -> bool:
     return found.hexdigest() == image.digest
 
 
-def fetch(image: CloudImage, folder: Path, progress=None, cancelled=None) -> Path:
-    """Deja la imagen en esa carpeta y devuelve su ruta. Si ya estaba y es la misma, no la vuelve a descargar."""
+def place(image, folder, cancelled=None) -> tuple[Path, bool]:
+    """Dónde va y si ya está ahí. Otra edición con el mismo nombre es de la persona: no se toca."""
+    path = folder / image.file
+    if not path.exists():
+        return path, False
+    if path.is_file() and same(path, image, cancelled):
+        return path, True
+    path = folder / f"{path.stem}-{image.digest[:8]}{path.suffix}"
+    return path, path.is_file() and same(path, image, cancelled)
+
+
+@contextmanager
+def explained(image):
+    """Los fallos de una descarga, con palabras."""
     try:
-        folder.mkdir(parents=True, exist_ok=True)
-        path = folder / image.file
-        if path.exists():
-            if path.is_file() and _is(path, image, cancelled):
-                return path
-            # Otra edición con el mismo nombre: es de la persona, no se toca.
-            path = folder / f"{path.stem}-{image.digest[:8]}{path.suffix}"
-            if path.is_file() and _is(path, image, cancelled):
-                return path
-        require_space(folder, image.size)
-        part = path.with_name(f".{path.name}.part")
-        to_file(image.url, part, image.size, image.digest, image.algorithm, progress, cancelled)
-        return part.replace(path)
+        yield
     except Damaged:
         raise BackendError(tr("The download of {name} is damaged and was deleted. Try again.", name=image.name)) from None
     except (OSError, http.client.HTTPException) as exc:
         raise BackendError(tr("{name} could not be downloaded: {exc}", name=image.name, exc=exc)) from None
+
+
+def fetch(image: CloudImage, folder: Path, progress=None, cancelled=None) -> Path:
+    """Deja la imagen en esa carpeta y devuelve su ruta. Si ya estaba y es la misma, no la vuelve a descargar."""
+    with explained(image):
+        folder.mkdir(parents=True, exist_ok=True)
+        path, ready = place(image, folder, cancelled)
+        if ready:
+            return path
+        require_space(folder, image.size)
+        part = path.with_name(f".{path.name}.part")
+        to_file(image.url, part, image.size, image.digest, image.algorithm, progress, cancelled)
+        return part.replace(path)

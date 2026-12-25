@@ -73,6 +73,11 @@ También se puede crear una máquina con un disco que ya tienes (qcow2, raw, VDI
 imagen de nube. BoxEmu lee qué es, activa UEFI si el disco lo necesita y trabaja con una copia o con el
 mismo archivo; los discos de otros programas siempre se copian.
 
+¿Aún no tienes la imagen de instalación? «Descargar…», junto a «Imagen ISO» en Nueva, muestra lo que publican ahora Debian,
+Ubuntu, Fedora, Linux Mint, openSUSE, Arch Linux, Alpine, Rocky Linux, AlmaLinux, FreeBSD, OpenBSD y FreeDOS. BoxEmu descarga
+la que elijas, la comprueba y completa lo demás; la lista dice cuáles se pueden instalar sin preguntas. Si se corta la
+conexión, la descarga sigue donde iba. La lista solo se consulta cuando la abres.
+
 La forma más rápida de tener una máquina Linux es «Descargar un sistema listo para usar», en Nueva → Disco duro: elige
 Debian, Ubuntu o Fedora, y BoxEmu descarga la imagen oficial, la comprueba y crea la máquina. La imagen se queda en tu
 carpeta de descargas para las siguientes.
@@ -135,6 +140,7 @@ su archivo, vuelve a ejecutar el programa y añade el idioma a `NAMES` en `boxem
   Fedora y FreeBSD.
 - `boxemu/disks.py`: reconoce un disco que ya existe.
 - `boxemu/cloudimages.py` y `download.py`: imágenes de nube oficiales y descargas comprobadas.
+- `boxemu/isos.py`: lista de ISO de instalación oficiales.
 - `boxemu/media.py`: discos e imágenes de todas las conexiones.
 - `boxemu/networks.py`: redes de libvirt y Docker.
 - `boxemu/firmware.py`: configuración de arranque UEFI de cada instantánea.
@@ -189,6 +195,9 @@ Al subir una etiqueta `v1.2.3` igual a `__version__` se construye, prueba y publ
 - Las máquinas con Windows antiguos no tienen UEFI ni carpetas compartidas, y no reciben actualizaciones de seguridad:
   desconecta su cable de red si no lo necesitan. Windows 7 se probó con la evaluación de Microsoft de 32 y 64 bits. 2000, XP,
   Vista, 95, 98 y Me no se han probado, porque no hay una copia oficial que descargar; la máquina de XP se probó con ReactOS.
+- La lista de ISO de instalación solo tiene imágenes para PC de 64 bits. La ventana de máquina nueva espera mientras se
+  descarga una. BoxEmu compara cada archivo con la suma que publica su proyecto, por HTTPS, pero no comprueba firmas. La
+  lista de Linux Mint sale de kernel.org, uno de sus espejos. Windows no está: Microsoft solo lo ofrece en su página.
 - OpenBSD se reconoce, pero su instalador se responde a mano.
 - Las redes de Docker no se editan: Docker no lo permite. Las de VirtualBox todavía no aparecen.
 - De VMware solo se importan máquinas; todavía no se listan ni se controlan.

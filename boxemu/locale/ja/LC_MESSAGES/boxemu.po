@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 14:35-0600\n"
+"POT-Creation-Date: 2026-12-25 16:36-0600\n"
 "Language: ja\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -915,6 +915,33 @@ msgstr "{label} をコピーできませんでした: {message}"
 #, python-brace-format
 msgid "Not enough space: up to {value:.1f} GB are needed and {value2:.1f} GB are free."
 msgstr "空き容量が不足しています。最大 {value:.1f} GB 必要ですが、空きは {value2:.1f} GB です。"
+
+msgid "Network installer"
+msgstr "ネットワークインストーラー"
+
+msgid "Desktop"
+msgstr "デスクトップ"
+
+msgid "Server"
+msgstr "サーバー"
+
+msgid "Full installer"
+msgstr "完全版インストーラー"
+
+msgid "Minimal, text only"
+msgstr "最小構成、テキストのみ"
+
+msgid "Installed by typing commands"
+msgstr "コマンドを入力してインストール"
+
+msgid "Small, for virtual machines"
+msgstr "小型、仮想マシン向け"
+
+msgid "Standard"
+msgstr "標準"
+
+msgid "Can be tried and installed"
+msgstr "試用とインストールが可能"
 
 msgid ""
 "Usage cannot be checked on all connections, so nothing was deleted.\n"
@@ -2380,6 +2407,50 @@ msgstr "特にありません。"
 
 msgid "Converting disks… It may take several minutes."
 msgstr "ディスクを変換中… 数分かかることがあります。"
+
+msgid "Download an installation image"
+msgstr "インストールイメージをダウンロード"
+
+msgid "Search: Debian, desktop, server…"
+msgstr "検索: Debian、デスクトップ、サーバー…"
+
+msgid "Contents"
+msgstr "内容"
+
+msgid "Size"
+msgstr "サイズ"
+
+msgid "Without questions"
+msgstr "質問なし"
+
+msgid "BoxEmu can answer the installer for you."
+msgstr "BoxEmu がインストーラーに代わりに回答できます。"
+
+msgid "its page"
+msgstr "同社のページ"
+
+#, python-brace-format
+msgid "Official images, for 64-bit PCs. BoxEmu checks each one and keeps it in your downloads folder. Windows is not here because Microsoft only offers it on {link}."
+msgstr "64 ビット PC 用の公式イメージです。BoxEmu は各イメージを検証し、ダウンロードフォルダーに保存します。Windows は Microsoft が{link}でのみ提供しているため、ここにはありません。"
+
+msgid "Try again"
+msgstr "再試行"
+
+msgid "Download and use"
+msgstr "ダウンロードして使用"
+
+msgid "Reading the list of images…"
+msgstr "イメージの一覧を読み込んでいます…"
+
+msgid "Yes"
+msgstr "はい"
+
+#, python-brace-format
+msgid "No answer from: {names}"
+msgstr "応答なし: {names}"
+
+msgid "Already downloaded"
+msgstr "ダウンロード済み"
 
 #, python-brace-format
 msgid "{count} selected"
@@ -3861,6 +3932,9 @@ msgstr "なし"
 msgid "Choose an installation image, or leave it empty"
 msgstr "インストールイメージを選択するか、空のままにしてください"
 
+msgid "Download…"
+msgstr "ダウンロード…"
+
 msgid "Virtual machine"
 msgstr "仮想マシン"
 
@@ -4027,9 +4101,6 @@ msgstr " この形式はスナップショットに対応していないため�
 msgid "Official image, already installed. It is kept in your downloads folder, so it can be used for more machines, and is not downloaded again while there is no newer one."
 msgstr "インストール済みの公式イメージです。ほかのマシンにも使えるようにダウンロードフォルダーに保存され、新しいものが出るまで再ダウンロードしません。"
 
-msgid "Reading the list of images…"
-msgstr "イメージの一覧を読み込んでいます…"
-
 msgid "Floppy disk image: the machine will start from it."
 msgstr "フロッピーディスクイメージです。マシンはここから起動します。"
 
@@ -4054,6 +4125,9 @@ msgstr "QEMU (ソフトウェアエミュレーション)"
 
 msgid "Images can only be downloaded for this computer's user connection."
 msgstr "イメージをダウンロードできるのは、このコンピューターのユーザー接続だけです。"
+
+msgid "Images can only be downloaded for machines on this computer."
+msgstr "イメージはこのコンピューター上のマシン用にのみダウンロードできます。"
 
 msgid "QEMU/KVM — remote over SSH"
 msgstr "QEMU/KVM — SSH 経由のリモート"
