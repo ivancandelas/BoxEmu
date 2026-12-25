@@ -14,9 +14,10 @@ import shutil
 import subprocess
 import sys
 from dataclasses import dataclass
+from functools import cache
 from pathlib import Path
 
-from . import versions
+from . import launcher, versions
 from .i18n import tr
 
 OK, MISSING, WARNING, NOT_APPLICABLE = "ok", "missing", "warning", "na"
@@ -228,6 +229,17 @@ class Probe:
 def own_viewer_available() -> bool:
     """¿Están los enlaces de spice-gtk para la ventana propia?"""
     return Probe().spice_gtk()
+
+
+@cache
+def picture_node() -> str:
+    """Gráfica cuya imagen saben mostrar las ventanas sin copiarla; vacío si ninguna. En otro proceso: un controlador
+    con problemas podría cerrar el programa."""
+    try:
+        return subprocess.run(launcher.command("ui.gl_surface"), cwd=launcher.ROOT, capture_output=True, text=True,
+                              timeout=20).stdout.strip()
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
 
 
 def _package_fix(system, key) -> dict:

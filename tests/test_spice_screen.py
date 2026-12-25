@@ -230,6 +230,53 @@ class ScreenTest(unittest.TestCase):
         self.screen.turn_off(1)
         self.assertEqual(asked[-1], (1, False, True))
 
+    def test_picture_from_the_graphics_card(self):
+        """Cada cuadro se confirma una sola vez, aunque haya varias ventanas, tapadas o cerradas."""
+        channel = self.display(0)
+        done, image = [], mock.Mock(fd=5, width=640, height=480)
+        channel.gl_draw_done = lambda: done.append(1)
+        channel.get_gl_scanout = lambda: image
+        frames = self.screen.frames
+        other = SpiceScreen(self.session)
+        other._frames = self.screen._frames
+        frames.add(other)
+        with mock.patch.object(SpiceScreen, "_new_surface", lambda _s: mock.Mock(isHidden=lambda: False)):
+            frames._changed()
+        self.assertEqual((self.screen.extent.toTuple(), self.screen.image, other.extent.toTuple()), ((640, 480), None, (640, 480)))
+        self.assertEqual(self.screen.to_guest(QPointF(100 + 400, 300)), QPoint(320, 240))
+        for screen in (self.screen, other):
+            screen.surface.exposed.return_value = True
+        frames._draw()
+        frames.painted(self.screen)
+        self.assertEqual(done, [])  # falta la otra
+        frames.painted(other)
+        frames.painted(other)
+        self.assertEqual(done, [1])
+        other.surface.exposed.return_value = False  # minimizada: no se la espera
+        frames._draw()
+        frames.painted(self.screen)
+        self.assertEqual(done, [1, 1])
+        self.screen.surface.exposed.return_value = False
+        frames._draw()  # nadie pinta: la máquina sigue, más despacio
+        self.assertEqual(done, [1, 1])
+        QTest.qWait(200)
+        self.assertEqual(done, [1, 1, 1])
+        other.surface.exposed.return_value = True
+        frames._draw()
+        other.leave()  # se cierra a mitad de un cuadro
+        self.assertEqual(done, [1, 1, 1, 1])
+        image.fd = -1  # la máquina apaga la pantalla: se queda la última imagen
+        frames._changed()
+        self.assertEqual(self.screen.extent.toTuple(), (640, 480))
+        self.screen._created(channel, 32, 800, 600, 3200, 0, ctypes.addressof(self.memory))
+        self.screen.surface.hide.assert_called_once()
+        self.screen.surface.isHidden = lambda: True
+        self.assertEqual((self.screen.extent.toTuple(), self.screen.picture().width()), ((800, 600), 800))
+        frames._draw()
+        self.screen._main_event(self.screen.main, None)  # conexión perdida con un cuadro pendiente
+        QTest.qWait(200)
+        self.assertEqual((done, self.screen.frames), ([1, 1, 1, 1], None))
+
     def test_wheel_adds_up_small_steps(self):
         for _ in range(4):
             QApplication.sendEvent(self.screen, QWheelEvent(

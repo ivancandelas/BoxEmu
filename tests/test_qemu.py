@@ -16,6 +16,8 @@ from dataclasses import replace
 from functools import partial
 from pathlib import Path
 
+import libvirt
+
 from boxemu import backend, disks, firmware, importer, media
 from boxemu.importer import Cancelled
 from boxemu.backend import SESSION, BackendError, Host, NewVM
@@ -156,6 +158,17 @@ class QemuTest(unittest.TestCase):
         h.power_off(u)
         h.take_snapshot(u, "s")
         self.assertEqual(len(h.snapshots(u)), 1)
+        saved = h._dom(u).XMLDesc(libvirt.VIR_DOMAIN_XML_INACTIVE)
+        for node, direct in ((str(min(Path("/dev/dri").glob("renderD*"))), True), ("/dev/dri/no-existe", False), ("", False)):
+            with self.subTest(node):
+                h.picture_node = lambda node=node: node
+                h.start(u)  # con una gráfica que no sirve, arranca igual, como está guardada
+                self.assertEqual(h.direct_picture(u), direct)
+                self.assertEqual(h._dom(u).XMLDesc(libvirt.VIR_DOMAIN_XML_INACTIVE), saved)
+                with self.assertRaisesRegex(BackendError, "3D"):
+                    h.save_state(u)
+                h.power_off(u)
+                self.assertTrue(h._dom(u).isPersistent())
 
     def test_export_and_import(self):
         h, target = self.host, Path(self.tmp.name) / "fuera" / "m.ova"

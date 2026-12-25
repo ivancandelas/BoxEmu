@@ -13,7 +13,7 @@ import gi
 
 gi.require_version("SpiceClientGLib", "2.0")
 from gi.repository import GObject, SpiceClientGLib as Spice  # noqa: E402
-from PySide6.QtCore import QPoint, QRect, QRectF, Qt, QTimer, Signal  # noqa: E402
+from PySide6.QtCore import QPoint, QRect, QRectF, QSize, Qt, QTimer, Signal  # noqa: E402
 from PySide6.QtGui import QColor, QCursor, QGuiApplication, QImage, QPainter, QPixmap  # noqa: E402
 from PySide6.QtWidgets import QWidget  # noqa: E402
 
@@ -56,12 +56,18 @@ class SpiceScreen(QWidget):
     hovered = Signal(int)       # altura del ratón, para la barra de pantalla completa
     mouse_mode = Signal(bool)   # la máquina pasó a manejar ella el puntero (True) o a seguir al del equipo
     dropped = Signal(list)      # archivos soltados sobre la pantalla
+    gl_failed = Signal()        # la imagen llega por la gráfica y aquí no se puede mostrar
 
-    def __init__(self, session, parent=None, monitor=0):
-        """monitor: cuál de los de la máquina se ve aquí. SPICE da un canal de imagen y otro de puntero a cada uno."""
+    def __init__(self, session, parent=None, monitor=0, gl=False):
+        """monitor: cuál de los de la máquina se ve aquí. SPICE da un canal de imagen y otro de puntero a cada uno.
+
+        gl: la máquina manda la imagen por la gráfica. Si no se dice, se prepara al llegar la primera, pero entonces Qt
+        vuelve a crear la ventana.
+        """
         super().__init__(parent)
         self.monitor = monitor
         self._sources = {}  # memoria de la imagen de cada monitor, aunque ahora no se vea
+        self._frames = {}  # lo mismo, cuando la imagen llega por la gráfica
         self._sized = set()  # monitores a los que ya se les pidió una resolución
         self.setAttribute(Qt.WA_OpaquePaintEvent)
         self.setFocusPolicy(Qt.StrongFocus)
@@ -69,6 +75,8 @@ class SpiceScreen(QWidget):
         self.scaling, self.fit_guest = True, True
         self._host_down = self._host_used = self._dim = False
         self.image: QImage | None = None
+        self.extent: QSize | None = None  # tamaño de lo que se ve, llegue como llegue
+        self.surface = self._new_surface() if gl else None
         self._source = None  # memoria de SPICE; se copia al llegar cada cambio
         self._down: set[int] = set()
         self._mask = self._wheel = 0
@@ -90,15 +98,15 @@ class SpiceScreen(QWidget):
 
     def join(self, other):
         """Muestra lo mismo que otra pantalla ya conectada, con sus mismos canales."""
-        self._sources, self._sized = other._sources, other._sized
+        self._sources, self._frames, self._sized = other._sources, other._frames, other._sized
         for channel in self._session.get_channels():
             self._channel(None, channel)
         if self.monitor == other.monitor:
             self._cursor, self._cursor_shown, self._cursor_at = other._cursor, other._cursor_shown, other._cursor_at
             if other.image is not None:
-                self._source, self.image = other._source, other.image.copy()
+                self._source, self.image, self.extent = other._source, other.image.copy(), other.extent
                 self._fix_size()
-        else:
+        if self.monitor != other.monitor or self.image is None:
             self._show_source()
         self._update_cursor(True)
 
@@ -110,8 +118,9 @@ class SpiceScreen(QWidget):
         if number == self.monitor:
             return
         self._release_buttons()
+        self._leave_frames()
         self.monitor, self.display, self.cursor_channel = number, None, None
-        self._source = self.image = self._cursor = self._cursor_at = None
+        self._source = self.image = self.extent = self._cursor = self._cursor_at = None
         self._cursor_shown = True
         for channel in self._session.get_channels():
             self._use(channel)
@@ -147,6 +156,7 @@ class SpiceScreen(QWidget):
         self._resize.stop()
         self._forget(self._signals)
         self._signals.clear()
+        self._leave_frames()
         self._source = self.main = self.inputs = None
 
     def _channel(self, _session, channel):
@@ -174,6 +184,7 @@ class SpiceScreen(QWidget):
             self._on(channel, "display-primary-create", self._created)
             self._on(channel, "display-primary-destroy", self._destroyed)
             self._on(channel, "display-invalidate", self._changed)
+            self._watch_frames(channel)
             self._use(channel)
 
     def _main_event(self, channel, event):
@@ -184,6 +195,9 @@ class SpiceScreen(QWidget):
         else:
             self.inputs = self._source = None
             self._sources.clear()
+            for frames in self._frames.values():
+                frames.stop(GObject.Object.disconnect)
+            self._frames.clear()
             self._sized.clear()
             self._down.clear()
             self._mask = 0
@@ -195,10 +209,11 @@ class SpiceScreen(QWidget):
         if self.fit_guest and self.main and self.inputs and self.main.get_property("agent-connected"):
             ratio = self.devicePixelRatioF()
             width, height = int(self.width() * ratio) & ~7, int(self.height() * ratio) & ~1
-            if self.image is None or self.monitor and self.monitor not in self._sized or \
-                    (width, height) != (self.image.width(), self.image.height()):
-                if self.monitor and 0 in self._sources and 0 not in self._sized:
-                    self._ask(0, *self._sources[0][3:], False)  # sin decirlo, la máquina apagaría el primero
+            if self.extent is None or self.monitor and self.monitor not in self._sized or \
+                    (width, height) != self.extent.toTuple():
+                first = self._extent_of(0)
+                if self.monitor and first and 0 not in self._sized:
+                    self._ask(0, *first.toTuple(), False)  # sin decirlo, la máquina apagaría el primero
                 self._ask(self.monitor, max(width, 320), max(height, 200), True)
 
     def _ask(self, monitor, width, height, now):
@@ -209,6 +224,8 @@ class SpiceScreen(QWidget):
     def resizeEvent(self, event):
         self._resize.start()
         super().resizeEvent(event)
+        if self.surface:
+            self.surface.fit()
         self._update_cursor()
 
     def _mine(self, channel) -> bool:
@@ -220,15 +237,27 @@ class SpiceScreen(QWidget):
             return
         number = channel.get_property("channel-id") if channel else self.monitor
         self._sources[number] = (int(data), stride, kind, width, height)
+        if number in self._frames:
+            self._frames[number].active = False  # desde ahora la imagen llega por aquí
         if number == self.monitor:
             self._show_source()
 
+    def _extent_of(self, number) -> QSize | None:
+        frames = self._frames.get(number)
+        if frames and frames.active:
+            return frames.size
+        return QSize(*self._sources[number][3:]) if number in self._sources else None
+
     def _show_source(self):
+        if self.frames and self.frames.active:
+            return self.frames_changed()
+        if self.surface:
+            self.surface.hide()
         self._source = self._sources.get(self.monitor)
         if self._source is None:
             return
         *_, kind, width, height = self._source
-        self.image = QImage(width, height, kind)
+        self.image, self.extent = QImage(width, height, kind), QSize(width, height)
         self.image.fill(Qt.black)
         self._copy(QRect(0, 0, width, height))
         self._fix_size()
@@ -274,13 +303,62 @@ class SpiceScreen(QWidget):
         painter.fillRect(area, Qt.black)
         painter.end()
 
+    # --- Imagen por la gráfica ----------------------------------------------------------
+    @property
+    def frames(self):
+        return self._frames.get(self.monitor)
+
+    def _new_surface(self):
+        from .gl_surface import GlSurface  # solo si hace falta: carga OpenGL
+        return GlSurface(self)
+
+    def _watch_frames(self, channel):
+        """Un solo Frames por monitor, compartido con las demás ventanas de la máquina."""
+        number = channel.get_property("channel-id")
+        if number not in self._frames or self._frames[number].channel is not channel:
+            from .gl_surface import Frames
+            self._frames[number] = Frames(channel, on_signal)
+        if number == self.monitor:
+            self.frames.add(self)
+
+    def _leave_frames(self):
+        if self.frames:
+            self.frames.remove(self)
+
+    def frames_changed(self):
+        """Llegó otra imagen, casi siempre porque cambió la resolución."""
+        self.surface = self.surface or self._new_surface()
+        changed = self.extent != self.frames.size
+        self._source, self.image, self.extent = None, None, self.frames.size
+        self.surface.show()
+        if changed:
+            self._fix_size()
+            self._update_cursor()
+            self.resized.emit(*self.extent.toTuple())
+        self.update()
+
+    def frame_drawn(self) -> bool:
+        """La máquina terminó un cuadro. Falso si esta ventana no lo va a pintar."""
+        self.painted.emit()
+        if not self.surface or not self.surface.exposed():
+            return False
+        self.surface.fit()
+        self.surface.update()
+        return True
+
+    def picture(self) -> QImage | None:
+        """Copia de la imagen de la máquina, a su tamaño."""
+        if self.surface and not self.surface.isHidden():
+            return self.surface.picture()
+        return self.image.copy() if self.image is not None else None
+
     # --- Dibujo -------------------------------------------------------------------
     def _frame(self) -> QRectF:
         """Dónde cae la imagen: centrada, sin deformar y, si cabe, punto por punto."""
-        if self.image is None:
+        if self.extent is None:
             return QRectF()
         ratio = self.devicePixelRatioF()
-        w, h = self.image.width(), self.image.height()
+        w, h = self.extent.toTuple()
         free_x, free_y = self.width() * ratio - w, self.height() * ratio - h
         # La resolución se pide en múltiplos de 8: por ese resto no se amplía, que se vería borroso.
         if not self.scaling or (-1 < free_x < 8 and free_y > -1) or (-1 < free_y < 2 and free_x > -1):
@@ -300,11 +378,11 @@ class SpiceScreen(QWidget):
 
     def _fix_size(self):
         """Sin escalar, la ventana muestra barras si la imagen no cabe."""
-        if self.scaling or self.image is None:
+        if self.scaling or self.extent is None:
             self.setMinimumSize(0, 0)
         else:
             k = 1 / self.devicePixelRatioF()
-            self.setMinimumSize(round(self.image.width() * k), round(self.image.height() * k))
+            self.setMinimumSize(round(self.extent.width() * k), round(self.extent.height() * k))
         self.update()
 
     def set_dim(self, on):
@@ -314,7 +392,7 @@ class SpiceScreen(QWidget):
 
     def _place(self, area: QRect) -> QRectF:
         frame = self._frame()
-        k = frame.width() / self.image.width()
+        k = frame.width() / self.extent.width()
         return QRectF(frame.x() + area.x() * k, frame.y() + area.y() * k, area.width() * k, area.height() * k)
 
     def _to_widget(self, area: QRect) -> QRect:
@@ -322,24 +400,35 @@ class SpiceScreen(QWidget):
 
     def to_guest(self, point) -> QPoint:
         frame = self._frame()
-        k = self.image.width() / frame.width()
+        k = self.extent.width() / frame.width()
         x, y = (point.x() - frame.x()) * k, (point.y() - frame.y()) * k
-        return QPoint(max(0, min(self.image.width() - 1, int(x))),
-                      max(0, min(self.image.height() - 1, int(y))))
+        return QPoint(max(0, min(self.extent.width() - 1, int(x))),
+                      max(0, min(self.extent.height() - 1, int(y))))
+
+    def update(self, *area):
+        surface = self.surface if self.surface and not self.surface.isHidden() else None
+        surface.update() if surface else super().update(*area)
+
+    def exact(self, frame) -> bool:
+        """¿Cada punto de la máquina cae en uno de la pantalla?"""
+        return abs(frame.width() * self.devicePixelRatioF() - self.extent.width()) < 1
+
+    def paint_over(self, painter, frame):
+        """Lo que va encima de la imagen: el puntero, si lo mueve la máquina, y el atenuado."""
+        spot = self._cursor_area()
+        if spot:
+            painter.drawImage(self._place(spot), self._cursor[0])
+        if self._dim:
+            painter.fillRect(frame, QColor(0, 0, 0, 128))
 
     def paintEvent(self, event):
         painter = QPainter(self)
         painter.fillRect(event.rect(), Qt.black)
         if self.image is not None:
             frame = self._frame()
-            exact = abs(frame.width() * self.devicePixelRatioF() - self.image.width()) < 1
-            painter.setRenderHint(QPainter.SmoothPixmapTransform, not exact)
+            painter.setRenderHint(QPainter.SmoothPixmapTransform, not self.exact(frame))
             painter.drawImage(frame, self.image)
-            spot = self._cursor_area()
-            if spot:
-                painter.drawImage(self._place(spot), self._cursor[0])
-            if self._dim:
-                painter.fillRect(frame, QColor(0, 0, 0, 128))
+            self.paint_over(painter, frame)
 
     # --- Puntero --------------------------------------------------------------------
     def _absolute(self) -> bool:
@@ -378,7 +467,7 @@ class SpiceScreen(QWidget):
         self._cursor_at = QPoint(x, y)
         self._show_cursor(True)
         for area in (before, self._cursor_area()):
-            if area and self.image is not None:
+            if area and self.extent is not None:
                 self.update(self._to_widget(area))
 
     def _show_cursor(self, on):
@@ -390,7 +479,7 @@ class SpiceScreen(QWidget):
         """El puntero de la máquina, al mismo tamaño que su imagen."""
         ratio = self.devicePixelRatioF()
         frame = self._frame()
-        scale = max(0.5 / ratio, frame.width() / self.image.width()) if self.image and frame.width() else 1 / ratio
+        scale = max(0.5 / ratio, frame.width() / self.extent.width()) if self.extent and frame.width() else 1 / ratio
         if changed and self.main and not self._absolute():
             self.update()  # se dibuja dentro de la imagen
         if not changed and abs(scale - self._cursor_scale) < 0.01:
@@ -495,7 +584,7 @@ class SpiceScreen(QWidget):
                 self._follow(event.globalPosition().toPoint())
             return
         self.hovered.emit(int(event.position().y()))
-        if self.inputs and self.image is not None and self._absolute():
+        if self.inputs and self.extent is not None and self._absolute():
             p = self.to_guest(event.position())
             self.inputs.position(p.x(), p.y(), self.monitor, self._mask)
 

@@ -47,6 +47,9 @@ for platform in xcb wayland; do
 done
 "$boxemu" --module qtviewer --help >/dev/null
 say "visor de Qt"
+QT_QPA_PLATFORM=offscreen "$boxemu" --module ui.gl_surface 2>/tmp/gl.txt || { cat /tmp/gl.txt; exit 1; }
+if grep Traceback /tmp/gl.txt; then cat /tmp/gl.txt; exit 1; fi
+say "imagen por la gráfica"
 DISPLAY=:9 "$boxemu" --module viewer --help >/dev/null
 say "visor de GTK"
 if [[ $package == *.deb ]]; then

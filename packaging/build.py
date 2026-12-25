@@ -18,7 +18,8 @@ VERSION = re.search(r'__version__ = "([^"]+)"', (ROOT / "boxemu/__init__.py").re
 RUNTIME = ("https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64",
            "2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d")
 
-MODULES = ("QtCore", "QtDBus", "QtGui", "QtNetwork", "QtSvg", "QtWidgets")
+MODULES = ("QtCore", "QtDBus", "QtGui", "QtNetwork", "QtOpenGL", "QtOpenGLWidgets", "QtSvg",
+           "QtWidgets")
 PLUGINS = ("platforms/libqwayland.so", "platforms/libqxcb.so", "platforms/libqoffscreen.so", "platformthemes",
            "platforminputcontexts/libcompose*", "platforminputcontexts/libibus*", "imageformats/libqgif.so",
            "imageformats/libqico.so", "imageformats/libqjpeg.so", "imageformats/libqsvg.so", "iconengines",

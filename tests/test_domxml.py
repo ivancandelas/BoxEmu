@@ -175,6 +175,21 @@ class DomXmlTest(unittest.TestCase):
         cfg.accel3d = True
         self.assertFalse(cfg.accel3d)
 
+    def test_picture_without_copies(self):
+        cfg = self.make()
+        self.assertFalse(cfg.show_directly("/dev/dri/renderD128"))  # sin 3D no hay nada que ganar
+        cfg.accel3d = True
+        saved = cfg.to_xml()
+        self.assertTrue(cfg.show_directly("/dev/dri/renderD129"))
+        cfg = DomainConfig(cfg.to_xml())
+        self.assertEqual((cfg.accel3d, cfg.direct_picture, cfg.graphics, len(cfg.root.findall("devices/graphics")),
+                          cfg.root.find("devices/graphics/gl").get("rendernode")), (True, True, "spice", 1, "/dev/dri/renderD129"))
+        for old, new in (('<listen type="none"', '<listen type="address"'), ('type="spice"', 'type="spice" autoport="yes"')):
+            cfg = DomainConfig(saved.replace(old, new))  # se ve desde otros equipos: se queda como está
+            before = cfg.to_xml()
+            self.assertFalse(cfg.show_directly("/dev/dri/renderD128"))
+            self.assertEqual(cfg.to_xml(), before)
+
     def test_group(self):
         cfg = self.make()
         self.assertEqual(cfg.group, "")

@@ -130,6 +130,29 @@ class VMWindow(Gtk.ApplicationWindow):
         on_signal(channel, "open-fd", self._on_open_fd)
         if isinstance(channel, SpiceClientGLib.MainChannel):
             on_signal(channel, "channel-event", self._on_main_event)
+        if isinstance(channel, SpiceClientGLib.DisplayChannel):
+            self._first_picture(channel)
+
+    def _first_picture(self, channel):
+        """Con 3D completo, spice-gtk pierde la imagen que recibe al conectar si aún no preparó la gráfica, y la ventana
+        se queda negra hasta que la máquina dibuja otra. Se le vuelve a entregar."""
+        def again():
+            if not self._closing and (image := channel.get_gl_scanout()) is not None and image.fd >= 0:
+                GObject.Object.notify(channel, "gl-scanout")
+                self._repaint(self.display)
+            return False
+
+        def arrived(*_):
+            GObject.Object.disconnect(channel, number)
+            for wait in (200, 1000):
+                GLib.timeout_add(wait, again)
+        number = GObject.Object.connect(channel, "notify::gl-scanout", arrived)
+
+    def _repaint(self, widget):
+        if isinstance(widget, Gtk.GLArea):
+            widget.queue_render()
+        elif isinstance(widget, Gtk.Container):
+            widget.forall(self._repaint)
 
     def _on_open_fd(self, channel, _with_tls):
         try:

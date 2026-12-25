@@ -55,6 +55,9 @@ class FakeHost:
         return SimpleNamespace(name="prueba", state=self.state, active=self.state != "off", config=self.config,
                                snapshots=0)
 
+    def direct_picture(self, _uuid):
+        return False
+
     def snapshot_limit(self, cfg):
         return self.limit if cfg.efi else ""
 

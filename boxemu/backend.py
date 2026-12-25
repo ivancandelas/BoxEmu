@@ -227,6 +227,7 @@ class Host:
         self._forward_lock = threading.Lock()
         self._libvirt: tuple[int, int] | None = None
         self.cpus: dict | None = None  # reparto con VirtualBox; ver coexist.py
+        self.picture_node = lambda: ""  # gráfica con la que se puede ver la imagen sin copiarla; la pone la ventana
         self.limits: Machine | None = None  # se consulta con el primer sondeo
 
     @property
@@ -488,8 +489,16 @@ class Host:
         media = self._installer(cfg)
         cloud = autoinstall.Media(cfg.answers) if self._cloud_pending(cfg) else None
 
+        direct = bool(cfg.accel3d and self.session and self.local and not media and not cloud
+                      and not dom.hasManagedSaveImage() and (node := self.picture_node()) and cfg.show_directly(node))
+
         def create(flags=0):
-            if cloud:
+            if direct:
+                try:
+                    self.conn.createXML(cfg.to_xml(), flags)
+                except libvirt.libvirtError:  # esa gráfica no sirve para esto: como está guardada
+                    dom.createWithFlags(flags)
+            elif cloud:
                 cfg.tell_through(str(cloud.log), autoinstall.CHANNEL)
                 self.conn.createXML(cfg.to_xml(), flags)
             elif media:  # solo este arranque lleva el instalador preparado; la máquina guardada no cambia
@@ -570,6 +579,10 @@ class Host:
     def state_limit(self, cfg: DomainConfig) -> str:
         """Por qué no se puede guardar el estado en marcha; vacío si se puede."""
         return accel3d_limit(cfg) or (self.shares_limit() if cfg.shares else "")
+
+    def direct_picture(self, uuid) -> bool:
+        """Cómo se inició esta vez; en la máquina guardada no consta."""
+        return DomainConfig(self._dom(uuid).XMLDesc()).direct_picture
 
     @staticmethod
     def _require_no_accel3d(dom):

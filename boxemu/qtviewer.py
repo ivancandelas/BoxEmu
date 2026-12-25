@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import signal
 import sys
 import time
@@ -57,19 +58,20 @@ class VMWindow(QMainWindow):
         self.usb = None
         self.inhibitor, self._captured = None, False
         self.settings = QSettings("boxemu", "boxemu")
+        gl = host.direct_picture(uuid)
         if first:
             self.session, self.clipboard, self.transfers = first.session, first.clipboard, first.transfers
             self.microphone = first.microphone
             used = {w.screen.monitor for w in self.group if w is not self}
             free = [n for n in range(first.screen.monitors()) if n not in used]
-            self.screen = SpiceScreen(self.session, monitor=free[0] if free else first.screen.monitor)
+            self.screen = SpiceScreen(self.session, monitor=free[0] if free else first.screen.monitor, gl=gl)
             self.screen.fit_guest = bool(free)  # si repite monitor, la resolución la sigue decidiendo la otra
             self._lost = first._lost
         else:
             self.session = Spice.Session()
             # Antes que la pantalla: cada canal pide su descriptor en cuanto se conecta.
             on_signal(self.session, "channel-new", self._channel)
-            self.screen = SpiceScreen(self.session)
+            self.screen = SpiceScreen(self.session, gl=gl)
             self.clipboard = Clipboard(self.session, QApplication.clipboard())
             mode = self.settings.value(f"clipboard/{uuid}", BOTH)
             # La versión 0.2.0 guardaba solo encendido o apagado.
@@ -89,6 +91,7 @@ class VMWindow(QMainWindow):
         self._mouse_hint = QTimer(self, singleShot=True, interval=1500, timeout=self._explain_mouse)
         self.screen.mouse_mode.connect(self._mouse_mode)
         self.screen.dropped.connect(self.send_files)
+        self.screen.gl_failed.connect(self._gl_failed)
 
         self.area = QScrollArea(widget=self.screen, widgetResizable=True, frameShape=QFrame.NoFrame)
         self.area.setFocusPolicy(Qt.NoFocus)
@@ -136,6 +139,11 @@ class VMWindow(QMainWindow):
     def _connected(self):
         self._lost = False
         self._refresh()
+
+    def _gl_failed(self):
+        QMessageBox.warning(self, tr("3D acceleration"), tr(
+            "The graphics driver of this computer cannot show the picture of this machine. Shut it down and turn off 3D "
+            "acceleration in Settings → Display."))
 
     def _disconnected(self):
         if not self._closing:
@@ -577,16 +585,16 @@ class VMWindow(QMainWindow):
         return window
 
     def fit_window(self):
-        image = self.screen.image
+        image = self.screen.extent
         if image is not None and not self.isFullScreen():
             ratio = self.devicePixelRatioF()
             self.resize(self.width() - self.area.width() + round(image.width() / ratio),
                         self.height() - self.area.height() + round(image.height() / ratio))
 
     def screenshot(self):
-        if self.screen.image is None:
+        image = self.screen.picture()
+        if image is None:
             return
-        image = self.screen.image.copy()
         name = f"{self.vm.name} {time.strftime('%Y-%m-%d %H.%M.%S')}.png".replace("/", "-")
         path, _ = QFileDialog.getSaveFileName(self, tr("Save screenshot"), str(Path.home() / name),
                                               tr("PNG image (*.png)"))
@@ -921,6 +929,9 @@ def main():
     parser.add_argument("uuid")
     args = parser.parse_args()
     signal.signal(signal.SIGINT, signal.SIG_DFL)
+    os.environ.setdefault("QT_XCB_GL_INTEGRATION", "xcb_egl")  # en X11, Qt usaría GLX, que no sabe mostrar el 3D completo
+    # La ventana se vuelve a crear al cambiar la barra integrada: sin esto, la imagen por la gráfica se perdería.
+    QApplication.setAttribute(Qt.AA_ShareOpenGLContexts)
     app = QApplication([APP_ID])
     app.setApplicationName("BoxEmu")
     GLib.set_application_name("BoxEmu")  # el nombre que muestra el control de volumen

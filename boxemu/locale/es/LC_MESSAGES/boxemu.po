@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 17:17-0600\n"
+"POT-Creation-Date: 2026-12-25 11:11-0600\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
 "Language: es\n"
@@ -965,6 +965,12 @@ msgstr "Ctrl derecho"
 #, python-brace-format
 msgid "Could not open the display: {exc}"
 msgstr "No se pudo abrir la pantalla: {exc}"
+
+msgid "3D acceleration"
+msgstr "Aceleración 3D"
+
+msgid "The graphics driver of this computer cannot show the picture of this machine. Shut it down and turn off 3D acceleration in Settings → Display."
+msgstr "El controlador gráfico de este equipo no puede mostrar la imagen de esta máquina. Apágala y quita la aceleración 3D en Configuración → Pantalla."
 
 msgid "The picture was lost. Most likely the machine was opened in another window: it can only be viewed in one at a time."
 msgstr "Se perdió la imagen. Lo más probable es que la máquina se haya abierto en otra ventana: solo se puede ver en una a la vez."
@@ -2165,9 +2171,6 @@ msgstr "Conexión"
 
 msgid "Board"
 msgstr "Placa"
-
-msgid "3D acceleration"
-msgstr "Aceleración 3D"
 
 msgid "None (text console)"
 msgstr "Ninguno (consola de texto)"

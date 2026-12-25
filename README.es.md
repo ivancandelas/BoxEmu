@@ -181,8 +181,9 @@ Al subir una etiqueta `v1.2.3` igual a `__version__` se construye, prueba y publ
 - En la conexión del sistema, cancelar un clon espera a que termine el disco en curso.
 - De Docker Hub solo se descargan imágenes públicas.
 - La aceleración 3D (Configuración → Pantalla) es solo para máquinas Linux en la conexión de usuario de este equipo. Con ella
-  no hay vista previa, ni se puede guardar el estado o tomar instantáneas encendida. La imagen sigue en unas 33 por segundo.
-  Probada con Fedora y gráfica Intel.
+  no hay vista previa, ni se puede guardar el estado o tomar instantáneas encendida. La imagen es
+  tan fluida como el monitor si el controlador gráfico sabe compartirla con la ventana; si no, se queda en unas 33 por segundo.
+  Probada con Fedora y gráfica Intel, no con NVIDIA ni AMD.
 - Con carpetas compartidas conectadas no se puede guardar el estado ni tomar
   instantáneas encendida; en el invitado escribe el usuario 1000, no root.
 - Con UEFI, las instantáneas exigen apagar la máquina; incluyen su configuración de arranque (NVRAM) solo en

@@ -500,7 +500,7 @@ class DomainConfig:
     @accel3d.setter
     def accel3d(self, on):
         """La máquina dibuja con la gráfica del equipo (virgl), y «egl-headless» entrega la imagen ya hecha a SPICE, así
-        que sirve cualquier visor. SPICE con GL pasaría de 33 imágenes por segundo, pero el visor Qt no sabe mostrarlo."""
+        que sirve cualquier visor, a 33 imágenes por segundo. Al iniciar se intenta algo mejor: show_directly."""
         if on == self.accel3d or on and self.video != "virtio":
             return
         model = self.root.find("devices/video/model")
@@ -511,6 +511,25 @@ class DomainConfig:
         if on:
             _sub(model, "acceleration", accel3d="yes")
             _sub(self.devices, "graphics", type="egl-headless")
+
+    @property
+    def direct_picture(self) -> bool:
+        """¿La imagen va de la gráfica a la ventana sin copiarse?"""
+        return self.root.find("devices/graphics[@type='spice']/gl[@enable='yes']") is not None
+
+    def show_directly(self, node) -> bool:
+        """SPICE con GL, sin el tope de 33 imágenes por segundo. Solo para un arranque: así la máquina guardada sirve en
+        cualquier equipo. QEMU no lo admite si SPICE escucha en la red."""
+        spice = self.root.find("devices/graphics[@type='spice']")
+        if not self.accel3d or spice is None or spice.get("port") or spice.get("autoport") == "yes" or \
+                {el.get("type") for el in spice.findall("listen")} != {"none"}:
+            return False
+        for el in self.devices.findall("graphics[@type='egl-headless']"):
+            self.devices.remove(el)
+        for el in spice.findall("gl"):
+            spice.remove(el)
+        _sub(spice, "gl", enable="yes", rendernode=node)
+        return True
 
     @property
     def graphics(self) -> str:

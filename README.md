@@ -184,8 +184,9 @@ Pushing a `v1.2.3` tag that matches `__version__` builds, tests and publishes th
 - On the system connection, cancelling a clone waits for the current disk to finish.
 - Only public images are downloaded from Docker Hub.
 - 3D acceleration (Settings → Display) is only for Linux machines on this computer's user connection. With it there is no
-  preview, and you cannot save the state or take snapshots while running. The picture stays at about 33 images per second. Tried with
-  Fedora and Intel graphics.
+  preview, and you cannot save the state or take snapshots while running. The picture is as smooth as your monitor when
+  the graphics driver can share it with the window; if it cannot, it stays at about 33 images per second. Tried with Fedora
+  and Intel graphics, not with NVIDIA or AMD.
 - With shared folders connected you cannot save the state or take snapshots while running, unless you
   have libvirt 11.3 and virtiofsd 1.13 or later; in the guest, user 1000 can write, not root.
 - With UEFI, snapshots require the machine to be powered off, unless libvirt is 10.10 or later and the

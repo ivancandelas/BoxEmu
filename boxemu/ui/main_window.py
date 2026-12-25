@@ -24,7 +24,7 @@ from ..external import LOOSE, VBOX, available
 from ..hosts import detected, open_host
 from ..i18n import LANGUAGE, tr, trc, trn
 from ..importer import Cancelled
-from ..system_check import own_viewer_available
+from ..system_check import own_viewer_available, picture_node
 from ..groups import Groups
 from ..trash import Trash, default_path
 from ..usage import History, Meter
@@ -721,6 +721,7 @@ class MainWindow(QMainWindow):
         if uri in self.hosts:
             return
         self.hosts[uri] = open_host(uri)
+        self.hosts[uri].picture_node = picture_node
         group = self.groups[uri] = QTreeWidgetItem([host_label(uri)])
         group.setIcon(0, engine_icon(uri))
         group.setData(0, HOST_ROLE, uri)
