@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 16:55-0600\n"
+"POT-Creation-Date: 2026-12-25 17:14-0600\n"
 "Language: ko\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -916,6 +916,29 @@ msgstr "{label}을(를) 복사할 수 없습니다: {message}"
 msgid "Not enough space: up to {value:.1f} GB are needed and {value2:.1f} GB are free."
 msgstr "공간이 부족합니다. 최대 {value:.1f}GB가 필요하지만 여유 공간은 {value2:.1f}GB입니다."
 
+msgid "The name can only have letters without accents, digits and hyphens, and starts with a letter (63 at most)."
+msgstr "이름에는 악센트 없는 영문자, 숫자, 하이픈만 쓸 수 있으며 영문자로 시작해야 합니다(최대 63자)."
+
+#, python-brace-format
+msgid "The folder “{path}” does not exist."
+msgstr "폴더 “{path}”이(가) 없습니다."
+
+#, python-brace-format
+msgid "Type where “{path}” will appear in the container, for example /mnt/files."
+msgstr "“{path}”이(가) 컨테이너에서 나타날 위치를 입력하세요. 예: /mnt/files."
+
+msgid "Two folders use the same path in the container."
+msgstr "두 폴더가 컨테이너에서 같은 경로를 사용합니다."
+
+msgid "The same port of this computer is used twice."
+msgstr "이 컴퓨터의 같은 포트가 두 번 사용되었습니다."
+
+msgid "The container could not start:"
+msgstr "컨테이너를 시작할 수 없습니다:"
+
+msgid "Shut down the container to change its name."
+msgstr "이름을 바꾸려면 컨테이너를 종료하세요."
+
 msgid "Network installer"
 msgstr "네트워크 설치 프로그램"
 
@@ -1794,6 +1817,9 @@ msgstr "{} 컨테이너가 표시되지 않습니다."
 msgid "Add your user to the “docker” group with “sudo usermod -aG docker $USER”. That group gives full control of the computer."
 msgstr "“sudo usermod -aG docker $USER” 명령으로 사용자를 “docker” 그룹에 추가하십시오. 이 그룹은 컴퓨터에 대한 모든 권한을 가집니다."
 
+msgid "Add your user to the “incus-admin” group with “sudo usermod -aG incus-admin $USER”. That group gives full control of the computer."
+msgstr "“sudo usermod -aG incus-admin $USER”로 사용자를 “incus-admin” 그룹에 추가하세요. 이 그룹은 컴퓨터를 완전히 제어할 수 있습니다."
+
 msgid "Free space"
 msgstr "여유 공간"
 
@@ -2408,6 +2434,62 @@ msgstr "특이 사항 없음."
 msgid "Converting disks… It may take several minutes."
 msgstr "디스크 변환 중… 몇 분 정도 걸릴 수 있습니다."
 
+msgid "Start when the computer starts"
+msgstr "컴퓨터를 켤 때 시작"
+
+msgid "Allow Docker inside"
+msgstr "내부에서 Docker 허용"
+
+msgid "Lets the container create other containers. It isolates it a little less from this computer."
+msgstr "컨테이너가 다른 컨테이너를 만들 수 있게 합니다. 이 컴퓨터와의 격리가 조금 약해집니다."
+
+msgid "Folder on this computer"
+msgstr "이 컴퓨터의 폴더"
+
+msgid "What the container writes in them will belong to the administrator (root) of this computer."
+msgstr "컨테이너가 여기에 쓴 내용은 이 컴퓨터의 관리자(root) 소유가 됩니다."
+
+#, python-brace-format
+msgid "Ports already in use on this computer: {ports}. The container will not start."
+msgstr "이 컴퓨터에서 이미 사용 중인 포트: {ports}. 컨테이너가 시작되지 않습니다."
+
+msgid "New LXC container"
+msgstr "새 LXC 컨테이너"
+
+msgid "A complete system that shares this computer's kernel: lighter than a virtual machine and, unlike a Docker container, it keeps everything you install in it."
+msgstr "이 컴퓨터의 커널을 공유하는 완전한 시스템입니다. 가상 머신보다 가볍고, Docker 컨테이너와 달리 설치한 것이 모두 유지됩니다."
+
+msgid "Search: Debian, Ubuntu, Alpine…"
+msgstr "검색: Debian, Ubuntu, Alpine…"
+
+msgid "Variant"
+msgstr "변형"
+
+msgid "Download"
+msgstr "다운로드"
+
+msgid "Try again"
+msgstr "다시 시도"
+
+msgid "Suggested when you choose the image"
+msgstr "이미지를 선택하면 제안합니다"
+
+msgid "Change memory, ports, folders and more"
+msgstr "메모리, 포트, 폴더 등 변경"
+
+msgid "Docker's firewall may leave it without Internet. If that happens, run this in a terminal; it lasts until you restart the computer:"
+msgstr "Docker 방화벽 때문에 인터넷에 연결되지 않을 수 있습니다. 그럴 경우 터미널에서 다음을 실행하세요. 컴퓨터를 다시 시작할 때까지 유지됩니다:"
+
+msgid "Reading the list of images…"
+msgstr "이미지 목록을 읽는 중…"
+
+#, python-brace-format
+msgid "“{name}” already exists. Use another name."
+msgstr "“{name}”이(가) 이미 있습니다. 다른 이름을 사용하십시오."
+
+msgid "The changes are applied without restarting it."
+msgstr "다시 시작하지 않고 변경 사항이 적용됩니다."
+
 msgid "Download an installation image"
 msgstr "설치 이미지 다운로드"
 
@@ -2433,12 +2515,6 @@ msgstr "자사 페이지"
 msgid "Official images, for 64-bit PCs. BoxEmu checks each one and keeps it in your downloads folder. Windows is not here because Microsoft only offers it on {link}."
 msgstr "64비트 PC용 공식 이미지입니다. BoxEmu가 각 이미지를 확인하고 다운로드 폴더에 보관합니다. Windows는 Microsoft가 {link}에서만 제공하므로 여기에 없습니다."
 
-msgid "Try again"
-msgstr "다시 시도"
-
-msgid "Reading the list of images…"
-msgstr "이미지 목록을 읽는 중…"
-
 msgid "Yes"
 msgstr "예"
 
@@ -2463,6 +2539,9 @@ msgstr "QEMU/KVM — 시스템"
 msgid "Podman — user"
 msgstr "Podman — 사용자"
 
+msgid "LXC — Incus"
+msgstr "LXC — Incus"
+
 msgid "QEMU outside BoxEmu"
 msgstr "BoxEmu 외부의 QEMU"
 
@@ -2477,6 +2556,9 @@ msgstr "새로 만들기"
 
 msgid "New container…"
 msgstr "새 컨테이너…"
+
+msgid "New LXC container…"
+msgstr "새 LXC 컨테이너…"
 
 msgid "Disks and images…"
 msgstr "디스크 및 이미지…"
@@ -2902,6 +2984,36 @@ msgstr ""
 msgid "{image} was downloaded"
 msgstr "{image}을(를) 다운로드했습니다"
 
+msgid "LXC containers need Incus, which is not among your connections."
+msgstr "LXC 컨테이너에는 Incus가 필요하지만 연결 목록에 없습니다."
+
+msgid "The computer check says how to install it. If it is already installed, add it in File → Add connection."
+msgstr "컴퓨터 확인에서 설치 방법을 알려 줍니다. 이미 설치되어 있으면 파일 → 연결 추가에서 추가하세요."
+
+msgid "Check computer"
+msgstr "컴퓨터 확인"
+
+#, python-brace-format
+msgid "“{name}” is ready."
+msgstr "“{name}”이(가) 준비되었습니다."
+
+#, python-brace-format
+msgid "Creating “{name}” with {image}"
+msgstr "{image}(으)로 “{name}” 만드는 중"
+
+msgid "Querying connections"
+msgstr "연결 조회 중"
+
+msgid "Save settings"
+msgstr "설정 저장"
+
+#, python-brace-format
+msgid "The settings of “{name}” were saved."
+msgstr "“{name}”의 설정을 저장했습니다."
+
+msgid "Open settings"
+msgstr "설정 열기"
+
 msgid "First add Docker or Podman in File → Add connection."
 msgstr "먼저 파일 → 연결 추가에서 Docker 또는 Podman을 추가하십시오."
 
@@ -2919,18 +3031,11 @@ msgid "There is no QEMU connection available."
 msgstr "사용할 수 있는 QEMU 연결이 없습니다."
 
 #, python-brace-format
-msgid "Creating “{name}” with {image}"
-msgstr "{image}(으)로 “{name}” 만드는 중"
-
-#, python-brace-format
 msgid "Copying the disk of “{name}”"
 msgstr "“{name}”의 디스크 복사 중"
 
 msgid "Create machine"
 msgstr "머신 만들기"
-
-msgid "Querying connections"
-msgstr "연결 조회 중"
 
 #, python-brace-format
 msgid "{name} is ready in your downloads folder."
@@ -2945,23 +3050,9 @@ msgstr "가져오려면 이 컴퓨터의 “QEMU/KVM — 사용자” 연결을 
 msgid "Querying the computer"
 msgstr "컴퓨터 조회 중"
 
-msgid "Save settings"
-msgstr "설정 저장"
-
-msgid "Open settings"
-msgstr "설정 열기"
-
-#, python-brace-format
-msgid "The settings of “{name}” were saved."
-msgstr "“{name}”의 설정을 저장했습니다."
-
 #, python-brace-format
 msgid "“{name}” was recreated. The previous one is in the trash."
 msgstr "“{name}”을(를) 다시 만들었습니다. 이전 컨테이너는 휴지통에 있습니다."
-
-#, python-brace-format
-msgid "“{name}” is ready."
-msgstr "“{name}”이(가) 준비되었습니다."
 
 #, python-brace-format
 msgid "Cloning “{name}”"
@@ -3837,6 +3928,9 @@ msgstr "디스크:\n"
 msgid "Also delete their disks"
 msgstr "디스크도 삭제"
 
+msgid "LXC containers are deleted with everything saved in them."
+msgstr "LXC 컨테이너는 그 안에 저장된 모든 내용과 함께 삭제됩니다."
+
 msgid "For containers, whatever was saved outside their volumes is lost. Images and named volumes are not deleted."
 msgstr "컨테이너의 경우 볼륨 밖에 저장한 내용은 손실됩니다. 이미지와 이름 있는 볼륨은 삭제되지 않습니다."
 
@@ -3952,9 +4046,6 @@ msgstr "권장 설정으로 되돌리기"
 msgid "Recommended for {name}"
 msgstr "{name}에 권장"
 
-msgid "Suggested when you choose the image"
-msgstr "이미지를 선택하면 제안합니다"
-
 msgid "Create a new one"
 msgstr "새로 만들기"
 
@@ -4067,10 +4158,6 @@ msgstr "머신 이름을 입력하십시오."
 msgid "“{name}” already exists and is in the trash. Recover it, delete it forever or use another name."
 msgstr "“{name}”이(가) 이미 있으며 휴지통에 있습니다. 복구하거나 완전히 삭제하거나 다른 이름을 사용하십시오."
 
-#, python-brace-format
-msgid "“{name}” already exists. Use another name."
-msgstr "“{name}”이(가) 이미 있습니다. 다른 이름을 사용하십시오."
-
 msgid "A program to create ISO images, such as xorriso, is missing."
 msgstr "xorriso 등 ISO 이미지를 만드는 프로그램이 없습니다."
 
@@ -4146,8 +4233,11 @@ msgstr "Docker(컨테이너)"
 msgid "Podman (user containers)"
 msgstr "Podman(사용자 컨테이너)"
 
-msgid "LXC (containers)"
-msgstr "LXC(컨테이너)"
+msgid "Incus (LXC containers)"
+msgstr "Incus(LXC 컨테이너)"
+
+msgid "LXC with libvirt (containers)"
+msgstr "libvirt LXC(컨테이너)"
 
 msgid "bhyve+ssh://user@server/system?no_tty=1"
 msgstr "bhyve+ssh://user@server/system?no_tty=1"

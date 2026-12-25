@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 16:55-0600\n"
+"POT-Creation-Date: 2026-12-25 17:14-0600\n"
 "Language: zh_CN\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -916,6 +916,29 @@ msgstr "无法复制 {label}：{message}"
 msgid "Not enough space: up to {value:.1f} GB are needed and {value2:.1f} GB are free."
 msgstr "空间不足：最多需要 {value:.1f} GB，可用仅 {value2:.1f} GB。"
 
+msgid "The name can only have letters without accents, digits and hyphens, and starts with a letter (63 at most)."
+msgstr "名称只能包含不带重音的字母、数字和连字符，并以字母开头（最多 63 个字符）。"
+
+#, python-brace-format
+msgid "The folder “{path}” does not exist."
+msgstr "文件夹“{path}”不存在。"
+
+#, python-brace-format
+msgid "Type where “{path}” will appear in the container, for example /mnt/files."
+msgstr "输入“{path}”在容器中的位置，例如 /mnt/files。"
+
+msgid "Two folders use the same path in the container."
+msgstr "两个文件夹在容器中使用了相同的路径。"
+
+msgid "The same port of this computer is used twice."
+msgstr "此计算机的同一端口被使用了两次。"
+
+msgid "The container could not start:"
+msgstr "容器无法启动："
+
+msgid "Shut down the container to change its name."
+msgstr "要更改名称，请先关闭容器。"
+
 msgid "Network installer"
 msgstr "网络安装程序"
 
@@ -1794,6 +1817,9 @@ msgstr "{} 容器不会显示。"
 msgid "Add your user to the “docker” group with “sudo usermod -aG docker $USER”. That group gives full control of the computer."
 msgstr "使用“sudo usermod -aG docker $USER”将您的用户添加到“docker”组。该组拥有对计算机的完全控制权。"
 
+msgid "Add your user to the “incus-admin” group with “sudo usermod -aG incus-admin $USER”. That group gives full control of the computer."
+msgstr "使用“sudo usermod -aG incus-admin $USER”将您的用户加入“incus-admin”组。该组拥有对计算机的完全控制权。"
+
 msgid "Free space"
 msgstr "可用空间"
 
@@ -2408,6 +2434,62 @@ msgstr "没有特别事项。"
 msgid "Converting disks… It may take several minutes."
 msgstr "正在转换磁盘…可能需要几分钟。"
 
+msgid "Start when the computer starts"
+msgstr "计算机启动时启动"
+
+msgid "Allow Docker inside"
+msgstr "允许在内部使用 Docker"
+
+msgid "Lets the container create other containers. It isolates it a little less from this computer."
+msgstr "允许容器创建其他容器。它与此计算机的隔离会稍微减弱。"
+
+msgid "Folder on this computer"
+msgstr "此计算机上的文件夹"
+
+msgid "What the container writes in them will belong to the administrator (root) of this computer."
+msgstr "容器在其中写入的内容将归此计算机的管理员 (root) 所有。"
+
+#, python-brace-format
+msgid "Ports already in use on this computer: {ports}. The container will not start."
+msgstr "此计算机上已被占用的端口：{ports}。容器将无法启动。"
+
+msgid "New LXC container"
+msgstr "新建 LXC 容器"
+
+msgid "A complete system that shares this computer's kernel: lighter than a virtual machine and, unlike a Docker container, it keeps everything you install in it."
+msgstr "一个共享此计算机内核的完整系统：比虚拟机更轻量，并且与 Docker 容器不同，它会保留您安装的所有内容。"
+
+msgid "Search: Debian, Ubuntu, Alpine…"
+msgstr "搜索：Debian、Ubuntu、Alpine…"
+
+msgid "Variant"
+msgstr "变体"
+
+msgid "Download"
+msgstr "下载大小"
+
+msgid "Try again"
+msgstr "重试"
+
+msgid "Suggested when you choose the image"
+msgstr "选择镜像后给出建议"
+
+msgid "Change memory, ports, folders and more"
+msgstr "更改内存、端口、文件夹等"
+
+msgid "Docker's firewall may leave it without Internet. If that happens, run this in a terminal; it lasts until you restart the computer:"
+msgstr "Docker 的防火墙可能会使其无法联网。如果发生这种情况，请在终端中运行以下命令；在重启计算机之前一直有效："
+
+msgid "Reading the list of images…"
+msgstr "正在读取镜像列表…"
+
+#, python-brace-format
+msgid "“{name}” already exists. Use another name."
+msgstr "“{name}”已存在。请使用其他名称。"
+
+msgid "The changes are applied without restarting it."
+msgstr "更改无需重启即可生效。"
+
 msgid "Download an installation image"
 msgstr "下载安装映像"
 
@@ -2433,12 +2515,6 @@ msgstr "其网页"
 msgid "Official images, for 64-bit PCs. BoxEmu checks each one and keeps it in your downloads folder. Windows is not here because Microsoft only offers it on {link}."
 msgstr "适用于 64 位 PC 的官方映像。BoxEmu 会校验每个映像，并保存在您的下载文件夹中。这里没有 Windows，因为 Microsoft 只在{link}提供。"
 
-msgid "Try again"
-msgstr "重试"
-
-msgid "Reading the list of images…"
-msgstr "正在读取镜像列表…"
-
 msgid "Yes"
 msgstr "是"
 
@@ -2463,6 +2539,9 @@ msgstr "QEMU/KVM — 系统"
 msgid "Podman — user"
 msgstr "Podman — 用户"
 
+msgid "LXC — Incus"
+msgstr "LXC — Incus"
+
 msgid "QEMU outside BoxEmu"
 msgstr "BoxEmu 之外的 QEMU"
 
@@ -2477,6 +2556,9 @@ msgstr "新建"
 
 msgid "New container…"
 msgstr "新建容器…"
+
+msgid "New LXC container…"
+msgstr "新建 LXC 容器…"
 
 msgid "Disks and images…"
 msgstr "磁盘和镜像…"
@@ -2902,6 +2984,36 @@ msgstr ""
 msgid "{image} was downloaded"
 msgstr "{image} 已下载"
 
+msgid "LXC containers need Incus, which is not among your connections."
+msgstr "LXC 容器需要 Incus，但它不在您的连接中。"
+
+msgid "The computer check says how to install it. If it is already installed, add it in File → Add connection."
+msgstr "计算机检查会说明如何安装。如果已经安装，请在“文件 → 添加连接”中添加。"
+
+msgid "Check computer"
+msgstr "检查计算机"
+
+#, python-brace-format
+msgid "“{name}” is ready."
+msgstr "“{name}”已就绪。"
+
+#, python-brace-format
+msgid "Creating “{name}” with {image}"
+msgstr "正在使用 {image} 创建“{name}”"
+
+msgid "Querying connections"
+msgstr "正在查询连接"
+
+msgid "Save settings"
+msgstr "保存设置"
+
+#, python-brace-format
+msgid "The settings of “{name}” were saved."
+msgstr "“{name}”的设置已保存。"
+
+msgid "Open settings"
+msgstr "打开设置"
+
 msgid "First add Docker or Podman in File → Add connection."
 msgstr "请先在“文件 → 添加连接”中添加 Docker 或 Podman。"
 
@@ -2919,18 +3031,11 @@ msgid "There is no QEMU connection available."
 msgstr "没有可用的 QEMU 连接。"
 
 #, python-brace-format
-msgid "Creating “{name}” with {image}"
-msgstr "正在使用 {image} 创建“{name}”"
-
-#, python-brace-format
 msgid "Copying the disk of “{name}”"
 msgstr "正在复制“{name}”的磁盘"
 
 msgid "Create machine"
 msgstr "创建虚拟机"
-
-msgid "Querying connections"
-msgstr "正在查询连接"
 
 #, python-brace-format
 msgid "{name} is ready in your downloads folder."
@@ -2945,23 +3050,9 @@ msgstr "要导入，请添加本机的“QEMU/KVM — 用户”连接。"
 msgid "Querying the computer"
 msgstr "正在查询计算机"
 
-msgid "Save settings"
-msgstr "保存设置"
-
-msgid "Open settings"
-msgstr "打开设置"
-
-#, python-brace-format
-msgid "The settings of “{name}” were saved."
-msgstr "“{name}”的设置已保存。"
-
 #, python-brace-format
 msgid "“{name}” was recreated. The previous one is in the trash."
 msgstr "“{name}”已重新创建。原容器在回收站中。"
-
-#, python-brace-format
-msgid "“{name}” is ready."
-msgstr "“{name}”已就绪。"
 
 #, python-brace-format
 msgid "Cloning “{name}”"
@@ -3837,6 +3928,9 @@ msgstr "磁盘：\n"
 msgid "Also delete their disks"
 msgstr "同时删除其磁盘"
 
+msgid "LXC containers are deleted with everything saved in them."
+msgstr "LXC 容器会连同其中保存的所有内容一起删除。"
+
 msgid "For containers, whatever was saved outside their volumes is lost. Images and named volumes are not deleted."
 msgstr "对于容器，保存在卷之外的内容将丢失。镜像和命名卷不会被删除。"
 
@@ -3952,9 +4046,6 @@ msgstr "恢复推荐设置"
 msgid "Recommended for {name}"
 msgstr "为 {name} 推荐"
 
-msgid "Suggested when you choose the image"
-msgstr "选择镜像后给出建议"
-
 msgid "Create a new one"
 msgstr "新建"
 
@@ -4067,10 +4158,6 @@ msgstr "请输入虚拟机名称。"
 msgid "“{name}” already exists and is in the trash. Recover it, delete it forever or use another name."
 msgstr "“{name}”已存在且位于回收站中。请将其恢复、永久删除，或使用其他名称。"
 
-#, python-brace-format
-msgid "“{name}” already exists. Use another name."
-msgstr "“{name}”已存在。请使用其他名称。"
-
 msgid "A program to create ISO images, such as xorriso, is missing."
 msgstr "缺少用于创建 ISO 镜像的程序，例如 xorriso。"
 
@@ -4146,8 +4233,11 @@ msgstr "Docker（容器）"
 msgid "Podman (user containers)"
 msgstr "Podman（用户容器）"
 
-msgid "LXC (containers)"
-msgstr "LXC（容器）"
+msgid "Incus (LXC containers)"
+msgstr "Incus（LXC 容器）"
+
+msgid "LXC with libvirt (containers)"
+msgstr "通过 libvirt 使用 LXC（容器）"
 
 msgid "bhyve+ssh://user@server/system?no_tty=1"
 msgstr "bhyve+ssh://user@server/system?no_tty=1"

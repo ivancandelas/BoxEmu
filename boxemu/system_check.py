@@ -52,6 +52,7 @@ PACKAGES = {
     "qemu-img": {DEBIAN: "qemu-utils", FEDORA: "qemu-img", ARCH: "qemu-img", SUSE: "qemu-img"},
     "docker": {DEBIAN: "docker.io", FEDORA: "moby-engine", ARCH: "docker", SUSE: "docker"},
     "podman": dict.fromkeys(INSTALL, "podman"),
+    "incus": dict.fromkeys(INSTALL, "incus"),
     "osinfo": {DEBIAN: "python3-gi gir1.2-libosinfo-1.0 osinfo-db",
                FEDORA: "python3-gobject libosinfo osinfo-db",
                ARCH: "python-gobject libosinfo osinfo-db",
@@ -395,6 +396,17 @@ def run_checks(system: System | None = None, probe: Probe | None = None) -> list
         probe.writable(socket), "" if not probe.which("podman") or probe.writable(socket)
         else tr("The service is not active"), **({"fix": "systemctl --user enable --now podman.socket",
                                                "command": True} if probe.which("podman") else {}))
+    if not probe.which("incus"):
+        fix = {}
+    elif not probe.exists("/var/lib/incus/unix.socket"):
+        fix = {"fix": "sudo systemctl enable --now incus.socket", "command": True}
+    elif probe.group_state("incus-admin") == "pending":
+        fix = {"fix": RELOGIN}
+    else:
+        fix = {"fix": tr("Add your user to the “incus-admin” group with “sudo usermod -aG incus-admin $USER”. That group gives "
+                         "full control of the computer.")}
+    add("incus", "Incus", False, purpose.format("LXC"), impact.format("LXC"),
+        probe.writable("/var/lib/incus/unix.socket") or probe.writable("/var/lib/incus/unix.socket.user"), **fix)
 
     # --- Recursos ---
     disk, ram = probe.free_disk_gib(), probe.total_ram_gib()

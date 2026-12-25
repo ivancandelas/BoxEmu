@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 16:55-0600\n"
+"POT-Creation-Date: 2026-12-25 17:14-0600\n"
 "Language: ru\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -918,6 +918,29 @@ msgstr "Не удалось скопировать {label}: {message}"
 msgid "Not enough space: up to {value:.1f} GB are needed and {value2:.1f} GB are free."
 msgstr "Недостаточно места: требуется до {value:.1f} ГБ, а свободно {value2:.1f} ГБ."
 
+msgid "The name can only have letters without accents, digits and hyphens, and starts with a letter (63 at most)."
+msgstr "Имя может содержать только латинские буквы без диакритики, цифры и дефисы и начинается с буквы (не более 63 символов)."
+
+#, python-brace-format
+msgid "The folder “{path}” does not exist."
+msgstr "Папка «{path}» не существует."
+
+#, python-brace-format
+msgid "Type where “{path}” will appear in the container, for example /mnt/files."
+msgstr "Укажите, где «{path}» появится в контейнере, например /mnt/files."
+
+msgid "Two folders use the same path in the container."
+msgstr "Две папки используют один и тот же путь в контейнере."
+
+msgid "The same port of this computer is used twice."
+msgstr "Один и тот же порт этого компьютера используется дважды."
+
+msgid "The container could not start:"
+msgstr "Не удалось запустить контейнер:"
+
+msgid "Shut down the container to change its name."
+msgstr "Выключите контейнер, чтобы изменить его имя."
+
 msgid "Network installer"
 msgstr "Сетевой установщик"
 
@@ -1796,6 +1819,9 @@ msgstr "Контейнеры {} не отображаются."
 msgid "Add your user to the “docker” group with “sudo usermod -aG docker $USER”. That group gives full control of the computer."
 msgstr "Добавьте своего пользователя в группу «docker» командой «sudo usermod -aG docker $USER». Эта группа даёт полный контроль над компьютером."
 
+msgid "Add your user to the “incus-admin” group with “sudo usermod -aG incus-admin $USER”. That group gives full control of the computer."
+msgstr "Добавьте пользователя в группу «incus-admin» командой «sudo usermod -aG incus-admin $USER». Эта группа даёт полный контроль над компьютером."
+
 msgid "Free space"
 msgstr "Свободное место"
 
@@ -2410,6 +2436,62 @@ msgstr "Ничего особенного."
 msgid "Converting disks… It may take several minutes."
 msgstr "Преобразование дисков… Это может занять несколько минут."
 
+msgid "Start when the computer starts"
+msgstr "Запускать при включении компьютера"
+
+msgid "Allow Docker inside"
+msgstr "Разрешить Docker внутри"
+
+msgid "Lets the container create other containers. It isolates it a little less from this computer."
+msgstr "Позволяет контейнеру создавать другие контейнеры. Он будет чуть слабее изолирован от этого компьютера."
+
+msgid "Folder on this computer"
+msgstr "Папка на этом компьютере"
+
+msgid "What the container writes in them will belong to the administrator (root) of this computer."
+msgstr "Всё, что контейнер запишет в них, будет принадлежать администратору (root) этого компьютера."
+
+#, python-brace-format
+msgid "Ports already in use on this computer: {ports}. The container will not start."
+msgstr "Порты, уже занятые на этом компьютере: {ports}. Контейнер не запустится."
+
+msgid "New LXC container"
+msgstr "Новый контейнер LXC"
+
+msgid "A complete system that shares this computer's kernel: lighter than a virtual machine and, unlike a Docker container, it keeps everything you install in it."
+msgstr "Полноценная система, использующая ядро этого компьютера: легче виртуальной машины и, в отличие от контейнера Docker, сохраняет всё, что вы в неё установите."
+
+msgid "Search: Debian, Ubuntu, Alpine…"
+msgstr "Поиск: Debian, Ubuntu, Alpine…"
+
+msgid "Variant"
+msgstr "Вариант"
+
+msgid "Download"
+msgstr "Загрузка"
+
+msgid "Try again"
+msgstr "Повторить"
+
+msgid "Suggested when you choose the image"
+msgstr "Предлагается после выбора образа"
+
+msgid "Change memory, ports, folders and more"
+msgstr "Изменить память, порты, папки и другое"
+
+msgid "Docker's firewall may leave it without Internet. If that happens, run this in a terminal; it lasts until you restart the computer:"
+msgstr "Брандмауэр Docker может оставить его без Интернета. В этом случае выполните в терминале следующее; действует до перезагрузки компьютера:"
+
+msgid "Reading the list of images…"
+msgstr "Чтение списка образов…"
+
+#, python-brace-format
+msgid "“{name}” already exists. Use another name."
+msgstr "«{name}» уже существует. Выберите другое имя."
+
+msgid "The changes are applied without restarting it."
+msgstr "Изменения применяются без перезапуска."
+
 msgid "Download an installation image"
 msgstr "Скачать установочный образ"
 
@@ -2434,12 +2516,6 @@ msgstr "своей странице"
 #, python-brace-format
 msgid "Official images, for 64-bit PCs. BoxEmu checks each one and keeps it in your downloads folder. Windows is not here because Microsoft only offers it on {link}."
 msgstr "Официальные образы для 64-разрядных ПК. BoxEmu проверяет каждый и хранит его в папке загрузок. Windows здесь нет, потому что Microsoft предлагает её только на {link}."
-
-msgid "Try again"
-msgstr "Повторить"
-
-msgid "Reading the list of images…"
-msgstr "Чтение списка образов…"
 
 msgid "Yes"
 msgstr "Да"
@@ -2467,6 +2543,9 @@ msgstr "QEMU/KVM — система"
 msgid "Podman — user"
 msgstr "Podman — пользователь"
 
+msgid "LXC — Incus"
+msgstr "LXC — Incus"
+
 msgid "QEMU outside BoxEmu"
 msgstr "QEMU вне BoxEmu"
 
@@ -2481,6 +2560,9 @@ msgstr "Создать"
 
 msgid "New container…"
 msgstr "Новый контейнер…"
+
+msgid "New LXC container…"
+msgstr "Новый контейнер LXC…"
 
 msgid "Disks and images…"
 msgstr "Диски и образы…"
@@ -2910,6 +2992,36 @@ msgstr ""
 msgid "{image} was downloaded"
 msgstr "Образ {image} скачан"
 
+msgid "LXC containers need Incus, which is not among your connections."
+msgstr "Контейнерам LXC нужен Incus, которого нет среди ваших подключений."
+
+msgid "The computer check says how to install it. If it is already installed, add it in File → Add connection."
+msgstr "Проверка компьютера подскажет, как его установить. Если он уже установлен, добавьте его в меню Файл → Добавить подключение."
+
+msgid "Check computer"
+msgstr "Проверить компьютер"
+
+#, python-brace-format
+msgid "“{name}” is ready."
+msgstr "«{name}»: готово."
+
+#, python-brace-format
+msgid "Creating “{name}” with {image}"
+msgstr "Создание «{name}» из {image}"
+
+msgid "Querying connections"
+msgstr "Опрос подключений"
+
+msgid "Save settings"
+msgstr "Сохранить настройки"
+
+#, python-brace-format
+msgid "The settings of “{name}” were saved."
+msgstr "Настройки «{name}» сохранены."
+
+msgid "Open settings"
+msgstr "Открыть настройки"
+
 msgid "First add Docker or Podman in File → Add connection."
 msgstr "Сначала добавьте Docker или Podman: «Файл → Добавить подключение»."
 
@@ -2927,18 +3039,11 @@ msgid "There is no QEMU connection available."
 msgstr "Нет доступных подключений QEMU."
 
 #, python-brace-format
-msgid "Creating “{name}” with {image}"
-msgstr "Создание «{name}» из {image}"
-
-#, python-brace-format
 msgid "Copying the disk of “{name}”"
 msgstr "Копирование диска «{name}»"
 
 msgid "Create machine"
 msgstr "Создать машину"
-
-msgid "Querying connections"
-msgstr "Опрос подключений"
 
 #, python-brace-format
 msgid "{name} is ready in your downloads folder."
@@ -2953,23 +3058,9 @@ msgstr "Для импорта добавьте подключение «QEMU/KVM
 msgid "Querying the computer"
 msgstr "Опрос компьютера"
 
-msgid "Save settings"
-msgstr "Сохранить настройки"
-
-msgid "Open settings"
-msgstr "Открыть настройки"
-
-#, python-brace-format
-msgid "The settings of “{name}” were saved."
-msgstr "Настройки «{name}» сохранены."
-
 #, python-brace-format
 msgid "“{name}” was recreated. The previous one is in the trash."
 msgstr "«{name}» пересоздан. Прежний находится в корзине."
-
-#, python-brace-format
-msgid "“{name}” is ready."
-msgstr "«{name}»: готово."
 
 #, python-brace-format
 msgid "Cloning “{name}”"
@@ -3853,6 +3944,9 @@ msgstr "Диски:\n"
 msgid "Also delete their disks"
 msgstr "Также удалить их диски"
 
+msgid "LXC containers are deleted with everything saved in them."
+msgstr "Контейнеры LXC удаляются вместе со всем, что в них сохранено."
+
 msgid "For containers, whatever was saved outside their volumes is lost. Images and named volumes are not deleted."
 msgstr "У контейнеров будет потеряно всё, что сохранено вне томов. Образы и именованные тома не удаляются."
 
@@ -3968,9 +4062,6 @@ msgstr "Вернуть рекомендуемые настройки"
 msgid "Recommended for {name}"
 msgstr "Рекомендуется для {name}"
 
-msgid "Suggested when you choose the image"
-msgstr "Предлагается после выбора образа"
-
 msgid "Create a new one"
 msgstr "Создать новый"
 
@@ -4083,10 +4174,6 @@ msgstr "Введите имя машины."
 msgid "“{name}” already exists and is in the trash. Recover it, delete it forever or use another name."
 msgstr "«{name}» уже существует и находится в корзине. Восстановите, удалите навсегда или выберите другое имя."
 
-#, python-brace-format
-msgid "“{name}” already exists. Use another name."
-msgstr "«{name}» уже существует. Выберите другое имя."
-
 msgid "A program to create ISO images, such as xorriso, is missing."
 msgstr "Отсутствует программа для создания ISO-образов, например xorriso."
 
@@ -4162,8 +4249,11 @@ msgstr "Docker (контейнеры)"
 msgid "Podman (user containers)"
 msgstr "Podman (контейнеры пользователя)"
 
-msgid "LXC (containers)"
-msgstr "LXC (контейнеры)"
+msgid "Incus (LXC containers)"
+msgstr "Incus (контейнеры LXC)"
+
+msgid "LXC with libvirt (containers)"
+msgstr "LXC через libvirt (контейнеры)"
 
 msgid "bhyve+ssh://user@server/system?no_tty=1"
 msgstr "bhyve+ssh://user@server/system?no_tty=1"

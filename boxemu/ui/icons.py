@@ -57,7 +57,7 @@ STATE_COLORS = {"running": GREEN, "paused": ORANGE, "saved": BLUE, "stopping": O
 
 # Tipo -> (etiqueta, color). Colores bien separados y con contraste sobre texto blanco.
 KINDS = {"kvm": ("KVM", "#c2540a"), "qemu": ("QEMU", "#8a5a00"), "docker": ("Docker", "#1766c2"),
-         "podman": ("Podman", "#7d3aa8"), "lxc": ("LXC", "#1f7a43"), "xen": ("Xen", "#0f7680"),
+         "podman": ("Podman", "#7d3aa8"), "lxc": ("LXC", "#1f7a43"), "incus": ("Incus", "#a8430f"), "xen": ("Xen", "#0f7680"),
          "bhyve": ("bhyve", "#b02a37"), "vbox": ("VirtualBox", "#34499e")}
 
 
@@ -127,7 +127,7 @@ def item_icon(vm) -> QIcon:
 def engine_icon(uri) -> QIcon:
     """Icono de una conexión en la lista."""
     scheme = uri.partition(":")[0].partition("+")[0]
-    if scheme in ("docker", "podman", "lxc"):
+    if scheme in ("docker", "podman", "lxc", "incus"):
         return container_icon(scheme)
     color = kind_label("kvm" if scheme in ("qemu", "process") else scheme)[1]
     return QIcon(_render(_line(color, '<rect x="5" y="8" width="38" height="27" rx="3"/>'

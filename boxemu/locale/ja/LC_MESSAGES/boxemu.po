@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 16:55-0600\n"
+"POT-Creation-Date: 2026-12-25 17:14-0600\n"
 "Language: ja\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -916,6 +916,29 @@ msgstr "{label} をコピーできませんでした: {message}"
 msgid "Not enough space: up to {value:.1f} GB are needed and {value2:.1f} GB are free."
 msgstr "空き容量が不足しています。最大 {value:.1f} GB 必要ですが、空きは {value2:.1f} GB です。"
 
+msgid "The name can only have letters without accents, digits and hyphens, and starts with a letter (63 at most)."
+msgstr "名前に使えるのはアクセントなしの英字、数字、ハイフンだけで、英字で始まる必要があります (最大 63 文字)。"
+
+#, python-brace-format
+msgid "The folder “{path}” does not exist."
+msgstr "フォルダー「{path}」は存在しません。"
+
+#, python-brace-format
+msgid "Type where “{path}” will appear in the container, for example /mnt/files."
+msgstr "「{path}」をコンテナー内のどこに表示するか入力してください (例: /mnt/files)。"
+
+msgid "Two folders use the same path in the container."
+msgstr "2 つのフォルダーがコンテナー内で同じパスを使用しています。"
+
+msgid "The same port of this computer is used twice."
+msgstr "このコンピューターの同じポートが 2 回使われています。"
+
+msgid "The container could not start:"
+msgstr "コンテナーを起動できませんでした:"
+
+msgid "Shut down the container to change its name."
+msgstr "名前を変更するにはコンテナーをシャットダウンしてください。"
+
 msgid "Network installer"
 msgstr "ネットワークインストーラー"
 
@@ -1794,6 +1817,9 @@ msgstr "{} コンテナーが表示されません。"
 msgid "Add your user to the “docker” group with “sudo usermod -aG docker $USER”. That group gives full control of the computer."
 msgstr "「sudo usermod -aG docker $USER」でユーザーを「docker」グループに追加してください。このグループにはコンピューターの完全な制御権が与えられます。"
 
+msgid "Add your user to the “incus-admin” group with “sudo usermod -aG incus-admin $USER”. That group gives full control of the computer."
+msgstr "「sudo usermod -aG incus-admin $USER」でユーザーを「incus-admin」グループに追加してください。このグループはコンピューターを完全に制御できます。"
+
 msgid "Free space"
 msgstr "空き容量"
 
@@ -2408,6 +2434,62 @@ msgstr "特にありません。"
 msgid "Converting disks… It may take several minutes."
 msgstr "ディスクを変換中… 数分かかることがあります。"
 
+msgid "Start when the computer starts"
+msgstr "コンピューターの起動時に開始する"
+
+msgid "Allow Docker inside"
+msgstr "内部で Docker を許可する"
+
+msgid "Lets the container create other containers. It isolates it a little less from this computer."
+msgstr "コンテナーが別のコンテナーを作成できるようにします。このコンピューターからの分離が少し弱くなります。"
+
+msgid "Folder on this computer"
+msgstr "このコンピューターのフォルダー"
+
+msgid "What the container writes in them will belong to the administrator (root) of this computer."
+msgstr "コンテナーがそこに書き込んだものは、このコンピューターの管理者 (root) の所有になります。"
+
+#, python-brace-format
+msgid "Ports already in use on this computer: {ports}. The container will not start."
+msgstr "このコンピューターで使用中のポート: {ports}。コンテナーは起動しません。"
+
+msgid "New LXC container"
+msgstr "新しい LXC コンテナー"
+
+msgid "A complete system that shares this computer's kernel: lighter than a virtual machine and, unlike a Docker container, it keeps everything you install in it."
+msgstr "このコンピューターのカーネルを共有する完全なシステムです。仮想マシンより軽く、Docker コンテナーと違って、インストールしたものはすべて残ります。"
+
+msgid "Search: Debian, Ubuntu, Alpine…"
+msgstr "検索: Debian、Ubuntu、Alpine…"
+
+msgid "Variant"
+msgstr "バリアント"
+
+msgid "Download"
+msgstr "ダウンロード"
+
+msgid "Try again"
+msgstr "再試行"
+
+msgid "Suggested when you choose the image"
+msgstr "イメージを選ぶと提案されます"
+
+msgid "Change memory, ports, folders and more"
+msgstr "メモリ、ポート、フォルダーなどを変更"
+
+msgid "Docker's firewall may leave it without Internet. If that happens, run this in a terminal; it lasts until you restart the computer:"
+msgstr "Docker のファイアウォールによりインターネットに接続できない場合があります。その場合は端末で次を実行してください。コンピューターを再起動するまで有効です:"
+
+msgid "Reading the list of images…"
+msgstr "イメージの一覧を読み込んでいます…"
+
+#, python-brace-format
+msgid "“{name}” already exists. Use another name."
+msgstr "「{name}」はすでに存在します。別の名前を使用してください。"
+
+msgid "The changes are applied without restarting it."
+msgstr "変更は再起動せずに適用されます。"
+
 msgid "Download an installation image"
 msgstr "インストールイメージをダウンロード"
 
@@ -2433,12 +2515,6 @@ msgstr "同社のページ"
 msgid "Official images, for 64-bit PCs. BoxEmu checks each one and keeps it in your downloads folder. Windows is not here because Microsoft only offers it on {link}."
 msgstr "64 ビット PC 用の公式イメージです。BoxEmu は各イメージを検証し、ダウンロードフォルダーに保存します。Windows は Microsoft が{link}でのみ提供しているため、ここにはありません。"
 
-msgid "Try again"
-msgstr "再試行"
-
-msgid "Reading the list of images…"
-msgstr "イメージの一覧を読み込んでいます…"
-
 msgid "Yes"
 msgstr "はい"
 
@@ -2463,6 +2539,9 @@ msgstr "QEMU/KVM — システム"
 msgid "Podman — user"
 msgstr "Podman — ユーザー"
 
+msgid "LXC — Incus"
+msgstr "LXC — Incus"
+
 msgid "QEMU outside BoxEmu"
 msgstr "BoxEmu 外の QEMU"
 
@@ -2477,6 +2556,9 @@ msgstr "新規"
 
 msgid "New container…"
 msgstr "新しいコンテナー…"
+
+msgid "New LXC container…"
+msgstr "新しい LXC コンテナー…"
 
 msgid "Disks and images…"
 msgstr "ディスクとイメージ…"
@@ -2902,6 +2984,36 @@ msgstr ""
 msgid "{image} was downloaded"
 msgstr "{image} をダウンロードしました"
 
+msgid "LXC containers need Incus, which is not among your connections."
+msgstr "LXC コンテナーには Incus が必要ですが、接続に含まれていません。"
+
+msgid "The computer check says how to install it. If it is already installed, add it in File → Add connection."
+msgstr "コンピューターの確認にインストール方法が表示されます。すでにインストール済みの場合は、ファイル → 接続を追加 で追加してください。"
+
+msgid "Check computer"
+msgstr "コンピューターを確認"
+
+#, python-brace-format
+msgid "“{name}” is ready."
+msgstr "「{name}」の準備ができました。"
+
+#, python-brace-format
+msgid "Creating “{name}” with {image}"
+msgstr "{image} で「{name}」を作成中"
+
+msgid "Querying connections"
+msgstr "接続の情報を取得中"
+
+msgid "Save settings"
+msgstr "設定を保存"
+
+#, python-brace-format
+msgid "The settings of “{name}” were saved."
+msgstr "「{name}」の設定を保存しました。"
+
+msgid "Open settings"
+msgstr "設定を開く"
+
 msgid "First add Docker or Podman in File → Add connection."
 msgstr "先に「ファイル → 接続を追加」で Docker または Podman を追加してください。"
 
@@ -2919,18 +3031,11 @@ msgid "There is no QEMU connection available."
 msgstr "利用できる QEMU 接続がありません。"
 
 #, python-brace-format
-msgid "Creating “{name}” with {image}"
-msgstr "{image} で「{name}」を作成中"
-
-#, python-brace-format
 msgid "Copying the disk of “{name}”"
 msgstr "「{name}」のディスクをコピー中"
 
 msgid "Create machine"
 msgstr "マシンを作成"
-
-msgid "Querying connections"
-msgstr "接続の情報を取得中"
 
 #, python-brace-format
 msgid "{name} is ready in your downloads folder."
@@ -2945,23 +3050,9 @@ msgstr "インポートするには、このコンピューターの「QEMU/KVM 
 msgid "Querying the computer"
 msgstr "コンピューターの情報を取得中"
 
-msgid "Save settings"
-msgstr "設定を保存"
-
-msgid "Open settings"
-msgstr "設定を開く"
-
-#, python-brace-format
-msgid "The settings of “{name}” were saved."
-msgstr "「{name}」の設定を保存しました。"
-
 #, python-brace-format
 msgid "“{name}” was recreated. The previous one is in the trash."
 msgstr "「{name}」を再作成しました。元のコンテナーはゴミ箱にあります。"
-
-#, python-brace-format
-msgid "“{name}” is ready."
-msgstr "「{name}」の準備ができました。"
 
 #, python-brace-format
 msgid "Cloning “{name}”"
@@ -3837,6 +3928,9 @@ msgstr "ディスク:\n"
 msgid "Also delete their disks"
 msgstr "ディスクも削除する"
 
+msgid "LXC containers are deleted with everything saved in them."
+msgstr "LXC コンテナーは、保存されている内容ごと削除されます。"
+
 msgid "For containers, whatever was saved outside their volumes is lost. Images and named volumes are not deleted."
 msgstr "コンテナーの場合、ボリューム外に保存したデータは失われます。イメージと名前付きボリュームは削除されません。"
 
@@ -3952,9 +4046,6 @@ msgstr "推奨設定に戻す"
 msgid "Recommended for {name}"
 msgstr "{name} の推奨値"
 
-msgid "Suggested when you choose the image"
-msgstr "イメージを選ぶと提案されます"
-
 msgid "Create a new one"
 msgstr "新規作成"
 
@@ -4067,10 +4158,6 @@ msgstr "マシンの名前を入力してください。"
 msgid "“{name}” already exists and is in the trash. Recover it, delete it forever or use another name."
 msgstr "「{name}」はすでに存在し、ゴミ箱にあります。復元するか、完全に削除するか、別の名前を使用してください。"
 
-#, python-brace-format
-msgid "“{name}” already exists. Use another name."
-msgstr "「{name}」はすでに存在します。別の名前を使用してください。"
-
 msgid "A program to create ISO images, such as xorriso, is missing."
 msgstr "xorriso などの ISO イメージ作成プログラムがありません。"
 
@@ -4146,8 +4233,11 @@ msgstr "Docker (コンテナー)"
 msgid "Podman (user containers)"
 msgstr "Podman (ユーザーコンテナー)"
 
-msgid "LXC (containers)"
-msgstr "LXC (コンテナー)"
+msgid "Incus (LXC containers)"
+msgstr "Incus (LXC コンテナー)"
+
+msgid "LXC with libvirt (containers)"
+msgstr "libvirt の LXC (コンテナー)"
 
 msgid "bhyve+ssh://user@server/system?no_tty=1"
 msgstr "bhyve+ssh://user@server/system?no_tty=1"

@@ -47,10 +47,22 @@ def container_sections(vm):
         ("", tr("No volumes: anything saved inside is lost when the container is deleted."))]
 
 
+def system_container_sections(vm):
+    """LXC: un sistema completo, que conserva lo que se guarda dentro."""
+    yield "general", "general", tr("General"), [
+        (tr("Name"), vm.name), (tr("Type"), tr("{kind} container", kind="LXC (Incus)")), (tr("Status"), vm.text),
+        (tr("System"), vm.image)]
+    yield "network", "network", tr("Network"), (
+        [(tr("Port"), p) for p in vm.ports] + [(name, ip or tr("no address")) for name, ip in vm.networks]
+        or [("", tr("No network"))])
+    if vm.mounts:
+        yield "shares", "shares", tr("Shared folders"), list(vm.mounts)
+
+
 def sections(vm: VM, limits=None):
     """(página de configuración, icono, título, filas) de cada bloque."""
     if vm.is_container:
-        yield from container_sections(vm)
+        yield from system_container_sections(vm) if vm.kind == "incus" else container_sections(vm)
         return
     if vm.can is not None:  # VirtualBox y QEMU suelto ya traen su resumen
         yield from (("", *block) for block in vm.blocks)

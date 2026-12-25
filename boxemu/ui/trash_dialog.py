@@ -107,7 +107,9 @@ class TrashDialog(QDialog):
         if paths:
             texts.append(tr("Disks:\n") + "\n".join(paths[:12]) + ("\n…" if len(paths) > 12 else ""))
             checks.append(tr("Also delete their disks"))
-        if any(i.is_container for i in items):
+        if any(i.kind == "incus" for i in items):
+            texts.append(tr("LXC containers are deleted with everything saved in them."))
+        if any(i.is_container and i.kind != "incus" for i in items):
             texts.append(tr("For containers, whatever was saved outside their volumes is lost. Images and named "
                             "volumes are not deleted."))
             checks.append(tr("Also delete the unnamed volumes"))

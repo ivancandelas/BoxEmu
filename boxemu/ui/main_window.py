@@ -24,6 +24,7 @@ from ..external import LOOSE, VBOX, available
 from ..hosts import detected, open_host
 from ..i18n import LANGUAGE, tr, trc, trn
 from ..importer import Cancelled
+from ..incus import INCUS
 from ..system_check import own_viewer_available, picture_node
 from ..groups import Groups
 from ..trash import Trash, default_path
@@ -52,11 +53,12 @@ from .trash_dialog import TrashDialog
 from .usage_view import UsageView
 from .widgets import (ATTENTION, CONTAINERS, MACHINES, ON, ActionBar, Banner, Filter, FilterBar, Gauge,
                       ShortButton, TaskRow, Toast, can_draw, confirm, tool)
+from .incus_dialog import IncusSettingsDialog, NewIncusDialog
 from .iso_dialog import downloads
 from .wizard import ISO_FILTER, ConnectionDialog, NewVMDialog
 
 HOST_LABELS = {SESSION: tr("QEMU/KVM — user"), SYSTEM: tr("QEMU/KVM — system"),
-               DOCKER: "Docker", PODMAN: tr("Podman — user"),
+               DOCKER: "Docker", PODMAN: tr("Podman — user"), INCUS: tr("LXC — Incus"),
                VBOX: "VirtualBox", LOOSE: tr("QEMU outside BoxEmu")}
 POLL_MS = 2000
 
@@ -180,6 +182,7 @@ class MainWindow(QMainWindow):
         a = self._action
         a("new", tr("New"), self.new_item, "new", "Ctrl+N")
         a("new_container", tr("New container…"), self.new_container, "new", "Ctrl+Shift+N")
+        a("new_incus", tr("New LXC container…"), self.new_incus, "new")
         a("media_manager", tr("Disks and images…"), self.manage_media, "storage", "Ctrl+D")
         a("commands", tr("Search for an action…"), self.search_command, "preview", "Ctrl+K")
         a("networks", tr("Networks…"), self.manage_networks, "network", "Ctrl+Shift+R")
@@ -220,7 +223,7 @@ class MainWindow(QMainWindow):
         menu(tr("&File"), ["commands", None, "import", "media_manager", "networks", "hub", "trash", None, "connect",
                            "disconnect", None, "quit"])
         self.vm_menu = menu(tr("&Machine"), [
-            "new", "new_container", "settings", "clone", "export", "delete", None, "new_group", "group", "ungroup", None, "start", "headless",
+            "new", "new_container", "new_incus", "settings", "clone", "export", "delete", None, "new_group", "group", "ungroup", None, "start", "headless",
             "show", "browse", None,
             "pause", "reset", "media", None, "save", "shutdown", "poweroff", "discard"])
         self._build_view_menu()
@@ -445,7 +448,7 @@ class MainWindow(QMainWindow):
         new = tool(tr("New"), slot=lambda: self.new_item(), primary=True, tip="Ctrl+N")
         kinds = QMenu(self)
         kinds.addAction(tr("Virtual machine…"), lambda: self.new_vm())
-        for key in ("new_container", "import", "new_group"):
+        for key in ("new_container", "new_incus", "import", "new_group"):
             kinds.addAction(self.actions_[key])
         new.setMenu(kinds)
         new.setPopupMode(QToolButton.MenuButtonPopup)
@@ -691,7 +694,7 @@ class MainWindow(QMainWindow):
     def search_command(self):
         """Todo lo que se puede hacer ahora, con su nombre."""
         commands = []
-        for key in ("new_container", "new_group", "import", "media_manager", "networks", "hub", "trash", "connect", "check", "quit"):
+        for key in ("new_container", "new_incus", "new_group", "import", "media_manager", "networks", "hub", "trash", "connect", "check", "quit"):
             action = self.actions_[key]
             commands.append((action.text().rstrip("…"), action.icon(), action.trigger))
         commands.insert(0, (tr("New virtual machine"), self.actions_["new"].icon(), lambda: self.new_vm()))
@@ -1318,6 +1321,8 @@ class MainWindow(QMainWindow):
         while item and item.parent():
             item = item.parent()
         uri = item.data(0, HOST_ROLE) if item else None
+        if uri == INCUS:
+            return self.new_incus()
         return self.new_container(uri) if uri and is_container_uri(uri) else self.new_vm()
 
     def manage_media(self):
@@ -1338,6 +1343,50 @@ class MainWindow(QMainWindow):
             self.new_container(host.uri, dialog.choice) if dialog.create else
             self.statusBar().showMessage(tr("{image} was downloaded", image=dialog.choice), 15000)))
         dialog.open()
+
+    def new_incus(self):
+        host = self.hosts.get(INCUS)
+        if not host:
+            if self._confirm(tr("New LXC container"), tr("LXC containers need Incus, which is not among your connections."),
+                             tr("The computer check says how to install it. If it is already installed, add it in File → Add "
+                                "connection."), tr("Check computer")):
+                self.show_check()
+            return
+
+        def show(data):
+            if self._dialog_open():
+                return
+            found, blocked = data
+            dialog = NewIncusDialog(self, {c.name for c in found}, self._ports_of(found), blocked)
+
+            def create():
+                spec, image = dialog.settings(), dialog.image
+
+                def created(uuid):
+                    self._want = (host.uri, uuid)
+                    self.toast.tell(tr("“{name}” is ready.", name=spec.name))
+                    self.refresh()
+                self._run_task(tr("Creating “{name}” with {image}", name=spec.name, image=image.name),
+                               lambda *report: host.create(spec, image, *report), created)
+            dialog.accepted.connect(create)
+            dialog.open()
+        self._run(tr("Querying connections"), lambda: (host.list_vms(), host.docker_blocks()), on_done=show)
+
+    @staticmethod
+    def _ports_of(containers) -> set[int]:
+        return {int(p.split(" ")[0]) for c in containers for p in c.ports if re.match(r"\d+ →", p)}
+
+    def _edit_incus(self, vm, host, page):
+        def show(data):
+            if self._dialog_open():
+                return
+            current, others = data
+            dialog = IncusSettingsDialog(self, current, vm.active, {c.name for c in others}, self._ports_of(others), page)
+            if dialog.exec() and (new := dialog.settings()) != current:
+                self._run(tr("Save settings"), lambda: host.reconfigure(vm.uuid, new), vm.key, lambda _: self.toast.tell(
+                    tr("The settings of “{name}” were saved.", name=new.name)))
+        self._run(tr("Open settings"), lambda: (host.configuration(vm.uuid), [
+            c for c in host.list_vms() if c.uuid != vm.uuid]), vm.key, show)
 
     def new_container(self, prefer=None, image=""):
         hosts = sorted((h for u, h in self.hosts.items() if is_container_uri(u)),
@@ -1453,6 +1502,8 @@ class MainWindow(QMainWindow):
         if not self.actions_["settings"].isEnabled():
             return
         vm, host = self.current_vm(), self.current_host()
+        if vm.kind == "incus":
+            return self._edit_incus(vm, host, page)
         if vm.is_container:
             return self._edit_container(vm, host, page)
 

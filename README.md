@@ -4,7 +4,7 @@
 
 A desktop app in the style of VirtualBox / VMware Player to control what runs on your computer:
 QEMU/KVM machines through **libvirt**, **Docker** and **Podman** containers, **VirtualBox** machines
-and standalone QEMU processes. It also manages LXC, Xen or bhyve if you already use them.
+LXC containers with **Incus**, and standalone QEMU processes. It also manages Xen, bhyve or LXC through libvirt if you already use them.
 Not affiliated with Oracle, VMware or Docker.
 
 Author: Ivan Candelas. Sponsored by Nexus Core.
@@ -45,7 +45,12 @@ pause, restart, terminal, log and usage. Each machine or container has a colored
 (KVM, QEMU, Docker, LXC…). Docker requires your user to have permission; Podman, enabling
 `podman.socket`.
 
-In a container's Settings, the name, memory, processors and automatic restart change immediately.
+LXC containers are complete systems that share your computer's kernel and keep what you install in them. With
+[Incus](https://linuxcontainers.org/incus/) installed, “New LXC container…” lists the systems published by the Linux Containers
+project (Debian, Ubuntu, Fedora, Alpine, Arch…), downloads the one you choose and starts it. Its processors, memory, ports and shared
+folders can be changed while it runs. Help → Check computer says how to install Incus and give your user permission.
+
+In a Docker or Podman container's Settings, the name, memory, processors and automatic restart change immediately.
 Changing ports, volumes or variables recreates it, and the previous one stays in the trash; for
 Compose containers they are only shown, because they are changed in the Compose file.
 
@@ -75,7 +80,8 @@ file itself; disks from other programs are always copied.
 No installation image yet? “Download…”, next to “ISO image” in New, lists what Debian, Ubuntu, Fedora, Linux Mint, openSUSE,
 Arch Linux, Alpine, Rocky Linux, AlmaLinux, FreeBSD, OpenBSD and FreeDOS publish right now. BoxEmu downloads the one you
 choose, checks it and fills in the rest; the list says which ones can be installed without questions. If the connection
-drops, the download continues where it was. The list is only read when you open it.
+drops, the download continues where it was. It runs in the background: the machine is created when it finishes, and “Download
+only” just saves the image. The list is only read when you open it.
 
 The fastest way to have a Linux machine is “Download a system ready to use”, in New → Hard disk: choose Debian, Ubuntu
 or Fedora, and BoxEmu downloads the official image, checks it and creates the machine. The image stays in your downloads
@@ -140,6 +146,7 @@ its file, run the program again and add the language to `NAMES` in `boxemu/i18n.
   Fedora and FreeBSD.
 - `boxemu/disks.py`: recognizes a disk that already exists.
 - `boxemu/cloudimages.py` and `download.py`: official cloud images, and checked downloads.
+- `boxemu/incus.py`: LXC containers through the local API of Incus.
 - `boxemu/isos.py`: list of official installation ISOs.
 - `boxemu/media.py`: disks and images of all connections.
 - `boxemu/networks.py`: libvirt and Docker networks.
@@ -197,7 +204,7 @@ Pushing a `v1.2.3` tag that matches `__version__` builds, tests and publishes th
 - Old Windows machines have no UEFI or shared folders, and get no security updates: disconnect their network cable if they
   do not need it. Windows 7 was tried with Microsoft's 32 and 64-bit evaluation. 2000, XP, Vista, 95, 98 and Me have not been
   tried, because there is no official copy to download; the XP machine was tried with ReactOS.
-- The list of installation ISOs only has 64-bit PC images. The new machine window waits while one is downloaded. BoxEmu
+- The list of installation ISOs only has 64-bit PC images. BoxEmu
   compares each file with the checksum its project publishes, over HTTPS, but does not check signatures. Linux Mint's list
   comes from kernel.org, one of its mirrors. Windows is not included: Microsoft only offers it on its page.
 - OpenBSD is recognized, but its installer has to be answered by hand.
@@ -205,6 +212,9 @@ Pushing a `v1.2.3` tag that matches `__version__` builds, tests and publishes th
 - VMware machines can only be imported; they are not listed or controlled yet.
 - On the system connection, cancelling a clone waits for the current disk to finish.
 - Only public images are downloaded from Docker Hub.
+- LXC containers: only Incus on this computer. Its virtual machines, snapshots, networks and storage do not appear, and LXD and Proxmox
+  are not supported. A user in the “incus” group but not in “incus-admin” cannot forward ports. If Docker is on the same computer, its
+  firewall may leave them without Internet: BoxEmu shows the command that allows it, but does not change the firewall itself.
 - 3D acceleration (Settings → Display) is only for Linux machines on this computer's user connection. With it there is no
   preview, and you cannot save the state or take snapshots while running. The picture is as smooth as your monitor when
   the graphics driver can share it with the window; if it cannot, it stays at about 33 images per second. Tried with Fedora

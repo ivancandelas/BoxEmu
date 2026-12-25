@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 16:55-0600\n"
+"POT-Creation-Date: 2026-12-25 17:14-0600\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -917,6 +917,29 @@ msgstr "Impossible de copier {label} : {message}"
 msgid "Not enough space: up to {value:.1f} GB are needed and {value2:.1f} GB are free."
 msgstr "Espace insuffisant : jusqu’à {value:.1f} Go sont nécessaires et {value2:.1f} Go sont libres."
 
+msgid "The name can only have letters without accents, digits and hyphens, and starts with a letter (63 at most)."
+msgstr "Le nom ne peut contenir que des lettres sans accents, des chiffres et des tirets, et commence par une lettre (63 au maximum)."
+
+#, python-brace-format
+msgid "The folder “{path}” does not exist."
+msgstr "Le dossier « {path} » n’existe pas."
+
+#, python-brace-format
+msgid "Type where “{path}” will appear in the container, for example /mnt/files."
+msgstr "Indiquez où « {path} » apparaîtra dans le conteneur, par exemple /mnt/fichiers."
+
+msgid "Two folders use the same path in the container."
+msgstr "Deux dossiers utilisent le même chemin dans le conteneur."
+
+msgid "The same port of this computer is used twice."
+msgstr "Le même port de cet ordinateur est utilisé deux fois."
+
+msgid "The container could not start:"
+msgstr "Le conteneur n’a pas pu démarrer :"
+
+msgid "Shut down the container to change its name."
+msgstr "Arrêtez le conteneur pour changer son nom."
+
 msgid "Network installer"
 msgstr "Installateur réseau"
 
@@ -1795,6 +1818,9 @@ msgstr "Les conteneurs {} n’apparaissent pas."
 msgid "Add your user to the “docker” group with “sudo usermod -aG docker $USER”. That group gives full control of the computer."
 msgstr "Ajoutez votre utilisateur au groupe « docker » avec « sudo usermod -aG docker $USER ». Ce groupe donne le contrôle total de l’ordinateur."
 
+msgid "Add your user to the “incus-admin” group with “sudo usermod -aG incus-admin $USER”. That group gives full control of the computer."
+msgstr "Ajoutez votre utilisateur au groupe « incus-admin » avec « sudo usermod -aG incus-admin $USER ». Ce groupe donne le contrôle total de l’ordinateur."
+
 msgid "Free space"
 msgstr "Espace libre"
 
@@ -2409,6 +2435,62 @@ msgstr "Rien de particulier."
 msgid "Converting disks… It may take several minutes."
 msgstr "Conversion des disques… Cela peut prendre plusieurs minutes."
 
+msgid "Start when the computer starts"
+msgstr "Démarrer avec l’ordinateur"
+
+msgid "Allow Docker inside"
+msgstr "Autoriser Docker à l’intérieur"
+
+msgid "Lets the container create other containers. It isolates it a little less from this computer."
+msgstr "Permet au conteneur de créer d’autres conteneurs. Il est un peu moins isolé de cet ordinateur."
+
+msgid "Folder on this computer"
+msgstr "Dossier de cet ordinateur"
+
+msgid "What the container writes in them will belong to the administrator (root) of this computer."
+msgstr "Ce que le conteneur y écrit appartiendra à l’administrateur (root) de cet ordinateur."
+
+#, python-brace-format
+msgid "Ports already in use on this computer: {ports}. The container will not start."
+msgstr "Ports déjà utilisés sur cet ordinateur : {ports}. Le conteneur ne démarrera pas."
+
+msgid "New LXC container"
+msgstr "Nouveau conteneur LXC"
+
+msgid "A complete system that shares this computer's kernel: lighter than a virtual machine and, unlike a Docker container, it keeps everything you install in it."
+msgstr "Un système complet qui partage le noyau de cet ordinateur : plus léger qu’une machine virtuelle et, contrairement à un conteneur Docker, il conserve tout ce que vous y installez."
+
+msgid "Search: Debian, Ubuntu, Alpine…"
+msgstr "Rechercher : Debian, Ubuntu, Alpine…"
+
+msgid "Variant"
+msgstr "Variante"
+
+msgid "Download"
+msgstr "Téléchargement"
+
+msgid "Try again"
+msgstr "Réessayer"
+
+msgid "Suggested when you choose the image"
+msgstr "Suggéré au choix de l’image"
+
+msgid "Change memory, ports, folders and more"
+msgstr "Modifier la mémoire, les ports, les dossiers et plus"
+
+msgid "Docker's firewall may leave it without Internet. If that happens, run this in a terminal; it lasts until you restart the computer:"
+msgstr "Le pare-feu de Docker peut le priver d’Internet. Dans ce cas, exécutez ceci dans un terminal ; cela dure jusqu’au redémarrage de l’ordinateur :"
+
+msgid "Reading the list of images…"
+msgstr "Lecture de la liste des images…"
+
+#, python-brace-format
+msgid "“{name}” already exists. Use another name."
+msgstr "« {name} » existe déjà. Utilisez un autre nom."
+
+msgid "The changes are applied without restarting it."
+msgstr "Les modifications s’appliquent sans le redémarrer."
+
 msgid "Download an installation image"
 msgstr "Télécharger une image d’installation"
 
@@ -2433,12 +2515,6 @@ msgstr "sa page"
 #, python-brace-format
 msgid "Official images, for 64-bit PCs. BoxEmu checks each one and keeps it in your downloads folder. Windows is not here because Microsoft only offers it on {link}."
 msgstr "Images officielles, pour PC 64 bits. BoxEmu vérifie chacune et la conserve dans votre dossier de téléchargements. Windows n’y est pas, car Microsoft ne le propose que sur {link}."
-
-msgid "Try again"
-msgstr "Réessayer"
-
-msgid "Reading the list of images…"
-msgstr "Lecture de la liste des images…"
 
 msgid "Yes"
 msgstr "Oui"
@@ -2465,6 +2541,9 @@ msgstr "QEMU/KVM — système"
 msgid "Podman — user"
 msgstr "Podman — utilisateur"
 
+msgid "LXC — Incus"
+msgstr "LXC — Incus"
+
 msgid "QEMU outside BoxEmu"
 msgstr "QEMU hors de BoxEmu"
 
@@ -2479,6 +2558,9 @@ msgstr "Nouveau"
 
 msgid "New container…"
 msgstr "Nouveau conteneur…"
+
+msgid "New LXC container…"
+msgstr "Nouveau conteneur LXC…"
 
 msgid "Disks and images…"
 msgstr "Disques et images…"
@@ -2906,6 +2988,36 @@ msgstr ""
 msgid "{image} was downloaded"
 msgstr "{image} a été téléchargée"
 
+msgid "LXC containers need Incus, which is not among your connections."
+msgstr "Les conteneurs LXC nécessitent Incus, qui ne figure pas parmi vos connexions."
+
+msgid "The computer check says how to install it. If it is already installed, add it in File → Add connection."
+msgstr "La vérification de l’ordinateur indique comment l’installer. S’il est déjà installé, ajoutez-le dans Fichier → Ajouter une connexion."
+
+msgid "Check computer"
+msgstr "Vérifier l’ordinateur"
+
+#, python-brace-format
+msgid "“{name}” is ready."
+msgstr "« {name} » est prête."
+
+#, python-brace-format
+msgid "Creating “{name}” with {image}"
+msgstr "Création de « {name} » avec {image}"
+
+msgid "Querying connections"
+msgstr "Interrogation des connexions"
+
+msgid "Save settings"
+msgstr "Enregistrer la configuration"
+
+#, python-brace-format
+msgid "The settings of “{name}” were saved."
+msgstr "La configuration de « {name} » a été enregistrée."
+
+msgid "Open settings"
+msgstr "Ouvrir la configuration"
+
 msgid "First add Docker or Podman in File → Add connection."
 msgstr "Ajoutez d’abord Docker ou Podman dans Fichier → Ajouter une connexion."
 
@@ -2923,18 +3035,11 @@ msgid "There is no QEMU connection available."
 msgstr "Aucune connexion QEMU disponible."
 
 #, python-brace-format
-msgid "Creating “{name}” with {image}"
-msgstr "Création de « {name} » avec {image}"
-
-#, python-brace-format
 msgid "Copying the disk of “{name}”"
 msgstr "Copie du disque de « {name} »"
 
 msgid "Create machine"
 msgstr "Créer la machine"
-
-msgid "Querying connections"
-msgstr "Interrogation des connexions"
 
 #, python-brace-format
 msgid "{name} is ready in your downloads folder."
@@ -2949,23 +3054,9 @@ msgstr "Pour importer, ajoutez la connexion « QEMU/KVM — utilisateur » de 
 msgid "Querying the computer"
 msgstr "Interrogation de l’ordinateur"
 
-msgid "Save settings"
-msgstr "Enregistrer la configuration"
-
-msgid "Open settings"
-msgstr "Ouvrir la configuration"
-
-#, python-brace-format
-msgid "The settings of “{name}” were saved."
-msgstr "La configuration de « {name} » a été enregistrée."
-
 #, python-brace-format
 msgid "“{name}” was recreated. The previous one is in the trash."
 msgstr "« {name} » a été recréé. L’ancien est dans la corbeille."
-
-#, python-brace-format
-msgid "“{name}” is ready."
-msgstr "« {name} » est prête."
 
 #, python-brace-format
 msgid "Cloning “{name}”"
@@ -3845,6 +3936,9 @@ msgstr "Disques :\n"
 msgid "Also delete their disks"
 msgstr "Supprimer aussi leurs disques"
 
+msgid "LXC containers are deleted with everything saved in them."
+msgstr "Les conteneurs LXC sont supprimés avec tout ce qu’ils contiennent."
+
 msgid "For containers, whatever was saved outside their volumes is lost. Images and named volumes are not deleted."
 msgstr "Pour les conteneurs, tout ce qui était enregistré hors de leurs volumes est perdu. Les images et les volumes nommés ne sont pas supprimés."
 
@@ -3960,9 +4054,6 @@ msgstr "Revenir aux valeurs recommandées"
 msgid "Recommended for {name}"
 msgstr "Recommandé pour {name}"
 
-msgid "Suggested when you choose the image"
-msgstr "Suggéré au choix de l’image"
-
 msgid "Create a new one"
 msgstr "En créer un nouveau"
 
@@ -4075,10 +4166,6 @@ msgstr "Saisissez un nom pour la machine."
 msgid "“{name}” already exists and is in the trash. Recover it, delete it forever or use another name."
 msgstr "« {name} » existe déjà, dans la corbeille. Récupérez-la, supprimez-la définitivement ou utilisez un autre nom."
 
-#, python-brace-format
-msgid "“{name}” already exists. Use another name."
-msgstr "« {name} » existe déjà. Utilisez un autre nom."
-
 msgid "A program to create ISO images, such as xorriso, is missing."
 msgstr "Il manque un programme pour créer des images ISO, comme xorriso."
 
@@ -4154,8 +4241,11 @@ msgstr "Docker (conteneurs)"
 msgid "Podman (user containers)"
 msgstr "Podman (conteneurs de l’utilisateur)"
 
-msgid "LXC (containers)"
-msgstr "LXC (conteneurs)"
+msgid "Incus (LXC containers)"
+msgstr "Incus (conteneurs LXC)"
+
+msgid "LXC with libvirt (containers)"
+msgstr "LXC avec libvirt (conteneurs)"
 
 msgid "bhyve+ssh://user@server/system?no_tty=1"
 msgstr "bhyve+ssh://utilisateur@serveur/system?no_tty=1"

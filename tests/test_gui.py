@@ -17,7 +17,7 @@ from PySide6.QtCore import QSettings, Qt, QTimer
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QDialog, QDialogButtonBox, QLabel, QTreeWidgetItem, QWidget
 
-from boxemu import autosnap, importer, usb
+from boxemu import autosnap, importer, incus, usb
 from boxemu.backend import BackendError, Host
 from boxemu.cloudimages import CloudImage
 from boxemu.advice import Machine
@@ -34,6 +34,7 @@ from boxemu.ui.check_dialog import CheckDialog
 from boxemu.ui.command_dialog import CommandDialog
 from boxemu.ui.container_settings import ContainerSettingsDialog
 from boxemu.ui.import_dialog import ImportDialog
+from boxemu.ui.incus_dialog import IncusSettingsDialog, NewIncusDialog
 from boxemu.ui.iso_dialog import IsoDialog
 from boxemu.ui.main_window import VM_ROLE, MainWindow
 from boxemu.ui.media_dialog import MediaDialog
@@ -43,6 +44,8 @@ from boxemu.ui.clone_dialog import CloneDialog
 from boxemu.ui.usage_view import UsageView, ceiling
 from boxemu.ui.widgets import Filter, confirm
 from boxemu.ui.wizard import NewVMDialog
+from boxemu.recipes import Port
+from tests import test_incus
 from tests.test_container_config import current
 from tests.test_containers import FakeDocker, fake_host
 from tests.test_importer import VMX
@@ -515,6 +518,41 @@ class GuiTest(unittest.TestCase):
         self.assertFalse(window.grab().isNull())  # dibuja la etiqueta de tipo
         window._simple("Detener", "shutdown")
         self.assertTrue(wait_for(lambda: ("POST", f"/containers/{'a' * 64}/stop") in FakeDocker.calls))
+
+    def test_incus_in_main_window(self):
+        window = MainWindow([])
+        self.addCleanup(window.close)
+        self.addCleanup(window.timer.stop)
+        window._add_host(incus.INCUS)
+        host = window.hosts[incus.INCUS] = test_incus.fake_host(self, test_incus.WEB)
+        window.refresh()
+        self.assertTrue(wait_for(lambda: window.items))
+        window.tree.setCurrentItem(next(iter(window.items.values())))
+        self.assertTrue(window.actions_["show"].isEnabled() and window.actions_["settings"].isEnabled())
+        self.assertFalse(window.grab().isNull())
+        with mock.patch.object(incus, "catalog", lambda: [test_incus.ALPINE]):
+            window.new_incus()
+            self.assertTrue(wait_for(lambda: window.findChild(NewIncusDialog)))
+            dialog = window.findChild(NewIncusDialog)
+            self.assertTrue(wait_for(lambda: dialog.list.topLevelItemCount()))
+        self.assertFalse(dialog.ok.isEnabled())
+        dialog.list.setCurrentItem(dialog.list.topLevelItem(0))
+        self.assertEqual(dialog.name.text(), "alpine")
+        dialog.name.setText("web")  # repetido
+        self.assertFalse(dialog.ok.isEnabled())
+        dialog.name.setText("alpine")
+        dialog.form.ports.set_values([Port(8080, 80)])  # lo usa el otro contenedor
+        dialog._check()
+        self.assertIn("8080", dialog.warning.text())
+        dialog.form.ports.set_values([])
+        dialog.accept()
+        self.assertTrue(wait_for(lambda: "alpine" in host.server.instances))
+        self.assertTrue(wait_for(lambda: len(window.items) == 2))
+
+        form = IncusSettingsDialog(window, host.configuration("u-web"), True, page="ports")
+        self.addCleanup(form.close)
+        self.assertFalse(form.name.isEnabled())
+        self.assertEqual(form.settings(), form.old)
 
     def test_search_views_and_commands(self):
         window = MainWindow(["test:///default"])

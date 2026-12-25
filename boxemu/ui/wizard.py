@@ -16,6 +16,7 @@ from ..domxml import PRESETS, guess_os
 from ..external import LOOSE, VBOX
 from ..hosts import open_host
 from ..i18n import tr, trc
+from ..incus import INCUS
 from ..osinfo import OSInfo, expected, identify
 from ..unattended import EDITIONS, Answers, iso_tool, system_locale, system_user
 from ..versions import UEFI
@@ -742,7 +743,8 @@ CONNECTIONS = [
     (tr("Podman (user containers)"), PODMAN),
     ("VirtualBox", VBOX),
     (tr("QEMU started outside BoxEmu"), LOOSE),
-    (tr("LXC (containers)"), "lxc:///system"),
+    (tr("Incus (LXC containers)"), INCUS),
+    (tr("LXC with libvirt (containers)"), "lxc:///system"),
     ("Xen", "xen:///system"),
     ("bhyve (FreeBSD)", tr("bhyve+ssh://user@server/system?no_tty=1")),
     (tr("Another libvirt URI"), ""),

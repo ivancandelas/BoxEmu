@@ -137,6 +137,10 @@ class SystemCheckTest(unittest.TestCase):
         self.assertIn("systemctl", check("docker", sock, "/var/run/docker.sock").fix)
         podman = f"w:/run/user/{os.getuid()}/podman/podman.sock"
         self.assertIn("--user", check("podman", podman).fix)
+        socks = "w:/var/lib/incus/unix.socket", "w:/var/lib/incus/unix.socket.user"
+        self.assertEqual(check("incus", socks[0]).status, sc.OK)  # basta el de cada usuario
+        self.assertIn("incus-admin", check("incus", *socks).fix)
+        self.assertEqual(check("incus", *socks, "incus").fix, "sudo apt install incus")
 
     def test_only_usable_architectures_count(self):
         self.assertEqual(check("arches", "riscv64").status, sc.OK)  # Ubuntu no puede tenerla

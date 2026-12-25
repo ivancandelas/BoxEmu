@@ -136,6 +136,11 @@ def parse_container(uri: str, data: dict) -> Container:
                      for m in data.get("Mounts") or [])))
 
 
+def plain_text(text: str) -> str:
+    """Sin los colores de terminal."""
+    return re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]|\r(?=\n)", "", text)
+
+
 def decode_log(raw: bytes) -> str:
     """Sin terminal, la API intercala una cabecera de 8 bytes en cada fragmento."""
     parts, at = [], 0
@@ -143,8 +148,7 @@ def decode_log(raw: bytes) -> str:
         size = int.from_bytes(raw[at + 4:at + 8], "big")
         parts.append(raw[at + 8:at + 8 + size])
         at += 8 + size
-    text = (b"".join(parts) if at >= len(raw) else raw).decode(errors="replace")
-    return re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]|\r(?=\n)", "", text)  # colores de terminal
+    return plain_text((b"".join(parts) if at >= len(raw) else raw).decode(errors="replace"))
 
 
 class NotFound(BackendError):

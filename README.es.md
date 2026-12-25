@@ -4,7 +4,8 @@
 
 Interfaz de escritorio al estilo VirtualBox / VMware Player para controlar lo que corre en tu
 equipo: máquinas QEMU/KVM con **libvirt**, contenedores de **Docker** y **Podman**, máquinas de
-**VirtualBox** y procesos de QEMU sueltos. También administra LXC, Xen o bhyve si ya los usas.
+**VirtualBox**, contenedores LXC con **Incus** y procesos de QEMU sueltos. También administra Xen, bhyve o LXC con libvirt si ya
+los usas.
 No está afiliada a Oracle, VMware ni Docker.
 
 Autor: Ivan Candelas. Sponsored by Nexus Core.
@@ -45,7 +46,12 @@ Compose: iniciar, detener, pausar, reiniciar, terminal, registro y consumo. Cada
 contenedor lleva una etiqueta de color con su tipo (KVM, QEMU, Docker, LXC…). Docker exige
 que tu usuario tenga permiso; Podman, activar `podman.socket`.
 
-En su Configuración, el nombre, la memoria, los procesadores y el reinicio automático se cambian
+Los contenedores LXC son sistemas completos que comparten el núcleo de tu equipo y conservan lo que instalas en ellos. Con
+[Incus](https://linuxcontainers.org/incus/) instalado, «Nuevo contenedor LXC…» muestra los sistemas que publica el proyecto Linux
+Containers (Debian, Ubuntu, Fedora, Alpine, Arch…), descarga el que elijas y lo enciende. Sus procesadores, memoria, puertos y carpetas
+compartidas se cambian sin apagarlo. Ayuda → Verificar equipo dice cómo instalar Incus y dar permiso a tu usuario.
+
+En la Configuración de los de Docker y Podman, el nombre, la memoria, los procesadores y el reinicio automático se cambian
 al momento. Para cambiar puertos, volúmenes o variables se crea de nuevo y el anterior queda en
 la papelera; en los de Compose solo se muestran, porque se cambian en su archivo.
 
@@ -76,7 +82,8 @@ mismo archivo; los discos de otros programas siempre se copian.
 ¿Aún no tienes la imagen de instalación? «Descargar…», junto a «Imagen ISO» en Nueva, muestra lo que publican ahora Debian,
 Ubuntu, Fedora, Linux Mint, openSUSE, Arch Linux, Alpine, Rocky Linux, AlmaLinux, FreeBSD, OpenBSD y FreeDOS. BoxEmu descarga
 la que elijas, la comprueba y completa lo demás; la lista dice cuáles se pueden instalar sin preguntas. Si se corta la
-conexión, la descarga sigue donde iba. La lista solo se consulta cuando la abres.
+conexión, la descarga sigue donde iba. Va en segundo plano: la máquina se crea al terminar, y «Solo descargar» únicamente
+guarda la imagen. La lista solo se consulta cuando la abres.
 
 La forma más rápida de tener una máquina Linux es «Descargar un sistema listo para usar», en Nueva → Disco duro: elige
 Debian, Ubuntu o Fedora, y BoxEmu descarga la imagen oficial, la comprueba y crea la máquina. La imagen se queda en tu
@@ -140,6 +147,7 @@ su archivo, vuelve a ejecutar el programa y añade el idioma a `NAMES` en `boxem
   Fedora y FreeBSD.
 - `boxemu/disks.py`: reconoce un disco que ya existe.
 - `boxemu/cloudimages.py` y `download.py`: imágenes de nube oficiales y descargas comprobadas.
+- `boxemu/incus.py`: contenedores LXC por la API local de Incus.
 - `boxemu/isos.py`: lista de ISO de instalación oficiales.
 - `boxemu/media.py`: discos e imágenes de todas las conexiones.
 - `boxemu/networks.py`: redes de libvirt y Docker.
@@ -195,14 +203,16 @@ Al subir una etiqueta `v1.2.3` igual a `__version__` se construye, prueba y publ
 - Las máquinas con Windows antiguos no tienen UEFI ni carpetas compartidas, y no reciben actualizaciones de seguridad:
   desconecta su cable de red si no lo necesitan. Windows 7 se probó con la evaluación de Microsoft de 32 y 64 bits. 2000, XP,
   Vista, 95, 98 y Me no se han probado, porque no hay una copia oficial que descargar; la máquina de XP se probó con ReactOS.
-- La lista de ISO de instalación solo tiene imágenes para PC de 64 bits. La ventana de máquina nueva espera mientras se
-  descarga una. BoxEmu compara cada archivo con la suma que publica su proyecto, por HTTPS, pero no comprueba firmas. La
+- La lista de ISO de instalación solo tiene imágenes para PC de 64 bits. BoxEmu compara cada archivo con la suma que publica su proyecto, por HTTPS, pero no comprueba firmas. La
   lista de Linux Mint sale de kernel.org, uno de sus espejos. Windows no está: Microsoft solo lo ofrece en su página.
 - OpenBSD se reconoce, pero su instalador se responde a mano.
 - Las redes de Docker no se editan: Docker no lo permite. Las de VirtualBox todavía no aparecen.
 - De VMware solo se importan máquinas; todavía no se listan ni se controlan.
 - En la conexión del sistema, cancelar un clon espera a que termine el disco en curso.
 - De Docker Hub solo se descargan imágenes públicas.
+- Contenedores LXC: solo los de Incus en este equipo. No aparecen sus máquinas virtuales, instantáneas, redes ni almacenamiento, y no
+  se admiten LXD ni Proxmox. Quien está en el grupo «incus» pero no en «incus-admin» no puede redirigir puertos. Si Docker está en el
+  mismo equipo, su cortafuegos puede dejarlos sin Internet: BoxEmu muestra la orden que lo permite, pero no cambia el cortafuegos.
 - La aceleración 3D (Configuración → Pantalla) es solo para máquinas Linux en la conexión de usuario de este equipo. Con ella
   no hay vista previa, ni se puede guardar el estado o tomar instantáneas encendida. La imagen es
   tan fluida como el monitor si el controlador gráfico sabe compartirla con la ventana; si no, se queda en unas 33 por segundo.
