@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 import subprocess
 import sys
 from dataclasses import asdict, dataclass
@@ -55,6 +56,19 @@ def identify(path: str) -> OSInfo | None:
         return OSInfo(**data) if data else None
     except (OSError, subprocess.SubprocessError, ValueError, TypeError):
         return None
+
+
+def expected(iso) -> OSInfo:
+    """Lo mismo para una ISO del catálogo que aún no se descarga."""
+    distro = iso.osinfo.split("/")[-2]
+    auto = distro if iso.auto and shutil.which("xorriso") else ""
+    try:
+        out = subprocess.run(launcher.command("osinfo", "--id", iso.osinfo), capture_output=True, text=True, timeout=20,
+                             check=True, cwd=Path(__file__).parents[1]).stdout
+        resources = json.loads(out)
+        return OSInfo(iso.osinfo, iso.name, distro if iso.os_id == "bsd" else iso.os_id, "x86_64", auto=auto, **resources)
+    except (OSError, subprocess.SubprocessError, ValueError, TypeError):
+        return OSInfo(iso.osinfo, iso.name, distro if iso.os_id == "bsd" else iso.os_id, "x86_64", auto=auto)
 
 
 def media_language(volume: str) -> str:
@@ -122,13 +136,31 @@ def label(volume: str) -> tuple[str, str, str, str]:
 _WINDOWS_7 = re.compile(r"(?:GRMC|GSP1RMC|LRMC)\w*?EVAL_", re.I)
 
 
-def _read(path) -> OSInfo | None:
+def _database():
     import gi
     gi.require_version("Libosinfo", "1.0")
     from gi.repository import Libosinfo
     loader = Libosinfo.Loader()
     loader.process_default_path()
-    db = loader.get_db()
+    return Libosinfo, loader.get_db()
+
+
+def _requirements(id_, arch="x86_64") -> dict:
+    """Los de ese sistema o, si es más nuevo que la base de datos, los de la última versión conocida."""
+    distro = id_.split("/")[-2]
+    if distro == "freedos":
+        return {"min_memory": 32, "min_cpus": 1, "memory": 64}
+    if distro in autoinstall.BSD:
+        return {}
+    db = _database()[1]
+    os_ = db.get_os(id_)
+    if not (os_ and _resources(os_, arch)):
+        os_ = _latest(db, distro, arch)
+    return _resources(os_, arch) if os_ else {}
+
+
+def _read(path) -> OSInfo | None:
+    Libosinfo, db = _database()
     media = Libosinfo.Media.create_from_location(path, None)
     db.identify_media(media)
     os_ = media.get_os()
@@ -166,5 +198,8 @@ def _read(path) -> OSInfo | None:
 
 
 if __name__ == "__main__":
-    result = _read(sys.argv[1])
-    print(json.dumps(asdict(result) if result else None))
+    if sys.argv[1] == "--id":
+        print(json.dumps(_requirements(sys.argv[2])))
+    else:
+        result = _read(sys.argv[1])
+        print(json.dumps(asdict(result) if result else None))

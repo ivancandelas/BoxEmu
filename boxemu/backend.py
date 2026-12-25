@@ -950,6 +950,15 @@ class Host:
         path = cloudimages.fetch(image, folder, part(0, 0.9), cancelled)
         return self.create(replace(spec, own_disk=disks.probe(path)), part(90, 0.1), cancelled)
 
+    def create_from_iso(self, spec: NewVM, iso, folder, progress=None, cancelled=None) -> str:
+        """Descarga antes la ISO del catálogo, si hace falta."""
+        from . import isos  # usa BackendError
+        self._check_name(spec.name)
+        if spec.answers and (problem := spec.answers.problem()):
+            raise BackendError(problem)
+        path = isos.fetch(iso, folder, progress, cancelled)
+        return self.create(replace(spec, iso=str(path)))
+
     def _check_own_disk(self, spec):
         if not self.can_import:
             raise BackendError(tr("An existing disk can only be used on this computer's user connection."))

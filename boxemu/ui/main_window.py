@@ -7,7 +7,7 @@ import time
 from functools import partial
 from pathlib import Path
 
-from PySide6.QtCore import QByteArray, QItemSelectionModel, QProcess, QSettings, QSize, QStandardPaths, Qt, QTimer, QUrl
+from PySide6.QtCore import QByteArray, QItemSelectionModel, QProcess, QSettings, QSize, Qt, QTimer, QUrl
 from PySide6.QtGui import QAction, QActionGroup, QColor, QDesktopServices, QFontDatabase, QIcon, QPainter, QPen, QTextCursor
 from PySide6.QtWidgets import (QApplication, QFileDialog, QFrame, QHBoxLayout, QInputDialog, QLabel, QMainWindow,
                                QMenu, QMessageBox, QPlainTextEdit, QSplitter, QStackedWidget, QStyle,
@@ -28,7 +28,7 @@ from ..system_check import own_viewer_available, picture_node
 from ..groups import Groups
 from ..trash import Trash, default_path
 from ..usage import History, Meter
-from .. import __version__, autosnap, exporter, i18n, launcher, updates
+from .. import __version__, autosnap, exporter, i18n, isos, launcher, updates
 from . import frame, theme
 from .about import AboutDialog
 from .check_dialog import CheckDialog
@@ -52,6 +52,7 @@ from .trash_dialog import TrashDialog
 from .usage_view import UsageView
 from .widgets import (ATTENTION, CONTAINERS, MACHINES, ON, ActionBar, Banner, Filter, FilterBar, Gauge,
                       ShortButton, TaskRow, Toast, can_draw, confirm, tool)
+from .iso_dialog import downloads
 from .wizard import ISO_FILTER, ConnectionDialog, NewVMDialog
 
 HOST_LABELS = {SESSION: tr("QEMU/KVM — user"), SYSTEM: tr("QEMU/KVM — system"),
@@ -1397,6 +1398,7 @@ class MainWindow(QMainWindow):
             names = {uri: {v.name: v.key in self.trash.items for v in vms} for uri, vms in self._found.items()}
             dialog = NewVMDialog(self, ready, names, any(is_container_uri(u) for u in self.hosts))
             dialog.switched.connect(self.new_container)
+            dialog.iso.only_download.connect(self._download_iso)
             if iso:
                 dialog.iso.edit.setText(iso)
 
@@ -1409,9 +1411,11 @@ class MainWindow(QMainWindow):
                     if dialog.start_now:
                         self._guard([vm], lambda: self._start_vm(vm, True, False))
                 if image := dialog.chosen_image():
-                    folder = Path(QStandardPaths.writableLocation(QStandardPaths.DownloadLocation))
                     self._run_task(tr("Creating “{name}” with {image}", name=spec.name, image=image.name),
-                                   lambda *report: host.get(host.create_from_image(spec, image, folder, *report)), created)
+                                   lambda *report: host.get(host.create_from_image(spec, image, downloads(), *report)), created)
+                elif chosen := dialog.chosen_iso():
+                    self._run_task(tr("Creating “{name}” with {image}", name=spec.name, image=chosen.name),
+                                   lambda *report: host.get(host.create_from_iso(spec, chosen, downloads(), *report)), created)
                 elif spec.own_disk and spec.copy_disk:
                     self._run_task(tr("Copying the disk of “{name}”", name=spec.name),
                                    lambda *report: host.get(host.create(spec, *report)), created)
@@ -1420,6 +1424,10 @@ class MainWindow(QMainWindow):
             dialog.accepted.connect(create)
             dialog.open()
         self._run(tr("Querying connections"), probe, on_done=show)
+
+    def _download_iso(self, iso):
+        self._run_task(tr("Downloading {image}…", image=iso.name), lambda *report: isos.fetch(iso, downloads(), *report),
+                       lambda path: self.toast.tell(tr("{name} is ready in your downloads folder.", name=iso.name)))
 
     def import_vm(self):
         host = next((h for h in self.hosts.values() if h.can_import), None)

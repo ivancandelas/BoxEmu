@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 16:36-0600\n"
+"POT-Creation-Date: 2026-12-25 16:55-0600\n"
 "Language: zh_CN\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -2436,9 +2436,6 @@ msgstr "适用于 64 位 PC 的官方映像。BoxEmu 会校验每个映像，并
 msgid "Try again"
 msgstr "重试"
 
-msgid "Download and use"
-msgstr "下载并使用"
-
 msgid "Reading the list of images…"
 msgstr "正在读取镜像列表…"
 
@@ -2934,6 +2931,10 @@ msgstr "创建虚拟机"
 
 msgid "Querying connections"
 msgstr "正在查询连接"
+
+#, python-brace-format
+msgid "{name} is ready in your downloads folder."
+msgstr "{name} 已在您的下载文件夹中就绪。"
 
 msgid "Import machine"
 msgstr "导入虚拟机"
@@ -4113,6 +4114,10 @@ msgstr "已识别：{name}"
 
 msgid "The system in this image was not recognized. Choose it below."
 msgstr "无法识别此镜像中的系统。请在下方选择。"
+
+#, python-brace-format
+msgid "{name} will be downloaded when you create the machine ({size}). If it is already in your downloads folder, it is only checked."
+msgstr "创建虚拟机时将下载 {name}（{size}）。如果它已在您的下载文件夹中，则只进行校验。"
 
 msgid ". It is a live image: to install without questions, use the “netinst” one."
 msgstr "。这是 Live 映像：如需免问答安装，请使用“netinst”映像。"

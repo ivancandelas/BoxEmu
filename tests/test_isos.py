@@ -3,9 +3,12 @@ import hashlib
 import io
 import json
 import tempfile
+import threading
+import time
 import unittest
 import urllib.error
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest import mock
 
@@ -105,6 +108,10 @@ class IsosTest(unittest.TestCase):
         self.assertEqual([i.detail for i in found if i.name == "Fedora 45"][:2],
                          [isos._desktop("GNOME"), isos._desktop("KDE Plasma")])
         self.assertTrue(all(i.url.startswith("https://") for i in found))
+        self.assertEqual({i.osinfo.split("/", 3)[3] for i in found}, {
+            "debian/13", "ubuntu/26.10", "ubuntu/26.04", "ubuntu/24.04", "fedora/45", "fedora/44", "linuxmint/27", "opensuse/16.1",
+            "opensuse/tumbleweed", "archlinux/rolling", "alpinelinux/3.25", "rocky/10", "rocky/9", "almalinux/10", "almalinux/9",
+            "freebsd/15.2", "freebsd/14.5", "openbsd/8.0", "freedos/1.4"})
 
     def test_missing(self):
         with network(fail="debian"):
@@ -143,6 +150,21 @@ class IsosTest(unittest.TestCase):
             opened.reset_mock()
             self.assertEqual(fetch(iso(), folder), path)
             opened.assert_not_called()
+
+
+    def test_same_file_twice(self):
+        """Dos máquinas nuevas con la misma imagen: la segunda espera y aprovecha la descarga."""
+        body, calls, both = b"imagen" * 9, [], threading.Barrier(2)
+
+        def opened(request, timeout):
+            calls.append(request.full_url)
+            time.sleep(0.3)
+            return Answer(body)
+        iso = Iso("X", "https://example.com/x.iso", len(body), hashlib.sha256(body).hexdigest(), "sha256", "")
+        with tempfile.TemporaryDirectory() as tmp, mock.patch("boxemu.download._opener.open", opened), \
+                ThreadPoolExecutor(2) as pool:
+            paths = list(pool.map(lambda _: (both.wait(), fetch(iso, Path(tmp)))[1], range(2)))
+            self.assertEqual((len(calls), paths[0], paths[0].read_bytes()), (1, paths[1], body))
 
 
 class Cut(Answer):

@@ -27,6 +27,7 @@ from boxemu.hosts import open_host
 from boxemu.isos import Iso
 from boxemu.domxml import DomainConfig, Forward, Nic, SharedFolder, UsbFilter, new_domain
 from boxemu.media import VOLUME, Medium
+from boxemu.osinfo import OSInfo
 from boxemu.usage import Load
 from boxemu.ui import theme
 from boxemu.ui.check_dialog import CheckDialog
@@ -686,34 +687,64 @@ class GuiTest(unittest.TestCase):
             debian, ubuntu = (dialog.list.topLevelItem(i) for i in (0, 1))
             self.assertNotIn("MB", debian.child(0).text(2))  # ya está
             dialog.list.setCurrentItem(ubuntu.child(0))
-            self.assertTrue(dialog.get.isEnabled())
+            self.assertTrue(dialog.get.isEnabled() and dialog.only.isEnabled())
             dialog.term.setText("ubuntu serv")
             self.assertEqual([debian.isHidden(), ubuntu.child(0).isHidden(), ubuntu.child(1).isHidden(), ubuntu.isExpanded()],
                              [True, True, False, True])
-            self.assertFalse(dialog.get.isEnabled())  # lo elegido ya no se ve
+            self.assertFalse(dialog.get.isEnabled() or dialog.only.isEnabled())  # lo elegido ya no se ve
+            asked = []
+            wizard.iso.only_download.connect(asked.append)
             dialog.list.setCurrentItem(ubuntu.child(1))
-
-            def slow(iso, folder, progress, cancelled):
-                progress(50)
-                while not cancelled():
-                    time.sleep(0.01)
-                raise importer.Cancelled
-            with mock.patch("boxemu.isos.fetch", slow):
+            dialog.only.click()
+            self.assertEqual((asked, wizard.iso.edit.text(), wizard.chosen_iso()), ([found[2]], "", None))
+            info = OSInfo("http://debian.org/debian/13", "Debian 13", "linux", "x86_64", memory=3072, auto="debian")
+            with mock.patch("boxemu.isos.catalog", return_value=(found, [])), \
+                    mock.patch("boxemu.ui.wizard.expected", return_value=info), \
+                    mock.patch("boxemu.ui.wizard.identify", return_value=None):
+                wizard.iso.download.click()
+                dialog = wizard.findChildren(IsoDialog)[-1]
+                self.assertTrue(wait_for(lambda: dialog.list.topLevelItemCount() == 2))
+                dialog.list.setCurrentItem(dialog.list.topLevelItem(0).child(0))
                 dialog.get.click()
-                self.assertTrue(wait_for(lambda: dialog.bar.value() == 50))
-                dialog.reject()  # la primera vez cancela, no cierra
-                self.assertTrue(wait_for(lambda: dialog.get.isEnabled()))
-            self.assertTrue(dialog.isVisible())
-            with mock.patch("boxemu.isos.fetch", side_effect=[BackendError("sin red"), Path(tmp, "Ubuntu.iso")]) as fetch:
-                dialog.get.click()
-                self.assertTrue(wait_for(lambda: "sin red" in dialog.status.text()))
-                dialog.get.click()
-                self.assertTrue(wait_for(lambda: wizard.iso.edit.text()))
-                self.assertEqual(fetch.call_args.args[0], found[2])
-            self.assertEqual((wizard.iso.edit.text(), wizard.name.text()), (str(Path(tmp, "Ubuntu.iso")), "Ubuntu"))
-        wizard.host.setCurrentIndex(1)
-        self.assertFalse(wizard.iso.download.isEnabled())
+                self.assertTrue(wait_for(lambda: wizard.info))
+                self.assertEqual(wizard.chosen_iso(), found[0])
+                spec = wizard.result_spec()[1]
+                self.assertEqual((spec.name, spec.memory, spec.osinfo, spec.iso),
+                                 ("Debian 13", 3072, info.id, str(Path(tmp, "Debian.iso"))))
+                self.assertEqual(wizard._can_automate(), "debian")  # sin tener aún el archivo
+                self.assertIn("Debian 13", wizard.found.text())
+                wizard.iso.edit.setText("/otra.iso")
+                self.assertIsNone(wizard.chosen_iso())
+                wizard.iso.edit.setText(str(Path(tmp, "Debian.iso")))
+                wizard.host.setCurrentIndex(1)
+        self.assertEqual((wizard.iso.download.isEnabled(), wizard.iso.edit.text(), wizard.chosen_iso()), (False, "", None))
         wizard.close()
+
+    def test_iso_downloads_in_background(self):
+        """El asistente se cierra y la ventana sigue libre; al terminar, se crea la máquina."""
+        window = MainWindow([])
+        self.addCleanup(window.close)
+        self.addCleanup(window.timer.stop)
+        go = threading.Event()
+
+        def fetch(iso, folder, progress, cancelled):
+            progress(40)
+            while not go.wait(0.01):
+                if cancelled():
+                    raise importer.Cancelled
+            return Path(folder, "x.iso")
+        iso = Iso("Debian 13", "https://example.com/x.iso", 1, "0" * 64, "sha256", "")
+        with mock.patch("boxemu.isos.fetch", fetch):
+            window._download_iso(iso)
+            row = next(iter(window._tasks.values()))[0]
+            self.assertTrue(wait_for(lambda: row.bar.value() == 40))
+            self.assertTrue(window.isEnabled())
+            row.cancel.click()
+            self.assertTrue(wait_for(lambda: not window._tasks))
+            window._download_iso(iso)
+            go.set()
+            self.assertTrue(wait_for(lambda: not window._tasks))
+            self.assertIn("Debian 13", window.toast.text.text())
 
     def test_new_version_notice(self):
         window = MainWindow([])

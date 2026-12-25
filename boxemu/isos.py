@@ -17,7 +17,7 @@ from urllib.parse import urlsplit
 
 from . import cloudimages
 from .backend import BackendError
-from .cloudimages import FEDORA, FEDORA_FILES, CloudImage, explained, is_valid, place, same
+from .cloudimages import FEDORA, FEDORA_FILES, CloudImage, fetching, is_valid, place, same
 from .download import open_url
 from .i18n import tr
 from .importer import require_space
@@ -82,11 +82,12 @@ def _newest(sums, pattern) -> str:
     return max(found)[1]
 
 
-def _iso(system, name, detail, folder, file, digest, size=0, **extra) -> Iso:
+def _iso(system, name, detail, folder, file, digest, osinfo, size=0, **extra) -> Iso:
+    """osinfo: su identificador en osinfo-db, o el que tendría."""
     if not size:
         with open_url(folder + file, "HEAD") as answer:
             size = int(answer.headers["Content-Length"])
-    return Iso(name, folder + file, size, digest, "sha512" if len(digest) == 128 else "sha256", "",
+    return Iso(name, folder + file, size, digest, "sha512" if len(digest) == 128 else "sha256", osinfo,
                system=system, detail=detail, **extra)
 
 
@@ -99,7 +100,9 @@ def _together(work, items) -> list[Iso]:
 def _debian():
     sums = _sums(DEBIAN + "SHA512SUMS")
     file = _newest(sums, r"debian-([\d.]+)-amd64-netinst\.iso")
-    return [_iso("Debian", "Debian " + file.split("-")[1], tr("Network installer"), DEBIAN, file, sums[file], auto=True)]
+    version = file.split("-")[1]
+    return [_iso("Debian", f"Debian {version}", tr("Network installer"), DEBIAN, file, sums[file],
+                 f"http://debian.org/debian/{version.split('.')[0]}", auto=True)]
 
 
 def _ubuntu():
@@ -113,7 +116,7 @@ def _ubuntu():
         for kind, detail in (("desktop", tr("Desktop")), ("live-server", tr("Server"))):
             file = _newest(sums, rf"ubuntu-([\d.]+)-{kind}-amd64\.iso")
             yield _iso("Ubuntu", f"Ubuntu {version}{' LTS' if version in long else ''}", detail, folder, file, sums[file],
-                       auto=True)
+                       f"http://ubuntu.com/ubuntu/{version}", auto=True)
     return _together(lambda v: list(read(v)), ([versions[0]] if versions[0] not in long else []) + long)
 
 
@@ -134,7 +137,8 @@ def _fedora():
                 and r["link"].startswith(FEDORA_FILES):
             found.append((-int(r["version"]), kind[0], r, file, kind))
     newest = sorted({f[0] for f in found})[:HOW_MANY]
-    return [_iso("Fedora", f"Fedora {r['version']}", detail, r["link"][:-len(file)], file, r["sha256"], int(r["size"]), auto=auto)
+    return [_iso("Fedora", f"Fedora {r['version']}", detail, r["link"][:-len(file)], file, r["sha256"],
+                 f"http://fedoraproject.org/fedora/{r['version']}", int(r["size"]), auto=auto)
             for version, _, r, file, (_, detail, auto) in sorted(found, key=lambda f: f[:2]) if version in newest]
 
 
@@ -142,7 +146,8 @@ def _mint():
     version = _folders(MINT, r"\d+(?:\.\d+)?")[0]
     folder = f"{MINT}{version}/"
     sums = _sums(folder + "sha256sum.txt")
-    return [_iso("Linux Mint", f"Linux Mint {version}", _desktop(desktop), folder, file, sums[file]) for desktop, file in
+    return [_iso("Linux Mint", f"Linux Mint {version}", _desktop(desktop), folder, file, sums[file],
+                 f"http://linuxmint.com/linuxmint/{version}") for desktop, file in
             ((d, f"linuxmint-{version}-{d.lower()}-64bit.iso") for d in ("Cinnamon", "MATE", "Xfce")) if file in sums]
 
 
@@ -155,34 +160,35 @@ def _suse():
         (name, folder, file), kind, detail = choice
         # «Current» dice a qué edición apunta: esa no cambia de contenido
         real, digest = next(iter(_sums(SUSE + folder + file.format(kind)).items()))
-        return [_iso("openSUSE", name, detail, SUSE + folder, real, digest)]
+        return [_iso("openSUSE", name, detail, SUSE + folder, real, digest, f"http://opensuse.org/opensuse/{name.split()[-1].lower()}")]
     return _together(read, ((names, "online", tr("Network installer")), (names, "offline", tr("Full installer")),
                             (rolling, "NET", tr("Network installer")), (rolling, "DVD", tr("Full installer"))))
 
 
-def _rebuild(system, base, prefix):
+def _rebuild(system, base, prefix, osinfo):
     """Rocky y Alma publican igual."""
     def read(major):
         folder = f"{base}{major}/isos/x86_64/"
         sums = _sums(folder + "CHECKSUM")
         for kind, detail in (("boot", tr("Network installer")), ("minimal", tr("Minimal, text only"))):
             file = _newest(sums, rf"{prefix}-([\d.]+)-x86_64-{kind}\.iso")
-            yield _iso(system, f"{system} {file.split('-')[1]}", detail, folder, file, sums[file])
+            yield _iso(system, f"{system} {file.split('-')[1]}", detail, folder, file, sums[file], osinfo + major)
     return _together(lambda m: list(read(m)), _folders(base, r"\d+")[:HOW_MANY])
 
 
 def _rocky():
-    return _rebuild("Rocky Linux", ROCKY, "Rocky")
+    return _rebuild("Rocky Linux", ROCKY, "Rocky", "http://rockylinux.org/rocky/")
 
 
 def _alma():
-    return _rebuild("AlmaLinux", ALMA, "AlmaLinux")
+    return _rebuild("AlmaLinux", ALMA, "AlmaLinux", "http://almalinux.org/almalinux/")
 
 
 def _arch():
     sums = _sums(ARCH + "sha256sums.txt")
     file = _newest(sums, r"archlinux-([\d.]+)-x86_64\.iso")
-    return [_iso("Arch Linux", "Arch Linux " + file.split("-")[1], tr("Installed by typing commands"), ARCH, file, sums[file])]
+    return [_iso("Arch Linux", "Arch Linux " + file.split("-")[1], tr("Installed by typing commands"), ARCH, file, sums[file],
+                 "http://archlinux.org/archlinux/rolling")]
 
 
 def _alpine():
@@ -192,7 +198,7 @@ def _alpine():
         block = next(b for b in re.split(r"^-\s*$", text, flags=re.M) if f"flavor: alpine-{flavor}\n" in b)
         about = dict(re.findall(r"^  (file|version|size|sha256): (\S+)$", block, re.M))
         found.append(_iso("Alpine", f"Alpine {about['version']}", detail, ALPINE, about["file"], about["sha256"],
-                          int(about["size"])))
+                          f"http://alpinelinux.org/alpinelinux/{about['version'].rsplit('.', 1)[0]}", int(about["size"])))
     return found
 
 
@@ -205,21 +211,23 @@ def _freebsd():
     for version in list(series.values())[:HOW_MANY]:
         folder, file = f"{FREEBSD}{version}/", f"FreeBSD-{version}-RELEASE-amd64-disc1.iso"
         sums = _sums(f"{folder}CHECKSUM.SHA256-FreeBSD-{version}-RELEASE-amd64")
-        found.append(_iso("FreeBSD", f"FreeBSD {version}", tr("Full installer"), folder, file, sums[file], os_id="bsd", auto=True))
+        found.append(_iso("FreeBSD", f"FreeBSD {version}", tr("Full installer"), folder, file, sums[file],
+                          f"http://freebsd.org/freebsd/{version}", os_id="bsd", auto=True))
     return found
 
 
 def _openbsd():
     version = _folders(OPENBSD, r"\d+\.\d")[0]
     folder, file = f"{OPENBSD}{version}/amd64/", f"install{version.replace('.', '')}.iso"
-    return [_iso("OpenBSD", f"OpenBSD {version}", tr("Full installer"), folder, file, _sums(folder + "SHA256")[file], os_id="bsd")]
+    return [_iso("OpenBSD", f"OpenBSD {version}", tr("Full installer"), folder, file, _sums(folder + "SHA256")[file],
+                 f"http://openbsd.org/openbsd/{version}", os_id="bsd")]
 
 
 def _freedos():
     disc = CloudImage("FreeDOS 1.4", FREEDOS + "FD14LIVE.iso", 316557312,
                       "c48a9dcf4b8e22f44e268a9879745f0bd88c061195ac584e6ef2deb0477f81fb", "sha256", "")
     return [_iso("FreeDOS", "FreeDOS 1.4", tr("Can be tried and installed"), FREEDOS, "FD14-LiveCD.zip",
-                 "2020ff6bb681967fd6eff8f51ad2e5cd5ab4421165948cef4246e4f7fcaf6339", 293950337, os_id="dos", inside=disc)]
+                 "2020ff6bb681967fd6eff8f51ad2e5cd5ab4421165948cef4246e4f7fcaf6339", "http://freedos.org/freedos/1.4", 293950337, os_id="dos", inside=disc)]
 
 
 SOURCES = {"Debian": _debian, "Ubuntu": _ubuntu, "Fedora": _fedora, "Linux Mint": _mint, "openSUSE": _suse,
@@ -244,7 +252,7 @@ def fetch(iso: Iso, folder: Path, progress=None, cancelled=None) -> Path:
     """Como `cloudimages.fetch`; si viene en un ZIP, deja solo la ISO."""
     if not iso.inside:
         return cloudimages.fetch(iso, folder, progress, cancelled)
-    with explained(iso):
+    with fetching(iso, folder / iso.inside.file, cancelled):
         folder.mkdir(parents=True, exist_ok=True)
         path, ready = place(iso.inside, folder, cancelled)
         if ready:

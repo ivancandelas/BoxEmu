@@ -16,7 +16,7 @@ from ..domxml import PRESETS, guess_os
 from ..external import LOOSE, VBOX
 from ..hosts import open_host
 from ..i18n import tr, trc
-from ..osinfo import OSInfo, identify
+from ..osinfo import OSInfo, expected, identify
 from ..unattended import EDITIONS, Answers, iso_tool, system_locale, system_user
 from ..versions import UEFI
 from .icons import icon, os_icon
@@ -76,10 +76,12 @@ def nearby_isos() -> list[str]:
 
 
 class IsoPicker(FilePicker):
-    """Ofrece las ISO de Descargas; también se puede buscar o escribir otra."""
+    """Ofrece las ISO de Descargas; también se puede buscar, escribir otra o elegirla del catálogo."""
+    only_download = Signal(object)  # isos.Iso
 
     def __init__(self):
         super().__init__(tr("Choose ISO image"), IMAGE_FILTER)
+        self._pending = None  # (ruta que tendrá, isos.Iso)
         self.combo = QComboBox(editable=True)
         self.combo.setInsertPolicy(QComboBox.NoInsert)
         self.combo.addItems(["", *nearby_isos()])
@@ -94,11 +96,24 @@ class IsoPicker(FilePicker):
         self.download.clicked.connect(self._download)
         self.layout().addWidget(self.download)
 
+    def pending(self):
+        """La ISO del catálogo que habrá que descargar, mientras no se elija otra."""
+        return self._pending[1] if self._pending and self._pending[0] == self.edit.text() else None
+
     def _download(self):
         from .iso_dialog import IsoDialog
         dialog = IsoDialog(self.window())
         dialog.setAttribute(Qt.WA_DeleteOnClose)
-        dialog.accepted.connect(lambda: self.edit.setText(dialog.path))
+
+        def chosen():
+            if dialog.only_download:
+                self.only_download.emit(dialog.choice)
+                return
+            path = str(dialog.folder / dialog.choice.result.file)
+            self._pending = path, dialog.choice
+            self.edit.setText("")  # aunque fuera la misma ruta, se reconoce otra vez
+            self.edit.setText(path)
+        dialog.accepted.connect(chosen)
         dialog.open()
 
 
@@ -545,7 +560,8 @@ class NewVMDialog(QDialog):
         host = self._hosts[self.host.currentIndex()][0]
         if not path or not host.local:  # en un servidor remoto la ruta es de allá
             return
-        if disks.is_floppy(path):
+        pending = self.iso.pending()
+        if not pending and disks.is_floppy(path):
             self.found.setText(tr("Floppy disk image: the machine will start from it."))
             if not self._os_touched and self.os.currentData() != "dos" and not guess_os(Path(path).name):
                 self.os.setCurrentIndex(self.os.findData("dos"))
@@ -553,12 +569,15 @@ class NewVMDialog(QDialog):
         self.found.setText(tr("Recognizing the image…"))
 
         def done(info):
-            if self.iso.edit.text().strip() != path:
+            if self.iso.edit.text().strip() != path or self.iso.pending() != pending:
                 return  # se eligió otra mientras tanto
             self.info = info
             self.found.setText(tr("Recognized: {name}", name=info.name) if info else
                                tr("The system in this image was not recognized. Choose it below.")
                                if Path(path).is_file() else tr("That file does not exist."))
+            if pending:
+                self.found.setText(tr("{name} will be downloaded when you create the machine ({size}). If it is already in your "
+                                      "downloads folder, it is only checked.", name=pending.name, size=size(pending.size // 2**20)))
             if info and info.live:
                 self.found.setText(self.found.text() + tr(
                     ". It is a live image: to install without questions, use the “netinst” one."))
@@ -569,7 +588,7 @@ class NewVMDialog(QDialog):
             if guest >= 0 and not self._guest_touched and self.guest.currentData()[0] != info.arch:
                 self.guest.setCurrentIndex(guest)
             self._recommend()
-        run_async(lambda: identify(path), done)
+        run_async(lambda: expected(pending) if pending else identify(path), done)
 
     def _guess(self, *_):
         found = self.info.preset if self.info else guess_os(
@@ -665,6 +684,8 @@ class NewVMDialog(QDialog):
             item.setToolTip("" if host.can_import else why)
         if not host.can_import and self.disk_from.currentData() in (OWN_DISK, CLOUD_DISK):
             self.disk_from.setCurrentIndex(0)
+        if self.iso.pending() and not host.local:
+            self.iso.edit.clear()
         self.iso.download.setEnabled(host.local)  # en un servidor remoto la ISO tiene que estar allá
         self.iso.download.setToolTip("" if host.local else tr("Images can only be downloaded for machines on this computer."))
         self._guest_changed()
@@ -695,6 +716,10 @@ class NewVMDialog(QDialog):
     def chosen_image(self) -> cloudimages.CloudImage | None:
         """La que hay que descargar antes de crear la máquina; su disco será own_disk."""
         return self.image.currentData() if self.disk_from.currentData() == CLOUD_DISK else None
+
+    def chosen_iso(self):
+        """La ISO del catálogo que hay que descargar antes de crear la máquina."""
+        return self.iso.pending()
 
     def result_spec(self) -> tuple[Host, NewVM]:
         arch, virt = self.guest.currentData()

@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 16:36-0600\n"
+"POT-Creation-Date: 2026-12-25 16:55-0600\n"
 "Language: pl\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -2438,9 +2438,6 @@ msgstr "Oficjalne obrazy dla 64-bitowych komputerów PC. BoxEmu sprawdza każdy 
 msgid "Try again"
 msgstr "Spróbuj ponownie"
 
-msgid "Download and use"
-msgstr "Pobierz i użyj"
-
 msgid "Reading the list of images…"
 msgstr "Odczytywanie listy obrazów…"
 
@@ -2942,6 +2939,10 @@ msgstr "Utwórz maszynę"
 
 msgid "Querying connections"
 msgstr "Odpytywanie połączeń"
+
+#, python-brace-format
+msgid "{name} is ready in your downloads folder."
+msgstr "{name} jest gotowy w folderze pobranych plików."
 
 msgid "Import machine"
 msgstr "Importuj maszynę"
@@ -4129,6 +4130,10 @@ msgstr "Rozpoznano: {name}"
 
 msgid "The system in this image was not recognized. Choose it below."
 msgstr "Nie rozpoznano systemu w tym obrazie. Wybierz go poniżej."
+
+#, python-brace-format
+msgid "{name} will be downloaded when you create the machine ({size}). If it is already in your downloads folder, it is only checked."
+msgstr "{name} zostanie pobrany podczas tworzenia maszyny ({size}). Jeśli jest już w folderze pobranych plików, zostanie tylko sprawdzony."
 
 msgid ". It is a live image: to install without questions, use the “netinst” one."
 msgstr ". To obraz live: aby zainstalować bez pytań, użyj obrazu „netinst”."

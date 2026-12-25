@@ -1,31 +1,32 @@
 """Ventana «Descargar una imagen de instalación»: el catálogo de `isos.py`."""
-import threading
 from pathlib import Path
 
 from PySide6.QtCore import QStandardPaths, Qt
-from PySide6.QtWidgets import (QDialog, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QProgressBar, QPushButton, QTreeWidget,
+from PySide6.QtWidgets import (QDialog, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QPushButton, QTreeWidget,
                                QTreeWidgetItem, QVBoxLayout)
 
 from .. import isos
 from ..advice import size
 from ..backend import explain
 from ..i18n import tr
-from ..importer import Cancelled
 from .icons import icon, os_icon
-from .tasks import on_ui, run_async
+from .tasks import run_async
 
 WINDOWS = "https://www.microsoft.com/software-download/windows11"
 
 
+def downloads() -> Path:
+    return Path(QStandardPaths.writableLocation(QStandardPaths.DownloadLocation))
+
+
 class IsoDialog(QDialog):
-    """Al aceptar, `path` es la ISO descargada y comprobada."""
+    """Al aceptar, `choice` es la imagen elegida; con `only_download`, sin crear una máquina con ella. Aquí no se descarga nada."""
 
     def __init__(self, parent):
         super().__init__(parent, windowTitle=tr("Download an installation image"))
         self.resize(720, 540)
-        self.path = ""
-        self.folder = Path(QStandardPaths.writableLocation(QStandardPaths.DownloadLocation))
-        self._cancel, self._working = threading.Event(), False
+        self.choice, self.only_download = None, False
+        self.folder = downloads()
         self.term = QLineEdit(placeholderText=tr("Search: Debian, desktop, server…"), clearButtonEnabled=True)
         self.list = QTreeWidget(alternatingRowColors=True, expandsOnDoubleClick=False, objectName="flat")
         self.list.setHeaderLabels([tr("System"), tr("Contents"), tr("Size"), tr("Without questions")])
@@ -39,15 +40,17 @@ class IsoDialog(QDialog):
                          "is not here because Microsoft only offers it on {link}.",
                          link=f'<a href="{WINDOWS}">{page}</a>'),
                       wordWrap=True, textFormat=Qt.RichText, openExternalLinks=True, objectName="dim")
-        self.status, self.bar = QLabel(wordWrap=True, textFormat=Qt.PlainText), QProgressBar(visible=False)
+        self.status = QLabel(wordWrap=True, textFormat=Qt.PlainText)
         self.retry = QPushButton(tr("Try again"), visible=False, autoDefault=False)
-        self.get = QPushButton(icon("storage"), tr("Download and use"), enabled=False, default=True)
+        self.get = QPushButton(tr("Use this image"), enabled=False, default=True)
         self.get.setProperty("primary", True)
+        self.only = QPushButton(icon("storage"), tr("Download only"), enabled=False, autoDefault=False)
         cancel = QPushButton(tr("Cancel"), autoDefault=False)
         state, foot = QHBoxLayout(), QHBoxLayout()
         state.addWidget(self.status, 1)
         state.addWidget(self.retry)
         foot.addStretch()
+        foot.addWidget(self.only)
         foot.addWidget(cancel)
         foot.addWidget(self.get)
         layout = QVBoxLayout(self)
@@ -55,14 +58,14 @@ class IsoDialog(QDialog):
         layout.addWidget(self.list, 1)
         layout.addWidget(note)
         layout.addLayout(state)
-        layout.addWidget(self.bar)
         layout.addLayout(foot)
         self.term.textChanged.connect(self._filter)
         self.list.currentItemChanged.connect(self._selected)
         self.list.itemClicked.connect(lambda item, _: item.childCount() and item.setExpanded(not item.isExpanded()))
-        self.list.itemActivated.connect(lambda item, _: item.data(0, Qt.UserRole) and self._download())
+        self.list.itemActivated.connect(lambda item, _: item.data(0, Qt.UserRole) and self._finish())
         self.retry.clicked.connect(self._load)
-        self.get.clicked.connect(self._download)
+        self.get.clicked.connect(lambda: self._finish())
+        self.only.clicked.connect(lambda: self._finish(True))
         cancel.clicked.connect(self.reject)
         self._load()
 
@@ -116,44 +119,10 @@ class IsoDialog(QDialog):
         return item.data(0, Qt.UserRole) if item else None
 
     def _selected(self, *_):
-        self.get.setEnabled(bool(self._current()) and not self._working)
+        for button in (self.get, self.only):
+            button.setEnabled(bool(self._current()))
 
-    def _download(self):
-        iso = self._current()
-        if not iso or self._working:
-            return
-        self._busy(True)
-        self.status.setText(tr("Downloading {image}…", image=iso.name))
-        shown = -1
-
-        def progress(value):  # llega cientos de veces por segundo
-            nonlocal shown
-            if int(value) != shown:
-                shown = int(value)
-                on_ui(lambda n=shown: self.bar.setValue(n))
-        run_async(lambda: isos.fetch(iso, self.folder, progress, self._cancel.is_set), self._done, self._failed)
-
-    def _done(self, path):
-        self._busy(False)
-        self.path = str(path)
-        self.accept()
-
-    def _failed(self, exc):
-        self._busy(False)
-        self.status.setText(tr("Download cancelled.") if isinstance(exc, Cancelled) else explain(exc))
-
-    def _busy(self, on):
-        self._working = on
-        self._cancel.clear()
-        self.bar.setValue(0)
-        self.bar.setVisible(on)
-        for widget in (self.term, self.list, self.retry):
-            widget.setEnabled(not on)
-        self._selected()
-
-    def reject(self):
-        if self._working:
-            self.status.setText(tr("Cancelling…"))
-            self._cancel.set()
-        else:
-            super().reject()
+    def _finish(self, only=False):
+        if iso := self._current():
+            self.choice, self.only_download = iso, only
+            self.accept()

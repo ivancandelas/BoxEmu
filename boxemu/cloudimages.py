@@ -12,6 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
+from threading import Condition
 
 from .backend import BackendError
 from .download import Damaged, open_url, to_file
@@ -127,11 +128,32 @@ def place(image, folder, cancelled=None) -> tuple[Path, bool]:
     return path, path.is_file() and same(path, image, cancelled)
 
 
+_busy, _changed = set(), Condition()
+
+
 @contextmanager
-def explained(image):
-    """Los fallos de una descarga, con palabras."""
+def _alone(path, cancelled):
+    """Si otra tarea ya descarga ese archivo, la espera: después lo encontrará listo."""
+    with _changed:
+        while path in _busy:
+            _changed.wait(0.2)
+            if cancelled and cancelled():
+                raise Cancelled
+        _busy.add(path)
     try:
         yield
+    finally:
+        with _changed:
+            _busy.discard(path)
+            _changed.notify_all()
+
+
+@contextmanager
+def fetching(image, path, cancelled=None):
+    """Una descarga a la vez por archivo, y sus fallos con palabras."""
+    try:
+        with _alone(path, cancelled):
+            yield
     except Damaged:
         raise BackendError(tr("The download of {name} is damaged and was deleted. Try again.", name=image.name)) from None
     except (OSError, http.client.HTTPException) as exc:
@@ -140,7 +162,7 @@ def explained(image):
 
 def fetch(image: CloudImage, folder: Path, progress=None, cancelled=None) -> Path:
     """Deja la imagen en esa carpeta y devuelve su ruta. Si ya estaba y es la misma, no la vuelve a descargar."""
-    with explained(image):
+    with fetching(image, folder / image.file, cancelled):
         folder.mkdir(parents=True, exist_ok=True)
         path, ready = place(image, folder, cancelled)
         if ready:
