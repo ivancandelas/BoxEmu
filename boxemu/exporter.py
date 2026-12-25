@@ -11,6 +11,7 @@ import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .domxml import PRESETS
 from .i18n import tr
 from .importer import ApplianceError, Cancelled, SourceDisk, copy_disk, qemu_img, require_space
 
@@ -23,7 +24,8 @@ OVF, RASD, VSSD, VMW, VBOX = (
 # Sistema -> (número CIM, nombre en VMware, nombre en VirtualBox)
 SYSTEMS = {"linux": ("101", "otherLinux64Guest", "Linux_64"), "bsd": ("78", "freebsd64Guest", "FreeBSD_64"),
            "win11": ("102", "windows11_64Guest", "Windows11_64"), "win10": ("102", "windows9_64Guest", "Windows10_64"),
-           "dos": ("14", "dosGuest", "DOS"), "other": ("102", "otherGuest64", "Other_64")}
+           "win7": ("105", "windows7_64Guest", "Windows7_64"), "winxp": ("67", "winXPProGuest", "WindowsXP"),
+           "win9x": ("17", "win98Guest", "Windows98"), "dos": ("14", "dosGuest", "DOS"), "other": ("102", "otherGuest64", "Other_64")}
 CONFIG = 64 * 1024  # sitio reservado al principio para la descripción, que se escribe al final
 BLOCK = 2**20
 
@@ -95,11 +97,17 @@ def describe(vm: Machine, files: list[tuple[str, int, int]]) -> bytes:
             add(el, tag, fields[tag], RASD)
     item(3, "CPU", 1, VirtualQuantity=vm.cpus, AllocationUnits="hertz * 10^6")
     item(4, "Memory", 2, VirtualQuantity=vm.memory, AllocationUnits="byte * 2^20")
-    item(20, "SATA Controller", 3, Address=0, ResourceSubType="AHCI")
+    ide = PRESETS[vm.os_id].bus == "ide"  # los más antiguos no traen controladores SATA ni E1000
+    if ide:
+        for n in range(2):
+            item(5, f"IDE Controller {n}", 3 + n, Address=n, ResourceSubType="PIIX4")
+    else:
+        item(20, "SATA Controller", 3, Address=0, ResourceSubType="AHCI")
     for n in range(len(files)):
-        item(17, f"Hard Disk {n + 1}", 10 + n, Parent=3, AddressOnParent=n, HostResource=f"ovf:/disk/disk{n + 1}")
+        item(17, f"Hard Disk {n + 1}", 10 + n, Parent=3 + n // 2 if ide else 3, AddressOnParent=n % 2 if ide else n,
+             HostResource=f"ovf:/disk/disk{n + 1}")
     for n in range(vm.nics):
-        item(10, f"Ethernet {n + 1}", 50 + n, AutomaticAllocation="true", Connection="NAT", ResourceSubType="E1000",
+        item(10, f"Ethernet {n + 1}", 50 + n, AutomaticAllocation="true", Connection="NAT", ResourceSubType="PCNet32" if PRESETS[vm.os_id].nic in ("pcnet", "rtl8139") else "E1000",
              AddressOnParent=n)
     if vm.efi:
         add(hardware, "Config", space=VMW, required="false", **{f"{{{VMW}}}key": "firmware", f"{{{VMW}}}value": "efi"})

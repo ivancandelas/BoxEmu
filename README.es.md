@@ -63,6 +63,12 @@ disquetes, se cambian en la ventana de la máquina (Dispositivos → Unidades ó
 expúlsalo o la máquina volverá a arrancar de él. Si un juego dibuja despacio, como el Doom original,
 prueba «Emular el procesador» en Configuración → Sistema, o una versión que use otro modo de vídeo, como FastDoom.
 
+Los Windows antiguos tienen su propio sistema, con dispositivos que ya conocen: «Windows Vista / 7», «Windows 2000 / XP» y
+«Windows 95 / 98 / Me». BoxEmu reconoce casi todas las ISO de instalación desde 2000; en las demás, elige tú el sistema. El
+disco y la licencia los pones tú. Para el portapapeles y la resolución automática en XP y 7, usa Dispositivos → Insertar
+herramientas del invitado: BoxEmu descarga las últimas de SPICE hechas para ellos y las pone en la unidad (necesita
+`xorriso`).
+
 También se puede crear una máquina con un disco que ya tienes (qcow2, raw, VDI, VMDK o VHD), como una
 imagen de nube. BoxEmu lee qué es, activa UEFI si el disco lo necesita y trabaja con una copia o con el
 mismo archivo; los discos de otros programas siempre se copian.
@@ -180,6 +186,9 @@ Al subir una etiqueta `v1.2.3` igual a `__version__` se construye, prueba y publ
   necesita su imagen «disc1» o DVD y, mientras instala, espacio para una copia de ella; no trae escritorio.
 - Las máquinas DOS no tienen carpetas compartidas, portapapeles común ni USB: pasa los archivos en una imagen ISO o de
   disquete. Se apagan con «Forzar apagado» o, en FreeDOS, escribiendo `fdapm poweroff`. Probado con FreeDOS 1.4, no con MS-DOS.
+- Las máquinas con Windows antiguos no tienen UEFI ni carpetas compartidas, y no reciben actualizaciones de seguridad:
+  desconecta su cable de red si no lo necesitan. Windows 7 se probó con la evaluación de Microsoft de 32 y 64 bits. 2000, XP,
+  Vista, 95, 98 y Me no se han probado, porque no hay una copia oficial que descargar; la máquina de XP se probó con ReactOS.
 - OpenBSD se reconoce, pero su instalador se responde a mano.
 - Las redes de Docker no se editan: Docker no lo permite. Las de VirtualBox todavía no aparecen.
 - De VMware solo se importan máquinas; todavía no se listan ni se controlan.

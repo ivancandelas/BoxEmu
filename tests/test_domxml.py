@@ -5,7 +5,7 @@ import xml.etree.ElementTree as ET
 from dataclasses import replace
 
 from boxemu.advice import review
-from boxemu.domxml import PRESETS, DomainConfig, Forward, Nic, SharedFolder, guess_os, new_domain, suggest_share_name
+from boxemu.domxml import PRESETS, DomainConfig, Forward, Nic, SharedFolder, guess_os, new_domain, suggest_share_name, windows_id
 
 
 class DomXmlTest(unittest.TestCase):
@@ -155,6 +155,40 @@ class DomXmlTest(unittest.TestCase):
         for text, found in (("FD14LIVE.iso", "dos"), ("FD13-LiveCD.iso", "dos"), ("MS-DOS 6.22", "dos"), ("DOS", "dos"),
                             ("windows 11", "win11"), ("servidor dos ubuntu", "linux"), ("los dos", None)):
             self.assertEqual(guess_os(text), found, text)
+
+    def test_old_windows(self):
+        for os_id, sound, nic in (("win7", "ich9", "e1000"), ("winxp", "ac97", "rtl8139")):
+            with self.subTest(os_id):
+                cfg, p = self.make(os_id, efi=True), PRESETS[os_id]
+                self.assertEqual((cfg.machine, cfg.efi, p.bus, p.cd_bus, cfg.sound, cfg.nics[0].model, cfg.usb_slots),
+                                 ("pc", False, "ide", "ide", sound, nic, 3))  # con SATA, Windows 7 se cuelga al instalar
+                usb = [el.get("model") for el in cfg.root.findall("devices/controller[@type='usb']")]
+                self.assertEqual(usb, ["ich9-ehci1", "ich9-uhci1", "ich9-uhci2", "ich9-uhci3"])
+                self.assertEqual((cfg.shared_memory, cfg.root.find("devices/rng")), (False, None))
+                self.assertEqual(cfg.root.find("devices/memballoon").get("model"), "none")
+                self.assertIsNotNone(cfg.root.find("features/hyperv"))
+                self.assertRaises(ValueError, self.make, os_id, arch="aarch64")
+        cfg = self.make("win9x", efi=True)
+        self.assertEqual((cfg.machine, cfg.efi, cfg.sound, cfg.video, cfg.usb_slots), ("pc", False, "sb16", "cirrus", 0))
+        self.assertIsNone(cfg.root.find("features/acpi"))
+        self.assertEqual([page for page, _ in review(cfg)], ["system"])  # 2 GB no le sirven
+        cfg.memory = 256
+        self.assertEqual(review(cfg), [])
+
+    def test_windows_names(self):
+        for text, found in (("en_winxp_sp3.iso", "winxp"), ("Windows 2000", "winxp"), ("WindowsXP_64", "winxp"),
+                            ("Win98SE.iso", "win9x"), ("Windows ME.iso", "win9x"), ("win95", "win9x"), ("Win7_Pro", "win7"),
+                            ("windows_vista", "win7"), ("Windows Server 2008 R2", "win7"), ("Windows Server 2022", "win10"),
+                            ("Windows 8.1", "win10"), ("Windows 10", "win10"), ("Win11_24H2.iso", "win11"),
+                            ("windows", "win10"), ("Windows menu", "win10"), ("darwin7", None), ("twin 7", None)):
+            self.assertEqual(guess_os(text), found, text)
+        for text, found in (("winNetStandard", "winxp"), ("longhorn-64", "win7"), ("2k8r2", "win7"), ("2k12", "win10"),
+                            ("2k", "winxp"), ("2k3", "winxp"), ("me", "win9x"), ("11", "win11"), ("8.1", "win10")):
+            self.assertEqual(windows_id(text), found, text)
+        cfg = self.make("winxp")
+        cfg.root.remove(cfg.root.find("metadata"))
+        cfg.osinfo_id = "http://microsoft.com/win/xp"
+        self.assertEqual(cfg.os_id, "winxp")
 
     def test_accel3d(self):
         cfg = self.make()

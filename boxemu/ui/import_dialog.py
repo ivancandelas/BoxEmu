@@ -100,7 +100,7 @@ class ImportDialog(QDialog):
 
     def _os_changed(self, *_):
         preset = PRESETS[self.os.currentData()]
-        self.efi.setEnabled(not (preset.secure or preset.dos))
+        self.efi.setEnabled(not (preset.secure or preset.bios))
         if not self.efi.isEnabled():
             self.efi.setChecked(preset.secure)
 

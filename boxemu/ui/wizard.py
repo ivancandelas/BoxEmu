@@ -614,7 +614,7 @@ class NewVMDialog(QDialog):
     def _check(self, *_):
         arch, virt = self.guest.currentData() or ("x86_64", "kvm")
         found = warnings(self._known(), self._machine(), memory=self.memory.value(),
-                         cpus=self.cpus.value(), arch=arch, virt=virt,
+                         cpus=self.cpus.value(), arch=arch, virt=virt, os_id=self.os.currentData(),
                          disk=self.disk.value() if self.disk.isEnabled() else 0)
         for label, texts in ((self.general_warning, found["general"]),
                              (self.hardware_warning, found["hardware"]),
@@ -671,9 +671,9 @@ class NewVMDialog(QDialog):
     def _update_efi(self):
         x86 = (self.guest.currentData() or ("x86_64",))[0] == "x86_64"
         preset = PRESETS[self.os.currentData()]
-        self.efi.setEnabled(x86 and not (preset.secure or preset.dos))
+        self.efi.setEnabled(x86 and not (preset.secure or preset.bios))
         if not self.efi.isEnabled():
-            self.efi.setChecked(not preset.dos)
+            self.efi.setChecked(not preset.bios)
 
     def _apply_preset(self, *_):
         self.efi.setChecked(PRESETS[self.os.currentData()].efi or bool(self.own and self.own.uefi))

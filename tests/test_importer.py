@@ -1,5 +1,6 @@
 """Importación de VirtualBox y VMware con archivos generados aquí."""
 import io
+import re
 import shutil
 import subprocess
 import tarfile
@@ -148,6 +149,19 @@ class ImporterTest(FolderTest):
         (self.dir / "v.vmx.lck").mkdir()
         self.fails(path, "abierta")
 
+    def test_old_windows_goes_to_ide(self):
+        self.write("Disco uno.vmdk")
+        for guest, os_id, moved in (("winxppro", "winxp", "IDE"), ("windows7-64", "win7", "IDE"), ("windows9-64", "win10", "SATA")):
+            text = re.sub(r'(guestOS\s*=\s*)"[^"]*"', rf'\1"{guest}"', VMX, flags=re.I)
+            vm = read_appliance(self.write("v.vmx", text))
+            self.assertEqual(vm.os_id, os_id)
+            self.assertIn(f"pasa de otro controlador a {moved}", " ".join(vm.notes))
+
+    def test_windows_7_stays_on_sata(self):
+        vm = importer.Appliance("x", "win7", sata=True)
+        self.assertEqual((vm.bus, importer.replace(vm, sata=False).bus, importer.replace(vm, os_id="winxp").bus,
+                          importer.replace(vm, os_id="win10").bus), ("sata", "ide", "ide", "sata"))
+
     def test_damaged_files(self):
         for name in ("a.ova", "a.ovf", "a.vbox"):
             self.fails(self.write(name, "basura"), "dañado")
@@ -160,9 +174,10 @@ class ImporterTest(FolderTest):
             self.assertTrue(read_appliance(self.dir / "vm.ova").efi)
 
     def test_guest_systems(self):
-        for text, os_id in (("Windows11_64", "win11"), ("windows11-64", "win11"), ("winNetStandard", "win10"),
+        for text, os_id in (("Windows11_64", "win11"), ("windows11-64", "win11"), ("winNetStandard", "winxp"),
                             ("rhel9-64", "linux"), ("other5xlinux-64", "linux"), ("FreeBSD_64", "bsd"),
-                            ("darwin20-64", "other"), ("ArchLinux_64", "linux")):
+                            ("darwin20-64", "other"), ("ArchLinux_64", "linux"),
+                            ("Windows7_64", "win7"), ("winXPPro", "winxp"), ("Windows98", "win9x"), ("windows9-64", "win10")):
             self.assertEqual(importer._os_id(text), os_id, text)
 
 

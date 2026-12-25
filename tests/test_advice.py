@@ -3,7 +3,7 @@ from datetime import date
 
 from boxemu.advice import Machine, recommend, review, size, warnings
 from boxemu.domxml import new_domain
-from boxemu.osinfo import OSInfo, _freedos, identify
+from boxemu.osinfo import _WINDOWS_7, OSInfo, _freedos, identify
 
 UBUNTU = OSInfo("http://ubuntu.com/ubuntu/24.04", "Ubuntu 24.04 LTS", "linux", "x86_64", "2029-05-31",
                 3072, 1, 20, 4096, 0, 25)
@@ -37,6 +37,9 @@ class AdviceTest(unittest.TestCase):
         self.assertIn("actualizaciones de seguridad", check(today=date(2030, 1, 1))["general"][0])
         self.assertIn("lenta", check(virt="qemu")["general"][0])
         self.assertEqual(len(check(host=SMALL)["hardware"]), 2)  # casi toda la memoria y los dos procesadores
+        old = check(None, memory=1024, os_id="win9x")["hardware"]
+        self.assertIn("512 MB", old[0])
+        self.assertEqual(check(None, memory=512, os_id="win9x")["hardware"], [])
         busy = Machine(32768, 8, free_memory=2048, free_disk=10)
         self.assertIn("2 GB libres", check(host=busy)["hardware"][0])
         self.assertIn("10 GB libres", check(host=busy)["disk"][0])
@@ -44,6 +47,9 @@ class AdviceTest(unittest.TestCase):
     def test_presets_and_sizes(self):
         self.assertEqual((UBUNTU.preset, WIN11.preset), ("linux", "win11"))
         self.assertEqual(OSInfo("http://freebsd.org/freebsd/14.0", "", "freebsd").preset, "bsd")
+        for system, preset in (("7", "win7"), ("2k3r2", "winxp"), ("98", "win9x"), ("8.1", "win10")):
+            self.assertEqual(OSInfo(f"http://microsoft.com/win/{system}", "", "winnt").preset, preset)
+        self.assertTrue(all(_WINDOWS_7.match(v) for v in ("GRMCENXEVAL_EN_DVD", "GRMCENEVAL_EN_DVD")))
         dos = _freedos("FD14-LiveCD")
         self.assertEqual((dos.preset, dos.name, _freedos("FEDORA")), ("dos", "FreeDOS 1.4", None))
         self.assertEqual(values("dos", dos, BIG), (64, 1, 2))

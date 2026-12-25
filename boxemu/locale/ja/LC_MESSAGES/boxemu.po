@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 13:17-0600\n"
+"POT-Creation-Date: 2026-12-25 14:35-0600\n"
 "Language: ja\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -34,6 +34,10 @@ msgstr ""
 "  pip install --user PySide6\n"
 "\n"
 "コンピューターの他の項目を確認するには: python3 -m boxemu --check"
+
+#, python-brace-format
+msgid "Windows 95, 98 and Me may not start with more than {size} of memory."
+msgstr "Windows 95、98、Me は、メモリが {size} を超えると起動しないことがあります。"
 
 #, python-brace-format
 msgid "Comfortable for {name}"
@@ -284,8 +288,9 @@ msgstr "インポート先にできるのは、このコンピューターのユ
 msgid "There are two shared folders with the same name."
 msgstr "同じ名前の共有フォルダーが 2 つあります。"
 
-msgid "DOS cannot use shared folders. Pass the files in an ISO or floppy disk image."
-msgstr "DOS は共有フォルダーを使えません。ISO またはフロッピーディスクのイメージでファイルを渡してください。"
+#, python-brace-format
+msgid "{name} cannot use shared folders. Pass the files in an ISO image."
+msgstr "{name} では共有フォルダーを使えません。ファイルは ISO イメージで渡してください。"
 
 #, python-brace-format
 msgid "The folder {path} does not exist"
@@ -815,8 +820,9 @@ msgstr "サポートされていないディスク形式です: {name}"
 msgid "The disk is missing: {path}"
 msgstr "ディスクが見つかりません: {path}"
 
-msgid "The disk moves from another controller to SATA. If Windows does not boot, use safe mode once so that it enables that controller."
-msgstr "ディスクは別のコントローラーから SATA に移されます。Windows が起動しない場合は、一度セーフモードで起動してそのコントローラーを有効にしてください。"
+#, python-brace-format
+msgid "The disk moves from another controller to {bus}. If Windows does not boot, use safe mode once so that it enables that controller."
+msgstr "ディスクは別のコントローラーから {bus} に移されます。Windows が起動しない場合は、一度セーフモードで起動してそのコントローラーを有効にしてください。"
 
 msgid "Bridged, internal and host-only networks become NAT."
 msgstr "ブリッジ、内部、ホストオンリーの各ネットワークは NAT になります。"
@@ -1369,8 +1375,15 @@ msgstr "未インストールまたは停止中"
 msgid "IP address: "
 msgstr "IP アドレス: "
 
+#, python-brace-format
+msgid "There are no guest tools for {name}."
+msgstr "{name} 用のゲストツールはありません。"
+
 msgid "Run the command for its distribution in the machine:"
 msgstr "マシンで、お使いのディストリビューション用のコマンドを実行してください:"
+
+msgid "This Windows uses the SPICE tools: insert the disc and run “spice-guest-tools-0.141.exe” from it. The first time, BoxEmu downloads them from spice-space.org (10 MB)."
+msgstr "この Windows では SPICE ツールを使います。ディスクを挿入し、その中の「spice-guest-tools-0.141.exe」を実行してください。初回は BoxEmu が spice-space.org からダウンロードします (10 MB)。"
 
 msgid "On Windows they are installed from the virtio-win disc, with “virtio-win-guest-tools.exe”."
 msgstr "Windows では、virtio-win ディスクの「virtio-win-guest-tools.exe」でインストールします。"
@@ -3490,6 +3503,9 @@ msgstr "ファームウェアを変更すると、インストール済みのシ
 
 msgid "Emulate the processor"
 msgstr "プロセッサーをエミュレートする"
+
+msgid "Slower at almost everything, but try it if Windows does not install or shows protection errors: on recent processors it may fail with KVM."
+msgstr "ほとんどの処理が遅くなりますが、Windows をインストールできない場合や保護エラーが出る場合に試してください。新しいプロセッサーでは KVM で動かないことがあります。"
 
 msgid "Slower at almost everything, but some games, such as the original Doom, draw more smoothly."
 msgstr "ほとんどの処理は遅くなりますが、オリジナル版 Doom など一部のゲームはより滑らかに描画されます。"

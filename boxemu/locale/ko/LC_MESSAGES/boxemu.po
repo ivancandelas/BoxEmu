@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 13:17-0600\n"
+"POT-Creation-Date: 2026-12-25 14:35-0600\n"
 "Language: ko\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -34,6 +34,10 @@ msgstr ""
 "  pip install --user PySide6\n"
 "\n"
 "컴퓨터의 나머지 항목을 검사하려면: python3 -m boxemu --check"
+
+#, python-brace-format
+msgid "Windows 95, 98 and Me may not start with more than {size} of memory."
+msgstr "Windows 95, 98, Me는 메모리가 {size}를 넘으면 시작되지 않을 수 있습니다."
 
 #, python-brace-format
 msgid "Comfortable for {name}"
@@ -284,8 +288,9 @@ msgstr "이 컴퓨터의 사용자 연결로만 가져올 수 있습니다."
 msgid "There are two shared folders with the same name."
 msgstr "이름이 같은 공유 폴더가 두 개 있습니다."
 
-msgid "DOS cannot use shared folders. Pass the files in an ISO or floppy disk image."
-msgstr "DOS는 공유 폴더를 사용할 수 없습니다. ISO 또는 플로피 디스크 이미지로 파일을 전달하세요."
+#, python-brace-format
+msgid "{name} cannot use shared folders. Pass the files in an ISO image."
+msgstr "{name}에서는 공유 폴더를 사용할 수 없습니다. 파일은 ISO 이미지로 전달하세요."
 
 #, python-brace-format
 msgid "The folder {path} does not exist"
@@ -815,8 +820,9 @@ msgstr "지원하지 않는 디스크 형식: {name}"
 msgid "The disk is missing: {path}"
 msgstr "디스크가 없습니다: {path}"
 
-msgid "The disk moves from another controller to SATA. If Windows does not boot, use safe mode once so that it enables that controller."
-msgstr "디스크가 다른 컨트롤러에서 SATA로 옮겨집니다. Windows가 부팅되지 않으면 안전 모드로 한 번 부팅해 해당 컨트롤러를 활성화하십시오."
+#, python-brace-format
+msgid "The disk moves from another controller to {bus}. If Windows does not boot, use safe mode once so that it enables that controller."
+msgstr "디스크가 다른 컨트롤러에서 {bus}로 옮겨집니다. Windows가 부팅되지 않으면 안전 모드로 한 번 부팅해 해당 컨트롤러를 활성화하십시오."
 
 msgid "Bridged, internal and host-only networks become NAT."
 msgstr "브리지, 내부, 호스트 전용 네트워크는 NAT로 바뀝니다."
@@ -1369,8 +1375,15 @@ msgstr "설치되지 않았거나 중지됨"
 msgid "IP address: "
 msgstr "IP 주소: "
 
+#, python-brace-format
+msgid "There are no guest tools for {name}."
+msgstr "{name}용 게스트 도구가 없습니다."
+
 msgid "Run the command for its distribution in the machine:"
 msgstr "머신에서 해당 배포판의 명령을 실행하십시오:"
+
+msgid "This Windows uses the SPICE tools: insert the disc and run “spice-guest-tools-0.141.exe” from it. The first time, BoxEmu downloads them from spice-space.org (10 MB)."
+msgstr "이 Windows는 SPICE 도구를 사용합니다. 디스크를 넣고 그 안의 “spice-guest-tools-0.141.exe”를 실행하세요. 처음에는 BoxEmu가 spice-space.org에서 다운로드합니다(10MB)."
 
 msgid "On Windows they are installed from the virtio-win disc, with “virtio-win-guest-tools.exe”."
 msgstr "Windows에서는 virtio-win 디스크의 “virtio-win-guest-tools.exe”로 설치합니다."
@@ -3490,6 +3503,9 @@ msgstr "펌웨어를 변경하면 이미 설치된 시스템이 부팅되지 않
 
 msgid "Emulate the processor"
 msgstr "프로세서 에뮬레이션"
+
+msgid "Slower at almost everything, but try it if Windows does not install or shows protection errors: on recent processors it may fail with KVM."
+msgstr "거의 모든 작업이 느려지지만 Windows가 설치되지 않거나 보호 오류가 나타나면 사용해 보세요. 최신 프로세서에서는 KVM으로 실패할 수 있습니다."
 
 msgid "Slower at almost everything, but some games, such as the original Doom, draw more smoothly."
 msgstr "거의 모든 작업이 느려지지만, 오리지널 Doom 같은 일부 게임은 더 부드럽게 그려집니다."

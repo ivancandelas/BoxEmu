@@ -118,7 +118,7 @@ def iso_tool() -> list[str] | None:
     return [name, "-as", "mkisofs"] if name == "xorriso" else [name] if name else None
 
 
-def write_iso(path: Path, label: str, files: dict[str, str]):
+def write_iso(path: Path, label: str, files: dict[str, str | bytes]):
     """Disco con esos archivos. Puede llevar contraseñas: solo lo lee su dueño."""
     tool = iso_tool()
     if not tool:
@@ -127,7 +127,7 @@ def write_iso(path: Path, label: str, files: dict[str, str]):
         raise RuntimeError(tr("{path} already exists.", path=path))
     with tempfile.TemporaryDirectory() as folder:
         for name, text in files.items():
-            (Path(folder) / name).write_text(text, encoding="utf-8")
+            (Path(folder) / name).write_bytes(text if isinstance(text, bytes) else text.encode())
         os.close(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
         done = subprocess.run([*tool, "-quiet", "-J", "-r", "-V", label, "-o", str(path), folder],
                               capture_output=True, text=True, errors="replace")

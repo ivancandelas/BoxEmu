@@ -37,7 +37,17 @@ class OSPreset:
     efi: bool = False
     secure: bool = False  # Secure Boot + TPM 2.0
     windows: bool = False
-    dos: bool = False  # equipo de los noventa: sin PCI Express, VirtIO ni USB, que DOS no conoce
+    dos: bool = False  # equipo de los noventa: sin PCI Express, VirtIO ni USB, que DOS y Windows 9x no conocen
+    old: bool = False  # Windows anterior a USB 3.0 y UEFI: solo lo que trae controlador de fábrica
+
+    @property
+    def bios(self) -> bool:
+        """No arranca con UEFI ni admite carpetas compartidas."""
+        return self.dos or self.old
+
+    @property
+    def cd_bus(self) -> str:
+        return "ide" if self.bus == "ide" else "sata"
 
 
 PRESETS = {p.id: p for p in (
@@ -45,6 +55,10 @@ PRESETS = {p.id: p for p in (
     OSPreset("win11", "Windows 11", 8192, 4, 80, "sata", "e1000e", "qxl",
              efi=True, secure=True, windows=True),
     OSPreset("win10", "Windows 10", 4096, 2, 50, "sata", "e1000e", "qxl", windows=True),
+    # En SATA, el instalador de Windows 7 se cuelga al copiar (visto con QEMU 8.2).
+    OSPreset("win7", "Windows Vista / 7", 4096, 2, 40, "ide", "e1000", "qxl", windows=True, old=True),
+    OSPreset("winxp", "Windows 2000 / XP", 1024, 1, 20, "ide", "rtl8139", "qxl", windows=True, old=True),
+    OSPreset("win9x", "Windows 95 / 98 / Me", 256, 1, 8, "ide", "pcnet", "cirrus", dos=True),
     OSPreset("bsd", tr("BSD (64-bit)"), 2048, 2, 20, "virtio", "virtio", "vga"),
     OSPreset("dos", "DOS / FreeDOS", 64, 1, 2, "ide", "pcnet", "vga", dos=True),
     OSPreset("other", tr("Other / unknown"), 1024, 1, 10, "sata", "e1000e", "vga"),
@@ -230,7 +244,7 @@ class DomainConfig:
         if "freedos" in guess or "msdos" in guess:
             return "dos"
         if "microsoft" in guess:
-            return "win11" if guess.endswith("/11") else "win10"
+            return windows_id(guess.rsplit("/", 1)[-1])
         if "bsd" in guess:
             return "bsd"
         return "linux" if guess else "other"
@@ -451,7 +465,7 @@ class DomainConfig:
 
     @emulated.setter
     def emulated(self, on):
-        """Solo para DOS. KVM es mejor en casi todo, pero se detiene en cada punto que dibujan los juegos en «Mode X»:
+        """Solo para DOS y Windows 9x. KVM es mejor en casi todo, pero se detiene en cada punto que dibujan los juegos en «Mode X»:
         el Doom original da 8 cuadros por segundo, y emulado 20."""
         if on == self.emulated:
             return
@@ -823,14 +837,27 @@ class DomainConfig:
         return clone
 
 
+# Lo que sigue a «Windows» o «win» en los nombres de osinfo-db, VirtualBox, VMware y los archivos.
+_WINDOWS = (("win11", r"11"), ("win9x", r"95|98|9x|me(?![a-z])|millennium"), ("winxp", r"xp|2k3|2k(?!\d)|2000|2003|net"),
+            ("win7", r"7|vista|2k8|2008|longhorn"))
+
+
+def windows_id(text: str) -> str:
+    """Perfil para «xp», «Windows7_64», «winNetStandard»… Lo desconocido es reciente."""
+    text = re.sub(r"[\s_-]", "", text.lower()).removeprefix("microsoft").removeprefix("windows").removeprefix("win")
+    text = text.removeprefix("server")
+    return next((os_id for os_id, words in _WINDOWS if re.match(words, text)), "win10")
+
+
 def guess_os(text: str) -> str | None:
     text = text.lower()
+    if found := re.search(r"(?<![a-z])win(?:dows)?[\s_-]*(?:server[\s_-]*)?(?:\d|xp|me\b|vista|millennium)\w*", text):
+        return windows_id(found[0])
     if text == "dos" or re.search(r"\bfd1\d-?(live|legacy|full|lite|floppy|bonus)", text):  # FD14LIVE.iso; «dos» suelto es un número
         return "dos"
     for os_id, words in (
             ("dos", ("freedos", "msdos", "ms-dos", "pc-dos", "dr-dos")),
-            ("win11", ("windows 11", "win11", "windows11")),
-            ("win10", ("windows", "win10")), ("bsd", ("bsd",)),
+            ("win10", ("windows",)), ("bsd", ("bsd",)),
             ("linux", ("ubuntu", "debian", "fedora", "arch", "mint", "suse", "centos", "rocky",
                        "alma", "kali", "alpine", "linux", "manjaro", "nixos"))):
         if any(w in text for w in words):
@@ -858,17 +885,18 @@ def new_domain(name, os_id, memory, cpus, *, virt="kvm", arch="x86_64", efi=None
     p, x86 = PRESETS[os_id], arch == "x86_64"
     if not x86 and (p.windows or p.dos):
         raise ValueError(tr("{name} is only available for x86_64.", name=p.label))
-    # Las placas «virt» no tienen BIOS clásico; DOS solo arranca con él.
-    efi = not x86 or not p.dos and (p.efi if efi is None else efi)
+    # Las placas «virt» no tienen BIOS clásico; los sistemas antiguos solo arrancan con él.
+    efi = not x86 or not p.bios and (p.efi if efi is None else efi)
     root = ET.Element("domain", type=virt)
     _sub(root, "name", name)
     _sub(root, "metadata")
     _sub(root, "memory", memory, unit="MiB")
     _sub(root, "vcpu", cpus)
     os_el = _sub(root, "os")
-    _sub(os_el, "type", "hvm", arch=arch, machine="pc" if p.dos else ARCHES[arch])
+    _sub(os_el, "type", "hvm", arch=arch, machine="pc" if p.bus == "ide" else ARCHES[arch])
     features = _sub(root, "features")
-    _sub(features, "acpi")
+    if os_id != "win9x":  # su instalador se confunde con ella
+        _sub(features, "acpi")
     if x86:
         _sub(features, "apic")
     if efi:
@@ -903,19 +931,19 @@ def new_domain(name, os_id, memory, cpus, *, virt="kvm", arch="x86_64", efi=None
     _sub(_sub(dev, "graphics", type="spice"), "listen", type="none")
     _sub(_sub(dev, "video"), "model", type=p.video if x86 else "virtio")
     if x86:
-        _add_sound(dev, "sb16" if p.dos else "ich9")
+        _add_sound(dev, "sb16" if p.dos else "ac97" if os_id == "winxp" else "ich9")
     _sub(dev, "audio", id=1, type="spice")
     if p.dos:
         # Sin USB, el ratón es PS/2, que es el que entienden los controladores de DOS.
         _sub(dev, "controller", type="usb", model="none")
         _sub(dev, "serial", type="pty")
     else:
-        _add_modern_devices(dev, x86)
+        _add_modern_devices(dev, x86, p)
 
     cfg = DomainConfig(ET.tostring(root, encoding="unicode"))
     cfg.os_id = os_id
     cfg.tpm = p.secure
-    if not p.dos:
+    if not p.bios:
         cfg.enable_shared_memory()  # permite añadir carpetas compartidas sin apagar
     nic = p.nic if x86 else "virtio"
     cfg.add_nic(Nic("user", "", nic, "", True) if session
@@ -923,14 +951,20 @@ def new_domain(name, os_id, memory, cpus, *, virt="kvm", arch="x86_64", efi=None
     return cfg
 
 
-def _add_modern_devices(dev, x86):
-    # Ranuras PCI de sobra para conectar dispositivos en caliente; libvirt solo crea
-    # las que necesita al arrancar.
-    _sub(dev, "controller", type="pci", model="pcie-root")
-    for _ in range(16):
-        _sub(dev, "controller", type="pci", model="pcie-root-port")
-    # El controlador por defecto trae 4 puertos, que ya ocuparían tableta y ranuras.
-    _sub(dev, "controller", type="usb", model="qemu-xhci", ports=15)
+def _add_modern_devices(dev, x86, p):
+    if p.bus != "ide":
+        # Ranuras PCI de sobra para conectar dispositivos en caliente; libvirt solo crea
+        # las que necesita al arrancar.
+        _sub(dev, "controller", type="pci", model="pcie-root")
+        for _ in range(16):
+            _sub(dev, "controller", type="pci", model="pcie-root-port")
+    if p.old:  # USB 2.0 y sus acompañantes 1.1: xHCI no lo conocen
+        _sub(dev, "controller", type="usb", index=0, model="ich9-ehci1")
+        for i in range(3):
+            _sub(_sub(dev, "controller", type="usb", index=0, model=f"ich9-uhci{i + 1}"), "master", startport=2 * i)
+    else:
+        # El controlador por defecto trae 4 puertos, que ya ocuparían tableta y ranuras.
+        _sub(dev, "controller", type="usb", model="qemu-xhci", ports=15)
     _sub(dev, "input", type="tablet", bus="usb")
     if not x86:
         _sub(dev, "input", type="keyboard", bus="usb")
@@ -941,4 +975,8 @@ def _add_modern_devices(dev, x86):
     _sub(dev, "serial", type="pty")  # consola de texto
     agent = _sub(dev, "channel", type="unix")
     _sub(agent, "target", type="virtio", name="org.qemu.guest_agent.0")
-    _sub(_sub(dev, "rng", model="virtio"), "backend", "/dev/urandom", model="random")
+    if p.old:
+        # Su último controlador puede ocupar un procesador entero después de volver a una instantánea encendida.
+        _sub(dev, "memballoon", model="none")
+    else:
+        _sub(_sub(dev, "rng", model="virtio"), "backend", "/dev/urandom", model="random")

@@ -23,7 +23,7 @@ import libvirt
 from boxemu import autosnap, backend, disks, firmware, importer, media
 from boxemu.importer import Cancelled
 from boxemu.backend import SESSION, BackendError, Host, NewVM
-from boxemu.domxml import Forward, Nic, SharedFolder
+from boxemu.domxml import PRESETS, Forward, Nic, SharedFolder
 from tests.test_importer import MARKS, make_ova
 
 
@@ -143,6 +143,39 @@ class QemuTest(unittest.TestCase):
         v = next(v for v in h.list_vms() if v.name == self.tag + "l")
         self.assertEqual(v.config.boot_order[0], "fd")
         h.start(v.uuid)
+
+    def test_old_windows(self):
+        """Arrancan y se les puede cambiar el disco; que el sistema se instale se prueba aparte."""
+        h = self.host
+        for os_id in ("win7", "winxp", "win9x"):
+            with self.subTest(os_id):
+                u = h.create(NewVM(self.tag + os_id, os_id, 256, 1, 1, efi=True))
+                cfg = h.get(u).config
+                self.assertEqual({d.device: d.bus for d in cfg.disks}["cdrom"], PRESETS[os_id].cd_bus)
+                with self.assertRaisesRegex(BackendError, "Windows"):
+                    h.set_shares(u, [SharedFolder("uno", self.tmp.name)])
+                h.start(u)
+                h.take_snapshot(u, "s", "")
+                h.restore_snapshot(u, "s")
+                h.power_off(u)
+
+    def test_old_tools(self):
+        h, folder, body = self.host, Path(self.tmp.name), b"MZ" * 9
+        u = h.create(NewVM(self.tag, "winxp", 128, 1, 1))
+        drive = next(d.target for d in h.get(u).config.disks if d.device == "cdrom")
+        fetched = []
+
+        def fetch(image, where, *_):
+            fetched.append(image.url)
+            (where / image.file).write_bytes(body)
+            return where / image.file
+        with mock.patch("boxemu.backend.SESSION_DIR", folder / "x"), mock.patch("boxemu.cloudimages.fetch", fetch):
+            h.insert_old_tools(u, drive)
+            h.insert_old_tools(u, drive)  # la segunda vez ya está
+        disc = folder / "x" / "spice-guest-tools-0.141.iso"
+        self.assertEqual((len(fetched), [p.name for p in disc.parent.iterdir()]), (1, [disc.name]))
+        self.assertIn(body, disc.read_bytes())
+        self.assertIn(str(disc), [d.source for d in h.get(u).config.disks])
 
     def test_accel3d(self):
         h = self.host

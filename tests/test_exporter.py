@@ -5,6 +5,7 @@ import subprocess
 import tarfile
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from boxemu import exporter, importer
@@ -21,6 +22,17 @@ class DescriptionTest(unittest.TestCase):
         for os_id in exporter.SYSTEMS:
             vm = importer._parse_ovf(describe(Machine("m", os_id, 512, 1), []), None, "x")
             self.assertEqual(vm.os_id, os_id)
+
+    def test_old_systems_get_their_controllers(self):
+        def parts(os_id):
+            files = [(f"{n}.vmdk", 1, 2) for n in range(3)]
+            items = ET.fromstring(describe(Machine("m", os_id, 512, 1), files)).iter(f"{{{exporter.OVF}}}Item")
+            fields = [{el.tag.rsplit("}", 1)[1]: el.text for el in item} for item in items]
+            return ([f["ResourceSubType"] for f in fields if "ResourceSubType" in f],
+                    [(f["Parent"], f["AddressOnParent"]) for f in fields if f["ResourceType"] == "17"])
+        self.assertEqual(parts("winxp"), (["PIIX4", "PIIX4", "PCNet32"], [("3", "0"), ("3", "1"), ("4", "0")]))
+        self.assertEqual(parts("win7"), (["PIIX4", "PIIX4", "E1000"], [("3", "0"), ("3", "1"), ("4", "0")]))
+        self.assertEqual(parts("win10"), (["AHCI", "E1000"], [("3", "0"), ("3", "1"), ("3", "2")]))
 
 
 @unittest.skipUnless(shutil.which("qemu-img"), "requiere qemu-img")

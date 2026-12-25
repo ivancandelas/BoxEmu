@@ -390,6 +390,17 @@ class GuiTest(unittest.TestCase):
         dialog._save()
         self.assertTrue(cfg.emulated)
 
+    def test_old_windows(self):
+        self.assertEqual((settings(new_domain("v", "winxp", 512, 1)).emulated.isVisibleTo(None)), False)
+        dialog = NewVMDialog(None, [(Host("qemu:///session"), "A", [("x86_64", "kvm")], {"p": 500}, Machine(65536, 32))])
+        for os_id, wanted in (("win7", (4096, 2, 40)), ("winxp", (1024, 1, 20)), ("win9x", (256, 1, 8))):
+            dialog.os.setCurrentIndex(dialog.os.findData(os_id))
+            spec = dialog.result_spec()[1]
+            self.assertEqual((spec.os_id, spec.memory, spec.cpus, spec.disk_gib, spec.efi), (os_id, *wanted, False))
+            self.assertFalse(dialog.efi.isEnabled())
+        dialog.memory.setValue(1024)
+        self.assertIn("512 MB", dialog.hardware_warning.text())
+
     def test_accel3d(self):
         cfg = new_domain("v", "linux", 1024, 1)
         dialog = settings(cfg)

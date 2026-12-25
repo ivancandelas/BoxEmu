@@ -63,6 +63,11 @@ floppies, change them in the machine's window (Devices → Optical drives). Afte
 machine will start from it again. If a game draws slowly, as the original Doom does, try “Emulate the processor” in
 Settings → System, or a version that uses another video mode, such as FastDoom.
 
+Old Windows versions have their own systems, with devices they already know: “Windows Vista / 7”, “Windows 2000 / XP” and
+“Windows 95 / 98 / Me”. BoxEmu recognizes most installation ISOs from 2000 onwards; choose the system yourself for the
+others. Bring your own disc and license. For the clipboard and automatic resolution in XP and 7, use Devices → Insert guest
+tools: BoxEmu downloads the last SPICE tools made for them and puts them in the drive (needs `xorriso`).
+
 A machine can also be created from a disk you already have (qcow2, raw, VDI, VMDK or VHD), such as a
 cloud image. BoxEmu reads what it is, turns on UEFI if the disk needs it, and works on a copy or on the
 file itself; disks from other programs are always copied.
@@ -183,6 +188,9 @@ Pushing a `v1.2.3` tag that matches `__version__` builds, tests and publishes th
   “disc1” or DVD image and, while it installs, room for a copy of it; it has no desktop.
 - DOS machines have no shared folders, shared clipboard or USB: pass files in an ISO or floppy image. They turn off with
   “Force shutdown” or, in FreeDOS, by typing `fdapm poweroff`. Tried with FreeDOS 1.4, not with MS-DOS.
+- Old Windows machines have no UEFI or shared folders, and get no security updates: disconnect their network cable if they
+  do not need it. Windows 7 was tried with Microsoft's 32 and 64-bit evaluation. 2000, XP, Vista, 95, 98 and Me have not been
+  tried, because there is no official copy to download; the XP machine was tried with ReactOS.
 - OpenBSD is recognized, but its installer has to be answered by hand.
 - Docker networks cannot be edited: Docker does not allow it. VirtualBox networks do not appear yet.
 - VMware machines can only be imported; they are not listed or controlled yet.

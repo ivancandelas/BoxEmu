@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 13:17-0600\n"
+"POT-Creation-Date: 2026-12-25 14:35-0600\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
 "Language: es\n"
@@ -41,6 +41,10 @@ msgstr ""
 "  pip install --user PySide6\n"
 "\n"
 "Para revisar el resto del equipo: python3 -m boxemu --check"
+
+#, python-brace-format
+msgid "Windows 95, 98 and Me may not start with more than {size} of memory."
+msgstr "Windows 95, 98 y Me pueden no arrancar con más de {size} de memoria."
 
 #, python-brace-format
 msgid "Comfortable for {name}"
@@ -291,8 +295,9 @@ msgstr "Solo se puede importar en la conexión de usuario de este equipo."
 msgid "There are two shared folders with the same name."
 msgstr "Hay dos carpetas compartidas con el mismo nombre."
 
-msgid "DOS cannot use shared folders. Pass the files in an ISO or floppy disk image."
-msgstr "DOS no puede usar carpetas compartidas. Pasa los archivos en una imagen ISO o de disquete."
+#, python-brace-format
+msgid "{name} cannot use shared folders. Pass the files in an ISO image."
+msgstr "{name} no puede usar carpetas compartidas. Pasa los archivos en una imagen ISO."
 
 #, python-brace-format
 msgid "The folder {path} does not exist"
@@ -822,8 +827,9 @@ msgstr "Formato de disco no admitido: {name}"
 msgid "The disk is missing: {path}"
 msgstr "Falta el disco: {path}"
 
-msgid "The disk moves from another controller to SATA. If Windows does not boot, use safe mode once so that it enables that controller."
-msgstr "El disco pasa de otro controlador a SATA. Si Windows no arranca, usa el modo seguro una vez para que active ese controlador."
+#, python-brace-format
+msgid "The disk moves from another controller to {bus}. If Windows does not boot, use safe mode once so that it enables that controller."
+msgstr "El disco pasa de otro controlador a {bus}. Si Windows no arranca, usa el modo seguro una vez para que active ese controlador."
 
 msgid "Bridged, internal and host-only networks become NAT."
 msgstr "Las redes puente, internas o solo-anfitrión pasan a NAT."
@@ -1377,8 +1383,15 @@ msgstr "sin instalar o detenido"
 msgid "IP address: "
 msgstr "Dirección IP: "
 
+#, python-brace-format
+msgid "There are no guest tools for {name}."
+msgstr "No hay complementos para {name}."
+
 msgid "Run the command for its distribution in the machine:"
 msgstr "Ejecuta en la máquina la orden de su distribución:"
+
+msgid "This Windows uses the SPICE tools: insert the disc and run “spice-guest-tools-0.141.exe” from it. The first time, BoxEmu downloads them from spice-space.org (10 MB)."
+msgstr "Este Windows usa las herramientas de SPICE: inserta el disco y ejecuta desde él «spice-guest-tools-0.141.exe». La primera vez, BoxEmu las descarga de spice-space.org (10 MB)."
 
 msgid "On Windows they are installed from the virtio-win disc, with “virtio-win-guest-tools.exe”."
 msgstr "En Windows se instalan desde el disco virtio-win, con «virtio-win-guest-tools.exe»."
@@ -3505,6 +3518,9 @@ msgstr "Cambiar el firmware puede impedir que arranque un sistema ya instalado."
 
 msgid "Emulate the processor"
 msgstr "Emular el procesador"
+
+msgid "Slower at almost everything, but try it if Windows does not install or shows protection errors: on recent processors it may fail with KVM."
+msgstr "Más lento en casi todo, pero pruébalo si Windows no se instala o muestra errores de protección: en procesadores recientes puede fallar con KVM."
 
 msgid "Slower at almost everything, but some games, such as the original Doom, draw more smoothly."
 msgstr "Más lento en casi todo, pero algunos juegos, como el Doom original, dibujan con más fluidez."

@@ -15,7 +15,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from urllib.parse import unquote
 
-from .domxml import Forward, Nic, guess_os
+from .domxml import PRESETS, Forward, Nic, guess_os, windows_id
 from .i18n import tr, trn
 
 FILTER = tr("Virtual machines (*.ova *.ovf *.vbox *.vmx)")
@@ -63,6 +63,12 @@ class Appliance:
     disks: list[SourceDisk] = field(default_factory=list)
     nics: list[Nic] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)  # lo que cambia o conviene revisar
+    sata: bool = False  # todos sus discos estaban en SATA
+
+    @property
+    def bus(self) -> str:
+        """Windows 7 en SATA solo falla al instalarse; ya instalado, cambiarlo a IDE le impediría arrancar."""
+        return "sata" if self.sata and self.os_id == "win7" else PRESETS[self.os_id].cd_bus
 
 
 def read_appliance(path) -> Appliance:
@@ -130,10 +136,8 @@ def _nic(model, mac="", connected=True, forwards=()) -> Nic:
 def _os_id(*texts) -> str:
     for text in filter(None, texts):
         text = text.lower().replace("_", "").replace("-", "")
-        if re.match(r"windows11|win11", text):
-            return "win11"
         if text.startswith("win"):
-            return "win10"
+            return windows_id(text)
         if re.match(r"rhel|redhat|oracle|sles|asianux|photon|coreos|vmkernel", text):
             return "linux"
         if found := guess_os(text):
@@ -142,10 +146,11 @@ def _os_id(*texts) -> str:
 
 
 def _review_controllers(vm: Appliance, kinds: set[str]):
-    """Los discos pasan a SATA, que es lo que casi todos los sistemas saben arrancar."""
-    if vm.os_id.startswith("win") and kinds - {"sata"}:
-        vm.notes.append(tr("The disk moves from another controller to SATA. If Windows does not boot, use safe mode "
-                           "once so that it enables that controller."))
+    """Los discos pasan al controlador que el sistema sabe arrancar: SATA, o IDE los más antiguos."""
+    vm.sata = kinds == {"sata"}
+    if vm.os_id.startswith("win") and kinds - {vm.bus}:
+        vm.notes.append(tr("The disk moves from another controller to {bus}. If Windows does not boot, use safe mode "
+                           "once so that it enables that controller.", bus=vm.bus.upper()))
 
 
 def _review_networks(vm: Appliance, others: bool):

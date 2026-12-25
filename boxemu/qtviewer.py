@@ -840,8 +840,11 @@ class VMWindow(QMainWindow):
         if tools.ips:
             column.addWidget(QLabel(tr("IP address: ") + ", ".join(tools.ips),
                                     textInteractionFlags=Qt.TextSelectableByMouse))
-        if PRESETS[self.vm.config.os_id].windows:
-            self._windows_tools(dialog, column)
+        preset = PRESETS[self.vm.config.os_id]
+        if preset.dos:
+            column.addWidget(QLabel(tr("There are no guest tools for {name}.", name=preset.label)))
+        elif preset.windows:
+            self._windows_tools(dialog, column, preset.old)
         elif not (tools.spice and tools.agent):
             column.addWidget(QLabel(tr("Run the command for its distribution in the machine:")))
             for distro, command in TOOLS_COMMANDS.items():
@@ -849,24 +852,27 @@ class VMWindow(QMainWindow):
                 self._command_row(column, command)
         dialog.open()
 
-    def _windows_tools(self, dialog, column):
+    def _windows_tools(self, dialog, column, old):
         drive = next((d for d in self.vm.config.disks if d.device == "cdrom"), None)
         iso = self.host.find_virtio_win()
-        column.addWidget(QLabel(tr("On Windows they are installed from the virtio-win disc, with "
-                                   "“virtio-win-guest-tools.exe”."),
-                                wordWrap=True))
+        column.addWidget(QLabel(tr(
+            "This Windows uses the SPICE tools: insert the disc and run “spice-guest-tools-0.141.exe” from it. The first "
+            "time, BoxEmu downloads them from spice-space.org (10 MB).") if old else tr(
+            "On Windows they are installed from the virtio-win disc, with “virtio-win-guest-tools.exe”."), wordWrap=True))
         if drive is None:
             return column.addWidget(QLabel(tr("The machine has no optical drive.")))
 
         def insert():
             dialog.accept()
-            if iso:
+            if old:
+                self._do(tr("Inserting tools"), "insert_old_tools", drive.target)
+            elif iso:
                 self._do(tr("Inserting tools"), "change_media", drive.target, iso)
             else:
                 self.choose_iso(drive.target)
-        column.addWidget(QPushButton(tr("Insert disc") if iso else tr("Choose virtio-win.iso…"), clicked=insert), 0,
+        column.addWidget(QPushButton(tr("Insert disc") if iso or old else tr("Choose virtio-win.iso…"), clicked=insert), 0,
                          Qt.AlignLeft)
-        if not iso:
+        if not (iso or old):
             column.addWidget(QPushButton(tr("Download virtio-win.iso"), clicked=lambda: QDesktopServices.openUrl(
                 QUrl(VIRTIO_WIN_URL))), 0, Qt.AlignLeft)
 

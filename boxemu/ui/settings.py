@@ -114,7 +114,7 @@ class NicPage(QWidget):
         self.source.setCurrentText(nic.source)
         fill(self.model, {"virtio": tr("Paravirtualized network (virtio)"), "e1000e": "Intel e1000e",
                           "e1000": "Intel e1000", "rtl8139": "Realtek RTL8139",
-                          "pcnet": "AMD PCnet (DOS)"}, nic.model)
+                          "pcnet": "AMD PCnet (DOS, Windows 95 / 98)"}, nic.model)
         self.mac = QLineEdit(nic.mac, placeholderText=tr("Generated automatically"))
         self.forward = QPushButton(tr("Port forwarding…"))
         self.forward.clicked.connect(self._edit_forwards)
@@ -253,15 +253,18 @@ class SettingsDialog(QDialog):
         self.emulated = QCheckBox(tr("Emulate the processor"), checked=self.cfg.emulated)
         if PRESETS[self.cfg.os_id].dos:
             form.addRow("", self.emulated)
-            form.addRow("", QLabel(tr("Slower at almost everything, but some games, such as the original Doom, draw more "
-                                      "smoothly."), wordWrap=True))
+            form.addRow("", QLabel(
+                tr("Slower at almost everything, but try it if Windows does not install or shows protection errors: on "
+                   "recent processors it may fail with KVM.") if self.cfg.os_id == "win9x" else
+                tr("Slower at almost everything, but some games, such as the original Doom, draw more smoothly."),
+                wordWrap=True))
         return page
 
     def _display(self):
         page, form = self._form()
         self.video = QComboBox()
         fill(self.video, {"virtio": "virtio (Linux)", "qxl": "QXL (Windows, SPICE)",
-                          "vga": tr("Standard VGA"), "bochs": "Bochs (UEFI)"}, self.cfg.video)
+                          "vga": tr("Standard VGA"), "cirrus": "Cirrus (Windows 95 / 98)", "bochs": "Bochs (UEFI)"}, self.cfg.video)
         form.addRow(tr("Graphics controller:"), self.video)
         self.monitors = QSpinBox(minimum=1, maximum=max(MAX_MONITORS, self.cfg.monitors), value=self.cfg.monitors)
         form.addRow(tr("Monitors:"), self.monitors)

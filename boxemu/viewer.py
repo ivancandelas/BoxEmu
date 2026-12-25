@@ -839,8 +839,11 @@ class VMWindow(Gtk.ApplicationWindow):
         if tools.ips:
             area.add(Gtk.Label(label=tr("IP address: ") + ", ".join(tools.ips), xalign=0,
                                selectable=True))
-        if PRESETS[self.vm.config.os_id].windows:
-            self._windows_tools(dialog, area)
+        preset = PRESETS[self.vm.config.os_id]
+        if preset.dos:
+            area.add(Gtk.Label(label=tr("There are no guest tools for {name}.", name=preset.label), xalign=0))
+        elif preset.windows:
+            self._windows_tools(dialog, area, preset.old)
         elif not (tools.spice and tools.agent):
             area.add(Gtk.Label(label=tr("Run the command for its distribution in the guest:"), xalign=0))
             for distro, command in TOOLS_COMMANDS.items():
@@ -850,25 +853,30 @@ class VMWindow(Gtk.ApplicationWindow):
         dialog.run()
         dialog.destroy()
 
-    def _windows_tools(self, dialog, area):
+    def _windows_tools(self, dialog, area, old):
         drive = next((d for d in self.vm.config.disks if d.device == "cdrom"), None)
         iso = self.host.find_virtio_win()
-        area.add(Gtk.Label(label=tr("On Windows they are installed from the virtio-win disc, with "
-                                    "“virtio-win-guest-tools.exe”."), xalign=0, wrap=True, max_width_chars=60))
+        area.add(Gtk.Label(label=tr(
+            "This Windows uses the SPICE tools: insert the disc and run “spice-guest-tools-0.141.exe” from it. The first "
+            "time, BoxEmu downloads them from spice-space.org (10 MB).") if old else tr(
+            "On Windows they are installed from the virtio-win disc, with “virtio-win-guest-tools.exe”."),
+            xalign=0, wrap=True, max_width_chars=60))
         if drive is None:
             area.add(Gtk.Label(label=tr("The machine has no optical drive."), xalign=0))
             return
 
         def insert(_):
             dialog.response(Gtk.ResponseType.CLOSE)
-            if iso:
+            if old:
+                self._do(tr("Inserting tools"), "insert_old_tools", drive.target)
+            elif iso:
                 self._do(tr("Inserting tools"), "change_media", drive.target, iso)
             else:
                 self.choose_iso(drive.target)
-        button = Gtk.Button(label=tr("Insert disc") if iso else tr("Choose virtio-win.iso…"))
+        button = Gtk.Button(label=tr("Insert disc") if iso or old else tr("Choose virtio-win.iso…"))
         button.connect("clicked", insert)
         area.add(button)
-        if not iso:
+        if not (iso or old):
             area.add(Gtk.LinkButton.new_with_label(VIRTIO_WIN_URL, tr("Download virtio-win.iso")))
 
     def help(self):

@@ -13,6 +13,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from . import autoinstall, launcher
+from .domxml import windows_id
 
 
 @dataclass(frozen=True)
@@ -36,7 +37,7 @@ class OSInfo:
     def preset(self) -> str:
         """Perfil de BoxEmu que mejor le queda."""
         if self.family == "winnt":
-            return "win11" if self.id.endswith("/11") else "win10"
+            return windows_id(self.id.rsplit("/", 1)[-1])
         if self.family.endswith("bsd"):
             return "bsd"
         return self.family if self.family in ("linux", "dos") else "other"
@@ -92,6 +93,10 @@ def _freedos(volume: str) -> OSInfo | None:
                   min_cpus=1, memory=64)
 
 
+# Etiquetas de las evaluaciones de Windows 7, que osinfo-db no conoce y son las que Microsoft aún ofrece.
+_WINDOWS_7 = re.compile(r"(?:GRMC|GSP1RMC|LRMC)\w*?EVAL_", re.I)
+
+
 def _read(path) -> OSInfo | None:
     import gi
     gi.require_version("Libosinfo", "1.0")
@@ -113,9 +118,11 @@ def _read(path) -> OSInfo | None:
                       and _resources(o, arch)), key=_version, default=None)
         return OSInfo(f"http://{autoinstall.DOMAINS[system]}/{system}/{version}", name, "linux", arch, auto=auto,
                       **_resources(source, arch) if source else {})
+    arch, volume = media.get_architecture() or "", media.get_volume_id() or ""
+    if not os_ and _WINDOWS_7.match(volume):
+        os_, arch = db.get_os("http://microsoft.com/win/7"), "x86_64" if "XEVAL" in volume.upper() else "i686"
     if not os_:
-        return _freedos(media.get_volume_id() or "")
-    arch = media.get_architecture() or ""
+        return _freedos(volume)
     source, name = os_, os_.get_name()
     if not _version(os_):
         # Versión más nueva que la base de datos: sirven los requisitos de la última conocida.
@@ -126,7 +133,7 @@ def _read(path) -> OSInfo | None:
     return OSInfo(os_.get_id(), name, os_.get_family() or "", "" if arch == "all" else arch,
                   os_.get_eol_date_string() or "", **_resources(source, arch),
                   auto=auto, live=media.get_live() and not auto and os_.get_distro() in (
-                      autoinstall.DEBIAN, autoinstall.FEDORA), language=media_language(media.get_volume_id() or ""))
+                      autoinstall.DEBIAN, autoinstall.FEDORA), language=media_language(volume))
 
 
 if __name__ == "__main__":

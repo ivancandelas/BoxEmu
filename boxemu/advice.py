@@ -25,6 +25,13 @@ class Tip:
     why: str
 
 
+MAX_9X = 512  # MiB
+
+
+def too_much() -> str:
+    return tr("Windows 95, 98 and Me may not start with more than {size} of memory.", size=size(MAX_9X))
+
+
 def size(mib: int) -> str:
     return decimal(f"{mib / 1024:.1f}".removesuffix(".0")) + " GB" if mib >= 1024 else f"{mib} MB"
 
@@ -62,7 +69,7 @@ def recommend(os_id: str, info: OSInfo | None, host: Machine) -> dict[str, Tip]:
 
 
 def warnings(info: OSInfo | None, host: Machine, *, memory: int, cpus: int, disk: int, arch="x86_64",
-             virt="kvm", today: date | None = None) -> dict[str, list[str]]:
+             virt="kvm", today: date | None = None, os_id="") -> dict[str, list[str]]:
     """Avisos sobre lo elegido, por página: general, hardware y disk (disk=0: sin disco)."""
     general, hardware, storage = [], [], []
     if info:
@@ -79,6 +86,8 @@ def warnings(info: OSInfo | None, host: Machine, *, memory: int, cpus: int, disk
             hardware.append(tr("{name} needs at least {min_cpus} processors.", name=info.name, min_cpus=info.min_cpus))
         if disk and disk < info.min_disk:
             storage.append(tr("{name} needs a disk of at least {min_disk} GB.", name=info.name, min_disk=info.min_disk))
+    if os_id == "win9x" and memory > MAX_9X:
+        hardware.append(too_much())
     if virt == "qemu":
         general.append(tr("Without KVM the machine is emulated in software: it will be much slower."))
     if host.memory and memory > host.memory * 3 // 4:
@@ -103,6 +112,8 @@ def review(cfg: DomainConfig, host: Machine | None = None) -> list[tuple[str, st
     arch = arch.get("arch", "") if arch is not None else ""
     if cfg.os_id == "win11" and not (cfg.tpm and cfg.efi):
         found.append(("system", tr("Windows 11 requires UEFI and TPM 2.0; one of them is missing.")))
+    if cfg.os_id == "win9x" and cfg.memory > MAX_9X:
+        found.append(("system", too_much()))
     if host and host.cpus and cfg.cpus > host.cpus:
         found.append(("system", tr("It has {cpus} processors and the computer has {cpus2}: it will run slower.",
                                    cpus=cfg.cpus, cpus2=host.cpus)))

@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 13:17-0600\n"
+"POT-Creation-Date: 2026-12-25 14:35-0600\n"
 "Language: zh_CN\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -34,6 +34,10 @@ msgstr ""
 "  pip install --user PySide6\n"
 "\n"
 "要检查计算机的其他部分：python3 -m boxemu --check"
+
+#, python-brace-format
+msgid "Windows 95, 98 and Me may not start with more than {size} of memory."
+msgstr "内存超过 {size} 时，Windows 95、98 和 Me 可能无法启动。"
 
 #, python-brace-format
 msgid "Comfortable for {name}"
@@ -284,8 +288,9 @@ msgstr "只能导入到本机的用户连接。"
 msgid "There are two shared folders with the same name."
 msgstr "有两个共享文件夹同名。"
 
-msgid "DOS cannot use shared folders. Pass the files in an ISO or floppy disk image."
-msgstr "DOS 无法使用共享文件夹。请通过 ISO 或软盘镜像传递文件。"
+#, python-brace-format
+msgid "{name} cannot use shared folders. Pass the files in an ISO image."
+msgstr "{name} 无法使用共享文件夹。请通过 ISO 映像传递文件。"
 
 #, python-brace-format
 msgid "The folder {path} does not exist"
@@ -815,8 +820,9 @@ msgstr "不支持的磁盘格式：{name}"
 msgid "The disk is missing: {path}"
 msgstr "缺少磁盘：{path}"
 
-msgid "The disk moves from another controller to SATA. If Windows does not boot, use safe mode once so that it enables that controller."
-msgstr "磁盘将从另一种控制器移到 SATA。如果 Windows 无法启动，请进入一次安全模式，让它启用该控制器。"
+#, python-brace-format
+msgid "The disk moves from another controller to {bus}. If Windows does not boot, use safe mode once so that it enables that controller."
+msgstr "磁盘将从另一种控制器移到 {bus}。如果 Windows 无法启动，请进入一次安全模式，让它启用该控制器。"
 
 msgid "Bridged, internal and host-only networks become NAT."
 msgstr "桥接、内部和仅主机网络将变为 NAT。"
@@ -1369,8 +1375,15 @@ msgstr "未安装或已停止"
 msgid "IP address: "
 msgstr "IP 地址： "
 
+#, python-brace-format
+msgid "There are no guest tools for {name}."
+msgstr "没有适用于 {name} 的客户机工具。"
+
 msgid "Run the command for its distribution in the machine:"
 msgstr "在虚拟机中运行适用于其发行版的命令："
+
+msgid "This Windows uses the SPICE tools: insert the disc and run “spice-guest-tools-0.141.exe” from it. The first time, BoxEmu downloads them from spice-space.org (10 MB)."
+msgstr "此 Windows 使用 SPICE 工具：插入光盘并运行其中的“spice-guest-tools-0.141.exe”。首次使用时，BoxEmu 会从 spice-space.org 下载（10 MB）。"
 
 msgid "On Windows they are installed from the virtio-win disc, with “virtio-win-guest-tools.exe”."
 msgstr "在 Windows 上，请从 virtio-win 光盘运行“virtio-win-guest-tools.exe”进行安装。"
@@ -3490,6 +3503,9 @@ msgstr "更改固件可能导致已安装的系统无法启动。"
 
 msgid "Emulate the processor"
 msgstr "模拟处理器"
+
+msgid "Slower at almost everything, but try it if Windows does not install or shows protection errors: on recent processors it may fail with KVM."
+msgstr "几乎所有操作都会变慢，但如果 Windows 无法安装或显示保护错误，请尝试此选项：在较新的处理器上使用 KVM 可能会失败。"
 
 msgid "Slower at almost everything, but some games, such as the original Doom, draw more smoothly."
 msgstr "几乎所有操作都会变慢，但某些游戏（例如原版 Doom）的画面会更流畅。"

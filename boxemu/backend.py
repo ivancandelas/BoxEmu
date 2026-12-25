@@ -7,6 +7,7 @@ import os
 import re
 import shutil
 import subprocess
+import tempfile
 import threading
 import time
 import unicodedata
@@ -24,7 +25,7 @@ from . import autoinstall, autosnap, disks, exporter, firmware, importer, networ
 from .advice import Machine
 from .domxml import ARCHES, PRESETS, Disk, DomainConfig, Nic, SharedFolder, new_domain
 from .i18n import tr
-from .unattended import Answers, build_iso
+from .unattended import Answers, build_iso, write_iso
 from .usage import Counters
 
 libvirt.registerErrorHandler(lambda *_: None, None)  # los errores llegan como excepciones
@@ -149,6 +150,10 @@ class GuestTools:
 
 VIRTIO_WIN_URL = ("https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/"
                   "stable-virtio/virtio-win.iso")
+# Las últimas para XP y 7: el disco virtio-win de hoy ya no trae sus controladores.
+OLD_TOOLS_URL = ("https://www.spice-space.org/download/windows/spice-guest-tools/spice-guest-tools-0.141/"
+                 "spice-guest-tools-0.141.exe")
+OLD_TOOLS_SIZE, OLD_TOOLS_SHA256 = 10136459, "b5be0754802bcd7f7fe0ccdb877f8a6224ba13a2af7d84eb087a89b3b0237da2"
 TOOLS_COMMANDS = {
     "Ubuntu, Debian, Mint": "sudo apt install spice-vdagent qemu-guest-agent",
     "Fedora, RHEL": "sudo dnf install spice-vdagent qemu-guest-agent",
@@ -919,7 +924,7 @@ class Host:
             floppy = spec.iso if spec.arch == "x86_64" and spec.iso and disks.is_floppy(spec.iso) else ""
             if spec.iso or not self._is_cloud(spec):  # el de cloud-init queda como unidad vacía
                 cfg.add_disk("" if floppy else spec.iso,
-                             "ide" if dos else "sata" if spec.arch == "x86_64" else "scsi", "cdrom")
+                             PRESETS[spec.os_id].cd_bus if spec.arch == "x86_64" else "scsi", "cdrom")
             if dos or floppy:
                 cfg.add_disk(floppy, "fdc", "floppy")
                 if "fd" not in cfg.boot_order:
@@ -1128,7 +1133,7 @@ class Host:
         cfg = new_domain(vm.name, vm.os_id, vm.memory, vm.cpus, virt=virt, efi=vm.efi)
         cfg.description = vm.description
         cfg.set_nics(vm.nics)
-        created, bus = [], "ide" if PRESETS[vm.os_id].dos else "sata"
+        created, bus = [], vm.bus
         try:
             for i, disk in enumerate(vm.disks):
                 name = ET.fromstring(self._volume_xml(pool, vm.name, 1)).findtext("name")
@@ -1222,8 +1227,9 @@ class Host:
         if len({s.name for s in shares}) < len(shares):
             raise BackendError(tr("There are two shared folders with the same name."))
         new = set(shares) - set(cfg.shares)
-        if new and PRESETS[cfg.os_id].dos:
-            raise BackendError(tr("DOS cannot use shared folders. Pass the files in an ISO or floppy disk image."))
+        if new and PRESETS[cfg.os_id].bios:
+            raise BackendError(tr("{name} cannot use shared folders. Pass the files in an ISO image.",
+                                  name=PRESETS[cfg.os_id].label))
         for share in new:
             if self.local and not Path(share.path).is_dir():
                 raise BackendError(tr("The folder {path} does not exist", path=share.path))
@@ -1299,6 +1305,21 @@ class Host:
             if found := sorted(folder.glob("virtio-win*.iso")):
                 return str(found[-1])
         return ""
+
+    def insert_old_tools(self, uuid, target):
+        """Las descarga la primera vez. Van en un disco porque esos Windows ya casi no pueden abrir páginas."""
+        from .cloudimages import CloudImage, fetch
+        disc = SESSION_DIR / "spice-guest-tools-0.141.iso"
+        if not disc.exists():
+            SESSION_DIR.mkdir(parents=True, exist_ok=True)
+            with tempfile.TemporaryDirectory(dir=SESSION_DIR, prefix=".tools-") as folder:
+                tools = fetch(CloudImage("spice-guest-tools", OLD_TOOLS_URL, OLD_TOOLS_SIZE, OLD_TOOLS_SHA256, "sha256", ""),
+                              Path(folder))
+                new = Path(folder, "disc.iso")
+                write_iso(new, "TOOLS", {tools.name: tools.read_bytes()})
+                new.chmod(0o644)  # en la conexión del sistema la lee otro usuario
+                new.replace(disc)
+        self.change_media(uuid, target, str(disc))
 
     def change_media(self, uuid, target, path):
         """Cambia un CD/DVD o un disquete, también con la máquina encendida."""
