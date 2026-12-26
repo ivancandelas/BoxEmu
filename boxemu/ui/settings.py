@@ -15,7 +15,9 @@ from ..domxml import (MAX_MONITORS, MULTI_MONITOR, PRESETS, WINDOWS_SHARE_COMMAN
                       SharedFolder, automount_text, suggest_share_name)
 from ..i18n import tr, trc
 from ..importer import ApplianceError
+from ..storage import HOT, system_disk
 from .details import NIC_KINDS
+from .disk_form import DiskForm
 from .icons import icon, os_icon
 from .widgets import confirm
 from .wizard import ISO_FILTER, SliderSpin
@@ -154,15 +156,17 @@ class NicPage(QWidget):
 
 
 class SettingsDialog(QDialog):
-    """Edita cfg al aceptar; los discos nuevos quedan en new_disks como (GiB, bus)."""
+    """Edita cfg al aceptar; los discos nuevos quedan en new_disks, como los pide apply_config, y en unplug los que se quitan ya."""
 
     def __init__(self, parent, cfg: DomainConfig, networks, limits, *, session, active, page="general", shares_limit="",
-                 accel3d_problem=""):
+                 accel3d_problem="", host=None, vm=None):
         super().__init__(parent, windowTitle=tr("{name} — Settings", name=cfg.name))
         self.resize(800, 540)
         self.cfg, self.networks, self.limits, self.session = cfg, networks, limits, session
         self.shares_limit, self.accel3d_problem = shares_limit, accel3d_problem
-        self.new_disks: list[tuple[int, str]] = []
+        self.new_disks: list[dict] = []
+        self.unplug: list[str] = []
+        self.host, self.vm, self.active = host, vm, active
         self.nav, self.stack = QListWidget(), QStackedWidget()
         self.nav.setFixedWidth(205)
         self.nav.setIconSize(QSize(26, 26))
@@ -184,7 +188,7 @@ class SettingsDialog(QDialog):
         layout, row = QVBoxLayout(self), QHBoxLayout()
         if active:
             layout.addWidget(QLabel(tr("⚠ The machine is running: changes will apply after you shut it down and start "
-                                       "it again, except port forwarding and shared folders, which are immediate."),
+                                       "it again, except port forwarding, shared folders and new disks, which are immediate."),
                                        wordWrap=True))
         row.addWidget(self.nav)
         row.addWidget(self.stack, 1)
@@ -328,9 +332,9 @@ class SettingsDialog(QDialog):
             item.setIcon(0, icon("cd" if d.device == "cdrom" else "storage"))
             item.setData(0, Qt.UserRole, ("disk", d.target, d.device))
             self.disks.addTopLevelItem(item)
-        for i, (gib, bus) in enumerate(self.new_disks):
-            item = QTreeWidgetItem([tr("{bus} (new)", bus=bus.upper()), tr("{gib} GB, will be created on accepting",
-                                                                           gib=gib)])
+        for i, spec in enumerate(self.new_disks):
+            item = QTreeWidgetItem([tr("{bus} (new)", bus=(spec["bus"] or self.cfg.usual_bus).upper()), spec["stem"] + ": " + tr(
+                "{gib} GB, will be created on accepting", gib=spec["gib"])])
             item.setIcon(0, icon("new"))
             item.setData(0, Qt.UserRole, ("pending", i, "disk"))
             self.disks.addTopLevelItem(item)
@@ -350,10 +354,15 @@ class SettingsDialog(QDialog):
         self.storage_buttons["remove"].setEnabled(bool(cur))
 
     def _new_disk(self):
-        gib, ok = QInputDialog.getInt(self, trc("attach", "New disk"), tr("Maximum size (GB):"), 20, 1, 8192)
-        if ok:
-            self.new_disks.append((gib, self.cfg.usual_bus))
+        form = DiskForm(self, [(self.host, "")], machine=self.vm)
+
+        def add():
+            spec = form.values()
+            spec.pop("uuid")
+            self.new_disks.append(spec)
             self._reload_disks()
+        form.accepted.connect(add)
+        form.open()
 
     def _existing_disk(self):
         path = QFileDialog.getOpenFileName(self, tr("Choose disk"), "", disks.FILTER)[0]
@@ -383,8 +392,25 @@ class SettingsDialog(QDialog):
 
     def _remove(self):
         kind, ref, _ = self._current()
-        self.new_disks.pop(ref) if kind == "pending" else self.cfg.remove_disk(ref)
+        if kind == "pending":
+            self.new_disks.pop(ref)
+        else:
+            if self._now(ref):
+                self.unplug.append(next(d.source for d in self.cfg.disks if d.target == ref))
+            self.cfg.remove_disk(ref)
         self._reload_disks()
+
+    def _now(self, target) -> bool:
+        """Encendida, un disco se puede quitar ya o al apagarla."""
+        disk = next(d for d in self.cfg.disks if d.target == target)
+        if not self.active or disk.device != "disk" or disk.bus not in HOT or target == system_disk(self.cfg):
+            return False
+        box = QMessageBox(QMessageBox.Question, tr("Disconnect disk"), tr("The machine is running. When should the disk be disconnected?"), parent=self)
+        box.setInformativeText(tr("To do it now, unmount the disk inside it first, or unsaved data will be lost."))
+        now = box.addButton(tr("On accepting"), QMessageBox.DestructiveRole)
+        box.setDefaultButton(box.addButton(tr("When it shuts down"), QMessageBox.AcceptRole))
+        box.exec()
+        return box.clickedButton() is now
 
     def _network(self):
         tabs, nics = QTabWidget(), self.cfg.nics

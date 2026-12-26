@@ -125,8 +125,11 @@ and container has charts of its processor, memory, disk and network over the las
 and later changes any of that. It adds ISO files, from your folders or the catalog, and renames or moves them. Container
 images can be updated, renamed, and saved to or loaded from a file. Volumes can be normal, a folder of this computer or a
 network one (NFS or SMB), and can be copied under another name or from Docker to Podman. Whatever is in use cannot be deleted.
+A volume can be emptied, and when copying it its containers can move to the copy. A disk can be connected to or disconnected from a
+running machine (VirtIO, SCSI or USB) and compacted, to get back the space it no longer uses. “Locations” are the folders where disks
+and ISO images are kept: add one from another drive, rename it, or remove it from the list without deleting its files.
 
-“Networks” shows, creates, edits and deletes libvirt and Docker networks, with their gateway, address range, IPv6 and
+“Networks” shows, creates, edits and deletes libvirt and Docker networks, with their gateway, address range, fixed address per machine, IPv6 and
 domain, and connects containers, with another name or a fixed address if needed.
 
 Select several with Ctrl or Shift to start, shut down, group or trash them together, and drag machines onto a group to
@@ -170,6 +173,7 @@ its file, run the program again and add the language to `NAMES` in `boxemu/i18n.
 - `boxemu/cloudimages.py` and `download.py`: official cloud images, and checked downloads.
 - `boxemu/incus.py`: LXC containers through the local API of Incus.
 - `boxemu/isos.py`: list of official installation ISOs.
+- `boxemu/storage.py`: locations, connecting disks while running, and compacting.
 - `boxemu/media.py`: disks and images of all connections.
 - `boxemu/networks.py`: libvirt and Docker networks.
 - `boxemu/firmware.py`: UEFI boot configuration of each snapshot.
@@ -232,6 +236,9 @@ Pushing a `v1.2.3` tag that matches `__version__` builds, tests and publishes th
 - OpenBSD is recognized, but its installer has to be answered by hand.
 - Editing a Docker or Podman network creates it again and reconnects its containers, which lose their connections for a moment. Only
   bridge networks outside Compose can be edited, and Podman does not say which addresses were fixed by hand, so they become automatic.
+- Compacting only recovers what the system inside has released (`fstrim`, or optimizing the drives in Windows); while running it needs the
+  guest agent. Disks shared with linked clones cannot be compacted.
+- libvirt networks are renamed with their machines off, and Docker or Podman ones without containers.
 - VirtualBox networks do not appear yet.
 - VMware machines can only be imported; they are not listed or controlled yet.
 - On the system connection, cancelling a clone waits for the current disk to finish.

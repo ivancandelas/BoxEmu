@@ -13,7 +13,7 @@ from .backend import BackendError
 from .containers import is_container_uri
 from .i18n import tr
 
-DISK, ISO, IMAGE, VOLUME = "disk", "iso", "image", "volume"
+DISK, ISO, IMAGE, VOLUME, PLACE = "disk", "iso", "image", "volume", "place"
 
 
 @dataclass(frozen=True)
@@ -24,9 +24,10 @@ class Medium:
     name: str
     place: str  # pool o motor
     size: int  # bytes ocupados; -1 = no se sabe
-    capacity: int = 0  # bytes, solo discos
+    capacity: int = 0  # bytes; en una ubicación, los libres
     format: str = ""
     used_by: tuple[str, ...] = ()
+    drive: str = ""  # ubicaciones: las que tienen el mismo comparten el espacio libre
 
     @property
     def key(self):
@@ -41,7 +42,7 @@ def collect(hosts, partial=None) -> tuple[list[Medium], list[str]]:
     def ask(host):
         try:
             if hasattr(host, "media"):
-                return host.media(), {}, ""
+                return host.media() + (host.places() if hasattr(host, "places") else []), {}, ""
             return [], host.disk_users() if hasattr(host, "disk_users") else {}, ""
         except Exception as exc:  # una conexión caída no oculta las demás
             return [], {}, f"{host.uri}: {exc}"

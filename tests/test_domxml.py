@@ -44,6 +44,22 @@ class DomXmlTest(unittest.TestCase):
         cfg.set_media(t, "")
         self.assertEqual(cfg.disks[0].source, "")
 
+    def test_scsi_controller(self):
+        models = lambda cfg: [c.get("model") for c in cfg.devices.findall("controller") if c.get("type") == "scsi"]
+        cfg = new_domain("v", "linux", 1024, 1)
+        cfg.add_disk("/a.qcow2", "virtio")
+        self.assertEqual(models(cfg), [])
+        cfg.add_disk("/b.qcow2", "scsi")
+        cfg.add_disk("/c.qcow2", "scsi")
+        self.assertEqual(models(cfg), ["virtio-scsi"])
+        cfg = new_domain("v", "linux", 1024, 1)
+        cfg.set_bus(cfg.add_disk("/a.qcow2", "virtio"), "scsi")
+        self.assertEqual(models(cfg), ["virtio-scsi"])
+        cfg.root.find("os/type").set("machine", "pc-i440fx-9.0")
+        cfg.devices.remove(next(c for c in cfg.devices.findall("controller") if c.get("type") == "scsi"))
+        cfg.add_disk("/d.qcow2", "scsi")
+        self.assertEqual(models(cfg), [])  # el de LSI, que los antiguos sí conocen
+
     def test_unknown_xml_survives_edit(self):
         xml = """<domain type='kvm' xmlns:qemu='http://libvirt.org/schemas/domain/qemu/1.0'>
           <name>x</name><memory unit='GiB'>2</memory><vcpu current='1'>4</vcpu>

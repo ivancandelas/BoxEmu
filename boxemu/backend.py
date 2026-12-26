@@ -51,6 +51,15 @@ class BackendError(Exception):
     pass
 
 
+class Space(dict):
+    """{ubicación: GiB libres}, con la carpeta de cada una y el disco del equipo en el que está."""
+
+    def __init__(self, *args):
+        super().__init__(*args)
+        self.folders: dict[str, str] = {}
+        self.drives: dict[str, str] = {}
+
+
 def read_tail(path, size=200_000) -> str:
     """El final de un registro, sin leerlo entero: se consulta cada pocos segundos."""
     with open(path, "rb") as file:
@@ -414,6 +423,110 @@ class Host:
             raise
         return ""
 
+    def rename_network(self, uuid, new) -> str:
+        """libvirt no deja renombrarla: se define otra igual y se cambian las máquinas que la usan. Devuelve un aviso o vacío."""
+        net, info = self._network(uuid)
+        if problem := networks.NetworkSpec(new, networks.INTERNAL).problem():
+            raise BackendError(problem)
+        if any(n.name() == new for n in self.conn.listAllNetworks()):
+            raise BackendError(tr("A network named “{name}” already exists.", name=new))
+        if info.running:
+            raise BackendError(tr("It is used by {names}. Shut them down first.", names=", ".join(info.running)))
+        users = [self.conn.lookupByName(n) for n in info.used_by]
+        for dom in users:
+            if self._describe(dom).state == SAVED:
+                raise BackendError(tr("“{name}” has a saved state. Start it or discard the state first.", name=dom.name()))
+        original = self._network_xml(net)
+        root = ET.fromstring(original)
+        root.find("name").text = new
+
+        def define(xml):
+            made = self.conn.networkDefineXML(xml)
+            made.setAutostart(info.autostart)
+            if info.active:
+                made.create()
+
+        def remove(which):
+            if which.isActive():
+                which.destroy()
+            if which.isPersistent():
+                which.undefine()
+        saved = []
+        remove(net)
+        try:
+            define(ET.tostring(root, encoding="unicode"))
+            for dom in users:
+                xml = dom.XMLDesc(libvirt.VIR_DOMAIN_XML_INACTIVE | libvirt.VIR_DOMAIN_XML_SECURE)
+                tree = ET.fromstring(xml)
+                for source in tree.iterfind("devices/interface/source"):
+                    if source.get("network") == info.name:
+                        source.set("network", new)
+                saved.append(xml)
+                self.conn.defineXML(ET.tostring(tree, encoding="unicode"))
+        except Exception:
+            for xml in saved:
+                self.conn.defineXML(xml)
+            for half in self.conn.listAllNetworks():
+                if half.name() == new:
+                    remove(half)
+            define(original)
+            raise
+        kept = [d.name() for d in users if d.snapshotNum()]
+        return tr("The snapshots of {names} still name the old network. If you go back to one, choose the new network in Settings.",
+                  names=", ".join(kept)) if kept else ""
+
+    def addresses(self, uuid) -> list[networks.Address]:
+        """Las máquinas de la red, con la dirección que tienen ahora y la que tienen reservada."""
+        net, info = self._network(uuid)
+        fixed = networks.reservations(self._network_xml(net))
+        leases = {l["mac"].lower(): l["ipaddr"] for l in (net.DHCPLeases() if info.active else ())
+                  if l["type"] == libvirt.VIR_IP_ADDR_TYPE_IPV4}
+        found = []
+        for dom in self.conn.listAllDomains():
+            for el in ET.fromstring(dom.XMLDesc(libvirt.VIR_DOMAIN_XML_INACTIVE)).iterfind("devices/interface"):
+                source, mac = el.find("source"), el.find("mac")
+                if source is not None and mac is not None and source.get("network") == info.name:
+                    mac = mac.get("address").lower()
+                    found.append(networks.Address(dom.name(), mac, fixed.pop(mac, ""), leases.get(mac, "")))
+        found += [networks.Address("", mac, ip, leases.get(mac, "")) for mac, ip in fixed.items()]  # de otra herramienta o ya sin máquina
+        return sorted(found, key=lambda a: (not a.machine, a.machine.lower(), a.mac))
+
+    def reserve(self, uuid, wanted: dict[str, str]):
+        """wanted: {mac: dirección, o vacío para quitarla}. Se aplica al momento; cada máquina la toma al pedir dirección otra vez."""
+        net, info = self._network(uuid)
+        now = networks.reservations(self._network_xml(net))
+        if problem := networks.reservation_problem(info, {**now, **wanted}):
+            raise BackendError(problem)
+        changes = {m: ip for m, ip in wanted.items() if now.get(m, "") != ip}
+        index = networks.ipv4_index(self._network_xml(net))
+
+        def update(command, mac, ip):
+            flags = [libvirt.VIR_NETWORK_UPDATE_AFFECT_CONFIG] + [libvirt.VIR_NETWORK_UPDATE_AFFECT_LIVE] * info.active
+            xml = ET.tostring(ET.Element("host", mac=mac, ip=ip), encoding="unicode")
+            for flag in flags:  # por separado: si antes se cambió sin reiniciar la red, pueden no coincidir
+                try:
+                    net.update(command, libvirt.VIR_NETWORK_SECTION_IP_DHCP_HOST, index, xml, flag)
+                except libvirt.libvirtError:
+                    if flag == libvirt.VIR_NETWORK_UPDATE_AFFECT_CONFIG or command != libvirt.VIR_NETWORK_UPDATE_COMMAND_DELETE:
+                        raise
+        done = []
+        try:
+            for mac in changes:  # primero se quitan todas: así dos máquinas pueden intercambiarlas
+                if mac in now:
+                    update(libvirt.VIR_NETWORK_UPDATE_COMMAND_DELETE, mac, now[mac])
+                    done.append((libvirt.VIR_NETWORK_UPDATE_COMMAND_ADD_LAST, mac, now[mac]))
+            for mac, ip in changes.items():
+                if ip:
+                    update(libvirt.VIR_NETWORK_UPDATE_COMMAND_ADD_LAST, mac, ip)
+                    done.append((libvirt.VIR_NETWORK_UPDATE_COMMAND_DELETE, mac, ip))
+        except libvirt.libvirtError:
+            for undo in reversed(done):
+                try:
+                    update(*undo)
+                except libvirt.libvirtError:
+                    pass
+            raise
+
     def start_network(self, uuid):
         self._network(uuid)[0].create()
 
@@ -481,16 +594,24 @@ class Host:
             free = 0
         return Machine(*self.host_limits(), free)
 
-    def pool_space(self) -> dict[str, int]:
+    def pool_space(self) -> Space:
         """GiB libres de cada pool; 0 si no se sabe."""
-        space = {}
+        space = Space()
         for name in self.pools():
             try:
-                space[name] = self.conn.storagePoolLookupByName(name).info()[3] // 2**30
+                pool = self.conn.storagePoolLookupByName(name)
+                space[name] = pool.info()[3] // 2**30
+                space.folders[name] = ET.fromstring(pool.XMLDesc()).findtext("target/path", "")
             except libvirt.libvirtError:
                 own = self.session and self.local and name == SESSION_POOL  # aún sin crear
                 space[name] = shutil.disk_usage(Path.home()).free // 2**30 if own else 0
+                space.folders[name] = str(SESSION_DIR) if own else ""
+            space.drives[name] = storage.drive(self, space.folders[name] if os.path.exists(space.folders[name]) else Path.home())
         return space
+
+    @_retry_if_gone
+    def places(self) -> list:
+        return storage.places(self)
 
     def screenshot(self, uuid) -> bytes:
         stream = self.conn.newStream()
@@ -797,7 +918,7 @@ class Host:
         return p.createXML(self._volume_xml(p, stem, gib * 2**30, fmt, full), flags).path()
 
     def new_disk(self, stem, gib, pool="", fmt="qcow2", full=False, uuid="", bus="") -> str:
-        """Crea un disco y, con uuid, lo conecta a esa máquina; sin bus, como sus otros discos. Encendida, lo verá al volver a iniciar."""
+        """Crea un disco y, con uuid, lo conecta a esa máquina; sin bus, como sus otros discos. Encendida, lo verá al volver a iniciar, o con plug()."""
         path = self.create_disk(stem, gib, pool, fmt, full)
         try:
             if uuid:
@@ -808,6 +929,30 @@ class Host:
             self._delete_volumes([path])
             raise
         return path
+
+    def plug(self, uuid, path) -> str:
+        return storage.plug(self, uuid, path)
+
+    def unplug(self, uuid, path) -> str:
+        return storage.unplug(self, uuid, path)
+
+    def compact(self, path, progress=None, cancelled=None) -> int:
+        return storage.compact(self, path, progress, cancelled)
+
+    def add_place(self, name, folder):
+        storage.add_place(self, name, folder)
+
+    def rename_place(self, name, new):
+        storage.rename_place(self, name, new)
+
+    def remove_place(self, name):
+        storage.remove_place(self, name)
+
+    def start_place(self, name):
+        storage.start_place(self, name)
+
+    def refresh_place(self, name):
+        storage.refresh_place(self, name)
 
     def _find_volume(self, path):
         try:
@@ -921,11 +1066,18 @@ class Host:
                 source.rename(target)
             self._refresh(p)
             return str(target)
-        root = ET.Element("volume")
+        path = self._upload(p, name, source, "raw", size, progress, cancelled)
+        if move:
+            source.unlink()
+        return path
+
+    def _upload(self, p, name, source, fmt, capacity, progress, cancelled) -> str:
+        """Por libvirt, que sí puede escribir en las carpetas del sistema o de otro equipo."""
+        root, size = ET.Element("volume"), source.stat().st_size
         ET.SubElement(root, "name").text = name
-        ET.SubElement(root, "capacity", unit="bytes").text = str(size)
+        ET.SubElement(root, "capacity", unit="bytes").text = str(capacity)
         ET.SubElement(root, "allocation", unit="bytes").text = "0"
-        ET.SubElement(ET.SubElement(root, "target"), "format", type="raw")
+        ET.SubElement(ET.SubElement(root, "target"), "format", type=fmt)
         vol = p.createXML(ET.tostring(root, encoding="unicode"))
         try:
             stream, sent = self.conn.newStream(), 0
@@ -947,8 +1099,6 @@ class Host:
         except BaseException:
             vol.delete()
             raise
-        if move:
-            source.unlink()
         self._refresh(p)
         return vol.path()
 
@@ -996,14 +1146,26 @@ class Host:
         """Una copia de un disco de otra carpeta o de otro programa; el original no se toca."""
         info, p = disks.probe(source), self._pool(pool)
         folder = Path(ET.fromstring(p.XMLDesc()).findtext("target/path"))
-        if not self.can_import or not os.access(folder, os.W_OK):
-            raise BackendError(tr("Disks can only be imported on this computer's user connection."))
         name = ET.fromstring(self._volume_xml(p, stem or Path(source).stem, 1, fmt)).findtext("name")
         origin = ["-f", info.format, str(source)]
-        importer.require_space(folder, json.loads(importer.qemu_img("measure", "--output=json", "-O", fmt, *origin))["required"])
-        importer.copy_disk(origin, Path(source).name, folder / name, fmt, progress, cancelled)
-        self._refresh(p)
-        return str(folder / name)
+        need = json.loads(importer.qemu_img("measure", "--output=json", "-O", fmt, *origin))["required"]
+        if self.can_import and os.access(folder, os.W_OK):
+            importer.require_space(folder, need)
+            importer.copy_disk(origin, Path(source).name, folder / name, fmt, progress, cancelled)
+            self._refresh(p)
+            return str(folder / name)
+        if need > p.info()[3]:
+            raise BackendError(tr("It does not fit: only {free} GB are free.", free=p.info()[3] // 2**30))
+        part = lambda base, share: progress and (lambda percent: progress(base + percent * share))
+        # Se convierte primero en una carpeta propia: en la del sistema, o en la de otro equipo, solo puede escribir libvirt
+        work = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache", "boxemu")
+        work.mkdir(parents=True, exist_ok=True)
+        importer.require_space(work, need)
+        with tempfile.TemporaryDirectory(dir=work) as tmp:
+            made = Path(tmp, "disk")
+            importer.copy_disk(origin, Path(source).name, made, fmt, part(0, .5), cancelled)
+            return self._upload(p, name, made, fmt, json.loads(importer.qemu_img("info", "--output=json", str(made)))["virtual-size"],
+                                part(50, .5), cancelled)
 
     def duplicate_disk(self, path, stem, pool="", progress=None, cancelled=None) -> str:
         """Una copia suelta, sin conectar. Con el disco en uso saldría a medias."""
@@ -1043,7 +1205,7 @@ class Host:
         if moves:
             path, note = self._move_disk(vol, was, stem or was.stem, old_fmt, fmt, pool if pool != here else "", users, progress, cancelled)
         if rewires:
-            self._rewire(path, fmt, now, now if owner is None else owner, bus)
+            note = "\n\n".join(filter(None, (note, self._rewire(path, fmt, now, now if owner is None else owner, bus))))
         if gib and gib * 2**30 > self.disk_size(path):
             self.resize_disk(path, gib)
         return path, note
@@ -1100,14 +1262,14 @@ class Host:
             return new, tr("The previous disk could not be deleted: {path}", path=old)
         return new, ""
 
-    def _rewire(self, path, fmt, now, owner, bus):
+    def _rewire(self, path, fmt, now, owner, bus) -> str:
         source = lambda cfg: next(d.target for d in cfg.disks if d.source == path)
         if owner and owner == now:
             cfg = self.editable_config(owner)
             if cfg.disk_element(source(cfg)).find("target").get("bus") != bus:
                 cfg.set_bus(source(cfg), bus)
                 self.conn.defineXML(cfg.to_xml())
-            return
+            return ""
         before = self._dom(now).XMLDesc(libvirt.VIR_DOMAIN_XML_INACTIVE | libvirt.VIR_DOMAIN_XML_SECURE) if now else ""
         if now:
             cfg = self.editable_config(now)
@@ -1122,6 +1284,7 @@ class Host:
             if before:
                 self.conn.defineXML(before)
             raise
+        return storage.plug(self, owner, path) if owner else ""
 
     def _delete_volumes(self, paths) -> list[str]:
         """Borra volúmenes y devuelve los que no se pudieron borrar."""
@@ -1414,13 +1577,14 @@ class Host:
         return cfg
 
     def apply_config(self, uuid, cfg: DomainConfig, new_disks=()) -> list[str]:
-        """Guarda cfg; new_disks es una lista de (GiB, bus) por crear y conectar.
+        """Guarda cfg; new_disks es una lista de argumentos de create_disk, más bus, por crear y conectar.
 
-        El reenvío de puertos y las carpetas compartidas se aplican al momento; el
-        resto, en el próximo inicio.
+        El reenvío de puertos, las carpetas compartidas y los discos nuevos se aplican al momento;
+        el resto, en el próximo inicio.
         """
         dom = self._dom(uuid)
-        before = {(n.mac, f) for n in self.editable_config(uuid).nics for f in n.forwards}
+        previous = self.editable_config(uuid)
+        before = {(n.mac, f) for n in previous.nics for f in n.forwards}
         old_name, had_efi = dom.name(), self.editable_config(uuid).efi
         created, renamed = [], False
         try:
@@ -1433,10 +1597,12 @@ class Host:
                 moved = fresh.root.find("os/nvram")
                 if nvram is not None and moved is not None:
                     nvram.text = moved.text
-            for gib, bus in new_disks:
-                path = self.create_disk(cfg.name, gib)
+            for spec in new_disks:
+                spec = dict(spec)
+                bus = spec.pop("bus", "")
+                path = self.create_disk(**spec)
                 created.append(path)
-                cfg.add_disk(path, bus)
+                cfg.add_disk(path, bus or cfg.usual_bus, fmt=spec.get("fmt") or "qcow2")
             dom = self.conn.defineXML(cfg.to_xml())
             if cfg.autostart is not None and cfg.autostart != bool(dom.autostart()):
                 dom.setAutostart(cfg.autostart)
@@ -1448,7 +1614,9 @@ class Host:
                 self._dom(uuid).rename(old_name)
             raise
         after = {(n.mac, f) for n in cfg.nics for f in n.forwards}
-        return (self.sync_forwards(uuid, [(mac, f.endpoint) for mac, f in before - after])
+        had = {d.source for d in previous.disks}
+        fresh = [d.source for d in cfg.disks if d.device == "disk" and d.source and d.source not in had]
+        return ([note for path in fresh if (note := storage.plug(self, uuid, path))] + self.sync_forwards(uuid, [(mac, f.endpoint) for mac, f in before - after])
                 + self._sync_shares(uuid))
 
     def set_usb_filter(self, uuid, device, on) -> list:
@@ -1979,3 +2147,6 @@ class Host:
 
 __all__ = ["Host", "VM", "NewVM", "Snapshot", "BackendError", "Disk", "Nic", "SharedFolder",
            "GuestTools", "explain"]
+
+
+from . import storage  # noqa: E402 — usa lo de este módulo

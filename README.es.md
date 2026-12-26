@@ -123,12 +123,15 @@ elige tema claro, oscuro o el del sistema.
 «Filtrar», junto al buscador, reduce la lista por estado y por tipo. La pestaña «Consumo» de cada máquina
 y contenedor tiene gráficas de su procesador, memoria, disco y red de los últimos cinco minutos.
 
-En «Discos e imágenes» se importan o duplican, y luego se cambia cualquiera de esas cosas. Se añaden ISO, de tus carpetas o del catálogo, y se
+En «Discos e imágenes» se crean discos (tamaño, formato, lugar y la máquina a la que van), se importan o duplican, y luego se cambia cualquiera de esas cosas. Se añaden ISO, de tus carpetas o del catálogo, y se
 les cambia el nombre o el lugar. Las imágenes de contenedores se actualizan, renombran y guardan o cargan de un archivo.
 Los volúmenes pueden ser normales, una carpeta de este equipo o una de la red (NFS o SMB), y se copian con otro nombre o
 de Docker a Podman. Lo que está en uso no se puede borrar.
+Un volumen se puede vaciar, y al copiarlo sus contenedores pueden pasar a la copia. Un disco se conecta o se quita con la máquina
+encendida (VirtIO, SCSI o USB) y se compacta para recuperar el espacio que ya no usa. Las «Ubicaciones» son las carpetas donde se guardan
+discos e ISO: añade una de otra unidad, renómbrala o quítala de la lista sin borrar sus archivos.
 
-En «Redes» se ven, crean, editan y eliminan las redes de libvirt y Docker, con su puerta de enlace, rango de direcciones,
+En «Redes» se ven, crean, editan y eliminan las redes de libvirt y Docker, con su puerta de enlace, rango de direcciones, dirección fija por máquina,
 IPv6 y dominio, y se conectan contenedores, con otro nombre o dirección fija si hace falta.
 
 Elige varias con Ctrl o Mayús para iniciarlas, apagarlas, agruparlas o mandarlas a la papelera a la vez, y arrastra
@@ -171,6 +174,7 @@ su archivo, vuelve a ejecutar el programa y añade el idioma a `NAMES` en `boxem
 - `boxemu/cloudimages.py` y `download.py`: imágenes de nube oficiales y descargas comprobadas.
 - `boxemu/incus.py`: contenedores LXC por la API local de Incus.
 - `boxemu/isos.py`: lista de ISO de instalación oficiales.
+- `boxemu/storage.py`: ubicaciones, conectar discos en caliente y compactar.
 - `boxemu/media.py`: discos e imágenes de todas las conexiones.
 - `boxemu/networks.py`: redes de libvirt y Docker.
 - `boxemu/firmware.py`: configuración de arranque UEFI de cada instantánea.
@@ -230,6 +234,9 @@ Al subir una etiqueta `v1.2.3` igual a `__version__` se construye, prueba y publ
 - OpenBSD se reconoce, pero su instalador se responde a mano.
 - Editar una red de Docker o Podman la crea de nuevo y reconecta sus contenedores, que pierden sus conexiones un momento. Solo se
   editan las de tipo puente que no son de Compose, y Podman no dice qué direcciones se fijaron a mano: pasan a ser automáticas.
+- Compactar solo recupera lo que el sistema de dentro ya soltó (`fstrim`, u optimizar las unidades en Windows); encendida, necesita el
+  agente invitado. Los discos que comparten datos con clones enlazados no se compactan.
+- Las redes de libvirt se renombran con sus máquinas apagadas, y las de Docker o Podman sin contenedores.
 - Las redes de VirtualBox todavía no aparecen.
 - De VMware solo se importan máquinas; todavía no se listan ni se controlan.
 - En la conexión del sistema, cancelar un clon espera a que termine el disco en curso.

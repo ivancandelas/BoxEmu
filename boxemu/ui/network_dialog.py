@@ -78,7 +78,10 @@ class NetworkForm(QDialog):
         if edit:
             self.host.setEnabled(False)
             self.name.setText(edit.name)
-            self.name.setEnabled(False)
+            docker = is_container_uri(edit.uri)
+            self.name.setEnabled(not (edit.used_by if docker else edit.running))
+            self.name.setToolTip("" if self.name.isEnabled() else tr(
+                "Docker does not allow renaming a network that containers use. Disconnect them first.") if docker else tr("To change the name, shut down first: {names}", names=", ".join(edit.running)))
             self.kind.setCurrentIndex(self.kind.findData(edit.kind))
             self.subnet.setText(edit.subnet)
             self.gateway.setText(edit.gateway)
@@ -194,6 +197,60 @@ class NetworkForm(QDialog):
                        domain=None if docker else text(self.domain), ipv6=text(self.ipv6), pool=text(self.pool) if docker else "")
 
 
+class AddressesDialog(QDialog):
+    """La dirección que tendrá siempre cada máquina de una red. found: [networks.Address]."""
+
+    def __init__(self, parent, network, found):
+        super().__init__(parent, windowTitle=tr("Fixed addresses of “{name}”", name=network.name))
+        self.resize(680, 380)
+        self.network, self.found = network, found
+        self.table = QTreeWidget(rootIsDecorated=False, alternatingRowColors=True)
+        self.table.setHeaderLabels([tr("Machine"), "MAC", tr("Address now"), tr("Fixed address")])
+        for column, width in enumerate((190, 150, 130)):
+            self.table.setColumnWidth(column, width)
+        self.fields = []
+        for a in found:
+            row = QTreeWidgetItem([a.machine or tr("Another device"), a.mac, a.now or "—"])
+            self.table.addTopLevelItem(row)
+            field = QLineEdit(a.fixed, placeholderText=tr("Automatic"), clearButtonEnabled=True)
+            field.textChanged.connect(self._sync)
+            self.table.setItemWidget(row, 3, field)
+            self.fields.append(field)
+        self.keep = QPushButton(tr("Keep the ones they have now"), autoDefault=False, clicked=self._keep)
+        self.keep.setEnabled(any(a.now and not a.fixed for a in found))
+        self.warning = warning_label()
+        box = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        self.ok = box.button(QDialogButtonBox.Ok)
+        self.ok.setText(tr("Save"))
+        self.ok.setProperty("primary", True)
+        box.accepted.connect(self.accept)
+        box.rejected.connect(self.reject)
+        layout, bar = QVBoxLayout(self), QHBoxLayout()
+        layout.addWidget(QLabel(tr("The network always gives each machine the address you write here. Empty, it gives any free one.") if found else
+                                tr("No machine is on this network yet."), wordWrap=True, textFormat=Qt.PlainText))
+        layout.addWidget(self.table, 1)
+        bar.addWidget(self.keep)
+        bar.addStretch()
+        layout.addLayout(bar)
+        layout.addWidget(self.warning)
+        layout.addWidget(box)
+        self._sync()
+
+    def _keep(self):
+        for a, field in zip(self.found, self.fields):
+            if a.now and not field.text().strip():
+                field.setText(a.now)
+
+    def changes(self) -> dict[str, str]:
+        return {a.mac: f.text().strip() for a, f in zip(self.found, self.fields) if f.text().strip() != a.fixed}
+
+    def _sync(self, *_):
+        problem = networks.reservation_problem(self.network, {a.mac: f.text().strip() for a, f in zip(self.found, self.fields)})
+        self.warning.setText(problem)
+        self.warning.setVisible(bool(problem))
+        self.ok.setEnabled(not problem and bool(self.changes()))
+
+
 class PickContainers(QDialog):
     """Elegir uno o varios contenedores. containers: {identificador: (nombre, si está encendido)}."""
 
@@ -277,7 +334,7 @@ class NetworkDialog(QDialog):
         self.buttons, bar = {}, QHBoxLayout()
         for key, image, text, slot in (
                 ("new", "add", tr("New…"), self._new), ("edit", "settings", tr("Edit…"), self._edit),
-                ("toggle", "start", tr("Start"), self._toggle), ("join", "network", tr("Connect container…"),
+                ("addresses", "general", tr("Fixed addresses…"), self._addresses), ("toggle", "start", tr("Start"), self._toggle), ("join", "network", tr("Connect container…"),
                                                                  self._join),
                 ("leave", "discard", tr("Disconnect…"), self._leave), ("delete", "delete", tr("Delete…"),
                                                                        self._delete)):
@@ -343,7 +400,7 @@ class NetworkDialog(QDialog):
         docker = bool(n) and is_container_uri(n.uri)
         managed = bool(n) and self._host(n).can_network
         for key, on in {"new": any(h.can_network for h in self.hosts), "edit": managed and n.editable,
-                        "toggle": managed and not docker, "join": docker and n.name not in ("host", "none"),
+                        "addresses": managed and not docker and bool(n.dhcp), "toggle": managed and not docker, "join": docker and n.name not in ("host", "none"),
                         "leave": docker and bool(n.used_by) and n.name not in ("host", "none"),
                         "delete": managed and not n.builtin and not n.used_by}.items():
             self.buttons[key].setEnabled(bool(on) and not self.busy)
@@ -401,8 +458,8 @@ class NetworkDialog(QDialog):
         if not form.exec():
             return
         spec = form.spec()
-        if is_container_uri(n.uri) and (spec.kind, spec.subnet, spec.gateway or n.gateway, spec.ipv6, spec.pool) == (
-                n.kind, n.subnet, n.gateway, n.ipv6, n.pool):
+        if is_container_uri(n.uri) and (spec.name, spec.kind, spec.subnet, spec.gateway or n.gateway, spec.ipv6, spec.pool) == (
+                n.name, n.kind, n.subnet, n.gateway, n.ipv6, n.pool):
             return
         if is_container_uri(n.uri) and n.used_by and not self._confirm(
                 tr("Edit network"), tr("Recreate “{name}” with the changes?", name=n.name),
@@ -416,7 +473,22 @@ class NetworkDialog(QDialog):
             if note:
                 QMessageBox.information(self, tr("Edit network"), note)
             self.reload()
-        self._work(tr("Saving…"), lambda: host.edit_network(n.id, spec), done)
+
+        def work():
+            notes = [host.rename_network(n.id, spec.name)] if spec.name != n.name and not is_container_uri(n.uri) else []
+            return "\n\n".join(filter(None, [*notes, host.edit_network(n.id, spec)]))
+        self._work(tr("Saving…"), work, done)
+
+    def _addresses(self):
+        n = self.current()
+        host = self._host(n)
+
+        def show(found):
+            form = AddressesDialog(self, n, found)
+            if form.exec() and (changes := form.changes()):
+                self._work(tr("Saving…"), lambda: host.reserve(n.id, changes), lambda _: (self.reload(), QMessageBox.information(
+                    self, tr("Fixed addresses"), tr("Saved. Each machine takes its address the next time it asks for one: restart it if you need it now."))))
+        self._work(tr("Querying…"), lambda: host.addresses(n.id), show)
 
     def _confirm(self, title, text, detail, action):
         box = QMessageBox(QMessageBox.Warning, title, text, parent=self)

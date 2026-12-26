@@ -453,6 +453,10 @@ class ContainerHost:
         name, body, joined = data["Name"], docker_edited(data, spec), []
         if body == docker_same(data):
             return ""
+        if spec.name != name and any(n.name == spec.name for n in self.network_list()):
+            raise BackendError(tr("A network named “{name}” already exists.", name=spec.name))
+        if spec.name != name and next((n for n in self.network_list() if n.id == uuid), None).used_by:  # cada uno guarda el nombre de su red
+            raise BackendError(tr("Docker does not allow renaming a network that containers use. Disconnect them first."))
         for c in json.loads(self._call("GET", "/containers/json", all=1)):  # también los apagados
             if name in ((c.get("NetworkSettings") or {}).get("Networks") or {}):
                 info = self._inspect(c["Id"])
@@ -470,7 +474,7 @@ class ContainerHost:
 
         def remove():
             left = json.loads(self._call("GET", "/networks"))
-            for net in (n for n in left if n["Name"] == name):
+            for net in (n for n in left if n["Name"] in (name, spec.name)):
                 for container, *_ in joined:
                     try:
                         self._call("POST", f"/networks/{net['Id']}/disconnect", 60, {"Container": container, "Force": True})

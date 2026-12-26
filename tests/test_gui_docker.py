@@ -15,12 +15,13 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QFileDialog, QInputDialog, QMessageBox
 
-from boxemu import cleanup, compose, docker_run, image_updates, registries
+from boxemu import cleanup, compose, container_files, docker_run, image_updates, registries
 from boxemu.backend import RUNNING, BackendError
 from boxemu.container_files import Entry
 from boxemu.containers import DOCKER
-from boxemu.media import DISK, IMAGE, ISO, VOLUME, Medium
-from boxemu.networks import NAT, Network
+from boxemu.domxml import new_domain
+from boxemu.media import DISK, IMAGE, ISO, PLACE, VOLUME, Medium
+from boxemu.networks import NAT, Address, Network
 from boxemu.recipes import NVIDIA
 from boxemu.ui.build_dialog import BuildDialog
 from boxemu.ui.cleanup_dialog import CleanupDialog
@@ -30,9 +31,10 @@ from boxemu.ui.files_dialog import FilesDialog
 from boxemu.ui.image_updates import ImageUpdatesDialog
 from boxemu.ui.container_settings import ContainerSettingsDialog
 from boxemu.ui.main_window import MainWindow
-from boxemu.ui.disk_form import CopyForm, RestoreForm, VolumeForm
-from boxemu.ui.media_dialog import MediaDialog
-from boxemu.ui.network_dialog import NetworkDialog, NetworkForm, PickContainers
+from boxemu.ui.disk_form import CopyForm, DiskForm, PlaceForm, RestoreForm, VolumeForm
+from boxemu.ui.media_dialog import TABS, MediaDialog
+from boxemu.ui.settings import SettingsDialog
+from boxemu.ui.network_dialog import AddressesDialog, NetworkDialog, NetworkForm, PickContainers
 from boxemu.ui.registry_dialog import RegistryDialog
 from tests.test_container_config import current
 from tests.test_containers import fake_host
@@ -374,6 +376,132 @@ class DialogsTest(unittest.TestCase):
         self.assertFalse(form.ok.isEnabled())
         form.name.setText("nuevo")
         self.assertEqual((form.ok.isEnabled(), form.keep.isEnabled(), form.values()), (True, False, (host, "nuevo", "", True)))
+
+    def test_places(self):
+        done, tasks, switched = [], [], []
+        uri = "qemu:///session"
+        place = lambda name, folder, drive="d1": Medium(PLACE, uri, folder, name, folder, 5, 2**30, drive=drive)
+        items = [place("boxemu", "/p"), place("lento", "/q"), Medium(DISK, uri, "/p/a.qcow2", "a.qcow2", "boxemu", 5, 2**30, "qcow2", ("Casa",))]
+        disk = SimpleNamespace(source="/p/a.qcow2", bus="virtio")
+        host = SimpleNamespace(uri=uri, local=True, session=True, can_create=True, can_import=True, media=lambda: list(items),
+                               pool_space=lambda: {"boxemu": 9, "lento": 9},
+                               list_vms=lambda: [SimpleNamespace(name="Casa", uuid="u", active=True, config=SimpleNamespace(disks=[disk]))],
+                               **{n: lambda *a, n=n: done.append((n, *a)) for n in ("add_place", "rename_place", "remove_place", "unplug", "compact")})
+        engine = SimpleNamespace(uri=DOCKER, volume_sizes=lambda: {}, media=lambda: [Medium(VOLUME, DOCKER, "v", "v", "Docker", 1, used_by=("web",))])
+        dialog = MediaDialog(None, [host, engine], str)
+        self.addCleanup(dialog.close)
+        dialog.task.connect(lambda title, work, text: tasks.append((work, text)))
+        dialog.switch.connect(lambda *a: switched.append(a))
+        idle = lambda: self.assertTrue(wait_for(lambda: not dialog.busy))
+
+        def pick(kind, name):
+            dialog.show()
+            idle()
+            dialog.filter.setText("")
+            dialog.tabs.setCurrentIndex([t[0] for t in TABS].index(kind))
+            tree = dialog.trees[kind]
+            tree.clearSelection()
+            next(i for i in map(tree.topLevelItem, range(tree.topLevelItemCount())) if i.text(0) == name).setSelected(True)
+        form = lambda kind: next(f for f in dialog.findChildren(kind) if f.isVisible())
+        pick(PLACE, "lento")
+        with tempfile.TemporaryDirectory() as folder:
+            dialog._add_place()
+            new = form(PlaceForm)
+            self.assertFalse(new.ok.isEnabled())
+            for bad in ("/q", "/etc", folder + "/no"):
+                new.folder.edit.setText(bad)
+                self.assertFalse(new.ok.isEnabled(), bad)
+            new.folder.edit.setText(folder)
+            self.assertEqual((new.name.text(), new.ok.isEnabled()), (Path(folder).name, True), new.warning.text())
+            new.name.setText("lento")
+            self.assertFalse(new.ok.isEnabled())
+            new.name.setText("mía")
+            new.ok.click()
+            idle()
+            self.assertEqual(done.pop(), ("add_place", "mía", folder))
+        pick(PLACE, "lento")
+        dialog._edit_place()
+        form(PlaceForm).name.setText("boxemu")
+        self.assertFalse(form(PlaceForm).ok.isEnabled())
+        form(PlaceForm).name.setText("grande")
+        form(PlaceForm).ok.click()
+        idle()
+        self.assertEqual(done.pop(), ("rename_place", "lento", "grande"))
+        pick(PLACE, "boxemu")
+        dialog._content()
+        self.assertEqual((dialog.kind(), [i.isHidden() for i in map(dialog.trees[DISK].topLevelItem, range(1))]), (DISK, [False]))
+        with mock.patch.object(dialog, "_ask", return_value=False) as ask:
+            pick(PLACE, "lento")
+            dialog._remove_place()
+            pick(DISK, "a.qcow2")
+            dialog._compact()
+            dialog._unplug()
+            self.assertTrue(wait_for(lambda: ask.call_count == 3))
+            idle()
+            self.assertEqual((done, tasks), ([], []))
+            ask.return_value = True
+            pick(DISK, "a.qcow2")
+            dialog._unplug()
+            idle()
+            self.assertEqual(done.pop(), ("unplug", "u", "/p/a.qcow2"))
+            pick(PLACE, "lento")
+            dialog._remove_place()
+            idle()
+            self.assertEqual(done.pop(), ("remove_place", "lento"))
+            pick(DISK, "a.qcow2")
+            dialog._compact()
+            self.assertIn("5.0", tasks[0][1](5 * 2**30).replace(",", "."))
+            self.assertIn("fstrim", tasks[0][1](0))
+            with mock.patch.object(container_files, "outside", return_value="/srv/fotos"), mock.patch.object(container_files, "empty") as empty:
+                pick(VOLUME, "v")
+                dialog._empty()
+                self.assertTrue(wait_for(lambda: empty.called))
+                idle()
+                self.assertIn("/srv/fotos", ask.call_args.args[2])
+        pick(VOLUME, "v")
+        dialog._edit_volume()
+        copy = form(CopyForm)
+        copy.name.setText("w")
+        self.assertFalse(copy.switches())
+        self.assertIn("web", copy.about.text())
+        copy.switch.setChecked(True)
+        self.assertNotIn("web", copy.about.text())
+        copy.ok.click()
+        self.assertEqual(switched, [(engine, "v", "w", 0)])
+
+    def test_fixed_addresses(self):
+        net = Network("a", "n", "mia", NAT, True, "10.1.0.0/24", "10.1.0.1", ("10.1.0.2", "10.1.0.254"))
+        dialog = AddressesDialog(None, net, [Address("web", "m1", "", "10.1.0.7"), Address("db", "m2", "10.1.0.9", "10.1.0.9")])
+        self.addCleanup(dialog.close)
+        self.assertFalse(dialog.ok.isEnabled())
+        dialog.keep.click()
+        self.assertEqual((dialog.changes(), dialog.ok.isEnabled()), ({"m1": "10.1.0.7"}, True))
+        dialog.fields[0].setText("10.1.0.9")
+        self.assertFalse(dialog.ok.isEnabled())
+        dialog.fields[1].clear()
+        self.assertEqual((dialog.changes(), dialog.ok.isEnabled()), ({"m1": "10.1.0.9", "m2": ""}, True))
+
+    def test_disks_in_settings(self):
+        cfg = new_domain("v", "linux", 1024, 1)
+        cfg.add_disk("/p/sistema.qcow2", "virtio")
+        cfg.add_disk("/p/datos.qcow2", "virtio")
+        host = SimpleNamespace(uri="a", session=True, local=True, pool_space=lambda: {"p": 90}, media=lambda: [], list_vms=lambda: [])
+        vm = SimpleNamespace(name="Casa", uuid="u", active=True, is_qemu=True, config=cfg)
+        dialog = SettingsDialog(None, cfg, ["default"], (8192, 8), session=True, active=True, host=host, vm=vm)
+        self.addCleanup(dialog.close)
+        dialog._new_disk()
+        form = dialog.findChild(DiskForm)
+        self.assertTrue(wait_for(lambda: form.pool.count()))
+        form.name.setText("extra")
+        form.ok.click()
+        self.assertEqual([(d["stem"], d["pool"], "uuid" in d) for d in dialog.new_disks], [("extra", "p", False)])
+        rows = lambda: [dialog.disks.topLevelItem(i) for i in range(dialog.disks.topLevelItemCount())]
+        dialog.disks.setCurrentItem(next(r for r in rows() if r.text(1) == "sistema.qcow2"))
+        self.assertFalse(dialog._now(dialog._current()[1]))  # de ese arranca: solo al apagarla
+        dialog.disks.setCurrentItem(next(r for r in rows() if r.text(1) == "datos.qcow2"))
+        with mock.patch.object(dialog, "_now", return_value=True):
+            dialog._remove()
+        self.assertEqual((dialog.unplug, [d.source for d in cfg.disks if d.device == "disk"]), (["/p/datos.qcow2"], ["/p/sistema.qcow2"]))
 
     def test_every_media_action(self):
         """Cada acción abre lo suyo y manda el trabajo a la ventana principal."""

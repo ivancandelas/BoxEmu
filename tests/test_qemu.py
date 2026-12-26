@@ -24,7 +24,7 @@ import libvirt
 from boxemu import autosnap, backend, disks, firmware, importer, media
 from boxemu.importer import Cancelled
 from boxemu.backend import SESSION, BackendError, Host, NewVM
-from boxemu.domxml import PRESETS, Forward, Nic, SharedFolder
+from boxemu.domxml import PRESETS, DomainConfig, Forward, Nic, SharedFolder
 from tests.test_importer import MARKS, make_ova
 
 
@@ -398,6 +398,99 @@ class QemuTest(unittest.TestCase):
                 h.edit_iso(back, "no")
             pool.destroy()
 
+    def test_places(self):
+        h = self.host
+        with tempfile.TemporaryDirectory() as folder:
+            subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", Path(folder, "ya.qcow2"), "1M"], check=True)
+            name = self.tag + " mía"
+            for bad in ((name, "/etc"), (name, folder + "/no"), (self.tag, folder), ("a/b", folder), (name, str(Path.home()))):
+                with self.subTest(bad), self.assertRaises(BackendError):
+                    h.add_place(*bad)
+            h.add_place(name, folder + "/")
+            with self.assertRaisesRegex(BackendError, "ya es la ubicación"):
+                h.add_place("otra", folder)
+            mine = {p.name: p for p in h.places()}
+            self.assertEqual((mine[name].place, mine[name].format), (folder, ""))
+            self.assertGreater(mine[name].capacity, 0)
+            space = h.pool_space()
+            self.assertEqual((space.folders[name], bool(space.drives[name])), (folder, True))
+            self.assertIn(str(Path(folder, "ya.qcow2")), {m.id for m in h.media()})
+            h.rename_place(name, self.tag + "-dos")
+            self.assertTrue(h.conn.storagePoolLookupByName(self.tag + "-dos").autostart())
+            Path(folder, "nueva.iso").write_bytes(b"x")
+            h.refresh_place(self.tag + "-dos")
+            self.assertIn("nueva.iso", {m.name for m in h.media()})
+            h.conn.storagePoolLookupByName(self.tag + "-dos").destroy()
+            self.assertEqual(next(p.format for p in h.places() if p.name == self.tag + "-dos"), "stopped")
+            h.start_place(self.tag + "-dos")
+            h.remove_place(self.tag + "-dos")
+            self.assertNotIn(self.tag + "-dos", {p.name for p in h.places()})
+            self.assertEqual({p.name for p in Path(folder).iterdir()}, {"ya.qcow2", "nueva.iso"})
+            with self.assertRaisesRegex(BackendError, "la necesita"):
+                h.remove_place(backend.SESSION_POOL)
+
+    def test_hot_disks(self):
+        h, u = self.host, self.new()
+        h.start(u)
+        live = lambda: {d.source for d in DomainConfig(h._dom(u).XMLDesc()).disks}
+        path = h.new_disk("caliente", 1, self.tag, uuid=u, bus="virtio")
+        self.assertNotIn(path, live())
+        self.assertEqual(h.plug(u, path), "")
+        self.assertIn(path, live())
+        slow = h.new_disk("frio", 1, self.tag, uuid=u, bus="sata")
+        self.assertIn("próxima vez", h.plug(u, slow))
+        with self.assertRaisesRegex(BackendError, "arranca"):
+            h.unplug(u, h.get(u).config.disks[0].source)
+        with mock.patch("boxemu.storage.UNPLUG", 1), self.assertRaisesRegex(BackendError, "no soltó"):
+            h.unplug(u, path)  # no hay ningún sistema dentro que lo suelte
+        self.assertIn(path, {d.source for d in h.get(u).config.disks})
+        cfg = h.editable_config(u)
+        self.assertEqual(h.apply_config(u, cfg, [{"stem": "otro", "gib": 1, "pool": self.tag, "fmt": "raw", "full": False, "bus": "usb"}]), [])
+        self.assertIn("otro.raw", {Path(p).name for p in live()})
+        h.power_off(u)
+        h.unplug(u, path)
+        self.assertNotIn(path, {d.source for d in h.get(u).config.disks})
+        self.assertTrue(Path(path).exists())
+
+    def test_compact(self):
+        h, u = self.host, self.new()
+        for fmt in ("qcow2", "raw"):
+            path = h.new_disk("gordo-" + fmt, 1, self.tag, fmt, uuid=u)
+            io = lambda *c: subprocess.run(["qemu-io", "-f", fmt, *(x for a in c for x in ("-c", a)), path], check=True, stdout=subprocess.DEVNULL)
+            io("write -P 7 0 1M", "write -P 5 8M 40M")
+            io("write 8M 40M" if fmt == "raw" else "write -P 0 8M 40M")
+            before = os.stat(path).st_blocks
+            with self.assertRaises(Cancelled):
+                h.compact(path, cancelled=lambda: True)
+            self.assertEqual(os.stat(path).st_blocks, before)
+            if fmt == "raw":
+                subprocess.run(["dd", "if=/dev/zero", f"of={path}", "bs=1M", "seek=8", "count=40", "conv=notrunc"], check=True, capture_output=True)
+            self.assertGreater(h.compact(path), 30 * 2**20)
+            io("read -P 7 0 1M", "read -P 0 8M 40M")
+            self.assertEqual(h.disk_size(path), 2**30)
+            self.assertEqual(h.compact(path), 0)
+        self.assertFalse([p for p in Path(self.tmp.name).iterdir() if "compact" in p.name])
+        h.start(u)
+        with self.assertRaisesRegex(BackendError, "Apágala"):  # sin agente no hay a quién pedírselo
+            h.compact(path)
+
+    def test_import_through_libvirt(self):
+        """Como en la conexión del sistema o en otro equipo: solo libvirt puede escribir en la carpeta."""
+        h = self.host
+        with tempfile.TemporaryDirectory() as other, mock.patch.dict(os.environ, XDG_CACHE_HOME=other), mock.patch.object(
+                type(h), "can_import", False):
+            raw = Path(other, "x.raw")
+            raw.write_bytes(b"dato" + bytes(3 * 2**20 - 4))
+            for fmt in ("qcow2", "raw"):
+                steps = []
+                path = h.import_disk(raw, "lejos", self.tag, fmt, steps.append)
+                out = subprocess.run(["qemu-img", "compare", "-f", "raw", "-F", fmt, raw, path], capture_output=True, text=True)
+                self.assertEqual((out.returncode, round(steps[-1]), h.disk_size(path)), (0, 100, 3 * 2**20), out.stdout)
+            with self.assertRaises(Cancelled):
+                h.import_disk(raw, "nada", self.tag, cancelled=lambda: True)
+            self.assertEqual(list(Path(other, "boxemu").iterdir()), [])
+        self.assertFalse([p for p in Path(self.tmp.name).iterdir() if "nada" in p.name])
+
     def test_media(self):
         h, stem = self.host, self.tag + "-suelto"
         path = h.create_disk(stem, 1)
@@ -457,7 +550,7 @@ class QemuTest(unittest.TestCase):
         cfg = h.editable_config(u)
         cfg.memory, cfg.cpus, cfg.name = 768, 2, self.tag + "-b"
         cfg.set_nics([*cfg.nics, Nic("user", "", "e1000e", "", False)])
-        h.apply_config(u, cfg, [(1, "sata")])
+        h.apply_config(u, cfg, [{"stem": self.tag + "-datos", "gib": 1, "bus": "sata"}])
         got = h.get(u)
         self.assertEqual((got.name, got.config.memory, got.config.cpus), (self.tag + "-b", 768, 2))
         self.assertEqual((len(got.config.disks), len(got.config.nics)), (3, 2))

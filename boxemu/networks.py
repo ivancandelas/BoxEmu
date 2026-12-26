@@ -123,6 +123,46 @@ class NetworkSpec:
         return ""
 
 
+@dataclass(frozen=True)
+class Address:
+    machine: str  # vacío: reservada para algo que no es una máquina de esta conexión
+    mac: str
+    fixed: str = ""
+    now: str = ""
+
+
+def ipv4_index(xml) -> int:
+    """Qué <ip> de la red es la de IPv4."""
+    return next((i for i, e in enumerate(ET.fromstring(xml).findall("ip")) if e.get("family", "ipv4") == "ipv4"), 0)
+
+
+def reservations(xml) -> dict[str, str]:
+    """{mac: dirección} de las reservadas con DHCP."""
+    root = ET.fromstring(xml)
+    ips = root.findall("ip")
+    return {h.get("mac").lower(): h.get("ip") for h in (ips[ipv4_index(xml)].iterfind("dhcp/host") if ips else ())
+            if h.get("mac") and h.get("ip")}
+
+
+def reservation_problem(net: Network, wanted: dict[str, str]) -> str:
+    if not net.dhcp:
+        return tr("This network does not hand out addresses: turn on DHCP by editing it.")
+    subnet, seen = ipaddress.ip_network(net.subnet), set()
+    for text in filter(None, wanted.values()):
+        try:
+            ip = ipaddress.ip_address(text)
+        except ValueError:
+            return tr("“{text}” is not an address like {example}.", text=text, example=subnet[10] if subnet.num_addresses > 11 else subnet[2])
+        if ip not in subnet or ip in (subnet[0], subnet[-1]):
+            return tr("{ip} is not in this network, {subnet}.", ip=ip, subnet=subnet)
+        if str(ip) == net.gateway:
+            return tr("{ip} is this computer's address on the network.", ip=ip)
+        if ip in seen:
+            return tr("{ip} is repeated: each machine needs its own.", ip=ip)
+        seen.add(ip)
+    return ""
+
+
 def automatic_range(subnet, gateway="") -> tuple[str, str]:
     """El tramo más grande que deja fuera la puerta de enlace."""
     net = ipaddress.ip_network(subnet)
@@ -297,6 +337,7 @@ def docker_fixed(data) -> str:
 def docker_edited(data: dict, spec: NetworkSpec) -> dict:
     """Petición para crearla de nuevo con los cambios, sin perder lo que BoxEmu no muestra."""
     body = docker_same(data)
+    body["Name"] = spec.name
     body["Internal"] = spec.kind == INTERNAL
     old = parse_docker("", data)
     four, six = ([c for c in body["IPAM"]["Config"] if (":" in c.get("Subnet", "")) is v6] for v6 in (False, True))

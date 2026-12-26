@@ -12,7 +12,7 @@ import tarfile
 import threading
 import uuid
 from copy import copy
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path, PurePosixPath
 from urllib.parse import quote
 
@@ -174,8 +174,11 @@ def _helper(host, volume, command, read_only=False, shell=True) -> str:
         image = min(local, key=lambda i: i.get("Size", 0))["Id"] if local else BUSYBOX
     if host.image_details(image) is None:
         host.pull(image)
+    init = shell and host.scheme != "podman"
+    if shell and not init:  # el de Podman es un paquete aparte que puede faltar; sin él, borrar el contenedor tardaría 10 segundos
+        command = ["sh", "-c", 'trap "exit 0" TERM; "$@" & wait', "sh", *command]
     body = {"Image": image, "Entrypoint": command, "Cmd": [], "Labels": {HELPER: volume}, "NetworkDisabled": True, "User": "0",
-            "HostConfig": {"NetworkMode": "none", "AutoRemove": shell, "Init": shell, "Mounts": [
+            "HostConfig": {"NetworkMode": "none", "AutoRemove": shell, "Init": init, "Mounts": [
                 {"Type": "volume", "Source": volume, "Target": PLACE, "ReadOnly": read_only}]}}
     return json.loads(host._call("POST", "/containers/create", 60, body, name=f"boxemu-{uuid.uuid4().hex[:10]}"))["Id"]
 
@@ -351,6 +354,78 @@ def copy_volume(host, volume, target_host, name, keep=True, progress=None, cance
                 _drop(where, container)
     if not keep:
         host._call("DELETE", f"/volumes/{quote(volume)}", 60)
+
+
+def outside(host, volume) -> str:
+    """Dónde están de verdad los archivos si no los guarda el motor: una carpeta o un servidor. Vacío si es normal."""
+    return (json.loads(host._call("GET", f"/volumes/{quote(volume)}")).get("Options") or {}).get("device", "")
+
+
+def _users(host, volume) -> list[str]:
+    """Identificadores de los contenedores que lo usan."""
+    return [c["Id"] for c in json.loads(host._call("GET", "/containers/json", all=1))
+            if any(m.get("Type") == "volume" and m.get("Name") == volume for m in c.get("Mounts") or []) and HELPER not in (c.get("Labels") or {})]
+
+
+def empty(host, volume):
+    """Borra todo lo que contiene. Con algo escribiendo en él, quedaría a medias."""
+    if volume not in host.volumes():
+        raise BackendError(tr("The volume “{name}” no longer exists.", name=volume))
+    if running := [host.get(c).name for c in _users(host, volume) if host.get(c).active]:
+        raise BackendError(tr("It is used by {names}. Shut them down first.", names=", ".join(running)))
+    container = _helper(host, volume, ["sleep", str(LAST)])
+    try:
+        host._post(container, "start")
+        host.execute(container, ["find", PLACE, "-mindepth", "1", "-xdev", "-delete"], 600)
+        if left := host.execute(container, ["find", PLACE, "-mindepth", "1", "-maxdepth", "1"], 60).strip():
+            raise BackendError(tr("Some files could not be deleted: {names}", names=", ".join(PurePosixPath(p).name for p in left.splitlines()[:6])))
+    finally:
+        _drop(host, container)
+
+
+def switch_volume(host, volume, name, progress=None, cancelled=None, size=0) -> tuple[list, str]:
+    """Copia el volumen y pone la copia a sus contenedores, que se detienen mientras tanto. El original se conserva.
+
+    Devuelve ([(contenedor nuevo, el anterior)], problemas).
+    """
+    ready, failed = [], []
+    for container in _users(host, volume):
+        now = host.configuration(container)
+        reason = now.fixed_reason()
+        failed.append(f"{now.settings.name}: {reason}") if reason else ready.append((container, now.settings.name, host.get(container).active))
+    if not ready:
+        raise BackendError("\n\n".join(failed) or tr("No container uses it."))
+    waiting = [c for c, _, on in ready if on]
+    try:
+        for container in waiting:
+            host._post(container, "stop")
+        copy_volume(host, volume, host, name, True, progress, cancelled, size)
+    except BaseException:
+        for container in waiting:
+            host._start_again(container)
+        raise
+    done = []
+    for container, title, on in ready:
+        fresh = container
+        try:
+            settings = host.configuration(container).settings
+            fresh, old = host.reconfigure(container, replace(settings, mounts=tuple(
+                replace(m, source=name) if m.source == volume else m for m in settings.mounts)))
+            if on:
+                try:
+                    host._start_again(fresh)
+                    host._settle(fresh)
+                except BackendError:
+                    host._call("DELETE", f"/containers/{fresh}", 60, force=1)
+                    host._post(old, "rename", name=title)
+                    fresh = container
+                    raise
+            done.append((fresh, old))
+        except BackendError as exc:
+            failed.append(f"{title}: {exc}")
+            if on:
+                host._start_again(container)
+    return done, "\n\n".join(failed)
 
 
 # --- Imágenes en un archivo ------------------------------------------------------------------

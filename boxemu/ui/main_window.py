@@ -1378,7 +1378,9 @@ class MainWindow(QMainWindow):
             dialog, Files(self.hosts[m.uri], volume=m.id), tr("Files of the volume “{name}”", name=m.name)).open())
         dialog.backup.connect(self._backup_volume)
         dialog.create_vm_disk.connect(lambda path: self.new_vm(disk=path))
-        dialog.task.connect(lambda title, work, text: self._run_task(title, work, lambda _: (self.toast.tell(text), self.refresh())))
+        dialog.task.connect(lambda title, work, text: self._run_task(title, work, lambda result: (
+            self.toast.tell(text(result) if callable(text) else text), self.refresh())))
+        dialog.switch.connect(self._switch_volume)
         dialog.add_iso.connect(self._add_iso)
         dialog.move.connect(lambda host, spec, key, name: self._run_task(
             tr("Changing “{name}”", name=name), lambda *report: host.edit_disk(**spec, progress=report[0], cancelled=report[1]),
@@ -1677,6 +1679,23 @@ class MainWindow(QMainWindow):
             dialog.open()
         self._run(tr("Querying connections"), probe, on_done=show)
 
+    def _switch_volume(self, host, volume, name, size):
+        def done(result):
+            pairs, problems = result
+            self.trash.put([old for _, old in pairs])
+            self._trash_changed()
+            self.refresh()
+            if problems:
+                QMessageBox.warning(self, tr("Volumes"), tr("The copy is ready, but these containers still use the original:") + "\n\n" + problems)
+            else:
+                self.toast.tell(tr("The containers now use “{name}”. The previous ones are in the trash.", name=name))
+
+        def work(*report):
+            pairs, problems = container_files.switch_volume(host, volume, name, *report, size=size)
+            return [(fresh, host.get(old)) for fresh, old in pairs], problems
+        self._run_task(tr("Copying the volume “{name}”", name=volume), work, done, cancelled=tr(
+            "It was cancelled. The containers stay as they were."))
+
     def _add_iso(self, host, iso, spec):
         def work(progress, cancelled):
             part = lambda base, share: lambda percent: progress(base + percent * share)
@@ -1724,11 +1743,13 @@ class MainWindow(QMainWindow):
             cfg, networks, limits, shares_limit, accel3d_problem = data
             dialog = SettingsDialog(self, cfg, networks, limits, session=host.session,
                                     active=vm.active, page=page, shares_limit=shares_limit,
-                                    accel3d_problem=accel3d_problem)
+                                    accel3d_problem=accel3d_problem, host=host, vm=vm)
             if dialog.exec():
                 def save():
                     if cfg.is_qemu:
                         host.update_shares(cfg, dialog.shares)
+                    for path in dialog.unplug:
+                        host.unplug(vm.uuid, path)
                     return host.apply_config(vm.uuid, cfg, dialog.new_disks)
                 self._run(tr("Save settings"), save, vm.key,
                           self._warn)

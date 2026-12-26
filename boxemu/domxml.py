@@ -601,6 +601,7 @@ class DomainConfig:
 
     def add_disk(self, path, bus="virtio", device="disk", fmt="qcow2") -> str:
         target = self.next_target(bus)
+        self._scsi_controller(bus)
         el = _sub(self.devices, "disk", type="file", device=device)
         drv = _sub(el, "driver", name="qemu", type=fmt if device == "disk" else "raw")
         if device == "disk":
@@ -614,9 +615,14 @@ class DomainConfig:
 
     def add_seed(self, path):
         """Disco para cloud-init. Por virtio-scsi: los núcleos de nube no llevan el controlador SATA."""
-        if not any(c.get("type") == "scsi" for c in self.devices.findall("controller")):
-            _sub(self.devices, "controller", type="scsi", index="0", model="virtio-scsi")
+        self._scsi_controller("scsi", always=True)
         self.add_disk(path, "scsi", "cdrom")
+
+    def _scsi_controller(self, bus, always=False):
+        """libvirt pondría uno de LSI, que no se conecta en caliente ni reconocen los sistemas actuales; los antiguos sí."""
+        if bus == "scsi" and (always or "i440fx" not in self.machine and self.machine != "pc") and not any(
+                c.get("type") == "scsi" for c in self.devices.findall("controller")):
+            _sub(self.devices, "controller", type="scsi", index="0", model="virtio-scsi")
 
     def move_disk(self, old, new, fmt):
         """El disco cambió de sitio o de formato: el conector y el orden de arranque siguen."""
@@ -631,6 +637,7 @@ class DomainConfig:
 
     def set_bus(self, target, bus):
         el, new = self.disk_element(target), self.next_target(bus)
+        self._scsi_controller(bus)
         el.find("target").attrib.update(dev=new, bus=bus)
         for address in el.findall("address"):  # la pone libvirt según el conector
             el.remove(address)

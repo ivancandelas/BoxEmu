@@ -7,6 +7,7 @@ from dataclasses import replace
 
 from boxemu.backend import BackendError, Host
 from boxemu.containers import DOCKER, ContainerHost
+from boxemu.networks import Network, reservation_problem, reservations
 from boxemu.networks import automatic_range, docker_edited, docker_same, endpoint_body, suggest_ipv6
 from boxemu.networks import (BRIDGE, HOST_ONLY, INTERNAL, NAT, NetworkSpec, docker_body, host_routes, network_xml,
                              parse_docker, parse_network, suggest_subnet)
@@ -16,6 +17,23 @@ CUSTOM = """<network xmlns:dnsmasq="http://libvirt.org/schemas/network/dnsmasq/1
 <ip address="192.168.99.1" netmask="255.255.255.0"><dhcp><range start="192.168.99.50" end="192.168.99.60"/>
 <host mac="52:54:00:00:00:01" ip="192.168.99.5"/></dhcp></ip><dnsmasq:options><dnsmasq:option value="foo"/>
 </dnsmasq:options></network>"""
+
+
+class ReservationTest(unittest.TestCase):
+    def test_reads_the_ipv4_ones(self):
+        self.assertEqual(reservations(CUSTOM), {"52:54:00:00:00:01": "192.168.99.5"})
+        both = CUSTOM.replace("<ip address", '<ip family="ipv6" address="fd00::1" prefix="64"/><ip address', 1)
+        self.assertEqual(reservations(both), {"52:54:00:00:00:01": "192.168.99.5"})
+        self.assertEqual(reservations("<network><name>x</name></network>"), {})
+
+    def test_problems(self):
+        net = Network("a", "n", "mia", NAT, True, "10.1.0.0/24", "10.1.0.1", ("10.1.0.2", "10.1.0.254"))
+        check = lambda *ips: reservation_problem(net, dict(enumerate(ips)))
+        self.assertEqual(check("10.1.0.5", "", "10.1.0.6", ""), "")
+        for bad, words in ((("casa",), "10.1.0.10"), (("10.2.0.5",), "10.1.0.0/24"), (("10.1.0.255",), "10.1.0.0/24"), (("fd00::1",), "10.1.0.0/24"),
+                           (("10.1.0.1",), "este equipo"), (("10.1.0.5", "10.1.0.5"), "repetida")):
+            self.assertIn(words, check(*bad))
+        self.assertIn("DHCP", reservation_problem(replace(net, dhcp=None), {}))
 
 
 class DockerEditTest(unittest.TestCase):

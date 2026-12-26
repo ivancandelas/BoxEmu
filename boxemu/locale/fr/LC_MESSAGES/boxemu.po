@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 20:11-0600\n"
+"POT-Creation-Date: 2026-12-25 20:33-0600\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -215,6 +215,18 @@ msgid "The changes were saved. They will apply after you stop and start the netw
 msgstr "Les modifications ont été enregistrées. Elles s’appliqueront après l’arrêt puis le démarrage du réseau ; il est actuellement utilisé par {names}."
 
 #, python-brace-format
+msgid "It is used by {names}. Shut them down first."
+msgstr "Utilisé par {names}. Arrêtez d’abord ce qui tourne."
+
+#, python-brace-format
+msgid "“{name}” has a saved state. Start it or discard the state first."
+msgstr "« {name} » a un état enregistré. Démarrez-la ou supprimez d’abord cet état."
+
+#, python-brace-format
+msgid "The snapshots of {names} still name the old network. If you go back to one, choose the new network in Settings."
+msgstr "Les instantanés de {names} citent encore l’ancien réseau. Si vous revenez à l’un d’eux, choisissez le nouveau réseau dans les réglages."
+
+#, python-brace-format
 msgid "It is used by {names}. Change their network adapter first."
 msgstr "Il est utilisé par {names}. Changez d’abord leur carte réseau."
 
@@ -252,10 +264,6 @@ msgid "Other disks derive from this one; changing it would damage them."
 msgstr "D’autres disques dérivent de celui-ci ; le modifier les endommagerait."
 
 #, python-brace-format
-msgid "“{name}” has a saved state. Start it or discard the state first."
-msgstr "« {name} » a un état enregistré. Démarrez-la ou supprimez d’abord cet état."
-
-#, python-brace-format
 msgid "“{name}” is not an optical disc image."
 msgstr "« {name} » n’est pas une image de disque optique."
 
@@ -266,8 +274,9 @@ msgstr "Il existe déjà une image portant ce nom."
 msgid "It is used by {names}. Eject it first."
 msgstr "Utilisée par {names}. Éjectez-la d’abord."
 
-msgid "Disks can only be imported on this computer's user connection."
-msgstr "Les disques ne peuvent être importés que dans la connexion utilisateur de cet ordinateur."
+#, python-brace-format
+msgid "It does not fit: only {free} GB are free."
+msgstr "Il ne tient pas : seuls {free} Go sont libres."
 
 #, python-brace-format
 msgid "“{name}” is running. Shut it down first."
@@ -530,6 +539,13 @@ msgid "The copy came out incomplete, so it was deleted. The original was not tou
 msgstr "La copie était incomplète et a été supprimée. L’original n’a pas été touché."
 
 #, python-brace-format
+msgid "Some files could not be deleted: {names}"
+msgstr "Certains fichiers n’ont pas pu être supprimés : {names}"
+
+msgid "No container uses it."
+msgstr "Aucun conteneur ne l’utilise."
+
+#, python-brace-format
 msgid "“{path}” is not a complete backup: {exc}"
 msgstr "« {path} » n’est pas une sauvegarde complète : {exc}"
 
@@ -606,6 +622,9 @@ msgstr "Le conteneur n’existe plus."
 #, python-brace-format
 msgid "Untagged ({i})"
 msgstr "Sans étiquette ({i})"
+
+msgid "Docker does not allow renaming a network that containers use. Disconnect them first."
+msgstr "Docker ne permet pas de renommer un réseau utilisé par des conteneurs. Déconnectez-les d’abord."
 
 #, python-brace-format
 msgid ""
@@ -1336,6 +1355,25 @@ msgstr "Le domaine n’accepte que des lettres sans accent, des chiffres, des po
 msgid "Write the IPv6 subnet like fd12:3456:789a::/64, ending in /64."
 msgstr "Indiquez le sous-réseau IPv6 comme fd12:3456:789a::/64, terminé par /64."
 
+msgid "This network does not hand out addresses: turn on DHCP by editing it."
+msgstr "Ce réseau ne distribue pas d’adresses : activez DHCP en le modifiant."
+
+#, python-brace-format
+msgid "“{text}” is not an address like {example}."
+msgstr "« {text} » n’est pas une adresse comme {example}."
+
+#, python-brace-format
+msgid "{ip} is not in this network, {subnet}."
+msgstr "{ip} n’appartient pas à ce réseau, {subnet}."
+
+#, python-brace-format
+msgid "{ip} is this computer's address on the network."
+msgstr "{ip} est l’adresse de cet ordinateur sur le réseau."
+
+#, python-brace-format
+msgid "{ip} is repeated: each machine needs its own."
+msgstr "{ip} est répétée : chaque machine a besoin de la sienne."
+
 #, python-brace-format
 msgid "the connection {name}"
 msgstr "la connexion {name}"
@@ -1948,6 +1986,58 @@ msgstr "cet ordinateur uniquement"
 
 msgid "Write the server, for example ghcr.io, the user and the password."
 msgstr "Saisissez le serveur, par exemple ghcr.io, l’utilisateur et le mot de passe."
+
+msgid "Write a name without slashes or symbols."
+msgstr "Écrivez un nom sans barres ni symboles."
+
+msgid "There is already a location with that name."
+msgstr "Il existe déjà un emplacement portant ce nom."
+
+msgid "Choose a folder just for this: that one has other files of the system or yours."
+msgstr "Choisissez un dossier réservé à cela : celui-ci contient d’autres fichiers du système ou à vous."
+
+msgid "That folder does not exist."
+msgstr "Ce dossier n’existe pas."
+
+msgid "You do not have permission to write in that folder."
+msgstr "Vous n’avez pas le droit d’écrire dans ce dossier."
+
+#, python-brace-format
+msgid "That folder is already the location “{name}”."
+msgstr "Ce dossier est déjà l’emplacement « {name} »."
+
+msgid "BoxEmu needs it: it is where it keeps your machines."
+msgstr "BoxEmu en a besoin : c’est là qu’il conserve vos machines."
+
+#, python-brace-format
+msgid "It is used by {names}."
+msgstr "Utilisé par {names}."
+
+#, python-brace-format
+msgid "“{name}” is running: it will see the disk the next time it starts."
+msgstr "« {name} » est en marche : elle verra le disque à son prochain démarrage."
+
+#, python-brace-format
+msgid "“{name}” starts from this disk. Shut it down before disconnecting it."
+msgstr "« {name} » démarre depuis ce disque. Arrêtez-la avant de le déconnecter."
+
+#, python-brace-format
+msgid "Its connector ({bus}) does not allow this while “{name}” is running. Shut it down first."
+msgstr "Son connecteur ({bus}) ne le permet pas quand « {name} » est en marche. Arrêtez-la d’abord."
+
+#, python-brace-format
+msgid "The system inside “{name}” did not release the disk. Unmount it there and try again."
+msgstr "Le système dans « {name} » n’a pas libéré le disque. Démontez-le dedans et réessayez."
+
+msgid "Only qcow2 and raw disks can be compacted."
+msgstr "Seuls les disques qcow2 et raw peuvent être compactés."
+
+msgid "It shares data with a linked clone, so it cannot be compacted."
+msgstr "Il partage des données avec un clone lié et ne peut pas être compacté."
+
+#, python-brace-format
+msgid "“{name}” is running and its system could not be asked to free the space. Shut it down and try again."
+msgstr "« {name} » est en marche et son système n’a pas pu libérer l’espace. Arrêtez-la et réessayez."
 
 msgid "Available"
 msgstr "Disponible"
@@ -2901,6 +2991,14 @@ msgid "Values that look like passwords are hidden."
 msgstr "Les valeurs ressemblant à des mots de passe sont masquées."
 
 #, python-brace-format
+msgid "{pool} ({free} GB free)"
+msgstr "{pool} ({free} Go libres)"
+
+#, python-brace-format
+msgid "On the same drive, so they share the free space: {names}"
+msgstr "Sur le même disque, ils partagent donc l’espace libre : {names}"
+
+#, python-brace-format
 msgid "Edit “{name}”"
 msgstr "Modifier « {name} »"
 
@@ -2934,10 +3032,6 @@ msgstr "Connecter à la machine :"
 msgid "Connector:"
 msgstr "Connecteur :"
 
-#, python-brace-format
-msgid "{pool} ({free} GB free)"
-msgstr "{pool} ({free} Go libres)"
-
 msgid "None for now"
 msgstr "Aucune pour l’instant"
 
@@ -2960,16 +3054,16 @@ msgid "There is already a disk with that name."
 msgstr "Il existe déjà un disque portant ce nom."
 
 #, python-brace-format
-msgid "It does not fit: only {free} GB are free."
-msgstr "Il ne tient pas : seuls {free} Go sont libres."
-
-#, python-brace-format
 msgid "“{name}” will no longer be able to have snapshots."
 msgstr "« {name} » ne pourra plus avoir d’instantanés."
 
 #, python-brace-format
-msgid "“{name}” is running: it will see the disk the next time it starts."
-msgstr "« {name} » est en marche : elle verra le disque à son prochain démarrage."
+msgid "“{name}” is running: it will see the disk right away."
+msgstr "« {name} » est en marche : elle verra le disque tout de suite."
+
+#, python-brace-format
+msgid "“{name}” is running: it will see the disk the next time it starts. With the VirtIO or USB connector, right away."
+msgstr "« {name} » est en marche : elle verra le disque au prochain démarrage. Avec VirtIO ou USB, tout de suite."
 
 msgid "Other disks derive from this one: it cannot be changed."
 msgstr "D’autres disques dérivent de celui-ci : il ne peut pas être modifié."
@@ -3072,6 +3166,16 @@ msgstr "Fichier :"
 
 msgid "A copy is made, converted if needed. The original is not touched."
 msgstr "Une copie est faite, convertie si nécessaire. L’original n’est pas touché."
+
+msgid "Add location"
+msgstr "Ajouter un emplacement"
+
+msgid "Its files stay as they are: BoxEmu shows the disks and ISO images it already has and can save more there."
+msgstr "Ses fichiers restent tels quels : BoxEmu affiche les disques et ISO qu’il contient et peut y en enregistrer d’autres."
+
+#, python-brace-format
+msgid "The machines of this connection may not be able to enter {folder}: other users have no access to it. With a folder of yours, the user connection is better."
+msgstr "Les machines de cette connexion ne pourront peut-être pas entrer dans {folder} : les autres utilisateurs n’y ont pas accès. Pour un dossier à vous, préférez la connexion utilisateur."
 
 msgid "Restore a backup"
 msgstr "Restaurer une sauvegarde"
@@ -3997,6 +4101,16 @@ msgstr "Copie du disque de « {name} »"
 msgid "Create machine"
 msgstr "Créer la machine"
 
+msgid "The copy is ready, but these containers still use the original:"
+msgstr "La copie est prête, mais ces conteneurs utilisent encore l’original :"
+
+#, python-brace-format
+msgid "The containers now use “{name}”. The previous ones are in the trash."
+msgstr "Les conteneurs utilisent maintenant « {name} ». Les anciens sont dans la corbeille."
+
+msgid "It was cancelled. The containers stay as they were."
+msgstr "Annulé. Les conteneurs restent comme avant."
+
 #, python-brace-format
 msgid "Adding “{name}”"
 msgstr "Ajout de « {name} »"
@@ -4287,6 +4401,9 @@ msgstr "Disques optiques (ISO)"
 msgid "Container images"
 msgstr "Images de conteneurs"
 
+msgid "Locations"
+msgstr "Emplacements"
+
 msgid "All its contents are lost. This cannot be undone."
 msgstr "Tout son contenu est perdu. Cette action est irréversible."
 
@@ -4307,6 +4424,12 @@ msgstr "Espace occupé"
 
 msgid "Maximum size"
 msgstr "Taille maximale"
+
+msgid "Free"
+msgstr "Libre"
+
+msgid "Contains"
+msgstr "Contient"
 
 msgid "Used by"
 msgstr "Utilisé par"
@@ -4338,11 +4461,26 @@ msgstr "Nouveau volume…"
 msgid "View files…"
 msgstr "Voir les fichiers…"
 
+msgid "View its disks"
+msgstr "Voir ses disques"
+
 msgid "Duplicate…"
 msgstr "Dupliquer…"
 
+msgid "Disconnect from its machine…"
+msgstr "Déconnecter de sa machine…"
+
+msgid "Compact…"
+msgstr "Compacter…"
+
 msgid "Open its folder"
 msgstr "Ouvrir son dossier"
+
+msgid "Start using it again"
+msgstr "L’utiliser à nouveau"
+
+msgid "Look for new files"
+msgstr "Chercher de nouveaux fichiers"
 
 msgid "Change name…"
 msgstr "Changer le nom…"
@@ -4365,8 +4503,14 @@ msgstr "Sauvegarder…"
 msgid "Restore a backup…"
 msgstr "Restaurer une sauvegarde…"
 
+msgid "Empty…"
+msgstr "Vider…"
+
 msgid "More"
 msgstr "Plus"
+
+msgid "Remove from the list…"
+msgstr "Retirer de la liste…"
 
 msgid "Delete…"
 msgstr "Supprimer…"
@@ -4376,6 +4520,13 @@ msgstr "Personne"
 
 msgid "Could not be queried:\n"
 msgstr "Interrogation impossible :\n"
+
+#, python-brace-format
+msgid "Disks: {count}"
+msgstr "Disques : {count}"
+
+msgid "Nothing"
+msgstr "Rien"
 
 msgid "A machine or container is using it."
 msgstr "Une machine ou un conteneur l’utilise."
@@ -4436,6 +4587,103 @@ msgstr "La copie n’est connectée à aucune machine."
 msgid "Copying “{name}”"
 msgstr "Copie de « {name} »"
 
+msgid "Disconnect disk"
+msgstr "Déconnecter le disque"
+
+#, python-brace-format
+msgid "It is used by {names}, but not as a connected disk."
+msgstr "Utilisé par {names}, mais pas comme disque connecté."
+
+#, python-brace-format
+msgid "Disconnect “{disk}” from “{name}”?"
+msgstr "Déconnecter « {disk} » de « {name} » ?"
+
+msgid "It is running: unmount the disk inside it first, or unsaved data will be lost. The file is not deleted."
+msgstr "Elle est en marche : démontez d’abord le disque dedans, sinon les données non enregistrées seront perdues. Le fichier n’est pas supprimé."
+
+msgid "The file is not deleted. If its system is on this disk, it will not start."
+msgstr "Le fichier n’est pas supprimé. Si son système est sur ce disque, elle ne démarrera pas."
+
+msgid "Disconnect"
+msgstr "Déconnecter"
+
+msgid "Disconnecting…"
+msgstr "Déconnexion…"
+
+msgid "Compact disk"
+msgstr "Compacter le disque"
+
+#, python-brace-format
+msgid "Compact “{name}”?"
+msgstr "Compacter « {name} » ?"
+
+msgid ""
+"It gives back to this computer the space the disk takes up and no longer uses. Its maximum size and its files do not change.\n"
+"\n"
+"If its machine is off, a compact copy is made and replaces the disk at the end: it may take a while and needs free space. If it is running, its system is asked to do it, which needs the guest agent."
+msgstr ""
+"Rend à cet ordinateur l’espace que le disque occupe et n’utilise plus. Sa taille maximale et ses fichiers ne changent pas.\n"
+"\n"
+"Si sa machine est arrêtée, une copie compacte est faite et remplace le disque à la fin : cela peut être long et demande de l’espace libre. Si elle est en marche, on le demande à son système, ce qui nécessite l’agent invité."
+"Rend à cet ordinateur l’espace que le disque occupe et n’utilise plus. Sa taille maximale et ses fichiers ne changent pas.\n"
+"\n"
+"Si sa machine est arrêtée, une copie compacte est faite et remplace le disque à la fin : cela peut être long et demande de l’espace libre. Si elle est en marche, on le demande à son système, ce qui nécessite l’agent invité."
+
+msgid "Compact"
+msgstr "Compacter"
+
+#, python-brace-format
+msgid "Compacting “{name}”"
+msgstr "Compactage de « {name} »"
+
+#, python-brace-format
+msgid "“{name}”: {size} recovered."
+msgstr "« {name} » : {size} récupérés."
+
+#, python-brace-format
+msgid "“{name}” had nothing to give back. Inside the machine, delete what you do not need, run “fstrim -av” or optimize the drives in Windows, and try again."
+msgstr "« {name} » n’avait rien à rendre. Dans la machine, supprimez l’inutile, lancez « fstrim -av » ou optimisez les lecteurs sous Windows, puis réessayez."
+
+msgid "Empty volume"
+msgstr "Vider le volume"
+
+#, python-brace-format
+msgid "Delete everything “{name}” contains?"
+msgstr "Supprimer tout le contenu de « {name} » ?"
+
+#, python-brace-format
+msgid "Its files are in {where}: they are deleted from there."
+msgstr "Ses fichiers sont dans {where} : ils y seront supprimés."
+
+msgid "The volume stays, empty. This cannot be undone."
+msgstr "Le volume reste, vide. C’est irréversible."
+
+msgid "Emptying…"
+msgstr "Vidage…"
+
+msgid "Saving…"
+msgstr "Enregistrement…"
+
+msgid "Starting…"
+msgstr "Démarrage…"
+
+msgid "Remove location"
+msgstr "Retirer l’emplacement"
+
+#, python-brace-format
+msgid "Remove “{name}” from the list?"
+msgstr "Retirer « {name} » de la liste ?"
+
+msgid "The folder and its files stay as they are, and the machines that use them keep working. You can add it again at any time."
+msgstr "Le dossier et ses fichiers restent tels quels, et les machines qui les utilisent continuent de fonctionner. Vous pourrez l’ajouter à nouveau."
+
+#, python-brace-format
+msgid "Files BoxEmu will stop showing: {count}"
+msgstr "Fichiers que BoxEmu n’affichera plus : {count}"
+
+msgid "Removing…"
+msgstr "Retrait…"
+
 msgid "A volume cannot be changed: its content is copied to a new one."
 msgstr "Un volume ne peut pas être modifié : son contenu est copié dans un nouveau."
 
@@ -4445,6 +4693,9 @@ msgstr "Conserver aussi l’original"
 #, python-brace-format
 msgid "It is used by {names}, so the original is kept. Afterwards, choose the new one in their settings."
 msgstr "Utilisé par {names} : l’original est conservé. Choisissez ensuite le nouveau dans leurs réglages."
+
+msgid "Make them use the copy: they are recreated, and stop while it is copied"
+msgstr "Leur faire utiliser la copie : ils sont recréés et arrêtés pendant la copie"
 
 msgid "Change name"
 msgstr "Changer le nom"
@@ -4458,9 +4709,6 @@ msgstr "Conserver aussi l’ancien nom"
 #, python-brace-format
 msgid "It is used by {names}, so the previous name is kept."
 msgstr "Utilisée par {names} : l’ancien nom est conservé."
-
-msgid "Saving…"
-msgstr "Enregistrement…"
 
 #, python-brace-format
 msgid "“{name}” is up to date. The containers keep using the previous one until you update them."
@@ -4530,6 +4778,10 @@ msgstr "Domaine :"
 msgid "Gateway, range, IPv6 and more"
 msgstr "Passerelle, plage, IPv6 et plus"
 
+#, python-brace-format
+msgid "To change the name, shut down first: {names}"
+msgstr "Pour changer le nom, arrêtez d’abord : {names}"
+
 msgid "The whole subnet"
 msgstr "Tout le sous-réseau"
 
@@ -4544,6 +4796,28 @@ msgstr "Saisissez le sous-réseau."
 
 msgid "This computer has no bridge. It must be created first in the system's network settings."
 msgstr "Cet ordinateur n’a aucun pont. Il faut d’abord en créer un dans les paramètres réseau du système."
+
+#, python-brace-format
+msgid "Fixed addresses of “{name}”"
+msgstr "Adresses fixes de « {name} »"
+
+msgid "Address now"
+msgstr "Adresse actuelle"
+
+msgid "Fixed address"
+msgstr "Adresse fixe"
+
+msgid "Another device"
+msgstr "Autre appareil"
+
+msgid "Keep the ones they have now"
+msgstr "Garder celles qu’elles ont"
+
+msgid "The network always gives each machine the address you write here. Empty, it gives any free one."
+msgstr "Le réseau donnera toujours à chaque machine l’adresse écrite ici. Vide, il en donne une libre."
+
+msgid "No machine is on this network yet."
+msgstr "Aucune machine n’est encore sur ce réseau."
 
 msgid "None; for example db"
 msgstr "Aucun ; par exemple db"
@@ -4573,6 +4847,9 @@ msgstr "Utilisé par"
 
 msgid "New…"
 msgstr "Nouveau…"
+
+msgid "Fixed addresses…"
+msgstr "Adresses fixes…"
 
 msgid "Connect container…"
 msgstr "Connecter un conteneur…"
@@ -4645,8 +4922,11 @@ msgstr "Un réseau ne peut pas être modifié : il est recréé et ses conteneur
 msgid "Podman does not say which addresses were fixed by hand: if any was, it becomes automatic."
 msgstr "Podman n’indique pas quelles adresses ont été fixées à la main : s’il y en avait, elles deviennent automatiques."
 
-msgid "Starting…"
-msgstr "Démarrage…"
+msgid "Fixed addresses"
+msgstr "Adresses fixes"
+
+msgid "Saved. Each machine takes its address the next time it asks for one: restart it if you need it now."
+msgstr "Enregistré. Chaque machine prend son adresse à la prochaine demande : redémarrez-la si vous en avez besoin maintenant."
 
 msgid "Stop network"
 msgstr "Arrêter le réseau"
@@ -4701,12 +4981,6 @@ msgstr "Déconnecter un conteneur"
 #, python-brace-format
 msgid "Containers that will leave “{name}”. They will lose contact with the others on this network:"
 msgstr "Conteneurs qui quitteront « {name} ». Ils perdront le contact avec les autres de ce réseau :"
-
-msgid "Disconnect"
-msgstr "Déconnecter"
-
-msgid "Disconnecting…"
-msgstr "Déconnexion…"
 
 msgid "With your session started, BoxEmu can download and upload your private images. For Docker Hub, GitHub and GitLab, use an access token instead of your password."
 msgstr "Une fois connecté, BoxEmu peut télécharger et envoyer vos images privées. Pour Docker Hub, GitHub et GitLab, utilisez un jeton d’accès au lieu de votre mot de passe."
@@ -4815,8 +5089,8 @@ msgstr "Redirection de ports ({forwards})…"
 msgid "{name} — Settings"
 msgstr "{name} — Configuration"
 
-msgid "⚠ The machine is running: changes will apply after you shut it down and start it again, except port forwarding and shared folders, which are immediate."
-msgstr "⚠ La machine est en marche : les modifications s’appliqueront après son extinction et son redémarrage, sauf la redirection de ports et les dossiers partagés, qui sont immédiats."
+msgid "⚠ The machine is running: changes will apply after you shut it down and start it again, except port forwarding, shared folders and new disks, which are immediate."
+msgstr "⚠ La machine est en marche : les changements s’appliqueront après arrêt et redémarrage, sauf la redirection de ports, les dossiers partagés et les nouveaux disques, immédiats."
 
 msgid "Description:"
 msgstr "Description :"
@@ -4911,9 +5185,17 @@ msgstr "{bus} (nouveau)"
 msgid "{gib} GB, will be created on accepting"
 msgstr "{gib} Go, sera créé à la validation"
 
-msgctxt "attach"
-msgid "New disk"
-msgstr "Nouveau disque"
+msgid "The machine is running. When should the disk be disconnected?"
+msgstr "La machine est en marche. Quand faut-il déconnecter le disque ?"
+
+msgid "To do it now, unmount the disk inside it first, or unsaved data will be lost."
+msgstr "Pour le faire maintenant, démontez d’abord le disque dedans, sinon les données non enregistrées seront perdues."
+
+msgid "On accepting"
+msgstr "À la validation"
+
+msgid "When it shuts down"
+msgstr "À l’arrêt"
 
 #, python-brace-format
 msgid "Adapter {value}"
@@ -5574,6 +5856,16 @@ msgstr ""
 "Appuyez dessus seule pour libérer le clavier et la souris.\n"
 "\n"
 "Avec une autre touche : F plein écran, C mode mis à l’échelle, G adaptation automatique, A adapter la fenêtre, E capture, P pause, T instantané, S enregistrer l’état, H éteindre, R redémarrer, Suppr Ctrl+Alt+Suppr, Q fermer."
+
+#~ msgid "Disks can only be imported on this computer's user connection."
+#~ msgstr "Les disques ne peuvent être importés que dans la connexion utilisateur de cet ordinateur."
+
+#~ msgid "⚠ The machine is running: changes will apply after you shut it down and start it again, except port forwarding and shared folders, which are immediate."
+#~ msgstr "⚠ La machine est en marche : les modifications s’appliqueront après son extinction et son redémarrage, sauf la redirection de ports et les dossiers partagés, qui sont immédiats."
+
+#~ msgctxt "attach"
+#~ msgid "New disk"
+#~ msgstr "Nouveau disque"
 
 #~ msgid "Enlarge…"
 #~ msgstr "Agrandir…"

@@ -477,8 +477,10 @@ class GuiTest(unittest.TestCase):
             made.append(spec)
             disks.append(Medium(DISK, "a", "/p/nuevo.raw", "nuevo.raw", spec["pool"], 1))
             return "/p/nuevo.raw"
-        vms = [SimpleNamespace(name="Casa", uuid="u1", is_qemu=True, active=True), SimpleNamespace(name="otra", uuid="u2", is_qemu=False)]
-        one = SimpleNamespace(uri="a", can_create=True, media=lambda: list(disks), pool_space=lambda: {"rápido": 50, "lento": 500}, new_disk=create, list_vms=lambda: vms)
+        vms = [SimpleNamespace(name="Casa", uuid="u1", is_qemu=True, active=True, config=SimpleNamespace(usual_bus="sata")),
+               SimpleNamespace(name="otra", uuid="u2", is_qemu=False)]
+        one = SimpleNamespace(uri="a", can_create=True, media=lambda: list(disks), pool_space=lambda: {"rápido": 50, "lento": 500}, new_disk=create, list_vms=lambda: vms,
+                              plug=lambda uuid, path: "")
         two = SimpleNamespace(uri="b", can_create=True, media=lambda: [], pool_space=lambda: {}, list_vms=lambda: [])
         dialog = MediaDialog(None, [one, two], str)
         self.addCleanup(dialog.close)
@@ -508,6 +510,9 @@ class GuiTest(unittest.TestCase):
         form.format.setCurrentIndex(1)
         self.assertTrue(form.form.isRowVisible(form.bus))
         self.assertEqual(form.warning.text().count("Casa"), 2)  # sin instantáneas, y lo verá al volver a iniciar
+        form.bus.setCurrentIndex(form.bus.findData("usb"))
+        self.assertIn("al momento", form.warning.text())
+        form.bus.setCurrentIndex(0)
         form.ok.click()
         self.assertTrue(wait_for(lambda: made and not dialog.busy and dialog.selected()))
         self.assertEqual(made, [{"stem": "nuevo", "gib": 8, "pool": "rápido", "fmt": "raw", "full": True, "uuid": "u1", "bus": ""}])

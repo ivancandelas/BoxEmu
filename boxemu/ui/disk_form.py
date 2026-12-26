@@ -12,10 +12,38 @@ from .. import disks
 from ..backend import BackendError, explain
 from ..container_files import CIFS, FOLDER, NFS, PLAIN, NewVolume
 from ..i18n import tr
+from ..storage import HOT, place_problem, unreachable
 from .icons import engine_icon
 from .tasks import run_async
 from .widgets import grow_to_fit
 from .wizard import FilePicker, IsoPicker, warning_label
+
+
+def short(folder) -> str:
+    home = str(Path.home())
+    return "~" + folder[len(home):] if folder == home or folder.startswith(home + "/") else folder
+
+
+class PlaceCombo(QComboBox):
+    """Dónde guardar: cada ubicación con su carpeta. note avisa de las que comparten el espacio libre."""
+
+    def __init__(self):
+        super().__init__()
+        self.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.setMinimumContentsLength(24)
+        self.note = QLabel(wordWrap=True, textFormat=Qt.PlainText, objectName="dim")
+        self.note.hide()
+
+    def fill(self, space):
+        self.clear()
+        folders, drives = getattr(space, "folders", {}), getattr(space, "drives", {})
+        for name, free in space.items():
+            title = f"{name} — {short(folders[name])}" if folders.get(name) else name
+            self.addItem(tr("{pool} ({free} GB free)", pool=title, free=free) if free else title, name)
+            self.setItemData(self.count() - 1, folders.get(name, ""), Qt.ToolTipRole)
+        shared = [names for d in dict.fromkeys(filter(None, drives.values())) if len(names := [n for n in space if drives.get(n) == d]) > 1]
+        self.note.setText("\n".join(tr("On the same drive, so they share the free space: {names}", names=", ".join(names)) for names in shared))
+        self.note.setVisible(bool(shared))
 
 
 class _Form(QDialog):
@@ -59,13 +87,13 @@ class _Form(QDialog):
 
 
 class DiskForm(_Form):
-    """Crear un disco, o cambiar uno. taken: {(uri, ubicación, archivo)} que ya existen. edit: Medium."""
+    """Crear un disco, o cambiar uno. taken: {(uri, ubicación, archivo)} que ya existen. edit: Medium. machine: la única a la que puede ir."""
 
-    def __init__(self, parent, hosts, taken=(), edit=None):
+    def __init__(self, parent, hosts, taken=(), edit=None, machine=None):
         super().__init__(parent, tr("Edit “{name}”", name=edit.name) if edit else tr("New disk"), hosts, tr("Save") if edit else tr("Create"))
-        self.edit, self._owners, self._filled = edit, [], False
+        self.edit, self.machine, self._owners, self._filled = edit, machine, [], False
         self.taken, self._known = set(taken) - ({(edit.uri, edit.place, edit.name)} if edit else set()), {}  # _known: {uri: ({ubicación: GB libres}, máquinas, problema)}
-        self.size, self.pool, self.format, self.full = QSpinBox(minimum=1, maximum=65536, value=20), QComboBox(), QComboBox(), QCheckBox(
+        self.size, self.pool, self.format, self.full = QSpinBox(minimum=1, maximum=65536, value=20), PlaceCombo(), QComboBox(), QCheckBox(
             tr("Reserve all the space now"))
         self.vm, self.bus = QComboBox(), QComboBox()
         self.format_help, self.full_help = (QLabel(wordWrap=True, textFormat=Qt.PlainText) for _ in range(2))
@@ -78,11 +106,11 @@ class DiskForm(_Form):
                               (tr("Format:"), self.format), ("", self.format_help)):
             self.form.addRow(label, widget)
         self._finish()
-        for label, widget in ((tr("Save in:"), self.pool), (tr("Connect to machine:"), self.vm), (tr("Connector:"), self.bus)):
+        for label, widget in ((tr("Save in:"), self.pool), ("", self.pool.note), (tr("Connect to machine:"), self.vm), (tr("Connector:"), self.bus)):
             self.form.addRow(label, widget)
         self.where.currentIndexChanged.connect(self._ask)
         for signal in (self.pool.currentIndexChanged, self.size.valueChanged, self.format.currentIndexChanged, self.full.toggled,
-                       self.vm.currentIndexChanged):
+                       self.vm.currentIndexChanged, self.bus.currentIndexChanged):
             signal.connect(self._sync)
         if edit:
             self._gib = -(-edit.capacity // 2**30)
@@ -93,6 +121,10 @@ class DiskForm(_Form):
                 self.format.addItem(edit.format, edit.format)
             self.format.setCurrentIndex(self.format.findData(edit.format))
             self.form.setRowVisible(self.full, False)
+        if machine:
+            self.form.setRowVisible(self.vm, False)
+            self.name.setText(tr("{name}-data", name=machine.name))
+            self.name.selectAll()
         self._ask()
 
     def _ask(self, *_):
@@ -113,9 +145,11 @@ class DiskForm(_Form):
         for combo in (self.pool, self.vm):
             combo.blockSignals(True)
             combo.clear()
-        for name, free in space.items():
-            self.pool.addItem(tr("{pool} ({free} GB free)", pool=name, free=free) if free else name, name)
-        self.vm.addItem(tr("None for now"), None)
+        self.pool.fill(space)
+        if self.machine:
+            vms = [self.machine]
+        else:
+            self.vm.addItem(tr("None for now"), None)
         for vm in vms:
             self.vm.addItem(vm.name, vm)
         if self.edit and space and not self._filled:
@@ -162,7 +196,12 @@ class DiskForm(_Form):
         self._tell("\n".join(filter(None, (
             short and tr("Only {free_disk} GB are free: the disk will not be able to fill up.", free_disk=free),
             vm and raw and tr("“{name}” will no longer be able to have snapshots.", name=vm.name),
-            vm and vm.active and tr("“{name}” is running: it will see the disk the next time it starts.", name=vm.name)))), named)
+            vm and vm.active and self._when_seen(vm)))), named)
+
+    def _when_seen(self, vm) -> str:
+        bus = self.bus.currentData() or vm.config.usual_bus
+        return tr("“{name}” is running: it will see the disk right away.", name=vm.name) if bus in HOT else tr(
+            "“{name}” is running: it will see the disk the next time it starts. With the VirtIO or USB connector, right away.", name=vm.name)
 
     def _locked(self) -> str:
         """Por qué solo se puede agrandar, o vacío."""
@@ -229,7 +268,7 @@ class IsoForm(_Form):
     def __init__(self, parent, hosts, taken=()):
         super().__init__(parent, tr("Add an ISO image"), hosts, tr("Add"))
         self.taken, self._known, self._guess = set(taken), {}, ""
-        self.iso, self.pool = IsoPicker(), QComboBox()
+        self.iso, self.pool = IsoPicker(), PlaceCombo()
         self.iso.offers_only = False
         self.move = QCheckBox(tr("Move it instead of copying it"))
         self.move.setToolTip(tr("It will no longer be in its current folder, and it does not take up twice the space."))
@@ -238,6 +277,7 @@ class IsoForm(_Form):
         self.form.addRow(tr("Name:"), self.name)
         self._finish()
         self.form.addRow(tr("Save in:"), self.pool)
+        self.form.addRow("", self.pool.note)
         self.where.currentIndexChanged.connect(self._ask)
         self.pool.currentIndexChanged.connect(self._sync)
         self.iso.edit.textChanged.connect(self._chosen)
@@ -257,9 +297,7 @@ class IsoForm(_Form):
 
     def _fill(self):
         self.pool.blockSignals(True)
-        self.pool.clear()
-        for name, free in self._known.get(self.host().uri, ({}, ""))[0].items():
-            self.pool.addItem(tr("{pool} ({free} GB free)", pool=name, free=free) if free else name, name)
+        self.pool.fill(self._known.get(self.host().uri, ({}, ""))[0])
         self.pool.blockSignals(False)
         self._sync()
 
@@ -348,11 +386,11 @@ class CopyForm(_Form):
     places: {ubicación: GB libres}, si se puede elegir. taken: función (conexión, ubicación, nombre) → si ya existe.
     """
 
-    def __init__(self, parent, title, hosts, name, action, taken, note="", keep="", keep_only="", places=None, place=""):
+    def __init__(self, parent, title, hosts, name, action, taken, note="", keep="", keep_only="", places=None, place="", switch=""):
         super().__init__(parent, title, hosts, action)
-        self.taken, self._was, self.pool, self.keep = taken, (hosts[0][0].uri, place, name), QComboBox(), QCheckBox(keep)
-        for pool, free in (places or {}).items():
-            self.pool.addItem(tr("{pool} ({free} GB free)", pool=pool, free=free) if free else pool, pool)
+        self._home = hosts[0][0].uri
+        self.taken, self._was, self.pool, self.keep = taken, (hosts[0][0].uri, place, name), PlaceCombo(), QCheckBox(keep)
+        self.pool.fill(places or {})
         self.pool.setCurrentIndex(max(0, self.pool.findData(place)))
         self.name.setText(name)
         self.form.addRow(tr("Name:"), self.name)
@@ -360,18 +398,30 @@ class CopyForm(_Form):
         self.form.setRowVisible(self.keep, bool(keep))
         self.keep.setChecked(bool(keep_only))
         self.keep.setEnabled(not keep_only)
+        self.switch = QCheckBox(switch, checked=bool(switch))
+        self.form.addRow("", self.switch)
+        self.form.setRowVisible(self.switch, bool(switch))
         self._finish()
         self.form.addRow(tr("Save in:"), self.pool)
+        self.form.addRow("", self.pool.note)
         self.form.setRowVisible(self.pool, self.pool.count() > 1)
-        self.form.addRow("", QLabel("\n".join(filter(None, (note, keep_only))), wordWrap=True, textFormat=Qt.PlainText))
+        self.form.setRowVisible(self.pool.note, self.pool.count() > 1 and bool(self.pool.note.text()))
+        self.notes, self.about = (note, keep_only), QLabel(wordWrap=True, textFormat=Qt.PlainText)
+        self.form.addRow("", self.about)
         self.where.currentIndexChanged.connect(self._sync)
         self.pool.currentIndexChanged.connect(self._sync)
+        self.switch.toggled.connect(self._sync)
         self._sync()
 
     def _sync(self, *_):
         now = self.host().uri, self.pool.currentData() or "", self.name.text().strip()
+        self.switch.setEnabled(now[0] == self._home)
+        self.about.setText("\n".join(filter(None, self.notes[:1] if self.switches() else self.notes)))
         exists = now != self._was and self.taken(*now)
         self._tell(tr("There is already another with that name.") if exists else "", bool(now[2]) and now != self._was and not exists)
+
+    def switches(self) -> bool:
+        return self.switch.isEnabled() and bool(self.switch.text()) and self.switch.isChecked()
 
     def values(self) -> tuple:
         """(conexión, nombre, ubicación, si se conserva)."""
@@ -384,7 +434,7 @@ class ImportForm(_Form):
     def __init__(self, parent, hosts, taken, places):
         super().__init__(parent, tr("Import a disk"), hosts, tr("Import"))
         self.taken, self.places, self._guess = taken, places, ""
-        self.file, self.pool, self.format = FilePicker(tr("Choose disk"), disks.FILTER), QComboBox(), QComboBox()
+        self.file, self.pool, self.format = FilePicker(tr("Choose disk"), disks.FILTER), PlaceCombo(), QComboBox()
         self.format.addItem(tr("qcow2 (recommended)"), "qcow2")
         self.format.addItem("raw", "raw")
         self.form.addRow(tr("File:"), self.file)
@@ -393,6 +443,7 @@ class ImportForm(_Form):
         self.form.addRow(tr("Format:"), self.format)
         self._finish()
         self.form.addRow(tr("Save in:"), self.pool)
+        self.form.addRow("", self.pool.note)
         self.where.currentIndexChanged.connect(self._fill)
         self.format.currentIndexChanged.connect(self._sync)
         self.pool.currentIndexChanged.connect(self._sync)
@@ -400,9 +451,7 @@ class ImportForm(_Form):
         self._fill()
 
     def _fill(self, *_):
-        self.pool.clear()
-        for name, free in self.places[self.host().uri].items():
-            self.pool.addItem(tr("{pool} ({free} GB free)", pool=name, free=free) if free else name, name)
+        self.pool.fill(self.places[self.host().uri])
         self.pool.setEnabled(self.pool.count() > 1)
         self._sync()
 
@@ -428,6 +477,48 @@ class ImportForm(_Form):
         """(conexión, argumentos de Host.import_disk)."""
         return self.host(), {"source": self.file.edit.text().strip(), "stem": self.name.text().strip(), "pool": self.pool.currentData(),
                              "fmt": self.format.currentData()}
+
+
+class PlaceForm(_Form):
+    """Añadir una ubicación, o cambiarle el nombre. taken: {(uri, nombre)}. folders: {(uri, carpeta): nombre}."""
+
+    def __init__(self, parent, hosts, taken=(), folders=None, edit=None):
+        super().__init__(parent, tr("Edit “{name}”", name=edit.name) if edit else tr("Add location"), hosts, tr("Save") if edit else tr("Add"))
+        self.taken, self.folders, self.edit, self._guess = set(taken), folders or {}, edit, ""
+        self.folder = FolderPicker()
+        self.form.addRow(tr("Folder:"), self.folder)
+        self.form.addRow("", QLabel(tr("Its files stay as they are: BoxEmu shows the disks and ISO images it already has and can save more there."),
+                                    wordWrap=True, textFormat=Qt.PlainText))
+        self.form.addRow(tr("Name:"), self.name)
+        if edit:
+            self.folder.edit.setText(edit.place)
+            self.folder.setEnabled(False)
+            self.name.setText(edit.name)
+        self._finish()
+        self.folder.edit.textChanged.connect(self._chosen)
+        self.where.currentIndexChanged.connect(self._sync)
+        self._sync()
+
+    def _chosen(self, text):
+        if self.name.text() == self._guess:  # no lo escribió la persona
+            self._guess = Path(text.strip()).name
+            self.name.setText(self._guess)
+        self._sync()
+
+    def _sync(self, *_):
+        host, name, folder = self.host(), self.name.text().strip(), self.folder.edit.text().strip()
+        self.folder.button.setEnabled(host.local)
+        if self.edit:
+            other = name != self.edit.name and (host.uri, name) in self.taken
+            return self._tell(tr("There is already a location with that name.") if other else "", bool(name) and name != self.edit.name and not other)
+        problem = place_problem(folder, host.local) if folder else ""
+        clean = os.path.normpath(folder) if folder else ""
+        problem = problem or (tr("That folder is already the location “{name}”.", name=self.folders[host.uri, clean]) if (
+            host.uri, clean) in self.folders else tr("There is already a location with that name.") if (host.uri, name) in self.taken else tr(
+            "You do not have permission to write in that folder.") if folder and host.session and host.local and not os.access(clean, os.W_OK) else "")
+        closed = unreachable(clean) if folder and not problem and host.local and not host.session else ""
+        self._tell(problem or closed and tr("The machines of this connection may not be able to enter {folder}: other users have no access to it. "
+                                            "With a folder of yours, the user connection is better.", folder=closed), bool(folder and name) and not problem)
 
 
 class FolderPicker(FilePicker):

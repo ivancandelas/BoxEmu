@@ -72,7 +72,7 @@ LANGUAGE = _decide()
 _catalog = gettext.translation(DOMAIN, FOLDER, [LANGUAGE], fallback=True)
 
 
-def tr(text: str, **values) -> str:
+def tr(text: str, /, **values) -> str:
     text = _catalog.gettext(text)
     return text.format(**values) if values else text
 

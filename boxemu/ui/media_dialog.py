@@ -10,16 +10,17 @@ from PySide6.QtWidgets import (QAbstractItemView, QDialog, QDialogButtonBox, QFi
                                QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
 from .. import container_files, media
-from ..backend import explain
+from ..backend import SESSION_POOL, explain
 from ..i18n import tr, trn
-from ..media import DISK, IMAGE, ISO, VOLUME
-from .disk_form import CopyForm, DiskForm, ImportForm, IsoForm, RestoreForm, VolumeForm
+from ..media import DISK, IMAGE, ISO, PLACE, VOLUME
+from ..storage import STOPPED
+from .disk_form import CopyForm, DiskForm, ImportForm, IsoForm, PlaceForm, RestoreForm, VolumeForm, short
 from .hub_dialog import HubDialog, bytes_text
 from .icons import icon
 from .tasks import on_ui, run_async
 
 TABS = ((DISK, "storage", tr("Disks")), (ISO, "cd", tr("Optical discs (ISO)")),
-        (IMAGE, "system", tr("Container images")), (VOLUME, "shares", tr("Volumes")))
+        (IMAGE, "system", tr("Container images")), (VOLUME, "shares", tr("Volumes")), (PLACE, "home", tr("Locations")))
 WARN = {DISK: tr("All its contents are lost. This cannot be undone."),
         ISO: tr("You will have to download it again if you need it."),
         IMAGE: tr("It can be downloaded again, unless you built it on this computer."),
@@ -37,7 +38,8 @@ class _Item(QTreeWidgetItem):
 
 class MediaDialog(QDialog):
     create_vm, create_vm_disk, create_container = Signal(str), Signal(str), Signal(str)
-    task = Signal(str, object, str)  # título, trabajo(progreso, cancelado), lo que se dice al terminar
+    task = Signal(str, object, object)  # título, trabajo(progreso, cancelado), lo que se dice al terminar o una función que lo da
+    switch = Signal(object, str, str, int)  # conexión, volumen, nombre de la copia que usarán sus contenedores, bytes
     build, upload = Signal(), Signal(object, str)  # upload: imagen, nombre con el que se sube
     add_iso = Signal(object, object, dict)  # conexión, imagen del catálogo por descargar o None, argumentos de add_iso
     move = Signal(object, dict, object, str)  # conexión, argumentos de edit_disk, máquina que lo usa, nombre
@@ -69,9 +71,9 @@ class MediaDialog(QDialog):
 
     def _add_tab(self, kind, picture, title):
         page, tree = QWidget(), QTreeWidget(rootIsDecorated=False, sortingEnabled=True, alternatingRowColors=True)
-        tree.setHeaderLabels([tr("Name"), tr("Takes up"), tr("Maximum size") if kind == DISK else "", tr("Used by"),
-                              tr("Place")])
-        tree.setColumnHidden(2, kind != DISK)
+        tree.setHeaderLabels([tr("Name"), tr("Takes up"), tr("Maximum size") if kind == DISK else tr("Free") if kind == PLACE else "",
+                              tr("Contains") if kind == PLACE else tr("Used by"), tr("Folder") if kind == PLACE else tr("Place")])
+        tree.setColumnHidden(2, kind not in (DISK, PLACE))
         tree.setSelectionMode(QAbstractItemView.ExtendedSelection)
         tree.header().setSectionResizeMode(0, QHeaderView.Interactive)
         for column, width in enumerate((330, 90, 120, 190)):
@@ -80,6 +82,8 @@ class MediaDialog(QDialog):
         tree.itemSelectionChanged.connect(self._sync)
         if kind == DISK:
             tree.itemDoubleClicked.connect(lambda *_: self.buttons[DISK, "edit"].isEnabled() and self._edit())
+        if kind == PLACE:
+            tree.itemDoubleClicked.connect(lambda *_: self._content())
         bar = QHBoxLayout()
         own = {DISK: (("new", "add", tr("New disk…"), self._new_disk),
                       ("import", "export", tr("Import…"), self._import_disk),
@@ -92,13 +96,20 @@ class MediaDialog(QDialog):
                        ("container", "new", tr("Create container…"), lambda: self._create(self.create_container))),
                VOLUME: (("volume", "add", tr("New volume…"), self._new_volume),
                         ("edit", "settings", tr("Edit…"), self._edit_volume),
-                        ("browse", "shares", tr("View files…"), lambda: self.browse.emit(self.selected()[0])))}[kind]
+                        ("browse", "shares", tr("View files…"), lambda: self.browse.emit(self.selected()[0]))),
+               PLACE: (("place_new", "add", tr("Add folder…"), self._add_place),
+                       ("place_edit", "settings", tr("Edit…"), self._edit_place),
+                       ("content", "storage", tr("View its disks"), self._content))}[kind]
         extra = {DISK: (("copy", tr("Duplicate…"), self._duplicate), ("vm", tr("Create machine…"), lambda: self._create(self.create_vm_disk)),
+                        ("unplug", tr("Disconnect from its machine…"), self._unplug), ("compact", tr("Compact…"), self._compact),
                         ("folder", tr("Open its folder"), self._open_folder)),
+                 PLACE: (("place_start", tr("Start using it again"), self._start_place), ("refresh", tr("Look for new files"), self._refresh_place),
+                         ("folder", tr("Open its folder"), self._open_folder)),
                  ISO: (("folder", tr("Open its folder"), self._open_folder),),
                  IMAGE: (("tag", tr("Change name…"), self._tag), ("pull", tr("Update"), self._pull), ("save", tr("Save to a file…"), self._save_image),
                          ("load", tr("Load from a file…"), self._load_image), ("upload", tr("Upload…"), self._upload)),
-                 VOLUME: (("backup", tr("Back up…"), self._backup), ("restore", tr("Restore a backup…"), self._restore))}[kind]
+                 VOLUME: (("backup", tr("Back up…"), self._backup), ("restore", tr("Restore a backup…"), self._restore),
+                          ("empty", tr("Empty…"), self._empty))}[kind]
         for key, image, text, slot in own:
             self.buttons[kind, key] = button = QPushButton(icon(image), text, autoDefault=False)
             button.clicked.connect(lambda _=False, s=slot: s())
@@ -110,8 +121,9 @@ class MediaDialog(QDialog):
             action.triggered.connect(lambda _=False, s=slot: s())
         more.setMenu(menu)
         bar.addWidget(more)
-        self.buttons[kind, "delete"] = button = QPushButton(icon("delete"), tr("Delete…"), autoDefault=False)
-        button.clicked.connect(lambda _=False: self._delete())
+        self.buttons[kind, "delete"] = button = QPushButton(icon("delete"), tr("Remove from the list…") if kind == PLACE else tr("Delete…"),
+                                                                      autoDefault=False)
+        button.clicked.connect(lambda _=False: self._remove_place() if kind == PLACE else self._delete())
         bar.addWidget(button)
         bar.addStretch()
         layout = QVBoxLayout(page)
@@ -165,12 +177,15 @@ class MediaDialog(QDialog):
             tree.setSortingEnabled(False)
             tree.clear()
             for m in mine:
-                row = _Item([m.name, "", bytes_text(m.capacity) if m.capacity else "",
+                if kind == PLACE:
+                    m, inside = self._weigh(m, items)
+                row = _Item([m.name, "", bytes_text(m.capacity) if m.capacity else tr("Stopped") if m.format == STOPPED else "", inside,
+                             f"{short(m.place)} — {self.label(m.uri)}"] if kind == PLACE else [m.name, "", bytes_text(m.capacity) if m.capacity else "",
                              ", ".join(m.used_by) or tr("Nobody"), f"{m.place} — {self.label(m.uri)}"
                              if m.kind in (DISK, ISO) else m.place])
                 self._set_size(row, m)
                 row.setData(2, Qt.UserRole + 1, m.capacity)
-                row.setToolTip(0, m.id)
+                row.setToolTip(0, m.place if kind == PLACE else m.id)
                 row.setToolTip(3, ", ".join(m.used_by))
                 tree.addTopLevelItem(row)
                 row.setSelected(m.key == self._made if made else m.key in chosen)
@@ -186,12 +201,25 @@ class MediaDialog(QDialog):
         self.status.setText(tr("Could not be queried:\n") + "\n".join(problems) if problems else "")
         self._sync()
 
+    def _inside(self, place, items) -> list:
+        """Los discos e ISO de su carpeta, aunque salgan por otra conexión que ve la misma."""
+        here = {h.uri for h in self.hosts if getattr(h, "local", False)}
+        return [m for m in items if m.kind in (DISK, ISO) and str(Path(m.id).parent) == place.place and (
+            m.uri == place.uri or {m.uri, place.uri} <= here)]
+
+    def _weigh(self, place, items):
+        """(la ubicación con lo que ocupa lo que contiene, cuánto es)."""
+        mine = self._inside(place, items)
+        count, isos = sum(m.kind == DISK for m in mine), sum(m.kind == ISO for m in mine)
+        text = ", ".join(filter(None, (count and tr("Disks: {count}", count=count), isos and f"ISO: {isos}")))
+        return replace(place, size=sum(max(0, m.size) for m in mine)), text or tr("Nothing")
+
     def _filter(self, *_):
         text = self.filter.text().lower()
         for tree in self.trees.values():
             for i in range(tree.topLevelItemCount()):
                 row = tree.topLevelItem(i)
-                hidden = text not in f"{row.text(0)} {row.text(3)}".lower()
+                hidden = text not in f"{row.text(0)} {row.text(3)} {row.text(4)}".lower()
                 row.setHidden(hidden)
                 if hidden:  # lo que no se ve no debe poder borrarse
                     row.setSelected(False)
@@ -207,20 +235,28 @@ class MediaDialog(QDialog):
         one = chosen[0] if len(chosen) == 1 else None
         host = next((h for h in self.hosts if one and h.uri == one.uri), None)
         free, named = one and not one.used_by, one and not one.id.startswith("sha256:")
-        creates, imports = (any(getattr(h, what, False) for h in self.hosts) for what in ("can_create", "can_import"))
-        able = {"new": creates, "add": creates, "import": imports, "edit": one and (kind != ISO or free), "copy": one,
+        creates = any(getattr(h, "can_create", False) for h in self.hosts)
+        stopped = bool(one) and one.format == STOPPED
+        own = kind == PLACE and one and one.name == SESSION_POOL and host.session  # se crea sola al usarla
+        able = {"new": creates, "add": creates, "import": creates, "edit": one and (kind != ISO or free), "copy": one,
                 "vm": one and (kind == ISO or free and getattr(host, "can_import", False)), "folder": one and getattr(host, "local", False),
                 "hub": any(hasattr(h, "search") for h in self.hosts), "build": self._engines(), "volume": self._engines(), "restore": self._engines(),
                 "load": self._engines(), "upload": one, "tag": one, "pull": named, "save": one, "browse": one, "backup": one, "container": named,
-                "delete": chosen and not any(m.used_by for m in chosen)}
+                "unplug": one and one.used_by, "compact": one and one.format in ("qcow2", "raw"), "empty": one,
+                "place_new": creates, "place_edit": one and not own, "content": one and not stopped, "place_start": stopped,
+                "refresh": one and not stopped, "delete": one and not own if kind == PLACE else chosen and not any(m.used_by for m in chosen)}
         for (k, key), button in self.buttons.items():
             if k == kind:
                 button.setEnabled(not self.busy and bool(able[key]))
-        self.buttons[kind, "delete"].setToolTip(tr("A machine or container is using it.")
+        self.buttons[kind, "delete"].setToolTip(tr("BoxEmu needs it: it is where it keeps your machines.") if own else tr("A machine or container is using it.")
                                                 if any(m.used_by for m in chosen) else "")
         if not self.busy and not self.problems:
             total = bytes_text(sum(max(0, m.size) for m in chosen))
             self.status.setText(tr("Selected: {chosen}, {total}", chosen=len(chosen), total=total) if chosen else "")
+            if kind == PLACE:
+                same = [m.name for m in self._items(PLACE) if one and one.drive and m.drive == one.drive and m.key != one.key and m.place != one.place]
+                self.status.setText(tr("On the same drive, so they share the free space: {names}", names=", ".join([one.name, *dict.fromkeys(
+                    n for n in same if n != one.name)])) if same else "")
 
     def _work(self, text, work, on_done):
         self.busy = True
@@ -305,10 +341,16 @@ class MediaDialog(QDialog):
         def create():
             host, spec = form.host(), form.values()
 
-            def created(path):
-                self._made = DISK, host.uri, path
+            def created(result):
+                self._made = DISK, host.uri, result[0]
                 self.reload()
-            self._work(tr("Creating…"), lambda: host.new_disk(**spec), created)
+                if result[1]:
+                    QMessageBox.information(self, tr("New disk"), result[1])
+
+            def work():
+                path = host.new_disk(**spec)
+                return path, host.plug(spec["uuid"], path) if spec["uuid"] else ""
+            self._work(tr("Creating…"), work, created)
         form.accepted.connect(create)
         form.open()
 
@@ -353,10 +395,11 @@ class MediaDialog(QDialog):
         return next(h for h in self.hosts if h.uri == m.uri)
 
     def _open_folder(self):
-        QDesktopServices.openUrl(QUrl.fromLocalFile(str(Path(self.selected()[0].id).parent)))
+        m = self.selected()[0]
+        QDesktopServices.openUrl(QUrl.fromLocalFile(m.place if m.kind == PLACE else str(Path(m.id).parent)))
 
     def _import_disk(self):
-        hosts = [h for h in self.hosts if getattr(h, "can_import", False)]
+        hosts = [h for h in self.hosts if getattr(h, "can_create", False)]
 
         def show(places):
             form = ImportForm(self, [(h, self.label(h.uri)) for h in hosts], self._exists(DISK), places)
@@ -389,6 +432,114 @@ class MediaDialog(QDialog):
             form.open()
         self._with_places([host], show)
 
+    def _ask(self, title, text, detail, action, danger=False) -> bool:
+        box = QMessageBox(QMessageBox.Warning if danger else QMessageBox.Question, title, text, parent=self)
+        box.setInformativeText(detail)
+        yes = box.addButton(action, QMessageBox.DestructiveRole if danger else QMessageBox.AcceptRole)
+        box.setDefaultButton(box.addButton(tr("Cancel"), QMessageBox.RejectRole))
+        box.exec()
+        return box.clickedButton() is yes
+
+    def _unplug(self):
+        m = self.selected()[0]
+        host = self._place(m)
+
+        def show(vms):
+            owners = [v for v in vms if any(d.source == m.id for d in v.config.disks)]
+            if len(owners) != 1:
+                self.status.setText("")
+                return QMessageBox.information(self, tr("Disconnect disk"), tr(
+                    "Several machines use this disk. Change it in the settings of each one.") if owners else tr(
+                    "It is used by {names}, but not as a connected disk.", names=", ".join(m.used_by)))
+            vm = owners[0]
+            if self._ask(tr("Disconnect disk"), tr("Disconnect “{disk}” from “{name}”?", disk=m.name, name=vm.name), tr(
+                    "It is running: unmount the disk inside it first, or unsaved data will be lost. The file is not deleted.") if vm.active else tr(
+                    "The file is not deleted. If its system is on this disk, it will not start."), tr("Disconnect"), vm.active):
+                self._work(tr("Disconnecting…"), lambda: host.unplug(vm.uuid, m.id), lambda _: self.reload())
+        self._work(tr("Querying…"), host.list_vms, show)
+
+    def _compact(self):
+        m = self.selected()[0]
+        host = self._place(m)
+        if self._ask(tr("Compact disk"), tr("Compact “{name}”?", name=m.name), tr(
+                "It gives back to this computer the space the disk takes up and no longer uses. Its maximum size and its files do not change.\n\n"
+                "If its machine is off, a compact copy is made and replaces the disk at the end: it may take a while and needs free space. "
+                "If it is running, its system is asked to do it, which needs the guest agent."), tr("Compact")):
+            self._start(tr("Compacting “{name}”", name=m.name), lambda *report: host.compact(m.id, *report), lambda freed: tr(
+                "“{name}”: {size} recovered.", name=m.name, size=bytes_text(freed)) if freed >= 2**20 else tr(
+                "“{name}” had nothing to give back. Inside the machine, delete what you do not need, run “fstrim -av” or optimize the drives in "
+                "Windows, and try again.", name=m.name))
+
+    def _empty(self):
+        m = self.selected()[0]
+        host = self._place(m)
+
+        def show(where):
+            self.status.setText("")
+            if self._ask(tr("Empty volume"), tr("Delete everything “{name}” contains?", name=m.name), "\n\n".join(filter(None, (
+                    where and tr("Its files are in {where}: they are deleted from there.", where=where),
+                    m.used_by and tr("It is used by {names}.", names=", ".join(m.used_by)),
+                    tr("The volume stays, empty. This cannot be undone.")))), tr("Empty"), True):
+                self._work(tr("Emptying…"), lambda: container_files.empty(host, m.id), lambda _: self.reload())
+        self._work(tr("Querying…"), lambda: container_files.outside(host, m.id), show)
+
+    # --- Ubicaciones -------------------------------------------------------------------------
+    def _add_place(self):
+        known = self._items(PLACE)
+        form = PlaceForm(self, [(h, self.label(h.uri)) for h in self.hosts if getattr(h, "can_create", False)],
+                         {(m.uri, m.name) for m in known}, {(m.uri, m.place): m.name for m in known})
+
+        def go():
+            host, name, folder = form.host(), form.name.text().strip(), form.folder.edit.text().strip()
+
+            def added(_):
+                self._made = PLACE, host.uri, name
+                self.reload()
+            self._work(tr("Adding “{name}”", name=name), lambda: host.add_place(name, folder), added)
+        form.accepted.connect(go)
+        form.open()
+
+    def _edit_place(self):
+        m = self.selected()[0]
+        host = self._place(m)
+        form = PlaceForm(self, [(host, self.label(m.uri))], {(x.uri, x.name) for x in self._items(PLACE)}, edit=m)
+
+        def go():
+            name = form.name.text().strip()
+
+            def renamed(_):
+                self._made = PLACE, m.uri, name
+                self.reload()
+            self._work(tr("Saving…"), lambda: host.rename_place(m.name, name), renamed)
+        form.accepted.connect(go)
+        form.open()
+
+    def _content(self):
+        """Los discos de esa ubicación, o sus ISO si no tiene."""
+        m = self.selected()[0]
+        inside = self._inside(m, self._items(DISK) + self._items(ISO))
+        kind = DISK if not inside or any(x.kind == DISK for x in inside) else ISO
+        first = next((x for x in inside if x.kind == kind), None)
+        self.filter.setText(f"{first.place if first else m.name} — {self.label(first.uri if first else m.uri)}")
+        self.tabs.setCurrentIndex([t[0] for t in TABS].index(kind))
+
+    def _start_place(self):
+        m = self.selected()[0]
+        self._work(tr("Starting…"), lambda: self._place(m).start_place(m.name), lambda _: self.reload())
+
+    def _refresh_place(self):
+        m = self.selected()[0]
+        self._work(tr("Querying…"), lambda: self._place(m).refresh_place(m.name), lambda _: self.reload())
+
+    def _remove_place(self):
+        m = self.selected()[0]
+        inside = self._inside(m, self._items(DISK) + self._items(ISO))
+        if self._ask(tr("Remove location"), tr("Remove “{name}” from the list?", name=m.name), tr(
+                "The folder and its files stay as they are, and the machines that use them keep working. You can add it again at any time.") + (
+                "\n\n" + tr("Files BoxEmu will stop showing: {count}", count=len(inside)) if inside else ""),
+                tr("Remove")):
+            self._work(tr("Removing…"), lambda: self._place(m).remove_place(m.name), lambda _: self.reload())
+
     def _edit_iso(self):
         m = self.selected()[0]
         host, exists = self._place(m), self._exists(ISO)
@@ -412,10 +563,15 @@ class MediaDialog(QDialog):
         form = CopyForm(self, tr("Edit “{name}”", name=m.name), [(h, self.label(h.uri)) for h in hosts], m.name, tr("Save"), exists,
                         tr("A volume cannot be changed: its content is copied to a new one."), tr("Keep the original too"),
                         tr("It is used by {names}, so the original is kept. Afterwards, choose the new one in their settings.",
-                           names=", ".join(m.used_by)) if m.used_by else "")
+                           names=", ".join(m.used_by)) if m.used_by else "", switch=tr(
+                               "Make them use the copy: they are recreated, and stop while it is copied") if m.used_by else "")
+        form.switch.setChecked(False)
 
         def go():
             target, name, _, keep = form.values()
+            if form.switches():
+                self.switch.emit(host, m.id, name, max(0, m.size))
+                return self.accept()
             self._start(tr("Copying the volume “{name}”", name=m.name), lambda *report: container_files.copy_volume(
                 host, m.id, target, name, keep, *report, size=max(0, m.size)), tr("The volume “{name}” is ready.", name=name))
         form.accepted.connect(go)

@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 20:11-0600\n"
+"POT-Creation-Date: 2026-12-25 20:33-0600\n"
 "Language: ja\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -215,6 +215,18 @@ msgid "The changes were saved. They will apply after you stop and start the netw
 msgstr "変更を保存しました。ネットワークを停止して起動し直すと適用されます。現在このネットワークは {names} が使用しています。"
 
 #, python-brace-format
+msgid "It is used by {names}. Shut them down first."
+msgstr "{names} が使用中です。先にシャットダウンしてください。"
+
+#, python-brace-format
+msgid "“{name}” has a saved state. Start it or discard the state first."
+msgstr "「{name}」には保存された状態があります。起動するか、先に状態を破棄してください。"
+
+#, python-brace-format
+msgid "The snapshots of {names} still name the old network. If you go back to one, choose the new network in Settings."
+msgstr "{names} のスナップショットには以前のネットワーク名が残っています。戻す場合は、設定で新しいネットワークを選んでください。"
+
+#, python-brace-format
 msgid "It is used by {names}. Change their network adapter first."
 msgstr "{names} が使用しています。先にそれらのネットワークアダプターを変更してください。"
 
@@ -252,10 +264,6 @@ msgid "Other disks derive from this one; changing it would damage them."
 msgstr "このディスクから派生した他のディスクがあるため、変更すると壊れます。"
 
 #, python-brace-format
-msgid "“{name}” has a saved state. Start it or discard the state first."
-msgstr "「{name}」には保存された状態があります。起動するか、先に状態を破棄してください。"
-
-#, python-brace-format
 msgid "“{name}” is not an optical disc image."
 msgstr "「{name}」は光学ディスクのイメージではありません。"
 
@@ -266,8 +274,9 @@ msgstr "その名前のイメージは既にあります。"
 msgid "It is used by {names}. Eject it first."
 msgstr "{names} が使用中です。先に取り出してください。"
 
-msgid "Disks can only be imported on this computer's user connection."
-msgstr "ディスクを取り込めるのは、このコンピューターのユーザー接続だけです。"
+#, python-brace-format
+msgid "It does not fit: only {free} GB are free."
+msgstr "収まりません。空きは {free} GB だけです。"
 
 #, python-brace-format
 msgid "“{name}” is running. Shut it down first."
@@ -530,6 +539,13 @@ msgid "The copy came out incomplete, so it was deleted. The original was not tou
 msgstr "コピーが不完全だったため削除しました。元のものは変更していません。"
 
 #, python-brace-format
+msgid "Some files could not be deleted: {names}"
+msgstr "削除できなかったファイルがあります: {names}"
+
+msgid "No container uses it."
+msgstr "使用しているコンテナーはありません。"
+
+#, python-brace-format
 msgid "“{path}” is not a complete backup: {exc}"
 msgstr "「{path}」は完全なバックアップではありません: {exc}"
 
@@ -606,6 +622,9 @@ msgstr "このコンテナーはもう存在しません。"
 #, python-brace-format
 msgid "Untagged ({i})"
 msgstr "タグなし ({i})"
+
+msgid "Docker does not allow renaming a network that containers use. Disconnect them first."
+msgstr "Docker では、コンテナーが使っているネットワークの名前を変更できません。先に切断してください。"
 
 #, python-brace-format
 msgid ""
@@ -1330,6 +1349,25 @@ msgstr "ドメインに使えるのはアクセントのない英字、数字、
 msgid "Write the IPv6 subnet like fd12:3456:789a::/64, ending in /64."
 msgstr "IPv6 サブネットは fd12:3456:789a::/64 のように /64 で終わる形で入力してください。"
 
+msgid "This network does not hand out addresses: turn on DHCP by editing it."
+msgstr "このネットワークはアドレスを配布しません。編集して DHCP を有効にしてください。"
+
+#, python-brace-format
+msgid "“{text}” is not an address like {example}."
+msgstr "「{text}」は {example} のようなアドレスではありません。"
+
+#, python-brace-format
+msgid "{ip} is not in this network, {subnet}."
+msgstr "{ip} はこのネットワーク {subnet} にありません。"
+
+#, python-brace-format
+msgid "{ip} is this computer's address on the network."
+msgstr "{ip} はネットワーク上のこのコンピューターのアドレスです。"
+
+#, python-brace-format
+msgid "{ip} is repeated: each machine needs its own."
+msgstr "{ip} が重複しています。マシンごとに別のアドレスが必要です。"
+
 #, python-brace-format
 msgid "the connection {name}"
 msgstr "接続 {name}"
@@ -1942,6 +1980,58 @@ msgstr "このコンピューターのみ"
 
 msgid "Write the server, for example ghcr.io, the user and the password."
 msgstr "サーバー (例: ghcr.io)、ユーザー、パスワードを入力してください。"
+
+msgid "Write a name without slashes or symbols."
+msgstr "スラッシュや記号を含まない名前を入力してください。"
+
+msgid "There is already a location with that name."
+msgstr "その名前の保存場所は既にあります。"
+
+msgid "Choose a folder just for this: that one has other files of the system or yours."
+msgstr "専用のフォルダーを選んでください。そこにはシステムやあなたの他のファイルがあります。"
+
+msgid "That folder does not exist."
+msgstr "そのフォルダーは存在しません。"
+
+msgid "You do not have permission to write in that folder."
+msgstr "そのフォルダーに書き込む権限がありません。"
+
+#, python-brace-format
+msgid "That folder is already the location “{name}”."
+msgstr "そのフォルダーは既に保存場所「{name}」です。"
+
+msgid "BoxEmu needs it: it is where it keeps your machines."
+msgstr "BoxEmu に必要です。ここにマシンを保存しています。"
+
+#, python-brace-format
+msgid "It is used by {names}."
+msgstr "{names} が使用中です。"
+
+#, python-brace-format
+msgid "“{name}” is running: it will see the disk the next time it starts."
+msgstr "「{name}」は実行中です。ディスクは次回の起動時に認識されます。"
+
+#, python-brace-format
+msgid "“{name}” starts from this disk. Shut it down before disconnecting it."
+msgstr "「{name}」はこのディスクから起動します。切断する前にシャットダウンしてください。"
+
+#, python-brace-format
+msgid "Its connector ({bus}) does not allow this while “{name}” is running. Shut it down first."
+msgstr "「{name}」の実行中は、このコネクター ({bus}) では行えません。先にシャットダウンしてください。"
+
+#, python-brace-format
+msgid "The system inside “{name}” did not release the disk. Unmount it there and try again."
+msgstr "「{name}」内のシステムがディスクを解放しませんでした。中でアンマウントしてから、もう一度試してください。"
+
+msgid "Only qcow2 and raw disks can be compacted."
+msgstr "圧縮できるのは qcow2 と raw のディスクだけです。"
+
+msgid "It shares data with a linked clone, so it cannot be compacted."
+msgstr "リンククローンとデータを共有しているため、圧縮できません。"
+
+#, python-brace-format
+msgid "“{name}” is running and its system could not be asked to free the space. Shut it down and try again."
+msgstr "「{name}」は実行中で、中のシステムに容量の解放を頼めませんでした。シャットダウンしてからもう一度試してください。"
 
 msgid "Available"
 msgstr "利用可能"
@@ -2895,6 +2985,14 @@ msgid "Values that look like passwords are hidden."
 msgstr "パスワードらしい値は非表示です。"
 
 #, python-brace-format
+msgid "{pool} ({free} GB free)"
+msgstr "{pool}（空き {free} GB）"
+
+#, python-brace-format
+msgid "On the same drive, so they share the free space: {names}"
+msgstr "同じドライブにあり、空き容量を共有しています: {names}"
+
+#, python-brace-format
 msgid "Edit “{name}”"
 msgstr "「{name}」を編集"
 
@@ -2928,10 +3026,6 @@ msgstr "接続するマシン:"
 msgid "Connector:"
 msgstr "コネクター:"
 
-#, python-brace-format
-msgid "{pool} ({free} GB free)"
-msgstr "{pool}（空き {free} GB）"
-
 msgid "None for now"
 msgstr "今は接続しない"
 
@@ -2954,16 +3048,16 @@ msgid "There is already a disk with that name."
 msgstr "その名前のディスクは既にあります。"
 
 #, python-brace-format
-msgid "It does not fit: only {free} GB are free."
-msgstr "収まりません。空きは {free} GB だけです。"
-
-#, python-brace-format
 msgid "“{name}” will no longer be able to have snapshots."
 msgstr "「{name}」ではスナップショットを作成できなくなります。"
 
 #, python-brace-format
-msgid "“{name}” is running: it will see the disk the next time it starts."
-msgstr "「{name}」は実行中です。ディスクは次回の起動時に認識されます。"
+msgid "“{name}” is running: it will see the disk right away."
+msgstr "「{name}」は実行中です。ディスクはすぐに認識されます。"
+
+#, python-brace-format
+msgid "“{name}” is running: it will see the disk the next time it starts. With the VirtIO or USB connector, right away."
+msgstr "「{name}」は実行中です。ディスクは次回の起動時に認識されます。VirtIO か USB ならすぐに認識されます。"
 
 msgid "Other disks derive from this one: it cannot be changed."
 msgstr "他のディスクがこのディスクから派生しているため、変更できません。"
@@ -3066,6 +3160,16 @@ msgstr "ファイル:"
 
 msgid "A copy is made, converted if needed. The original is not touched."
 msgstr "必要なら変換してコピーを作ります。元のファイルは変更しません。"
+
+msgid "Add location"
+msgstr "保存場所を追加"
+
+msgid "Its files stay as they are: BoxEmu shows the disks and ISO images it already has and can save more there."
+msgstr "中のファイルはそのままです。既にあるディスクと ISO を表示し、ここに追加で保存できます。"
+
+#, python-brace-format
+msgid "The machines of this connection may not be able to enter {folder}: other users have no access to it. With a folder of yours, the user connection is better."
+msgstr "この接続のマシンは {folder} に入れない可能性があります。他のユーザーにアクセス権がありません。自分のフォルダーにはユーザー接続が適しています。"
 
 msgid "Restore a backup"
 msgstr "バックアップを復元"
@@ -3987,6 +4091,16 @@ msgstr "「{name}」のディスクをコピー中"
 msgid "Create machine"
 msgstr "マシンを作成"
 
+msgid "The copy is ready, but these containers still use the original:"
+msgstr "コピーはできましたが、次のコンテナーは元のものを使っています:"
+
+#, python-brace-format
+msgid "The containers now use “{name}”. The previous ones are in the trash."
+msgstr "コンテナーは「{name}」を使うようになりました。以前のものはゴミ箱にあります。"
+
+msgid "It was cancelled. The containers stay as they were."
+msgstr "中止しました。コンテナーは元のままです。"
+
 #, python-brace-format
 msgid "Adding “{name}”"
 msgstr "「{name}」を追加中"
@@ -4274,6 +4388,9 @@ msgstr "光ディスク (ISO)"
 msgid "Container images"
 msgstr "コンテナーイメージ"
 
+msgid "Locations"
+msgstr "保存場所"
+
 msgid "All its contents are lost. This cannot be undone."
 msgstr "内容はすべて失われます。この操作は元に戻せません。"
 
@@ -4294,6 +4411,12 @@ msgstr "使用サイズ"
 
 msgid "Maximum size"
 msgstr "最大サイズ"
+
+msgid "Free"
+msgstr "空き"
+
+msgid "Contains"
+msgstr "内容"
 
 msgid "Used by"
 msgstr "使用元"
@@ -4325,11 +4448,26 @@ msgstr "新しいボリューム…"
 msgid "View files…"
 msgstr "ファイルを表示…"
 
+msgid "View its disks"
+msgstr "中のディスクを表示"
+
 msgid "Duplicate…"
 msgstr "複製…"
 
+msgid "Disconnect from its machine…"
+msgstr "マシンから切断…"
+
+msgid "Compact…"
+msgstr "圧縮…"
+
 msgid "Open its folder"
 msgstr "フォルダーを開く"
+
+msgid "Start using it again"
+msgstr "再び使う"
+
+msgid "Look for new files"
+msgstr "新しいファイルを探す"
 
 msgid "Change name…"
 msgstr "名前を変更…"
@@ -4352,8 +4490,14 @@ msgstr "バックアップ…"
 msgid "Restore a backup…"
 msgstr "バックアップを復元…"
 
+msgid "Empty…"
+msgstr "空にする…"
+
 msgid "More"
 msgstr "その他"
+
+msgid "Remove from the list…"
+msgstr "一覧から外す…"
 
 msgid "Delete…"
 msgstr "削除…"
@@ -4363,6 +4507,13 @@ msgstr "なし"
 
 msgid "Could not be queried:\n"
 msgstr "情報を取得できませんでした:\n"
+
+#, python-brace-format
+msgid "Disks: {count}"
+msgstr "ディスク: {count}"
+
+msgid "Nothing"
+msgstr "なし"
 
 msgid "A machine or container is using it."
 msgstr "マシンまたはコンテナーが使用しています。"
@@ -4422,6 +4573,103 @@ msgstr "コピーはどのマシンにも接続されません。"
 msgid "Copying “{name}”"
 msgstr "「{name}」をコピー中"
 
+msgid "Disconnect disk"
+msgstr "ディスクを切断"
+
+#, python-brace-format
+msgid "It is used by {names}, but not as a connected disk."
+msgstr "{names} が使用していますが、接続されたディスクとしてではありません。"
+
+#, python-brace-format
+msgid "Disconnect “{disk}” from “{name}”?"
+msgstr "「{disk}」を「{name}」から切断しますか?"
+
+msgid "It is running: unmount the disk inside it first, or unsaved data will be lost. The file is not deleted."
+msgstr "実行中です。先に中でディスクをアンマウントしないと、未保存のデータが失われます。ファイルは削除されません。"
+
+msgid "The file is not deleted. If its system is on this disk, it will not start."
+msgstr "ファイルは削除されません。システムがこのディスクにある場合、起動しなくなります。"
+
+msgid "Disconnect"
+msgstr "切断"
+
+msgid "Disconnecting…"
+msgstr "切断中…"
+
+msgid "Compact disk"
+msgstr "ディスクを圧縮"
+
+#, python-brace-format
+msgid "Compact “{name}”?"
+msgstr "「{name}」を圧縮しますか?"
+
+msgid ""
+"It gives back to this computer the space the disk takes up and no longer uses. Its maximum size and its files do not change.\n"
+"\n"
+"If its machine is off, a compact copy is made and replaces the disk at the end: it may take a while and needs free space. If it is running, its system is asked to do it, which needs the guest agent."
+msgstr ""
+"ディスクが占有していて使われなくなった容量を、このコンピューターに戻します。最大サイズとファイルは変わりません。\n"
+"\n"
+"マシンが停止中なら、圧縮したコピーを作り、最後にディスクと置き換えます。時間がかかることがあり、空き容量が必要です。実行中なら中のシステムに依頼します。ゲストエージェントが必要です。"
+"ディスクが占有していて使われなくなった容量を、このコンピューターに戻します。最大サイズとファイルは変わりません。\n"
+"\n"
+"マシンが停止中なら、圧縮したコピーを作り、最後にディスクと置き換えます。時間がかかることがあり、空き容量が必要です。実行中なら中のシステムに依頼します。ゲストエージェントが必要です。"
+
+msgid "Compact"
+msgstr "圧縮"
+
+#, python-brace-format
+msgid "Compacting “{name}”"
+msgstr "「{name}」を圧縮中"
+
+#, python-brace-format
+msgid "“{name}”: {size} recovered."
+msgstr "「{name}」: {size} を取り戻しました。"
+
+#, python-brace-format
+msgid "“{name}” had nothing to give back. Inside the machine, delete what you do not need, run “fstrim -av” or optimize the drives in Windows, and try again."
+msgstr "「{name}」には戻せる容量がありませんでした。マシン内で不要なものを削除し、「fstrim -av」を実行するか Windows でドライブを最適化してから、もう一度試してください。"
+
+msgid "Empty volume"
+msgstr "ボリュームを空にする"
+
+#, python-brace-format
+msgid "Delete everything “{name}” contains?"
+msgstr "「{name}」の中身をすべて削除しますか?"
+
+#, python-brace-format
+msgid "Its files are in {where}: they are deleted from there."
+msgstr "ファイルは {where} にあり、そこから削除されます。"
+
+msgid "The volume stays, empty. This cannot be undone."
+msgstr "ボリュームは空のまま残ります。元に戻せません。"
+
+msgid "Emptying…"
+msgstr "空にしています…"
+
+msgid "Saving…"
+msgstr "保存中…"
+
+msgid "Starting…"
+msgstr "起動中…"
+
+msgid "Remove location"
+msgstr "保存場所を外す"
+
+#, python-brace-format
+msgid "Remove “{name}” from the list?"
+msgstr "「{name}」を一覧から外しますか?"
+
+msgid "The folder and its files stay as they are, and the machines that use them keep working. You can add it again at any time."
+msgstr "フォルダーとファイルはそのまま残り、使っているマシンも動き続けます。いつでも追加し直せます。"
+
+#, python-brace-format
+msgid "Files BoxEmu will stop showing: {count}"
+msgstr "BoxEmu に表示されなくなるファイル: {count}"
+
+msgid "Removing…"
+msgstr "外しています…"
+
 msgid "A volume cannot be changed: its content is copied to a new one."
 msgstr "ボリュームは変更できないため、内容を新しいものにコピーします。"
 
@@ -4431,6 +4679,9 @@ msgstr "元のものも残す"
 #, python-brace-format
 msgid "It is used by {names}, so the original is kept. Afterwards, choose the new one in their settings."
 msgstr "{names} が使用中のため、元のものは残ります。後で設定から新しいものを選んでください。"
+
+msgid "Make them use the copy: they are recreated, and stop while it is copied"
+msgstr "コピーを使わせる: 作り直され、コピー中は停止します"
 
 msgid "Change name"
 msgstr "名前を変更"
@@ -4444,9 +4695,6 @@ msgstr "以前の名前も残す"
 #, python-brace-format
 msgid "It is used by {names}, so the previous name is kept."
 msgstr "{names} が使用中のため、以前の名前は残ります。"
-
-msgid "Saving…"
-msgstr "保存中…"
 
 #, python-brace-format
 msgid "“{name}” is up to date. The containers keep using the previous one until you update them."
@@ -4516,6 +4764,10 @@ msgstr "ドメイン:"
 msgid "Gateway, range, IPv6 and more"
 msgstr "ゲートウェイ、範囲、IPv6 など"
 
+#, python-brace-format
+msgid "To change the name, shut down first: {names}"
+msgstr "名前を変えるには、先にシャットダウンしてください: {names}"
+
 msgid "The whole subnet"
 msgstr "サブネット全体"
 
@@ -4530,6 +4782,28 @@ msgstr "サブネットを入力してください。"
 
 msgid "This computer has no bridge. It must be created first in the system's network settings."
 msgstr "このコンピューターにはブリッジがありません。先にシステムのネットワーク設定で作成してください。"
+
+#, python-brace-format
+msgid "Fixed addresses of “{name}”"
+msgstr "「{name}」の固定アドレス"
+
+msgid "Address now"
+msgstr "現在のアドレス"
+
+msgid "Fixed address"
+msgstr "固定アドレス"
+
+msgid "Another device"
+msgstr "別の機器"
+
+msgid "Keep the ones they have now"
+msgstr "今のアドレスを固定する"
+
+msgid "The network always gives each machine the address you write here. Empty, it gives any free one."
+msgstr "ネットワークは各マシンに、ここに書いたアドレスを常に割り当てます。空なら空いているものを割り当てます。"
+
+msgid "No machine is on this network yet."
+msgstr "このネットワークにはまだマシンがありません。"
 
 msgid "None; for example db"
 msgstr "なし。例: db"
@@ -4559,6 +4833,9 @@ msgstr "使用元"
 
 msgid "New…"
 msgstr "新規…"
+
+msgid "Fixed addresses…"
+msgstr "固定アドレス…"
 
 msgid "Connect container…"
 msgstr "コンテナーを接続…"
@@ -4631,8 +4908,11 @@ msgstr "ネットワークは変更できないため、再作成してコンテ
 msgid "Podman does not say which addresses were fixed by hand: if any was, it becomes automatic."
 msgstr "Podman は手動で固定したアドレスを示しません。あった場合は自動割り当てになります。"
 
-msgid "Starting…"
-msgstr "起動中…"
+msgid "Fixed addresses"
+msgstr "固定アドレス"
+
+msgid "Saved. Each machine takes its address the next time it asks for one: restart it if you need it now."
+msgstr "保存しました。各マシンは次にアドレスを要求したときに受け取ります。すぐ必要なら再起動してください。"
 
 msgid "Stop network"
 msgstr "ネットワークを停止"
@@ -4687,12 +4967,6 @@ msgstr "コンテナーを切断"
 #, python-brace-format
 msgid "Containers that will leave “{name}”. They will lose contact with the others on this network:"
 msgstr "「{name}」から外れるコンテナー。このネットワークの他のコンテナーと通信できなくなります:"
-
-msgid "Disconnect"
-msgstr "切断"
-
-msgid "Disconnecting…"
-msgstr "切断中…"
 
 msgid "With your session started, BoxEmu can download and upload your private images. For Docker Hub, GitHub and GitLab, use an access token instead of your password."
 msgstr "サインインすると、BoxEmu で非公開イメージをダウンロード、アップロードできます。Docker Hub、GitHub、GitLab ではパスワードの代わりにアクセストークンを使ってください。"
@@ -4801,8 +5075,8 @@ msgstr "ポートフォワーディング ({forwards})…"
 msgid "{name} — Settings"
 msgstr "{name} — 設定"
 
-msgid "⚠ The machine is running: changes will apply after you shut it down and start it again, except port forwarding and shared folders, which are immediate."
-msgstr "⚠ マシンは実行中です。変更はシャットダウンして起動し直した後に適用されます。ただし、ポートフォワーディングと共有フォルダーはすぐに反映されます。"
+msgid "⚠ The machine is running: changes will apply after you shut it down and start it again, except port forwarding, shared folders and new disks, which are immediate."
+msgstr "⚠ マシンは実行中です。変更はシャットダウンして再起動した後に適用されます。ポート転送、共有フォルダー、新しいディスクはすぐに適用されます。"
 
 msgid "Description:"
 msgstr "説明:"
@@ -4897,9 +5171,17 @@ msgstr "{bus} (新規)"
 msgid "{gib} GB, will be created on accepting"
 msgstr "{gib} GB、確定時に作成"
 
-msgctxt "attach"
-msgid "New disk"
-msgstr "新しいディスク"
+msgid "The machine is running. When should the disk be disconnected?"
+msgstr "マシンは実行中です。ディスクをいつ切断しますか?"
+
+msgid "To do it now, unmount the disk inside it first, or unsaved data will be lost."
+msgstr "今行う場合は、先に中でディスクをアンマウントしてください。未保存のデータが失われます。"
+
+msgid "On accepting"
+msgstr "確定時"
+
+msgid "When it shuts down"
+msgstr "シャットダウン時"
 
 #, python-brace-format
 msgid "Adapter {value}"
@@ -5560,6 +5842,16 @@ msgstr ""
 "単独で押すと、キーボードとマウスを解放します。\n"
 "\n"
 "他のキーとの組み合わせ: F 全画面表示、C スケーリングモード、G 自動調整、A ウィンドウを合わせる、E スクリーンショット、P 一時停止、T スナップショット、S 状態を保存、H シャットダウン、R 再起動、Del Ctrl+Alt+Del、Q 閉じる。"
+
+#~ msgid "Disks can only be imported on this computer's user connection."
+#~ msgstr "ディスクを取り込めるのは、このコンピューターのユーザー接続だけです。"
+
+#~ msgid "⚠ The machine is running: changes will apply after you shut it down and start it again, except port forwarding and shared folders, which are immediate."
+#~ msgstr "⚠ マシンは実行中です。変更はシャットダウンして起動し直した後に適用されます。ただし、ポートフォワーディングと共有フォルダーはすぐに反映されます。"
+
+#~ msgctxt "attach"
+#~ msgid "New disk"
+#~ msgstr "新しいディスク"
 
 #~ msgid "Enlarge…"
 #~ msgstr "拡張…"

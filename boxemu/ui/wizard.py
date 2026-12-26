@@ -54,7 +54,7 @@ class FilePicker(QWidget):
     def __init__(self, title, pattern):
         super().__init__()
         self.edit = QLineEdit(placeholderText=trc("fem", "None"))
-        browse = QPushButton(tr("Browse…"))
+        self.button = browse = QPushButton(tr("Browse…"))
         browse.clicked.connect(lambda: self._browse(title, pattern))
         row = QHBoxLayout(self)
         row.setContentsMargins(0, 0, 0, 0)
