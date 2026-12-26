@@ -1,8 +1,11 @@
 """Administrador de discos e imágenes de todas las conexiones."""
+import re
 from dataclasses import replace
+from datetime import date
+from pathlib import Path
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import (QAbstractItemView, QDialog, QDialogButtonBox, QHBoxLayout, QHeaderView,
+from PySide6.QtWidgets import (QAbstractItemView, QDialog, QDialogButtonBox, QFileDialog, QHBoxLayout, QHeaderView,
                                QInputDialog, QLabel, QLineEdit, QMessageBox, QPushButton, QTabWidget,
                                QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
@@ -33,6 +36,8 @@ class _Item(QTreeWidgetItem):
 
 class MediaDialog(QDialog):
     create_vm, create_container = Signal(str), Signal(str)
+    build, upload = Signal(), Signal(object, str)  # upload: imagen, nombre con el que se sube
+    browse, backup, restore = Signal(object), Signal(object, str), Signal(object, str, str)  # restore: conexión, archivo, nombre
 
     def __init__(self, parent, hosts, label):
         super().__init__(parent, windowTitle=tr("Disks and images"))
@@ -74,8 +79,12 @@ class MediaDialog(QDialog):
                       ("resize", "display", tr("Enlarge…"), self._resize)),
                ISO: (("vm", "new", tr("Create machine…"), lambda: self._create(self.create_vm)),),
                IMAGE: (("hub", "add", tr("Search Docker Hub…"), self._hub),
+                       ("build", "settings", tr("Build…"), lambda: (self.accept(), self.build.emit())),
+                       ("upload", "export", tr("Upload…"), self._upload),
                        ("container", "new", tr("Create container…"), lambda: self._create(self.create_container))),
-               VOLUME: ()}[kind]
+               VOLUME: (("browse", "shares", tr("View files…"), lambda: self.browse.emit(self.selected()[0])),
+                        ("backup", "storage", tr("Back up…"), self._backup),
+                        ("restore", "restore", tr("Restore a backup…"), self._restore))}[kind]
         for key, image, text, slot in (*own, ("delete", "delete", tr("Delete…"), self._delete)):
             button = QPushButton(icon(image), text, autoDefault=False)
             button.clicked.connect(lambda _=False, s=slot: s())
@@ -172,6 +181,8 @@ class MediaDialog(QDialog):
                     "new": any(getattr(h, "can_create", False) for h in self.hosts),
                     "hub": any(hasattr(h, "search") for h in self.hosts),
                     "delete": bool(chosen) and not any(m.used_by for m in chosen),
+                    "build": bool(self._engines()), "upload": len(chosen) == 1,
+                    "browse": len(chosen) == 1, "backup": len(chosen) == 1, "restore": bool(self._engines()),
                     "resize": len(chosen) == 1, "vm": len(chosen) == 1,
                     "container": len(chosen) == 1 and not chosen[0].id.startswith("sha256:")}[key])
         self.buttons[kind, "delete"].setToolTip(tr("A machine or container is using it.")
@@ -222,6 +233,39 @@ class MediaDialog(QDialog):
                 QMessageBox.warning(self, tr("Delete"), "\n\n".join(failed))
             self.reload()
         self._work(tr("Deleting…"), lambda: media.delete(self.hosts, chosen), done)
+
+    def _engines(self):
+        return [h for h in self.hosts if hasattr(h, "volume_sizes")]
+
+    def _upload(self):
+        image = self.selected()[0]
+        start = "" if image.id.startswith("sha256:") else image.id
+        name, ok = QInputDialog.getText(self, tr("Upload image"), tr(
+            "Name to upload it with, including your user or server.\nFor example: user/app:1 or ghcr.io/user/app:1"), text=start)
+        if ok and name.strip():
+            self.upload.emit(image, name.strip())
+            self.accept()
+
+    def _backup(self):
+        volume = self.selected()[0]
+        start = Path.home() / f"{volume.name[:40]}-{date.today()}.tar.gz"
+        path, _ = QFileDialog.getSaveFileName(self, tr("Back up “{name}”", name=volume.name), str(start), "(*.tar.gz)")
+        if path:
+            self.backup.emit(volume, path)
+            self.accept()
+
+    def _restore(self):
+        path, _ = QFileDialog.getOpenFileName(self, tr("Restore a backup"), str(Path.home()), "(*.tar.gz *.tgz *.tar)")
+        if not path:
+            return
+        guess = re.sub(r"(-\d{4}-\d\d-\d\d)?\.(tar\.gz|tgz|tar)$", "", Path(path).name)
+        name, ok = QInputDialog.getText(self, tr("Restore a backup"), tr("Name of the new volume:"), text=guess)
+        hosts, labels = self._engines(), [self.label(h.uri) for h in self._engines()]
+        where, ok = QInputDialog.getItem(self, tr("Restore a backup"), tr("Connection:"), labels, 0, False) if ok and len(hosts) > 1 else (
+            labels[0], ok)
+        if ok and name.strip():
+            self.restore.emit(hosts[labels.index(where)], path, name.strip())
+            self.accept()
 
     def _new_disk(self):
         hosts = [h for h in self.hosts if getattr(h, "can_create", False)]

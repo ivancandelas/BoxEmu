@@ -740,6 +740,7 @@ CONNECTIONS = [
     (tr("QEMU/KVM — system"), "qemu:///system"),
     (tr("QEMU/KVM — remote over SSH"), tr("qemu+ssh://user@server/system?no_tty=1")),
     (tr("Docker (containers)"), DOCKER),
+    (tr("Docker on another computer, over SSH"), tr("docker+ssh://user@server")),
     (tr("Podman (user containers)"), PODMAN),
     ("VirtualBox", VBOX),
     (tr("QEMU started outside BoxEmu"), LOOSE),

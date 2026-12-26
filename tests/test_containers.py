@@ -149,6 +149,10 @@ class DockerTest(unittest.TestCase):
         with self.assertRaises(BackendError):
             host.delete(cid)  # encendido no se elimina
         host.shutdown(cid)
+        for _ in range(50):
+            if host.get(cid).state == OFF:
+                break
+            time.sleep(0.1)
         self.assertEqual(host.get(cid).text, "Apagado")
         self.assertIn("adios", host.log_text(host.get(cid)))
         host.start(cid)
@@ -218,7 +222,7 @@ class DockerTest(unittest.TestCase):
         seen = []
         host.pull(image, seen.append)
         self.assertTrue(host.image_details(image))
-        with self.assertRaisesRegex(BackendError, "No existe|denied|not exist"):
+        with self.assertRaisesRegex(BackendError, "[Nn]o existe|denied|not exist"):
             host.pull("boxemu-no-existe/nada:1")
 
 

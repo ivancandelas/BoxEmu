@@ -75,7 +75,7 @@ class UsageTest(unittest.TestCase):
         self.assertIsNone(meter.equipment("/no-existe"))
 
     def test_web_url(self):
-        url = lambda *ports, state="running": web_url(SimpleNamespace(is_container=True, state=state, ports=ports))
+        url = lambda *ports, state="running": web_url(SimpleNamespace(uri="docker:///system", is_container=True, state=state, ports=ports))
         self.assertEqual(url("5432 → 5432/tcp", "8090 → 80/tcp"), "http://localhost:8090")
         self.assertEqual(url("8443 → 443/tcp (solo este equipo)"), "https://localhost:8443")
         self.assertEqual(url("5432 → 5432/tcp", "80/tcp (sin publicar)"), "")

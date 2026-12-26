@@ -205,8 +205,8 @@ class TaskRow(QFrame):
         self.bar.setMaximum(100)
         self.bar.setValue(int(percent))
 
-    def stopping(self):
-        self.title.setText(tr("Cancelling and deleting the unfinished work…"))
+    def stopping(self, text=""):
+        self.title.setText(text or tr("Cancelling and deleting the unfinished work…"))
         self.cancel.setEnabled(False)
 
 
@@ -319,7 +319,7 @@ class ActionBar(QWidget):
     """Solo los botones que sirven para lo seleccionado; el resto, y los que no caben, en «Más»."""
     MAIN = ("start", "show", "browse", "pause")
     STOP = ("shutdown", "save", "poweroff")
-    MORE = ("headless", "media", "reset", "clone", "export", None, "group", "ungroup", None, "discard", "delete")
+    MORE = ("files", "headless", "media", "reset", "clone", "export", None, "group", "ungroup", None, "discard", "delete")
 
     def __init__(self, actions):
         super().__init__()

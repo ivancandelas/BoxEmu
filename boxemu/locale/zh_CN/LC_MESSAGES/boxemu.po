@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 17:14-0600\n"
+"POT-Creation-Date: 2026-12-25 17:49-0600\n"
 "Language: zh_CN\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -384,6 +384,19 @@ msgstr "磁盘已恢复，但 UEFI 启动配置未恢复：{exc}"
 msgid "With this version of libvirt, a snapshot whose name has spaces or accents can only be deleted with the machine powered off."
 msgstr "在此版本的 libvirt 中，名称包含空格或非英文字符的快照只能在虚拟机关机后删除。"
 
+msgid "Not used for a week"
+msgstr "一周未使用"
+
+msgid "All of it"
+msgstr "全部"
+
+#, python-brace-format
+msgid "Project “{name}”"
+msgstr "项目“{name}”"
+
+msgid "Unnamed"
+msgstr "未命名"
+
 #, python-brace-format
 msgid "The list of images could not be read: {exc}"
 msgstr "无法读取镜像列表：{exc}"
@@ -398,6 +411,34 @@ msgstr "无法下载 {name}：{exc}"
 
 msgid "This computer has a single processor, so it cannot be shared out."
 msgstr "本机只有一个处理器，无法进行分配。"
+
+msgid "Its files are on another computer, so it can only be started and stopped."
+msgstr "其文件在另一台计算机上，因此只能启动和停止。"
+
+msgid "Its containers do not say which file they come from, so they can only be started and stopped."
+msgstr "其容器未说明来自哪个文件，因此只能启动和停止。"
+
+#, python-brace-format
+msgid "Its file is not on this computer: {path}. It can only be started and stopped."
+msgstr "其文件不在这台计算机上：{path}。只能启动和停止。"
+
+msgid "Docker Compose is missing. Its package is usually called docker-compose-v2, docker-compose or docker-compose-plugin."
+msgstr "缺少 Docker Compose。其软件包通常名为 docker-compose-v2、docker-compose 或 docker-compose-plugin。"
+
+msgid "Compose failed without saying why."
+msgstr "Compose 失败，但未说明原因。"
+
+#, python-brace-format
+msgid "“{path}” was changed by another program while you were editing it. Copy your changes, close this window and open it again."
+msgstr "您编辑时，另一个程序更改了“{path}”。请复制您的更改，关闭此窗口后重新打开。"
+
+#, python-brace-format
+msgid "“{path}” could not be saved: {exc}"
+msgstr "无法保存“{path}”：{exc}"
+
+#, python-brace-format
+msgid "“{path}” could not be read: {exc}"
+msgstr "无法读取“{path}”：{exc}"
 
 msgid "There are two variables with the same name."
 msgstr "有两个变量同名。"
@@ -421,9 +462,36 @@ msgstr "它的镜像已不在本机上：请重新下载后再进行此更改。
 msgid "It shares its network with {names}, which would stop working if this one is recreated."
 msgstr "它与 {names} 共享网络，重新创建此容器会导致它们无法工作。"
 
+msgid "Start the container to see its files."
+msgstr "启动容器以查看其文件。"
+
+msgid "This image has no command interpreter, so its files cannot be listed."
+msgstr "此映像没有命令解释器，因此无法列出其文件。"
+
+msgid "Copying files needs a newer Python: 3.10.12, 3.11.4 or 3.12."
+msgstr "复制文件需要更新的 Python：3.10.12、3.11.4 或 3.12。"
+
+#, python-brace-format
+msgid "The volume “{name}” no longer exists."
+msgstr "卷“{name}”已不存在。"
+
+#, python-brace-format
+msgid "“{path}” is not a complete backup: {exc}"
+msgstr "“{path}”不是完整的备份：{exc}"
+
+msgid "The name only allows unaccented letters, numbers, dots and hyphens (at least two)."
+msgstr "名称只能使用不带重音的字母、数字、点和连字符（至少两个字符）。"
+
+#, python-brace-format
+msgid "A volume named “{name}” already exists. Choose another name: BoxEmu does not overwrite it."
+msgstr "名为“{name}”的卷已存在。请选择其他名称：BoxEmu 不会覆盖它。"
+
 #, python-brace-format
 msgid "Unknown container connection: {uri}"
 msgstr "未知的容器连接：{uri}"
+
+msgid " (this computer only)"
+msgstr " （仅本机）"
 
 msgid "Running, with problems"
 msgstr "正在运行，但有问题"
@@ -454,12 +522,12 @@ msgstr "正在移除"
 msgid "Broken"
 msgstr "已损坏"
 
-msgid " (this computer only)"
-msgstr " （仅本机）"
-
 #, python-brace-format
 msgid "{inner} (not published)"
 msgstr "{inner}（未发布）"
+
+msgid "the other computer did not answer"
+msgstr "另一台计算机没有响应"
 
 #, python-brace-format
 msgid "No permission to use {engine}. See Help → Check computer."
@@ -472,6 +540,10 @@ msgstr "{engine} 未在运行。"
 #, python-brace-format
 msgid "{engine} is taking too long to respond."
 msgstr "{engine} 响应时间过长。"
+
+#, python-brace-format
+msgid "The connection with {engine} was cut: {exc}"
+msgstr "与 {engine} 的连接已中断：{exc}"
 
 #, python-brace-format
 msgid "Error {status}"
@@ -489,8 +561,14 @@ msgid "It is used by {names}. Disconnect them first."
 msgstr "它正由 {names} 使用。请先断开它们的连接。"
 
 #, python-brace-format
-msgid "The image “{image}” does not exist, or it is private."
-msgstr "镜像“{image}”不存在，或者是私有的。"
+msgid "The image “{image}” does not exist, or it is private. If it is yours, sign in in Containers → Private registries."
+msgstr "映像“{image}”不存在或为私有。如果是您的，请在“容器 → 私有仓库”中登录。"
+
+msgid "Write a valid image, for example “postgres:17”."
+msgstr "请填写有效的镜像，例如“postgres:17”。"
+
+msgid "Podman cannot check it without downloading it. Update it to get the latest one."
+msgstr "Podman 不下载就无法检查。请更新以获取最新版本。"
 
 #, python-brace-format
 msgid "A container named “{name}” already exists."
@@ -525,6 +603,100 @@ msgstr "应用这些更改后，容器一启动就会停止。"
 msgid "The program “{scheme}” is missing."
 msgstr "缺少程序“{scheme}”。"
 
+msgid "The system closed it because it reached its memory limit. Give it more memory in Settings."
+msgstr "因达到内存上限，系统将其关闭。请在设置中分配更多内存。"
+
+msgid "Its program finished without errors."
+msgstr "其程序已正常结束。"
+
+msgid "Docker could not start it."
+msgstr "Docker 无法启动它。"
+
+msgid "Its command exists but could not be run: check its permissions or whether the image is for another type of processor."
+msgstr "其命令存在但无法运行：请检查权限，或映像是否适用于其他类型的处理器。"
+
+msgid "Its command does not exist in the image: check how it is written."
+msgstr "映像中不存在其命令：请检查拼写。"
+
+msgid "It was closed by force: someone forced it, it took too long to finish or this computer ran out of memory."
+msgstr "它被强制关闭：有人强制关闭、结束耗时过长，或这台计算机内存不足。"
+
+msgid "Its program crashed because of an internal error (invalid memory access)."
+msgstr "其程序因内部错误（无效内存访问）而崩溃。"
+
+msgid "It was asked to finish and it did."
+msgstr "收到结束请求后已结束。"
+
+#, python-brace-format
+msgid "Its program ended with error {code}. The log usually says why."
+msgstr "其程序以错误 {code} 结束。日志通常会说明原因。"
+
+msgid "less than a minute"
+msgstr "不到一分钟"
+
+#, python-brace-format
+msgid "{count} minute"
+msgid_plural "{count} minutes"
+msgstr[0] "{count} 分钟"
+
+#, python-brace-format
+msgid "{count} hour"
+msgid_plural "{count} hours"
+msgstr[0] "{count} 小时"
+
+#, python-brace-format
+msgid "{count} day"
+msgid_plural "{count} days"
+msgstr[0] "{count} 天"
+
+msgid "Status"
+msgstr "状态"
+
+#, python-brace-format
+msgid "Running for {time}"
+msgstr "已运行 {time}"
+
+msgid "It has never been started."
+msgstr "从未启动过。"
+
+#, python-brace-format
+msgid "Stopped {time} ago (code {code})"
+msgstr "{time}前停止（代码 {code}）"
+
+msgid "Reason"
+msgstr "原因"
+
+msgid "Error"
+msgstr "错误"
+
+#, python-brace-format
+msgid "Docker has restarted it {count} time because it closed on its own."
+msgid_plural "Docker has restarted it {count} times because it closed on its own."
+msgstr[0] "因其自行关闭，Docker 已重启 {count} 次。"
+
+msgid "Restarts"
+msgstr "重启次数"
+
+msgid "Health"
+msgstr "健康状况"
+
+msgid "Its image does not check whether it works well."
+msgstr "其映像不检查是否运行正常。"
+
+msgid "It works well, according to its own check."
+msgstr "根据自身检查，运行正常。"
+
+msgid "It is still starting: its check has not passed yet."
+msgstr "仍在启动：检查尚未通过。"
+
+#, python-brace-format
+msgid "Its check has failed {count} time in a row."
+msgid_plural "Its check has failed {count} times in a row."
+msgstr[0] "其检查已连续失败 {count} 次。"
+
+msgid "Last check"
+msgstr "上次检查"
+
 msgid "Disks (*.qcow2 *.img *.raw *.vdi *.vmdk *.vhd *.vhdx)"
 msgstr "磁盘 (*.qcow2 *.img *.raw *.vdi *.vmdk *.vhd *.vhdx)"
 
@@ -551,6 +723,19 @@ msgstr "另一台虚拟机正在使用该磁盘。请先将其关闭。"
 
 msgid "That file is not a virtual disk that can be used."
 msgstr "该文件不是可用的虚拟磁盘。"
+
+msgid "The command has an unclosed quote."
+msgstr "命令中有未闭合的引号。"
+
+msgid "Paste a command that starts with “docker run”."
+msgstr "请粘贴以“docker run”开头的命令。"
+
+#, python-brace-format
+msgid "The value of {name} is missing."
+msgstr "缺少 {name} 的值。"
+
+msgid "The image is missing at the end of the command."
+msgstr "命令末尾缺少映像。"
 
 msgid "Linux (64-bit)"
 msgstr "Linux（64 位）"
@@ -788,6 +973,24 @@ msgstr "无法查询版本：{exc}"
 
 msgid "."
 msgstr "."
+
+msgid "It is fixed to an exact image."
+msgstr "已固定为某个确切的映像。"
+
+msgid "Its image is no longer on this computer."
+msgstr "其映像已不在这台计算机上。"
+
+msgid "It was built on this computer."
+msgstr "在这台计算机上构建。"
+
+msgid "Up to date."
+msgstr "已是最新。"
+
+msgid "There is a new image."
+msgstr "有新映像。"
+
+msgid "The new image is already downloaded."
+msgstr "新映像已下载。"
 
 msgid "Virtual machines (*.ova *.ovf *.vbox *.vmx)"
 msgstr "虚拟机 (*.ova *.ovf *.vbox *.vmx)"
@@ -1504,12 +1707,6 @@ msgstr "仅在失败时"
 msgid "Always"
 msgstr "总是"
 
-msgid "The name only allows unaccented letters, numbers, dots and hyphens (at least two)."
-msgstr "名称只能使用不带重音的字母、数字、点和连字符（至少两个字符）。"
-
-msgid "Write a valid image, for example “postgres:17”."
-msgstr "请填写有效的镜像，例如“postgres:17”。"
-
 msgid "There are two identical ports on this computer."
 msgstr "本机端口有两个重复项。"
 
@@ -1535,8 +1732,11 @@ msgstr "既不是卷名称，也不是完整的文件夹路径：{value}"
 msgid "Invalid variable name: {value}"
 msgstr "无效的变量名：{value}"
 
-msgid "The command has an unclosed quote."
-msgstr "命令中有未闭合的引号。"
+msgid "The computer name can only have unaccented letters, digits, dots and hyphens."
+msgstr "计算机名只能包含不带重音的字母、数字、点和连字符。"
+
+msgid "With the “host” network there are no ports to connect: the container uses those of this computer directly."
+msgstr "使用“host”网络时没有要连接的端口：容器直接使用这台计算机的端口。"
 
 msgid "Redis does not ask for a password: do not open it to the network."
 msgstr "Redis 默认不要求密码：请勿向网络开放。"
@@ -1605,6 +1805,12 @@ msgstr "卷“{source}”已存在：将使用其中的现有数据。"
 msgid "{secret} is missing: the container would not start."
 msgstr "缺少 {secret}：容器将无法启动。"
 
+msgid "It asks for full control of this computer (--privileged): only if you trust its image."
+msgstr "它要求完全控制这台计算机（--privileged）：仅在信任其映像时使用。"
+
+msgid "It gives the container full control of this computer: only if you trust its image."
+msgstr "这会让容器完全控制这台计算机：仅在信任其映像时使用。"
+
 msgid "Without a fixed version, the image may change when you update it."
 msgstr "未指定固定版本时，更新后镜像可能发生变化。"
 
@@ -1617,6 +1823,9 @@ msgstr "端口 {port} 接受来自整个网络的连接。如果只在本机使�
 
 msgid "this computer only"
 msgstr "仅本机"
+
+msgid "Write the server, for example ghcr.io, the user and the password."
+msgstr "请填写服务器（例如 ghcr.io）、用户和密码。"
 
 msgid "Available"
 msgstr "可用"
@@ -1906,11 +2115,50 @@ msgstr "  解决方法：{fix}"
 msgid "<h2>BoxEmu</h2><p>Version {version}</p><p>Virtual machines and containers in a single window.</p><p>Author: <b>{author}</b><br>Sponsored by <b>{sponsor}</b></p><p><a href=\"{url}\">Source code</a> · GPL-3.0 license</p><p><small>Not affiliated with Oracle, VMware or Docker.</small></p>"
 msgstr "<h2>BoxEmu</h2><p>版本 {version}</p><p>在一个窗口中管理虚拟机和容器。</p><p>作者：<b>{author}</b><br>赞助方：<b>{sponsor}</b></p><p><a href=\"{url}\">源代码</a> · GPL-3.0 许可证</p><p><small>与 Oracle、VMware 或 Docker 无任何关联。</small></p>"
 
+msgid "Build an image"
+msgstr "构建映像"
+
+msgid "The file with the steps, usually called Dockerfile"
+msgstr "包含步骤的文件，通常名为 Dockerfile"
+
+msgid "Optional. For example: VERSION=3 LANGUAGE=en"
+msgstr "可选。例如：VERSION=3 LANGUAGE=zh"
+
+msgid "Check for a newer base image and repeat every step"
+msgstr "检查更新的基础映像并重复每个步骤"
+
+msgid "Browse…"
+msgstr "浏览…"
+
+msgid "Image name:"
+msgstr "映像名称："
+
+msgid "Arguments:"
+msgstr "参数："
+
+msgid "Its steps run on this computer: only build files you trust."
+msgstr "其步骤会在这台计算机上运行：只构建您信任的文件。"
+
+msgid "Build"
+msgstr "构建"
+
+msgid "Create container…"
+msgstr "创建容器…"
+
+msgid "Close"
+msgstr "关闭"
+
+msgid "Building…"
+msgstr "正在构建…"
+
+msgid "The image is ready."
+msgstr "映像已就绪。"
+
+msgid "Cancelled."
+msgstr "已取消。"
+
 msgid "Tool or permission"
 msgstr "工具或权限"
-
-msgid "Status"
-msgstr "状态"
 
 msgid "What it is for"
 msgstr "用途"
@@ -1932,9 +2180,6 @@ msgstr "复制命令"
 
 msgid "Check again"
 msgstr "重新检查"
-
-msgid "Close"
-msgstr "关闭"
 
 msgid "BoxEmu does not run these commands: copy them into a terminal."
 msgstr "BoxEmu 不会运行这些命令：请将它们复制到终端中执行。"
@@ -1979,6 +2224,81 @@ msgstr ""
 "安装所有缺失项：\n"
 "{install_command}"
 
+msgid "Build cache"
+msgstr "构建缓存"
+
+msgid "It is created again when needed; the next build takes longer."
+msgstr "需要时会重新创建；下次构建会更久。"
+
+msgid "Untagged images"
+msgstr "无标签的映像"
+
+msgid "They are usually left over from building or updating."
+msgstr "通常是构建或更新后的残留。"
+
+msgid "Images no container uses"
+msgstr "没有容器使用的映像"
+
+msgid "They are downloaded again when needed, unless they were built on this computer."
+msgstr "需要时会重新下载，在这台计算机上构建的除外。"
+
+msgid "Volumes no container uses"
+msgstr "没有容器使用的卷"
+
+msgid "They may hold data you want: once deleted, it cannot be recovered."
+msgstr "其中可能有您需要的数据：删除后无法恢复。"
+
+msgid "Networks no container uses"
+msgstr "没有容器使用的网络"
+
+msgid "Free up space"
+msgstr "释放空间"
+
+msgid "Things no container uses, not even a stopped one. Nothing is selected for you."
+msgstr "没有任何容器（包括已停止的）使用的内容。默认不选中任何项。"
+
+msgid "Size"
+msgstr "大小"
+
+msgid "Details"
+msgstr "详情"
+
+msgid "Delete selected…"
+msgstr "删除所选…"
+
+msgid "Measuring… It may take a while if there are large volumes."
+msgstr "正在测量… 如果有较大的卷，可能需要一些时间。"
+
+msgid "There is nothing to delete."
+msgstr "没有可删除的内容。"
+
+#, python-brace-format
+msgid "Selected: {size}"
+msgstr "已选：{size}"
+
+#, python-brace-format
+msgid ""
+"\n"
+"… and {value} more"
+msgstr ""
+"\n"
+"…以及另外 {value} 项"
+
+msgid "The data in these volumes is lost forever:"
+msgstr "这些卷中的数据将永久丢失："
+
+msgid "Delete"
+msgstr "删除"
+
+msgid "Delete what you selected?"
+msgstr "删除所选内容？"
+
+msgid "This cannot be undone."
+msgstr "此操作无法撤销。"
+
+msgid "Deleting…"
+msgstr "正在删除…"
+
 msgid "Clone machine"
 msgstr "克隆虚拟机"
 
@@ -2010,6 +2330,69 @@ msgstr "输入您想执行的操作"
 msgid "No action matches."
 msgstr "没有匹配的操作。"
 
+msgid "All services"
+msgstr "所有服务"
+
+msgid "Log"
+msgstr "日志"
+
+msgid "It does not exist yet. Example:"
+msgstr "尚不存在。示例："
+
+msgid "Save"
+msgstr "保存"
+
+msgid "Save and apply"
+msgstr "保存并应用"
+
+msgid "Open folder"
+msgstr "打开文件夹"
+
+msgid "Nothing yet."
+msgstr "暂无内容。"
+
+msgid "Apply"
+msgstr "应用"
+
+#, python-brace-format
+msgid "No longer in the file, but their containers are still there: {names}. If you do not need them, shut them down and delete them in the list."
+msgstr "文件中已没有，但其容器仍在：{names}。如果不需要，请将其关闭并在列表中删除。"
+
+msgid "It was not saved:"
+msgstr "未保存："
+
+msgid "Close without saving the changes?"
+msgstr "不保存更改就关闭？"
+
+msgid "New Compose project"
+msgstr "新建 Compose 项目"
+
+msgid "Choose a folder with a Compose file, or an empty one"
+msgstr "选择包含 Compose 文件的文件夹，或空文件夹"
+
+msgid "Folder:"
+msgstr "文件夹："
+
+msgid "Create and start"
+msgstr "创建并启动"
+
+msgid "A Compose project describes in a file several containers that work together."
+msgstr "Compose 项目在一个文件中描述多个协同工作的容器。"
+
+#, python-brace-format
+msgid "It already has “{name}”. Whatever you change here is saved in it."
+msgstr "其中已有“{name}”。您在此处的更改会保存到该文件。"
+
+msgid "“compose.yaml” will be created with this example: change it or paste yours."
+msgstr "将用此示例创建“compose.yaml”：请修改或粘贴您自己的内容。"
+
+#, python-brace-format
+msgid "“{name}” already exists. Use another name."
+msgstr "“{name}”已存在。请使用其他名称。"
+
+msgid "The name can only have lowercase letters, digits, hyphens and underscores, and starts with a letter or digit."
+msgstr "名称只能包含小写字母、数字、连字符和下划线，并以字母或数字开头。"
+
 msgid "Add"
 msgstr "添加"
 
@@ -2033,6 +2416,21 @@ msgstr "镜像自带的命令"
 
 msgid "No limit"
 msgstr "无限制"
+
+msgid "Automatic"
+msgstr "自动"
+
+msgid "For example: curl -f http://localhost/"
+msgstr "例如：curl -f http://localhost/"
+
+msgid "Docker runs it every 30 seconds inside the container; if it fails, it is marked as having problems."
+msgstr "Docker 每 30 秒在容器内运行一次；如果失败，会标记为有问题。"
+
+msgid "NVIDIA (needs its Container Toolkit)"
+msgstr "NVIDIA（需要其 Container Toolkit）"
+
+msgid "Intel or AMD"
+msgstr "Intel 或 AMD"
 
 msgid "Start when finished"
 msgstr "完成后启动"
@@ -2070,6 +2468,9 @@ msgstr "值"
 msgid "Anyone with access to Docker can read these values."
 msgstr "任何有 Docker 访问权限的人都能读取这些值。"
 
+msgid "Paste docker run…"
+msgstr "粘贴 docker run…"
+
 msgid "Connection:"
 msgstr "连接："
 
@@ -2085,6 +2486,24 @@ msgstr "自动重启："
 msgid "Memory limit:"
 msgstr "内存限制："
 
+msgid "Processor limit:"
+msgstr "处理器限制："
+
+msgid "Network:"
+msgstr "网络："
+
+msgid "User:"
+msgstr "用户名："
+
+msgid "Computer name:"
+msgstr "计算机名："
+
+msgid "Health check:"
+msgstr "健康检查："
+
+msgid "Graphics card:"
+msgstr "显卡："
+
 msgid "Ports"
 msgstr "端口"
 
@@ -2094,14 +2513,17 @@ msgstr "卷"
 msgid "Variables"
 msgstr "变量"
 
-msgid "Create and start"
-msgstr "创建并启动"
+msgid "Advanced"
+msgstr "高级"
 
 msgid "Create"
 msgstr "创建"
 
 msgid "Change ports, volumes, variables and more"
 msgstr "更改端口、卷、变量等"
+
+msgid "The usual one"
+msgstr "默认网络"
 
 msgid "Downloaded"
 msgstr "已下载"
@@ -2113,6 +2535,20 @@ msgstr "创建容器时将从互联网下载"
 msgid "Recommended for {value}"
 msgstr "为 {value} 推荐"
 
+msgid "Paste docker run"
+msgstr "粘贴 docker run"
+
+msgid "Paste the command as it appears in the image's instructions:"
+msgstr "请按映像说明中的原样粘贴命令："
+
+#, python-brace-format
+msgid "It also applies, although it is not shown here: {parts}"
+msgstr "以下内容虽未在此显示，但也会应用：{parts}"
+
+#, python-brace-format
+msgid "This part of the command is not applied: {parts}"
+msgstr "命令的这一部分不会应用：{parts}"
+
 msgid "Creating the container…"
 msgstr "正在创建容器…"
 
@@ -2122,18 +2558,12 @@ msgstr "正在下载镜像…可能需要几分钟。"
 msgid "Cancelling…"
 msgstr "正在取消…"
 
-msgid "Automatic"
-msgstr "自动"
-
 msgid "Hidden because it looks like a password. It shows while you type."
 msgstr "看起来是密码，因此已隐藏。输入时会显示。"
 
 #, python-brace-format
 msgid "{name} settings"
 msgstr "{name} 设置"
-
-msgid "Processor limit:"
-msgstr "处理器限制："
 
 #, python-brace-format
 msgid "This computer has {value} MB and {processors} processors."
@@ -2142,9 +2572,6 @@ msgstr "本机有 {value} MB 内存和 {processors} 个处理器。"
 msgid "Not counting those already in the image."
 msgstr "不包括镜像中已有的项。"
 
-msgid "Open folder"
-msgstr "打开文件夹"
-
 #, python-brace-format
 msgid "It will no longer see the data in {names}. The volume or folder is not deleted."
 msgstr "它将无法再看到 {names} 中的数据。卷或文件夹不会被删除。"
@@ -2152,6 +2579,9 @@ msgstr "它将无法再看到 {names} 中的数据。卷或文件夹不会被删
 #, python-brace-format
 msgid "It is using {value} MB now: with less memory, the system may close its program."
 msgstr "它当前使用 {value} MB：内存减少后，系统可能会关闭其中的程序。"
+
+msgid "Another major version of a database usually cannot open the data of the previous one. Make a backup first."
+msgstr "数据库的不同主版本通常无法打开旧版本的数据。请先备份。"
 
 msgid "The Compose file does not know about this: it may undo the change the next time you use it."
 msgstr "Compose 文件并不知道此更改：下次使用该文件时可能会撤销它。"
@@ -2167,9 +2597,6 @@ msgstr "立即生效，无需停止容器。"
 
 msgid "Save and recreate"
 msgstr "保存并重新创建"
-
-msgid "Save"
-msgstr "保存"
 
 msgid "Settings"
 msgstr "设置"
@@ -2301,6 +2728,90 @@ msgstr "最后几行"
 msgid "Preview"
 msgstr "预览"
 
+msgid "New"
+msgstr "新建"
+
+msgid "Changed"
+msgstr "更改时间"
+
+msgid "Deleted"
+msgstr "删除时间"
+
+msgid "Change"
+msgstr "更改"
+
+msgid "Processes"
+msgstr "进程"
+
+msgid "Files outside its volumes"
+msgstr "卷以外的文件"
+
+msgid "View everything Docker knows…"
+msgstr "查看 Docker 掌握的全部信息…"
+
+msgid "It is stopped: it has no processes."
+msgstr "它已停止：没有进程。"
+
+msgid "They are lost when the container is deleted or recreated."
+msgstr "删除或重新创建容器时会丢失。"
+
+msgid "It has not saved anything outside its volumes."
+msgstr "没有在卷以外保存任何内容。"
+
+#, python-brace-format
+msgid "There are {count} more."
+msgstr "还有 {count} 个。"
+
+msgid "Values that look like passwords are hidden."
+msgstr "看起来像密码的值已隐藏。"
+
+msgid "Up one folder"
+msgstr "上一级文件夹"
+
+msgid "Copy to this computer…"
+msgstr "复制到这台计算机…"
+
+msgid "Bring here"
+msgstr "放到这里"
+
+msgid "Files…"
+msgstr "文件…"
+
+msgid "A folder…"
+msgstr "文件夹…"
+
+msgid "You can also drop files here."
+msgstr "您也可以将文件拖放到这里。"
+
+msgid "Opening…"
+msgstr "正在打开…"
+
+msgid "It is empty."
+msgstr "为空。"
+
+msgid "Reading…"
+msgstr "正在读取…"
+
+msgid "Copy to this computer"
+msgstr "复制到这台计算机"
+
+#, python-brace-format
+msgid "Copied to {folder}: {names}"
+msgstr "已复制到 {folder}：{names}"
+
+#, python-brace-format
+msgid "These could not be copied, because they are special files or point outside: {names}"
+msgstr "以下内容是特殊文件或指向外部，无法复制：{names}"
+
+msgid "Copying…"
+msgstr "正在复制…"
+
+msgid "Replace"
+msgstr "替换"
+
+msgid "Replace what is already here?"
+msgstr "替换此处已有的内容？"
+
 msgid "Maximize"
 msgstr "最大化"
 
@@ -2354,9 +2865,6 @@ msgstr "星标"
 msgid "Use this image"
 msgstr "使用此镜像"
 
-msgid "Create container…"
-msgstr "创建容器…"
-
 msgid "Download only"
 msgstr "仅下载"
 
@@ -2391,6 +2899,29 @@ msgstr "下载已取消。"
 msgctxt "kind"
 msgid "Other"
 msgstr "其他"
+
+msgid "Update images"
+msgstr "更新映像"
+
+msgid "BoxEmu asks each registry whether the same tag has a newer image. Updating downloads it and creates the container again with its volumes and options; for Compose, with its file."
+msgstr "BoxEmu 会询问每个仓库同一标签是否有更新的映像。更新时会下载它，并用原有的卷和选项重新创建容器；对于 Compose，则使用其文件。"
+
+msgid "Container"
+msgstr "容器"
+
+msgid "Asking the registries…"
+msgstr "正在询问仓库…"
+
+msgid "Update selected"
+msgstr "更新所选"
+
+#, python-brace-format
+msgid "{count} container can be updated."
+msgid_plural "{count} containers can be updated."
+msgstr[0] "有 {count} 个容器可以更新。"
+
+msgid "There is nothing to update."
+msgstr "没有可更新的内容。"
 
 msgid "Import virtual machine"
 msgstr "导入虚拟机"
@@ -2483,10 +3014,6 @@ msgstr "Docker 的防火墙可能会使其无法联网。如果发生这种情�
 msgid "Reading the list of images…"
 msgstr "正在读取镜像列表…"
 
-#, python-brace-format
-msgid "“{name}” already exists. Use another name."
-msgstr "“{name}”已存在。请使用其他名称。"
-
 msgid "The changes are applied without restarting it."
 msgstr "更改无需重启即可生效。"
 
@@ -2498,9 +3025,6 @@ msgstr "搜索：Debian、桌面版、服务器版…"
 
 msgid "Contents"
 msgstr "内容"
-
-msgid "Size"
-msgstr "大小"
 
 msgid "Without questions"
 msgstr "无需应答"
@@ -2524,6 +3048,21 @@ msgstr "无响应：{names}"
 
 msgid "Already downloaded"
 msgstr "已下载"
+
+msgid "Search in the log"
+msgstr "在日志中搜索"
+
+msgid "Only matching lines"
+msgstr "仅匹配的行"
+
+msgid "Save…"
+msgstr "保存…"
+
+msgid "With time"
+msgstr "显示时间"
+
+msgid "Save log"
+msgstr "保存日志"
 
 #, python-brace-format
 msgid "{count} selected"
@@ -2551,14 +3090,14 @@ msgstr "VirtualBox 和 KVM 正在同时运行：已将处理器分配给两者�
 msgid "BoxEmu — Virtual machine manager"
 msgstr "BoxEmu — 虚拟机管理器"
 
-msgid "New"
-msgstr "新建"
-
 msgid "New container…"
 msgstr "新建容器…"
 
 msgid "New LXC container…"
 msgstr "新建 LXC 容器…"
+
+msgid "New Compose project…"
+msgstr "新建 Compose 项目…"
 
 msgid "Disks and images…"
 msgstr "磁盘和镜像…"
@@ -2568,6 +3107,18 @@ msgstr "搜索操作…"
 
 msgid "Networks…"
 msgstr "网络…"
+
+msgid "Update container images…"
+msgstr "更新容器映像…"
+
+msgid "Free up container space…"
+msgstr "释放容器空间…"
+
+msgid "Build an image…"
+msgstr "构建映像…"
+
+msgid "Private registries…"
+msgstr "私有仓库…"
 
 msgid "Search Docker Hub…"
 msgstr "搜索 Docker Hub…"
@@ -2637,6 +3188,9 @@ msgstr "文件(&F)"
 
 msgid "&Machine"
 msgstr "虚拟机(&M)"
+
+msgid "&Containers"
+msgstr "容器(&C)"
 
 msgid "&Help"
 msgstr "帮助(&H)"
@@ -2773,20 +3327,14 @@ msgstr "主页"
 msgid "Restoring “{name}”"
 msgstr "正在恢复“{name}”"
 
-msgid "Delete"
-msgstr "删除"
-
-msgid "Details"
-msgstr "详情"
-
 msgid "Usage"
 msgstr "资源使用"
 
 msgid "Snapshots"
 msgstr "快照"
 
-msgid "Log"
-msgstr "日志"
+msgid "Diagnosis"
+msgstr "诊断"
 
 msgid "Create a virtual machine"
 msgstr "创建虚拟机"
@@ -2884,15 +3432,21 @@ msgid "Check again"
 msgstr "重新检查"
 
 #, python-brace-format
-msgid "Group “{group}”"
-msgstr "分组“{group}”"
-
-#, python-brace-format
 msgid "Total: {count}  ·  "
 msgstr "总计：{count}  ·  "
 
+msgid "It is not created: it only has its files."
+msgstr "尚未创建：只有其文件。"
+
 msgid "It is empty. Drag machines here, or right-click one and choose “Move to a group”."
 msgstr "该组为空。将虚拟机拖到此处，或右键单击虚拟机并选择“移至分组”。"
+
+#, python-brace-format
+msgid "Group “{group}”"
+msgstr "分组“{group}”"
+
+msgid "Querying the containers"
+msgstr "正在查询容器"
 
 msgid "It was cancelled and the unfinished work was deleted."
 msgstr "操作已取消，未完成的内容已删除。"
@@ -2973,12 +3527,49 @@ msgid_plural "Shut down {count} items?"
 msgstr[0] "要关闭 {count} 个项目吗？"
 
 #, python-brace-format
-msgid ""
-"\n"
-"… and {value} more"
-msgstr ""
-"\n"
-"…以及另外 {value} 项"
+msgid "Files of the volume “{name}”"
+msgstr "卷“{name}”的文件"
+
+#, python-brace-format
+msgid "Uploading “{name}”"
+msgstr "正在上传“{name}”"
+
+#, python-brace-format
+msgid "“{name}” was uploaded."
+msgstr "“{name}”已上传。"
+
+msgid "It was interrupted. What was already done stays as it is."
+msgstr "已中断。已完成的部分保持不变。"
+
+#, python-brace-format
+msgid "The volume “{name}” is ready."
+msgstr "卷“{name}”已就绪。"
+
+msgid "Back up"
+msgstr "备份"
+
+#, python-brace-format
+msgid "“{name}” is in use. Copy it anyway?"
+msgstr "“{name}”正在使用中。仍要复制吗？"
+
+#, python-brace-format
+msgid "Shut these containers down first for the copy to be reliable, above all if it is a database: {names}"
+msgstr "为保证副本可靠，尤其是数据库，请先关闭这些容器：{names}"
+
+msgid "Copy anyway"
+msgstr "仍然复制"
+
+#, python-brace-format
+msgid "Copying the volume “{name}”"
+msgstr "正在复制卷“{name}”"
+
+#, python-brace-format
+msgid "The backup was saved in {path}"
+msgstr "备份已保存到 {path}"
+
+#, python-brace-format
+msgid "Files of “{name}”"
+msgstr "“{name}”的文件"
 
 #, python-brace-format
 msgid "{image} was downloaded"
@@ -3017,8 +3608,38 @@ msgstr "打开设置"
 msgid "First add Docker or Podman in File → Add connection."
 msgstr "请先在“文件 → 添加连接”中添加 Docker 或 Podman。"
 
-msgid "Querying the containers"
-msgstr "正在查询容器"
+msgid "Private registries"
+msgstr "私有仓库"
+
+#, python-brace-format
+msgid "Updating “{name}”"
+msgstr "正在更新“{name}”"
+
+#, python-brace-format
+msgid "Creating “{name}”"
+msgstr "正在创建“{name}”"
+
+#, python-brace-format
+msgid "{title}: done."
+msgstr "{title}：完成。"
+
+msgid "Delete containers"
+msgstr "删除容器"
+
+#, python-brace-format
+msgid "Delete the containers and networks of “{name}”?"
+msgstr "删除“{name}”的容器和网络？"
+
+msgid "Its files, images and named volumes are kept, so it can be created again. Whatever the containers saved outside their volumes is lost. Containers that are no longer in its file stay."
+msgstr "其文件、映像和命名卷会保留，因此可以重新创建。容器在卷以外保存的内容将丢失。已不在其文件中的容器会保留。"
+
+#, python-brace-format
+msgid "Deleting the containers of “{name}”"
+msgstr "正在删除“{name}”的容器"
+
+#, python-brace-format
+msgid "Applying the file of “{name}”"
+msgstr "正在应用“{name}”的文件"
 
 #, python-brace-format
 msgid "Not available: {names}"
@@ -3257,6 +3878,28 @@ msgstr "全部重启"
 msgid "Restart group"
 msgstr "重启分组"
 
+msgid "Apply its file"
+msgstr "应用其文件"
+
+msgid "Rebuild"
+msgstr "重新构建"
+
+#, python-brace-format
+msgid "Rebuilding “{name}”"
+msgstr "正在重新构建“{name}”"
+
+msgid "Delete containers…"
+msgstr "删除容器…"
+
+msgid "Edit files…"
+msgstr "编辑文件…"
+
+msgid "View log…"
+msgstr "查看日志…"
+
+msgid "Remove from the list"
+msgstr "从列表中移除"
+
 msgid "Start all"
 msgstr "全部启动"
 
@@ -3320,6 +3963,21 @@ msgstr "扩容…"
 msgid "Create machine…"
 msgstr "创建虚拟机…"
 
+msgid "Build…"
+msgstr "构建…"
+
+msgid "Upload…"
+msgstr "上传…"
+
+msgid "View files…"
+msgstr "查看文件…"
+
+msgid "Back up…"
+msgstr "备份…"
+
+msgid "Restore a backup…"
+msgstr "恢复备份…"
+
 msgid "Delete…"
 msgstr "删除…"
 
@@ -3348,8 +4006,25 @@ msgid "Delete this {count} item?"
 msgid_plural "Delete these {count} items?"
 msgstr[0] "要删除这 {count} 个项目吗？"
 
-msgid "Deleting…"
-msgstr "正在删除…"
+msgid "Upload image"
+msgstr "上传映像"
+
+msgid ""
+"Name to upload it with, including your user or server.\n"
+"For example: user/app:1 or ghcr.io/user/app:1"
+msgstr ""
+"上传时使用的名称，包含您的用户或服务器。\n"
+"例如：user/app:1 或 ghcr.io/user/app:1"
+
+#, python-brace-format
+msgid "Back up “{name}”"
+msgstr "备份“{name}”"
+
+msgid "Restore a backup"
+msgstr "恢复备份"
+
+msgid "Name of the new volume:"
+msgstr "新卷的名称："
 
 msgid "New disk"
 msgstr "新建磁盘"
@@ -3546,6 +4221,34 @@ msgstr ""
 msgid "Disconnecting…"
 msgstr "正在断开…"
 
+msgid "With your session started, BoxEmu can download and upload your private images. For Docker Hub, GitHub and GitLab, use an access token instead of your password."
+msgstr "登录后，BoxEmu 可以下载和上传您的私有映像。对于 Docker Hub、GitHub 和 GitLab，请使用访问令牌代替密码。"
+
+msgid "Sign out"
+msgstr "退出登录"
+
+msgid "Server:"
+msgstr "服务器："
+
+msgid "Password or token:"
+msgstr "密码或令牌："
+
+msgid "Sign in"
+msgstr "登录"
+
+msgid "Signed in to:"
+msgstr "已登录："
+
+#, python-brace-format
+msgid "On this computer Docker saves it unencrypted in {path}, which only your user can read."
+msgstr "在这台计算机上，Docker 将其未加密地保存在 {path} 中，只有您的用户可以读取。"
+
+msgid "Signing in…"
+msgstr "正在登录…"
+
+msgid "Signing out…"
+msgstr "正在退出登录…"
+
 msgid "Optical"
 msgstr "光盘"
 
@@ -3724,9 +4427,6 @@ msgstr "{bus}（新）"
 msgid "{gib} GB, will be created on accepting"
 msgstr "{gib} GB，确认后创建"
 
-msgid "Browse…"
-msgstr "浏览…"
-
 msgctxt "attach"
 msgid "New disk"
 msgstr "新磁盘"
@@ -3893,9 +4593,6 @@ msgstr "回收站"
 msgid "What is here remains intact and takes up the same space. It is only erased if you delete it forever."
 msgstr "此处的内容保持完好，占用的空间不变。只有永久删除后才会清除。"
 
-msgid "Deleted"
-msgstr "删除时间"
-
 msgid "Recover"
 msgstr "恢复"
 
@@ -3918,9 +4615,6 @@ msgstr "永久删除"
 #, python-brace-format
 msgid "Delete {names} forever?"
 msgstr "要永久删除 {names} 吗？"
-
-msgid "This cannot be undone."
-msgstr "此操作无法撤销。"
 
 msgid "Disks:\n"
 msgstr "磁盘：\n"
@@ -4033,9 +4727,6 @@ msgstr "下载…"
 msgid "Virtual machine"
 msgstr "虚拟机"
 
-msgid "Container"
-msgstr "容器"
-
 msgid "Optical disc images (*.iso);;All files (*)"
 msgstr "光盘镜像 (*.iso);;所有文件 (*)"
 
@@ -4107,9 +4798,6 @@ msgstr "我接受 Windows 许可条款"
 
 msgid "Install the desktop (GNOME)"
 msgstr "安装桌面环境 (GNOME)"
-
-msgid "User:"
-msgstr "用户名："
 
 msgid "Password:"
 msgstr "密码："
@@ -4229,6 +4917,12 @@ msgstr "qemu+ssh://user@server/system?no_tty=1"
 
 msgid "Docker (containers)"
 msgstr "Docker（容器）"
+
+msgid "Docker on another computer, over SSH"
+msgstr "通过 SSH 使用另一台计算机上的 Docker"
+
+msgid "docker+ssh://user@server"
+msgstr "docker+ssh://user@server"
 
 msgid "Podman (user containers)"
 msgstr "Podman（用户容器）"
@@ -4417,3 +5111,7 @@ msgstr ""
 "单独按下可释放键盘和鼠标。\n"
 "\n"
 "与其他键组合：F 全屏，C 缩放模式，G 自动适应，A 适应窗口，E 截屏，P 暂停，T 快照，S 保存状态，H 关机，R 重启，Del Ctrl+Alt+Del，Q 关闭。"
+
+#, python-brace-format
+#~ msgid "The image “{image}” does not exist, or it is private."
+#~ msgstr "镜像“{image}”不存在，或者是私有的。"

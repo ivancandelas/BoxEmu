@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 17:14-0600\n"
+"POT-Creation-Date: 2026-12-25 17:49-0600\n"
 "Language: it\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -384,6 +384,19 @@ msgstr "I dischi sono stati ripristinati, ma non la configurazione di avvio UEFI
 msgid "With this version of libvirt, a snapshot whose name has spaces or accents can only be deleted with the machine powered off."
 msgstr "Con questa versione di libvirt, un'istantanea il cui nome contiene spazi o accenti si può eliminare solo a macchina spenta."
 
+msgid "Not used for a week"
+msgstr "Non usata da una settimana"
+
+msgid "All of it"
+msgstr "Tutta"
+
+#, python-brace-format
+msgid "Project “{name}”"
+msgstr "Progetto «{name}»"
+
+msgid "Unnamed"
+msgstr "Senza nome"
+
 #, python-brace-format
 msgid "The list of images could not be read: {exc}"
 msgstr "Impossibile leggere l'elenco delle immagini: {exc}"
@@ -398,6 +411,34 @@ msgstr "Impossibile scaricare {name}: {exc}"
 
 msgid "This computer has a single processor, so it cannot be shared out."
 msgstr "Questo computer ha un solo processore, quindi non è possibile ripartirlo."
+
+msgid "Its files are on another computer, so it can only be started and stopped."
+msgstr "I suoi file sono su un altro computer, quindi si può solo avviare e arrestare."
+
+msgid "Its containers do not say which file they come from, so they can only be started and stopped."
+msgstr "I suoi container non dicono da quale file provengono, quindi si può solo avviare e arrestare."
+
+#, python-brace-format
+msgid "Its file is not on this computer: {path}. It can only be started and stopped."
+msgstr "Il suo file non è su questo computer: {path}. Si può solo avviare e arrestare."
+
+msgid "Docker Compose is missing. Its package is usually called docker-compose-v2, docker-compose or docker-compose-plugin."
+msgstr "Manca Docker Compose. Il pacchetto di solito si chiama docker-compose-v2, docker-compose o docker-compose-plugin."
+
+msgid "Compose failed without saying why."
+msgstr "Compose è fallito senza dire perché."
+
+#, python-brace-format
+msgid "“{path}” was changed by another program while you were editing it. Copy your changes, close this window and open it again."
+msgstr "«{path}» è stato modificato da un altro programma mentre lo modificavi. Copia le modifiche, chiudi questa finestra e riaprila."
+
+#, python-brace-format
+msgid "“{path}” could not be saved: {exc}"
+msgstr "Impossibile salvare «{path}»: {exc}"
+
+#, python-brace-format
+msgid "“{path}” could not be read: {exc}"
+msgstr "Impossibile leggere «{path}»: {exc}"
 
 msgid "There are two variables with the same name."
 msgstr "Ci sono due variabili con lo stesso nome."
@@ -421,9 +462,36 @@ msgstr "La sua immagine non è più su questo computer: scaricala di nuovo per p
 msgid "It shares its network with {names}, which would stop working if this one is recreated."
 msgstr "Condivide la sua rete con {names}, che smetterebbe di funzionare se questo venisse ricreato."
 
+msgid "Start the container to see its files."
+msgstr "Avvia il container per vedere i suoi file."
+
+msgid "This image has no command interpreter, so its files cannot be listed."
+msgstr "Questa immagine non ha un interprete dei comandi, quindi i suoi file non si possono elencare."
+
+msgid "Copying files needs a newer Python: 3.10.12, 3.11.4 or 3.12."
+msgstr "Per copiare file serve un Python più recente: 3.10.12, 3.11.4 o 3.12."
+
+#, python-brace-format
+msgid "The volume “{name}” no longer exists."
+msgstr "Il volume «{name}» non esiste più."
+
+#, python-brace-format
+msgid "“{path}” is not a complete backup: {exc}"
+msgstr "«{path}» non è un backup completo: {exc}"
+
+msgid "The name only allows unaccented letters, numbers, dots and hyphens (at least two)."
+msgstr "Il nome ammette solo lettere non accentate, numeri, punti e trattini (almeno due caratteri)."
+
+#, python-brace-format
+msgid "A volume named “{name}” already exists. Choose another name: BoxEmu does not overwrite it."
+msgstr "Esiste già un volume chiamato «{name}». Scegli un altro nome: BoxEmu non lo sovrascrive."
+
 #, python-brace-format
 msgid "Unknown container connection: {uri}"
 msgstr "Connessione dei container sconosciuta: {uri}"
+
+msgid " (this computer only)"
+msgstr " (solo questo computer)"
 
 msgid "Running, with problems"
 msgstr "In esecuzione, con problemi"
@@ -454,12 +522,12 @@ msgstr "In rimozione"
 msgid "Broken"
 msgstr "Danneggiato"
 
-msgid " (this computer only)"
-msgstr " (solo questo computer)"
-
 #, python-brace-format
 msgid "{inner} (not published)"
 msgstr "{inner} (non pubblicata)"
+
+msgid "the other computer did not answer"
+msgstr "l’altro computer non ha risposto"
 
 #, python-brace-format
 msgid "No permission to use {engine}. See Help → Check computer."
@@ -472,6 +540,10 @@ msgstr "{engine} non è in esecuzione."
 #, python-brace-format
 msgid "{engine} is taking too long to respond."
 msgstr "{engine} impiega troppo tempo a rispondere."
+
+#, python-brace-format
+msgid "The connection with {engine} was cut: {exc}"
+msgstr "La connessione con {engine} si è interrotta: {exc}"
 
 #, python-brace-format
 msgid "Error {status}"
@@ -489,8 +561,14 @@ msgid "It is used by {names}. Disconnect them first."
 msgstr "È usata da {names}. Scollegali prima."
 
 #, python-brace-format
-msgid "The image “{image}” does not exist, or it is private."
-msgstr "L'immagine «{image}» non esiste o è privata."
+msgid "The image “{image}” does not exist, or it is private. If it is yours, sign in in Containers → Private registries."
+msgstr "L’immagine «{image}» non esiste o è privata. Se è tua, accedi in Container → Registri privati."
+
+msgid "Write a valid image, for example “postgres:17”."
+msgstr "Scrivi un'immagine valida, per esempio «postgres:17»."
+
+msgid "Podman cannot check it without downloading it. Update it to get the latest one."
+msgstr "Podman non può verificarlo senza scaricarla. Aggiornala per avere l’ultima."
 
 #, python-brace-format
 msgid "A container named “{name}” already exists."
@@ -525,6 +603,105 @@ msgstr "Con queste modifiche il container si arresta appena avviato."
 msgid "The program “{scheme}” is missing."
 msgstr "Manca il programma «{scheme}»."
 
+msgid "The system closed it because it reached its memory limit. Give it more memory in Settings."
+msgstr "Il sistema lo ha chiuso perché ha raggiunto il limite di memoria. Assegnagli più memoria nelle impostazioni."
+
+msgid "Its program finished without errors."
+msgstr "Il suo programma è terminato senza errori."
+
+msgid "Docker could not start it."
+msgstr "Docker non è riuscito ad avviarlo."
+
+msgid "Its command exists but could not be run: check its permissions or whether the image is for another type of processor."
+msgstr "Il suo comando esiste ma non è stato possibile eseguirlo: controlla i permessi o se l’immagine è per un altro tipo di processore."
+
+msgid "Its command does not exist in the image: check how it is written."
+msgstr "Il suo comando non esiste nell’immagine: controlla come è scritto."
+
+msgid "It was closed by force: someone forced it, it took too long to finish or this computer ran out of memory."
+msgstr "È stato chiuso forzatamente: qualcuno lo ha forzato, ha impiegato troppo a terminare o questo computer ha esaurito la memoria."
+
+msgid "Its program crashed because of an internal error (invalid memory access)."
+msgstr "Il suo programma si è bloccato per un errore interno (accesso non valido alla memoria)."
+
+msgid "It was asked to finish and it did."
+msgstr "Gli è stato chiesto di terminare e lo ha fatto."
+
+#, python-brace-format
+msgid "Its program ended with error {code}. The log usually says why."
+msgstr "Il suo programma è terminato con l’errore {code}. Il registro di solito dice perché."
+
+msgid "less than a minute"
+msgstr "meno di un minuto"
+
+#, python-brace-format
+msgid "{count} minute"
+msgid_plural "{count} minutes"
+msgstr[0] "{count} minuto"
+msgstr[1] "{count} minuti"
+
+#, python-brace-format
+msgid "{count} hour"
+msgid_plural "{count} hours"
+msgstr[0] "{count} ora"
+msgstr[1] "{count} ore"
+
+#, python-brace-format
+msgid "{count} day"
+msgid_plural "{count} days"
+msgstr[0] "{count} giorno"
+msgstr[1] "{count} giorni"
+
+msgid "Status"
+msgstr "Stato"
+
+#, python-brace-format
+msgid "Running for {time}"
+msgstr "In esecuzione da {time}"
+
+msgid "It has never been started."
+msgstr "Non è mai stato avviato."
+
+#, python-brace-format
+msgid "Stopped {time} ago (code {code})"
+msgstr "Arrestato {time} fa (codice {code})"
+
+msgid "Reason"
+msgstr "Motivo"
+
+msgid "Error"
+msgstr "Errore"
+
+#, python-brace-format
+msgid "Docker has restarted it {count} time because it closed on its own."
+msgid_plural "Docker has restarted it {count} times because it closed on its own."
+msgstr[0] "Docker lo ha riavviato {count} volta perché si è chiuso da solo."
+msgstr[1] "Docker lo ha riavviato {count} volte perché si è chiuso da solo."
+
+msgid "Restarts"
+msgstr "Riavvii"
+
+msgid "Health"
+msgstr "Salute"
+
+msgid "Its image does not check whether it works well."
+msgstr "La sua immagine non controlla se funziona bene."
+
+msgid "It works well, according to its own check."
+msgstr "Funziona bene, secondo il suo stesso controllo."
+
+msgid "It is still starting: its check has not passed yet."
+msgstr "Si sta ancora avviando: il controllo non è ancora riuscito."
+
+#, python-brace-format
+msgid "Its check has failed {count} time in a row."
+msgid_plural "Its check has failed {count} times in a row."
+msgstr[0] "Il suo controllo è fallito {count} volta di seguito."
+msgstr[1] "Il suo controllo è fallito {count} volte di seguito."
+
+msgid "Last check"
+msgstr "Ultimo controllo"
+
 msgid "Disks (*.qcow2 *.img *.raw *.vdi *.vmdk *.vhd *.vhdx)"
 msgstr "Dischi (*.qcow2 *.img *.raw *.vdi *.vmdk *.vhd *.vhdx)"
 
@@ -551,6 +728,19 @@ msgstr "Un'altra macchina sta usando questo disco. Prima spegnila."
 
 msgid "That file is not a virtual disk that can be used."
 msgstr "Questo file non è un disco virtuale utilizzabile."
+
+msgid "The command has an unclosed quote."
+msgstr "Il comando ha virgolette non chiuse."
+
+msgid "Paste a command that starts with “docker run”."
+msgstr "Incolla un comando che inizi con «docker run»."
+
+#, python-brace-format
+msgid "The value of {name} is missing."
+msgstr "Manca il valore di {name}."
+
+msgid "The image is missing at the end of the command."
+msgstr "Manca l’immagine alla fine del comando."
 
 msgid "Linux (64-bit)"
 msgstr "Linux (64 bit)"
@@ -788,6 +978,24 @@ msgstr "Impossibile cercare le versioni: {exc}"
 
 msgid "."
 msgstr ","
+
+msgid "It is fixed to an exact image."
+msgstr "È fissato a un’immagine esatta."
+
+msgid "Its image is no longer on this computer."
+msgstr "La sua immagine non è più su questo computer."
+
+msgid "It was built on this computer."
+msgstr "È stata creata su questo computer."
+
+msgid "Up to date."
+msgstr "Aggiornata."
+
+msgid "There is a new image."
+msgstr "C’è una nuova immagine."
+
+msgid "The new image is already downloaded."
+msgstr "La nuova immagine è già scaricata."
 
 msgid "Virtual machines (*.ova *.ovf *.vbox *.vmx)"
 msgstr "Macchine virtuali (*.ova *.ovf *.vbox *.vmx)"
@@ -1505,12 +1713,6 @@ msgstr "Solo in caso di errore"
 msgid "Always"
 msgstr "Sempre"
 
-msgid "The name only allows unaccented letters, numbers, dots and hyphens (at least two)."
-msgstr "Il nome ammette solo lettere non accentate, numeri, punti e trattini (almeno due caratteri)."
-
-msgid "Write a valid image, for example “postgres:17”."
-msgstr "Scrivi un'immagine valida, per esempio «postgres:17»."
-
 msgid "There are two identical ports on this computer."
 msgstr "Ci sono due porte uguali su questo computer."
 
@@ -1536,8 +1738,11 @@ msgstr "Non è né un nome di volume né il percorso completo di una cartella: {
 msgid "Invalid variable name: {value}"
 msgstr "Nome di variabile non valido: {value}"
 
-msgid "The command has an unclosed quote."
-msgstr "Il comando ha virgolette non chiuse."
+msgid "The computer name can only have unaccented letters, digits, dots and hyphens."
+msgstr "Il nome del computer può contenere solo lettere senza accenti, cifre, punti e trattini."
+
+msgid "With the “host” network there are no ports to connect: the container uses those of this computer directly."
+msgstr "Con la rete «host» non ci sono porte da collegare: il container usa direttamente quelle di questo computer."
 
 msgid "Redis does not ask for a password: do not open it to the network."
 msgstr "Redis non richiede una password: non aprirlo alla rete."
@@ -1606,6 +1811,12 @@ msgstr "Il volume «{source}» esiste già: saranno usati i dati che contiene."
 msgid "{secret} is missing: the container would not start."
 msgstr "Manca {secret}: il container non si avvierebbe."
 
+msgid "It asks for full control of this computer (--privileged): only if you trust its image."
+msgstr "Chiede il controllo completo di questo computer (--privileged): solo se ti fidi della sua immagine."
+
+msgid "It gives the container full control of this computer: only if you trust its image."
+msgstr "Dà al container il controllo completo di questo computer: solo se ti fidi della sua immagine."
+
 msgid "Without a fixed version, the image may change when you update it."
 msgstr "Senza una versione fissa, l'immagine può cambiare quando la aggiorni."
 
@@ -1618,6 +1829,9 @@ msgstr "La porta {port} accetta connessioni da tutta la rete. Se la usi solo qui
 
 msgid "this computer only"
 msgstr "solo questo computer"
+
+msgid "Write the server, for example ghcr.io, the user and the password."
+msgstr "Scrivi il server, per esempio ghcr.io, l’utente e la password."
 
 msgid "Available"
 msgstr "Disponibile"
@@ -1907,11 +2121,50 @@ msgstr "  Come risolvere: {fix}"
 msgid "<h2>BoxEmu</h2><p>Version {version}</p><p>Virtual machines and containers in a single window.</p><p>Author: <b>{author}</b><br>Sponsored by <b>{sponsor}</b></p><p><a href=\"{url}\">Source code</a> · GPL-3.0 license</p><p><small>Not affiliated with Oracle, VMware or Docker.</small></p>"
 msgstr "<h2>BoxEmu</h2><p>Versione {version}</p><p>Macchine virtuali e container in un'unica finestra.</p><p>Autore: <b>{author}</b><br>Sponsorizzato da <b>{sponsor}</b></p><p><a href=\"{url}\">Codice sorgente</a> · Licenza GPL-3.0</p><p><small>Non affiliato a Oracle, VMware o Docker.</small></p>"
 
+msgid "Build an image"
+msgstr "Crea un’immagine"
+
+msgid "The file with the steps, usually called Dockerfile"
+msgstr "Il file con i passaggi, di solito chiamato Dockerfile"
+
+msgid "Optional. For example: VERSION=3 LANGUAGE=en"
+msgstr "Facoltativo. Per esempio: VERSION=3 LANGUAGE=it"
+
+msgid "Check for a newer base image and repeat every step"
+msgstr "Cerca un’immagine di base più recente e ripeti tutti i passaggi"
+
+msgid "Browse…"
+msgstr "Sfoglia…"
+
+msgid "Image name:"
+msgstr "Nome dell’immagine:"
+
+msgid "Arguments:"
+msgstr "Argomenti:"
+
+msgid "Its steps run on this computer: only build files you trust."
+msgstr "I suoi passaggi vengono eseguiti su questo computer: usa solo file di cui ti fidi."
+
+msgid "Build"
+msgstr "Crea"
+
+msgid "Create container…"
+msgstr "Crea container…"
+
+msgid "Close"
+msgstr "Chiudi"
+
+msgid "Building…"
+msgstr "Creazione…"
+
+msgid "The image is ready."
+msgstr "L’immagine è pronta."
+
+msgid "Cancelled."
+msgstr "Annullato."
+
 msgid "Tool or permission"
 msgstr "Strumento o permesso"
-
-msgid "Status"
-msgstr "Stato"
 
 msgid "What it is for"
 msgstr "A cosa serve"
@@ -1933,9 +2186,6 @@ msgstr "Copia comando"
 
 msgid "Check again"
 msgstr "Verifica di nuovo"
-
-msgid "Close"
-msgstr "Chiudi"
 
 msgid "BoxEmu does not run these commands: copy them into a terminal."
 msgstr "BoxEmu non esegue questi comandi: copiali in un terminale."
@@ -1980,6 +2230,81 @@ msgstr ""
 "Installa tutto ciò che manca:\n"
 "{install_command}"
 
+msgid "Build cache"
+msgstr "Cache di compilazione"
+
+msgid "It is created again when needed; the next build takes longer."
+msgstr "Viene ricreata quando serve; la prossima compilazione richiede più tempo."
+
+msgid "Untagged images"
+msgstr "Immagini senza etichetta"
+
+msgid "They are usually left over from building or updating."
+msgstr "Di solito sono resti di compilazioni o aggiornamenti."
+
+msgid "Images no container uses"
+msgstr "Immagini che nessun container usa"
+
+msgid "They are downloaded again when needed, unless they were built on this computer."
+msgstr "Vengono riscaricate quando servono, tranne quelle create su questo computer."
+
+msgid "Volumes no container uses"
+msgstr "Volumi che nessun container usa"
+
+msgid "They may hold data you want: once deleted, it cannot be recovered."
+msgstr "Possono contenere dati che vuoi: una volta eliminati, non si recuperano."
+
+msgid "Networks no container uses"
+msgstr "Reti che nessun container usa"
+
+msgid "Free up space"
+msgstr "Libera spazio"
+
+msgid "Things no container uses, not even a stopped one. Nothing is selected for you."
+msgstr "Ciò che nessun container usa, nemmeno arrestato. Niente è già selezionato."
+
+msgid "Size"
+msgstr "Dimensione"
+
+msgid "Details"
+msgstr "Dettagli"
+
+msgid "Delete selected…"
+msgstr "Elimina selezionati…"
+
+msgid "Measuring… It may take a while if there are large volumes."
+msgstr "Misurazione… Può richiedere tempo se ci sono volumi grandi."
+
+msgid "There is nothing to delete."
+msgstr "Non c’è niente da eliminare."
+
+#, python-brace-format
+msgid "Selected: {size}"
+msgstr "Selezionato: {size}"
+
+#, python-brace-format
+msgid ""
+"\n"
+"… and {value} more"
+msgstr ""
+"\n"
+"… e altri {value}"
+
+msgid "The data in these volumes is lost forever:"
+msgstr "I dati di questi volumi si perdono per sempre:"
+
+msgid "Delete"
+msgstr "Elimina"
+
+msgid "Delete what you selected?"
+msgstr "Eliminare ciò che hai selezionato?"
+
+msgid "This cannot be undone."
+msgstr "L'operazione non può essere annullata."
+
+msgid "Deleting…"
+msgstr "Eliminazione…"
+
 msgid "Clone machine"
 msgstr "Clona macchina"
 
@@ -2011,6 +2336,69 @@ msgstr "Scrivi cosa vuoi fare"
 msgid "No action matches."
 msgstr "Nessuna azione corrispondente."
 
+msgid "All services"
+msgstr "Tutti i servizi"
+
+msgid "Log"
+msgstr "Registro"
+
+msgid "It does not exist yet. Example:"
+msgstr "Non esiste ancora. Esempio:"
+
+msgid "Save"
+msgstr "Salva"
+
+msgid "Save and apply"
+msgstr "Salva e applica"
+
+msgid "Open folder"
+msgstr "Apri cartella"
+
+msgid "Nothing yet."
+msgstr "Ancora niente."
+
+msgid "Apply"
+msgstr "Applica"
+
+#, python-brace-format
+msgid "No longer in the file, but their containers are still there: {names}. If you do not need them, shut them down and delete them in the list."
+msgstr "Non sono più nel file, ma i loro container ci sono ancora: {names}. Se non ti servono, arrestali ed eliminali nell’elenco."
+
+msgid "It was not saved:"
+msgstr "Non è stato salvato:"
+
+msgid "Close without saving the changes?"
+msgstr "Chiudere senza salvare le modifiche?"
+
+msgid "New Compose project"
+msgstr "Nuovo progetto Compose"
+
+msgid "Choose a folder with a Compose file, or an empty one"
+msgstr "Scegli una cartella con un file Compose, o una vuota"
+
+msgid "Folder:"
+msgstr "Cartella:"
+
+msgid "Create and start"
+msgstr "Crea e avvia"
+
+msgid "A Compose project describes in a file several containers that work together."
+msgstr "Un progetto Compose descrive in un file più container che lavorano insieme."
+
+#, python-brace-format
+msgid "It already has “{name}”. Whatever you change here is saved in it."
+msgstr "Contiene già «{name}». Ciò che modifichi qui viene salvato lì."
+
+msgid "“compose.yaml” will be created with this example: change it or paste yours."
+msgstr "Verrà creato «compose.yaml» con questo esempio: modificalo o incolla il tuo."
+
+#, python-brace-format
+msgid "“{name}” already exists. Use another name."
+msgstr "«{name}» esiste già. Usa un altro nome."
+
+msgid "The name can only have lowercase letters, digits, hyphens and underscores, and starts with a letter or digit."
+msgstr "Il nome può contenere solo minuscole, cifre, trattini e trattini bassi, e inizia con una lettera o una cifra."
+
 msgid "Add"
 msgstr "Aggiungi"
 
@@ -2034,6 +2422,21 @@ msgstr "Quello incluso nell'immagine"
 
 msgid "No limit"
 msgstr "Nessun limite"
+
+msgid "Automatic"
+msgstr "Automatico"
+
+msgid "For example: curl -f http://localhost/"
+msgstr "Per esempio: curl -f http://localhost/"
+
+msgid "Docker runs it every 30 seconds inside the container; if it fails, it is marked as having problems."
+msgstr "Docker lo esegue ogni 30 secondi nel container; se fallisce, lo segnala come problematico."
+
+msgid "NVIDIA (needs its Container Toolkit)"
+msgstr "NVIDIA (richiede il suo Container Toolkit)"
+
+msgid "Intel or AMD"
+msgstr "Intel o AMD"
 
 msgid "Start when finished"
 msgstr "Avvia al termine"
@@ -2071,6 +2474,9 @@ msgstr "Valore"
 msgid "Anyone with access to Docker can read these values."
 msgstr "Chiunque abbia accesso a Docker può leggere questi valori."
 
+msgid "Paste docker run…"
+msgstr "Incolla docker run…"
+
 msgid "Connection:"
 msgstr "Connessione:"
 
@@ -2086,6 +2492,24 @@ msgstr "Riavvio automatico:"
 msgid "Memory limit:"
 msgstr "Limite di memoria:"
 
+msgid "Processor limit:"
+msgstr "Limite di processori:"
+
+msgid "Network:"
+msgstr "Rete:"
+
+msgid "User:"
+msgstr "Utente:"
+
+msgid "Computer name:"
+msgstr "Nome del computer:"
+
+msgid "Health check:"
+msgstr "Controllo di salute:"
+
+msgid "Graphics card:"
+msgstr "Scheda grafica:"
+
 msgid "Ports"
 msgstr "Porte"
 
@@ -2095,14 +2519,17 @@ msgstr "Volumi"
 msgid "Variables"
 msgstr "Variabili"
 
-msgid "Create and start"
-msgstr "Crea e avvia"
+msgid "Advanced"
+msgstr "Avanzate"
 
 msgid "Create"
 msgstr "Crea"
 
 msgid "Change ports, volumes, variables and more"
 msgstr "Modifica porte, volumi, variabili e altro"
+
+msgid "The usual one"
+msgstr "Quella abituale"
 
 msgid "Downloaded"
 msgstr "Scaricata"
@@ -2114,6 +2541,20 @@ msgstr "Sarà scaricata da Internet alla creazione del container"
 msgid "Recommended for {value}"
 msgstr "Consigliato per {value}"
 
+msgid "Paste docker run"
+msgstr "Incolla docker run"
+
+msgid "Paste the command as it appears in the image's instructions:"
+msgstr "Incolla il comando come appare nelle istruzioni dell’immagine:"
+
+#, python-brace-format
+msgid "It also applies, although it is not shown here: {parts}"
+msgstr "Si applica anche, sebbene non sia mostrato qui: {parts}"
+
+#, python-brace-format
+msgid "This part of the command is not applied: {parts}"
+msgstr "Questa parte del comando non viene applicata: {parts}"
+
 msgid "Creating the container…"
 msgstr "Creazione del container…"
 
@@ -2123,18 +2564,12 @@ msgstr "Scaricamento dell'immagine… Può richiedere alcuni minuti."
 msgid "Cancelling…"
 msgstr "Annullamento…"
 
-msgid "Automatic"
-msgstr "Automatico"
-
 msgid "Hidden because it looks like a password. It shows while you type."
 msgstr "Nascosto perché sembra una password. È visibile mentre scrivi."
 
 #, python-brace-format
 msgid "{name} settings"
 msgstr "Impostazioni di {name}"
-
-msgid "Processor limit:"
-msgstr "Limite di processori:"
 
 #, python-brace-format
 msgid "This computer has {value} MB and {processors} processors."
@@ -2143,9 +2578,6 @@ msgstr "Questo computer ha {value} MB e {processors} processori."
 msgid "Not counting those already in the image."
 msgstr "Senza contare quelle già incluse nell'immagine."
 
-msgid "Open folder"
-msgstr "Apri cartella"
-
 #, python-brace-format
 msgid "It will no longer see the data in {names}. The volume or folder is not deleted."
 msgstr "Non vedrà più i dati in {names}. Il volume o la cartella non vengono eliminati."
@@ -2153,6 +2585,9 @@ msgstr "Non vedrà più i dati in {names}. Il volume o la cartella non vengono e
 #, python-brace-format
 msgid "It is using {value} MB now: with less memory, the system may close its program."
 msgstr "Ora usa {value} MB: con meno memoria, il sistema potrebbe chiudere il suo programma."
+
+msgid "Another major version of a database usually cannot open the data of the previous one. Make a backup first."
+msgstr "Un’altra versione principale di un database di solito non può aprire i dati della precedente. Fai prima un backup."
 
 msgid "The Compose file does not know about this: it may undo the change the next time you use it."
 msgstr "Il file Compose non ne tiene conto: potrebbe annullare la modifica al prossimo utilizzo."
@@ -2168,9 +2603,6 @@ msgstr "Applicato subito, senza arrestarlo."
 
 msgid "Save and recreate"
 msgstr "Salva e ricrea"
-
-msgid "Save"
-msgstr "Salva"
 
 msgid "Settings"
 msgstr "Impostazioni"
@@ -2302,6 +2734,90 @@ msgstr "Ultime righe"
 msgid "Preview"
 msgstr "Anteprima"
 
+msgid "New"
+msgstr "Nuova"
+
+msgid "Changed"
+msgstr "Modificato"
+
+msgid "Deleted"
+msgstr "Eliminato"
+
+msgid "Change"
+msgstr "Modifica"
+
+msgid "Processes"
+msgstr "Processi"
+
+msgid "Files outside its volumes"
+msgstr "File fuori dai suoi volumi"
+
+msgid "View everything Docker knows…"
+msgstr "Vedi tutto ciò che Docker sa…"
+
+msgid "It is stopped: it has no processes."
+msgstr "È arrestato: non ha processi."
+
+msgid "They are lost when the container is deleted or recreated."
+msgstr "Si perdono quando il container viene eliminato o ricreato."
+
+msgid "It has not saved anything outside its volumes."
+msgstr "Non ha salvato niente fuori dai suoi volumi."
+
+#, python-brace-format
+msgid "There are {count} more."
+msgstr "Ce ne sono altri {count}."
+
+msgid "Values that look like passwords are hidden."
+msgstr "I valori che sembrano password sono nascosti."
+
+msgid "Up one folder"
+msgstr "Cartella superiore"
+
+msgid "Copy to this computer…"
+msgstr "Copia su questo computer…"
+
+msgid "Bring here"
+msgstr "Porta qui"
+
+msgid "Files…"
+msgstr "File…"
+
+msgid "A folder…"
+msgstr "Una cartella…"
+
+msgid "You can also drop files here."
+msgstr "Puoi anche trascinare qui i file."
+
+msgid "Opening…"
+msgstr "Apertura…"
+
+msgid "It is empty."
+msgstr "È vuota."
+
+msgid "Reading…"
+msgstr "Lettura…"
+
+msgid "Copy to this computer"
+msgstr "Copia su questo computer"
+
+#, python-brace-format
+msgid "Copied to {folder}: {names}"
+msgstr "Copiato in {folder}: {names}"
+
+#, python-brace-format
+msgid "These could not be copied, because they are special files or point outside: {names}"
+msgstr "Non copiati, perché sono file speciali o puntano all’esterno: {names}"
+
+msgid "Copying…"
+msgstr "Copia in corso…"
+
+msgid "Replace"
+msgstr "Sostituisci"
+
+msgid "Replace what is already here?"
+msgstr "Sostituire ciò che è già qui?"
+
 msgid "Maximize"
 msgstr "Ingrandisci"
 
@@ -2355,9 +2871,6 @@ msgstr "Stelle"
 msgid "Use this image"
 msgstr "Usa questa immagine"
 
-msgid "Create container…"
-msgstr "Crea container…"
-
 msgid "Download only"
 msgstr "Solo scarica"
 
@@ -2392,6 +2905,30 @@ msgstr "Scaricamento annullato."
 msgctxt "kind"
 msgid "Other"
 msgstr "Altro"
+
+msgid "Update images"
+msgstr "Aggiorna immagini"
+
+msgid "BoxEmu asks each registry whether the same tag has a newer image. Updating downloads it and creates the container again with its volumes and options; for Compose, with its file."
+msgstr "BoxEmu chiede a ogni registro se la stessa etichetta ha un’immagine più recente. L’aggiornamento la scarica e ricrea il container con i suoi volumi e opzioni; per Compose, con il suo file."
+
+msgid "Container"
+msgstr "Container"
+
+msgid "Asking the registries…"
+msgstr "Interrogazione dei registri…"
+
+msgid "Update selected"
+msgstr "Aggiorna selezionati"
+
+#, python-brace-format
+msgid "{count} container can be updated."
+msgid_plural "{count} containers can be updated."
+msgstr[0] "{count} container può essere aggiornato."
+msgstr[1] "{count} container possono essere aggiornati."
+
+msgid "There is nothing to update."
+msgstr "Non c’è niente da aggiornare."
 
 msgid "Import virtual machine"
 msgstr "Importa macchina virtuale"
@@ -2484,10 +3021,6 @@ msgstr "Il firewall di Docker può lasciarlo senza Internet. In tal caso, esegui
 msgid "Reading the list of images…"
 msgstr "Lettura dell'elenco delle immagini…"
 
-#, python-brace-format
-msgid "“{name}” already exists. Use another name."
-msgstr "«{name}» esiste già. Usa un altro nome."
-
 msgid "The changes are applied without restarting it."
 msgstr "Le modifiche si applicano senza riavviarlo."
 
@@ -2499,9 +3032,6 @@ msgstr "Cerca: Debian, desktop, server…"
 
 msgid "Contents"
 msgstr "Contenuto"
-
-msgid "Size"
-msgstr "Dimensione"
 
 msgid "Without questions"
 msgstr "Senza domande"
@@ -2525,6 +3055,21 @@ msgstr "Nessuna risposta da: {names}"
 
 msgid "Already downloaded"
 msgstr "Già scaricata"
+
+msgid "Search in the log"
+msgstr "Cerca nel registro"
+
+msgid "Only matching lines"
+msgstr "Solo le righe corrispondenti"
+
+msgid "Save…"
+msgstr "Salva…"
+
+msgid "With time"
+msgstr "Con l’ora"
+
+msgid "Save log"
+msgstr "Salva registro"
 
 #, python-brace-format
 msgid "{count} selected"
@@ -2553,14 +3098,14 @@ msgstr "VirtualBox e KVM sono in esecuzione contemporaneamente: i processori son
 msgid "BoxEmu — Virtual machine manager"
 msgstr "BoxEmu — Gestore di macchine virtuali"
 
-msgid "New"
-msgstr "Nuova"
-
 msgid "New container…"
 msgstr "Nuovo container…"
 
 msgid "New LXC container…"
 msgstr "Nuovo container LXC…"
+
+msgid "New Compose project…"
+msgstr "Nuovo progetto Compose…"
 
 msgid "Disks and images…"
 msgstr "Dischi e immagini…"
@@ -2570,6 +3115,18 @@ msgstr "Cerca un'azione…"
 
 msgid "Networks…"
 msgstr "Reti…"
+
+msgid "Update container images…"
+msgstr "Aggiorna immagini dei container…"
+
+msgid "Free up container space…"
+msgstr "Libera spazio dei container…"
+
+msgid "Build an image…"
+msgstr "Crea un’immagine…"
+
+msgid "Private registries…"
+msgstr "Registri privati…"
 
 msgid "Search Docker Hub…"
 msgstr "Cerca su Docker Hub…"
@@ -2639,6 +3196,9 @@ msgstr "&File"
 
 msgid "&Machine"
 msgstr "&Macchina"
+
+msgid "&Containers"
+msgstr "&Container"
 
 msgid "&Help"
 msgstr "&Aiuto"
@@ -2775,20 +3335,14 @@ msgstr "Home"
 msgid "Restoring “{name}”"
 msgstr "Ripristino di «{name}»"
 
-msgid "Delete"
-msgstr "Elimina"
-
-msgid "Details"
-msgstr "Dettagli"
-
 msgid "Usage"
 msgstr "Consumo"
 
 msgid "Snapshots"
 msgstr "Istantanee"
 
-msgid "Log"
-msgstr "Registro"
+msgid "Diagnosis"
+msgstr "Diagnosi"
 
 msgid "Create a virtual machine"
 msgstr "Crea una macchina virtuale"
@@ -2886,15 +3440,21 @@ msgid "Check again"
 msgstr "Controlla di nuovo"
 
 #, python-brace-format
-msgid "Group “{group}”"
-msgstr "Gruppo «{group}»"
-
-#, python-brace-format
 msgid "Total: {count}  ·  "
 msgstr "Totale: {count}  ·  "
 
+msgid "It is not created: it only has its files."
+msgstr "Non è creato: ha solo i suoi file."
+
 msgid "It is empty. Drag machines here, or right-click one and choose “Move to a group”."
 msgstr "È vuoto. Trascina qui le macchine, oppure fai clic destro su una e scegli “Sposta in un gruppo”."
+
+#, python-brace-format
+msgid "Group “{group}”"
+msgstr "Gruppo «{group}»"
+
+msgid "Querying the containers"
+msgstr "Controllo dei container"
 
 msgid "It was cancelled and the unfinished work was deleted."
 msgstr "L'operazione è stata annullata e il lavoro incompleto eliminato."
@@ -2977,12 +3537,49 @@ msgstr[0] "Spegnere {count} elemento?"
 msgstr[1] "Spegnere {count} elementi?"
 
 #, python-brace-format
-msgid ""
-"\n"
-"… and {value} more"
-msgstr ""
-"\n"
-"… e altri {value}"
+msgid "Files of the volume “{name}”"
+msgstr "File del volume «{name}»"
+
+#, python-brace-format
+msgid "Uploading “{name}”"
+msgstr "Caricamento di «{name}»"
+
+#, python-brace-format
+msgid "“{name}” was uploaded."
+msgstr "«{name}» è stato caricato."
+
+msgid "It was interrupted. What was already done stays as it is."
+msgstr "Interrotto. Ciò che era già fatto resta così."
+
+#, python-brace-format
+msgid "The volume “{name}” is ready."
+msgstr "Il volume «{name}» è pronto."
+
+msgid "Back up"
+msgstr "Esegui backup"
+
+#, python-brace-format
+msgid "“{name}” is in use. Copy it anyway?"
+msgstr "«{name}» è in uso. Copiarlo comunque?"
+
+#, python-brace-format
+msgid "Shut these containers down first for the copy to be reliable, above all if it is a database: {names}"
+msgstr "Arresta prima questi container perché la copia sia affidabile, soprattutto se è un database: {names}"
+
+msgid "Copy anyway"
+msgstr "Copia comunque"
+
+#, python-brace-format
+msgid "Copying the volume “{name}”"
+msgstr "Copia del volume «{name}»"
+
+#, python-brace-format
+msgid "The backup was saved in {path}"
+msgstr "Il backup è stato salvato in {path}"
+
+#, python-brace-format
+msgid "Files of “{name}”"
+msgstr "File di «{name}»"
 
 #, python-brace-format
 msgid "{image} was downloaded"
@@ -3021,8 +3618,38 @@ msgstr "Apri impostazioni"
 msgid "First add Docker or Podman in File → Add connection."
 msgstr "Prima aggiungi Docker o Podman in File → Aggiungi connessione."
 
-msgid "Querying the containers"
-msgstr "Controllo dei container"
+msgid "Private registries"
+msgstr "Registri privati"
+
+#, python-brace-format
+msgid "Updating “{name}”"
+msgstr "Aggiornamento di «{name}»"
+
+#, python-brace-format
+msgid "Creating “{name}”"
+msgstr "Creazione di «{name}»"
+
+#, python-brace-format
+msgid "{title}: done."
+msgstr "{title}: fatto."
+
+msgid "Delete containers"
+msgstr "Elimina container"
+
+#, python-brace-format
+msgid "Delete the containers and networks of “{name}”?"
+msgstr "Eliminare i container e le reti di «{name}»?"
+
+msgid "Its files, images and named volumes are kept, so it can be created again. Whatever the containers saved outside their volumes is lost. Containers that are no longer in its file stay."
+msgstr "I suoi file, immagini e volumi con nome si conservano, quindi si può ricreare. Ciò che i container hanno salvato fuori dai loro volumi si perde. I container che non sono più nel suo file restano."
+
+#, python-brace-format
+msgid "Deleting the containers of “{name}”"
+msgstr "Eliminazione dei container di «{name}»"
+
+#, python-brace-format
+msgid "Applying the file of “{name}”"
+msgstr "Applicazione del file di «{name}»"
 
 #, python-brace-format
 msgid "Not available: {names}"
@@ -3264,6 +3891,28 @@ msgstr "Riavvia tutti"
 msgid "Restart group"
 msgstr "Riavvia gruppo"
 
+msgid "Apply its file"
+msgstr "Applica il suo file"
+
+msgid "Rebuild"
+msgstr "Ricompila"
+
+#, python-brace-format
+msgid "Rebuilding “{name}”"
+msgstr "Ricompilazione di «{name}»"
+
+msgid "Delete containers…"
+msgstr "Elimina container…"
+
+msgid "Edit files…"
+msgstr "Modifica file…"
+
+msgid "View log…"
+msgstr "Vedi registro…"
+
+msgid "Remove from the list"
+msgstr "Togli dall’elenco"
+
 msgid "Start all"
 msgstr "Avvia tutte"
 
@@ -3327,6 +3976,21 @@ msgstr "Ingrandisci…"
 msgid "Create machine…"
 msgstr "Crea macchina…"
 
+msgid "Build…"
+msgstr "Crea…"
+
+msgid "Upload…"
+msgstr "Carica…"
+
+msgid "View files…"
+msgstr "Vedi file…"
+
+msgid "Back up…"
+msgstr "Esegui backup…"
+
+msgid "Restore a backup…"
+msgstr "Ripristina un backup…"
+
 msgid "Delete…"
 msgstr "Elimina…"
 
@@ -3356,8 +4020,25 @@ msgid_plural "Delete these {count} items?"
 msgstr[0] "Eliminare questo {count} elemento?"
 msgstr[1] "Eliminare questi {count} elementi?"
 
-msgid "Deleting…"
-msgstr "Eliminazione…"
+msgid "Upload image"
+msgstr "Carica immagine"
+
+msgid ""
+"Name to upload it with, including your user or server.\n"
+"For example: user/app:1 or ghcr.io/user/app:1"
+msgstr ""
+"Nome con cui caricarla, con il tuo utente o server.\n"
+"Per esempio: utente/app:1 o ghcr.io/utente/app:1"
+
+#, python-brace-format
+msgid "Back up “{name}”"
+msgstr "Backup di «{name}»"
+
+msgid "Restore a backup"
+msgstr "Ripristina un backup"
+
+msgid "Name of the new volume:"
+msgstr "Nome del nuovo volume:"
 
 msgid "New disk"
 msgstr "Nuovo disco"
@@ -3554,6 +4235,34 @@ msgstr ""
 msgid "Disconnecting…"
 msgstr "Scollegamento…"
 
+msgid "With your session started, BoxEmu can download and upload your private images. For Docker Hub, GitHub and GitLab, use an access token instead of your password."
+msgstr "Dopo l’accesso, BoxEmu può scaricare e caricare le tue immagini private. Per Docker Hub, GitHub e GitLab usa un token di accesso al posto della password."
+
+msgid "Sign out"
+msgstr "Esci"
+
+msgid "Server:"
+msgstr "Server:"
+
+msgid "Password or token:"
+msgstr "Password o token:"
+
+msgid "Sign in"
+msgstr "Accedi"
+
+msgid "Signed in to:"
+msgstr "Accesso effettuato a:"
+
+#, python-brace-format
+msgid "On this computer Docker saves it unencrypted in {path}, which only your user can read."
+msgstr "Su questo computer Docker la salva non cifrata in {path}, che solo il tuo utente può leggere."
+
+msgid "Signing in…"
+msgstr "Accesso…"
+
+msgid "Signing out…"
+msgstr "Uscita…"
+
 msgid "Optical"
 msgstr "Ottico"
 
@@ -3732,9 +4441,6 @@ msgstr "{bus} (nuovo)"
 msgid "{gib} GB, will be created on accepting"
 msgstr "{gib} GB, sarà creato alla conferma"
 
-msgid "Browse…"
-msgstr "Sfoglia…"
-
 msgctxt "attach"
 msgid "New disk"
 msgstr "Nuovo disco"
@@ -3901,9 +4607,6 @@ msgstr "Cestino"
 msgid "What is here remains intact and takes up the same space. It is only erased if you delete it forever."
 msgstr "Ciò che è qui resta intatto e occupa lo stesso spazio. Viene cancellato solo se lo elimini definitivamente."
 
-msgid "Deleted"
-msgstr "Eliminato"
-
 msgid "Recover"
 msgstr "Recupera"
 
@@ -3926,9 +4629,6 @@ msgstr "Elimina definitivamente"
 #, python-brace-format
 msgid "Delete {names} forever?"
 msgstr "Eliminare definitivamente {names}?"
-
-msgid "This cannot be undone."
-msgstr "L'operazione non può essere annullata."
 
 msgid "Disks:\n"
 msgstr "Dischi:\n"
@@ -4041,9 +4741,6 @@ msgstr "Scarica…"
 msgid "Virtual machine"
 msgstr "Macchina virtuale"
 
-msgid "Container"
-msgstr "Container"
-
 msgid "Optical disc images (*.iso);;All files (*)"
 msgstr "Immagini di disco ottico (*.iso);;Tutti i file (*)"
 
@@ -4115,9 +4812,6 @@ msgstr "Accetto le condizioni di licenza di Windows"
 
 msgid "Install the desktop (GNOME)"
 msgstr "Installa il desktop (GNOME)"
-
-msgid "User:"
-msgstr "Utente:"
 
 msgid "Password:"
 msgstr "Password:"
@@ -4237,6 +4931,12 @@ msgstr "qemu+ssh://utente@server/system?no_tty=1"
 
 msgid "Docker (containers)"
 msgstr "Docker (container)"
+
+msgid "Docker on another computer, over SSH"
+msgstr "Docker su un altro computer, tramite SSH"
+
+msgid "docker+ssh://user@server"
+msgstr "docker+ssh://utente@server"
 
 msgid "Podman (user containers)"
 msgstr "Podman (container dell'utente)"
@@ -4425,3 +5125,7 @@ msgstr ""
 "Premilo da solo per rilasciare tastiera e mouse.\n"
 "\n"
 "Con un altro tasto: F schermo intero, C modalità in scala, G adattamento automatico, A adatta finestra, E schermata, P pausa, T istantanea, S salva stato, H spegni, R riavvia, Canc Ctrl+Alt+Canc, Q chiudi."
+
+#, python-brace-format
+#~ msgid "The image “{image}” does not exist, or it is private."
+#~ msgstr "L'immagine «{image}» non esiste o è privata."

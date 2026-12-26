@@ -11,20 +11,26 @@ import os
 import re
 import shutil
 import socket
+import subprocess
 import time
+from contextlib import contextmanager
 from dataclasses import dataclass
-from urllib.parse import quote, urlencode
+from urllib.parse import quote, urlencode, urlsplit
 
+from . import registries
 from .backend import OFF, PAUSED, RUNNING, BackendError
+from .diagnosis import inspection_text, moment
+from .diagnosis import read as read_diagnosis
 from .i18n import tr, trc
 from .importer import Cancelled
 from .recipes import NewContainer, split_image
 from .usage import Counters
 
 DOCKER, PODMAN = "docker:///system", "podman:///session"
-API = "/v1.41"  # la admiten Docker 20.10 o posterior y Podman 4 o posterior
+API = "/v1.41"  # la admiten Docker 20.10 o posterior y Podman 4 o posterior; si el servicio pide una más nueva, se usa esa
 STATES = {"running": RUNNING, "restarting": RUNNING, "paused": PAUSED}
 MAX_LOG_LINES = 2000
+HELPER = "boxemu.helper"  # contenedores que BoxEmu crea para mirar un volumen, y borra después
 SETTLE = 3  # segundos que debe aguantar un contenedor recién creado de nuevo
 
 
@@ -38,7 +44,16 @@ def socket_path(uri: str) -> str:
 
 
 def is_container_uri(uri: str) -> bool:
-    return uri.partition(":")[0] in ("docker", "podman")
+    return uri.partition(":")[0] in ("docker", "podman", "docker+ssh")
+
+
+def ssh_target(uri: str) -> list[str]:
+    """Argumentos de ssh para «docker+ssh://persona@equipo:puerto»."""
+    parts = urlsplit(uri)
+    who = f"{parts.username}@{parts.hostname}" if parts.username else parts.hostname or ""
+    if not re.fullmatch(r"(?:[\w.][\w.-]*@)?[\w.:][\w.:-]*", who):  # un guion al principio sería una opción de ssh
+        raise BackendError(tr("Unknown container connection: {uri}", uri=uri))
+    return [*(["-p", str(parts.port)] if parts.port else []), who]
 
 
 def _disk_traffic(stats) -> tuple[int, int] | None:
@@ -69,9 +84,10 @@ class Container:
     ports: tuple[str, ...]
     networks: tuple[tuple[str, str], ...]  # (red, IP)
     mounts: tuple[tuple[str, str], ...]  # (destino, origen)
+    compose: tuple[str, str, str] = ()  # (carpeta, archivos, archivos de variables), separados por comas
 
     is_container, is_qemu, has_forwards = True, False, False
-    can = frozenset(("settings", "start", "show", "pause", "reset", "shutdown", "poweroff", "delete"))
+    can = frozenset(("settings", "start", "show", "pause", "reset", "shutdown", "poweroff", "delete", "files"))
     snapshots = 0
 
     @property
@@ -84,7 +100,7 @@ class Container:
 
     @property
     def kind(self):
-        return self.uri.partition(":")[0]
+        return self.uri.partition(":")[0].partition("+")[0]
 
 
 # Puertos internos en los que suele responder una página.
@@ -96,7 +112,10 @@ def web_url(vm) -> str:
     for port in vm.ports if vm.is_container and vm.state == RUNNING else ():
         found = re.match(r"(\d+) → (\d+)/tcp", port)
         if found and found[2] in WEB_PORTS:
-            return f"{'https' if found[2] in ('443', '8443') else 'http'}://localhost:{found[1]}"
+            place = urlsplit(vm.uri).hostname if "+ssh:" in vm.uri else "localhost"
+            if place != "localhost" and tr(" (this computer only)") in port:
+                continue  # solo se puede abrir allá
+            return f"{'https' if found[2] in ('443', '8443') else 'http'}://{place}:{found[1]}"
     return ""
 
 
@@ -133,7 +152,9 @@ def parse_container(uri: str, data: dict) -> Container:
         labels.get("com.docker.compose.service", ""), tuple(sorted(ports)),
         tuple(sorted((n, (v or {}).get("IPAddress", "")) for n, v in networks.items())),
         tuple(sorted((m.get("Destination", ""), m.get("Name") or m.get("Source", ""))
-                     for m in data.get("Mounts") or [])))
+                     for m in data.get("Mounts") or [])),
+        tuple(labels.get(f"com.docker.compose.project.{k}", "") for k in ("working_dir", "config_files", "environment_file"))
+        if labels.get("com.docker.compose.project") else ())
 
 
 def plain_text(text: str) -> str:
@@ -155,6 +176,10 @@ class NotFound(BackendError):
     pass
 
 
+class OldApi(BackendError):
+    pass
+
+
 class _UnixConnection(http.client.HTTPConnection):
     def __init__(self, path, timeout):
         super().__init__("localhost", timeout=timeout)
@@ -166,27 +191,80 @@ class _UnixConnection(http.client.HTTPConnection):
         self.sock.connect(self._path)
 
 
+class _SshConnection(http.client.HTTPConnection):
+    """Como el propio programa docker: `docker system dial-stdio` une su entrada y salida con el servicio de allá."""
+
+    def __init__(self, target, timeout):
+        super().__init__("localhost", timeout=timeout)
+        self._target, self._process, self._answering = target, None, False
+
+    def connect(self):
+        self.sock, far = socket.socketpair()
+        self.sock.settimeout(self.timeout)
+        # Una sola conexión para todas las consultas; se cierra sola al minuto de no usarla.
+        shared = os.path.join(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}"), "boxemu-ssh-%C")
+        with far:
+            self._process = subprocess.Popen(
+                ["ssh", "-T", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", "-o", "ControlMaster=auto", "-o", f"ControlPath={shared}",
+                 "-o", "ControlPersist=60", *self._target, "docker", "system", "dial-stdio"], stdin=far, stdout=far, stderr=subprocess.PIPE)
+
+    def getresponse(self):
+        self._answering = True
+        try:
+            return super().getresponse()
+        except ConnectionError:
+            try:
+                self._process.wait(2)
+                # La conexión compartida hereda esta salida y no la cierra: se lee solo lo que haya.
+                os.set_blocking(self._process.stderr.fileno(), False)
+                said = (self._process.stderr.read() or b"").decode(errors="replace").strip()
+            except subprocess.TimeoutExpired:
+                said = ""
+            raise ConnectionError(said or tr("the other computer did not answer")) from None
+        finally:
+            self._answering = False
+
+    def close(self):
+        super().close()
+        # Si la respuesta no dice su tamaño, getresponse() llama aquí antes de que se lea: ssh tiene que seguir.
+        if self._process and not self._answering:
+            self._process.stderr.close()
+            if self._process.poll() is None:
+                self._process.terminate()
+            self._process.wait()
+            self._process = None
+
+
 class ContainerHost:
     can_create = can_import = session = False  # las máquinas virtuales tienen su propio asistente
     local = True
     limits = cpus = None
+    api = API
+    _processors = 0
 
     def __init__(self, uri: str):
         self.uri = uri
-        self.path = socket_path(uri)
-        self.scheme = uri.partition(":")[0]
+        self.scheme, plus, _ = uri.partition(":")[0].partition("+")
+        self.local = not plus
+        self.ssh = ssh_target(uri) if plus else []
+        self.path = "" if plus else socket_path(uri)
 
-    def _call(self, method, path, timeout=20, body=None, on_line=None, **query) -> bytes:
-        """on_line recibe cada línea de una respuesta larga en cuanto llega."""
-        conn = _UnixConnection(self.path, timeout)
+    def _connect(self, timeout) -> http.client.HTTPConnection:
+        return _UnixConnection(self.path, timeout) if self.local else _SshConnection(self.ssh, timeout)
+
+    @contextmanager
+    def _open(self, method, path, /, timeout=20, body=None, headers=None, **query):
+        """La respuesta sin leer, para lo que no cabe en memoria. body: bytes o un archivo, que se envía por partes."""
+        conn = self._connect(timeout)
         try:
-            conn.request(method, f"{API}{path}" + (f"?{urlencode(query)}" if query else ""),
-                         None if body is None else json.dumps(body), {"Content-Type": "application/json"})
+            chunked = hasattr(body, "read")
+            conn.request(method, f"{self.api}{path}" + (f"?{urlencode(query)}" if query else ""), body,
+                         {"Content-Type": "application/json", **({"Transfer-Encoding": "chunked"} if chunked else {}), **(headers or {})},
+                         encode_chunked=chunked)
             answer = conn.getresponse()
-            if on_line and answer.status < 400:
-                for line in answer:
-                    on_line(line)
-            body = answer.read()
+            if answer.status >= 400:
+                self._fail(answer.status, answer.read())
+            yield answer
         except PermissionError:
             raise BackendError(tr("No permission to use {engine}. See Help → Check computer.",
                                   engine=self.scheme.capitalize())) from None
@@ -194,16 +272,44 @@ class ContainerHost:
             raise BackendError(tr("{engine} is not running.", engine=self.scheme.capitalize())) from None
         except TimeoutError:
             raise BackendError(tr("{engine} is taking too long to respond.", engine=self.scheme.capitalize())) from None
+        except (http.client.HTTPException, ConnectionError) as exc:
+            raise BackendError(tr("The connection with {engine} was cut: {exc}", engine=self.scheme.capitalize(), exc=exc)) from None
         finally:
             conn.close()
-        if answer.status >= 400:
-            try:
-                message = json.loads(body)["message"]
-            except (ValueError, KeyError, TypeError):
-                message = body.decode(errors="replace")[:300]
-            raise (NotFound if answer.status == 404 else BackendError)(message or tr("Error {status}",
-                                                                                     status=answer.status))
-        return body
+
+    @staticmethod
+    def _fail(status, body):
+        try:
+            message = json.loads(body)["message"]
+        except (ValueError, KeyError, TypeError):
+            message = body.decode(errors="replace")[:300]
+        kind = NotFound if status == 404 else OldApi if status == 400 and "too old" in message else BackendError
+        raise kind(message or tr("Error {status}", status=status))
+
+    def _call(self, method, path, /, timeout=20, body=None, on_line=None, headers=None, **query) -> bytes:
+        """on_line recibe cada línea de una respuesta larga en cuanto llega."""
+        data = None if body is None else json.dumps(body).encode()
+        try:
+            with self._open(method, path, timeout, data, headers, **query) as answer:
+                if on_line:
+                    for line in answer:
+                        on_line(line)
+                return answer.read()
+        except OldApi:
+            if self.api == API and self._newer_api():
+                return self._call(method, path, timeout, body, on_line, headers, **query)
+            raise
+
+    def _newer_api(self) -> bool:
+        """La más antigua que admite el servicio, para que las respuestas sean lo más parecidas posible."""
+        conn = self._connect(20)
+        try:
+            conn.request("GET", "/version")
+            version = json.loads(conn.getresponse().read()).get("MinAPIVersion", "")
+        finally:
+            conn.close()
+        self.api = f"/v{version}" if re.fullmatch(r"\d+\.\d+", version) else self.api
+        return self.api != API
 
     def _post(self, uuid, action, **query):
         self._call("POST", f"/containers/{quote(uuid, safe='')}/{action}", 90, **query)
@@ -211,7 +317,7 @@ class ContainerHost:
     # --- Consulta ---------------------------------------------------------------------
     def list_vms(self) -> list[Container]:
         found = json.loads(self._call("GET", "/containers/json", all=1))
-        return sorted((parse_container(self.uri, c) for c in found), key=lambda c: c.name.lower())
+        return sorted((parse_container(self.uri, c) for c in found if HELPER not in (c.get("Labels") or {})), key=lambda c: c.name.lower())
 
     def get(self, uuid) -> Container:
         found = next((c for c in self.list_vms() if c.uuid == uuid), None)
@@ -219,13 +325,34 @@ class ContainerHost:
             raise BackendError(tr("The container no longer exists."))
         return found
 
-    def log_text(self, vm, lines=MAX_LOG_LINES) -> str:
-        return decode_log(self._call("GET", f"/containers/{vm.uuid}/logs", stdout=1, stderr=1,
-                                     tail=lines))
+    def log_text(self, vm, lines=MAX_LOG_LINES, times=False) -> str:
+        text = decode_log(self._call("GET", f"/containers/{vm.uuid}/logs", stdout=1, stderr=1, tail=lines, timestamps=int(times)))
+        return re.sub(r"(?m)^\d{4}-\S+Z", lambda m: f"{moment(m[0]):%Y-%m-%d %H:%M:%S} ", text) if times else text
 
-    @staticmethod
-    def processors() -> int:
-        return os.cpu_count() or 1
+    def diagnosis(self, uuid):
+        """Lo que se puede saber de un contenedor sin tocarlo. Recorrer sus archivos tarda algo si son muchos."""
+        info, top, changes = self._inspect(uuid), None, None
+        path = f"/containers/{quote(uuid, safe='')}"
+        try:
+            if info["State"].get("Running"):
+                top = json.loads(self._call("GET", f"{path}/top", ps_args="-eo pid,user,%cpu,%mem,etime,args"))
+        except BackendError:
+            pass  # terminó mientras tanto, o su sistema no lo admite
+        try:
+            changes = json.loads(self._call("GET", f"{path}/changes", 60))
+        except BackendError:
+            pass
+        return read_diagnosis(info, top, changes)
+
+    def inspection(self, uuid) -> str:
+        return inspection_text(self._inspect(uuid))
+
+    def processors(self) -> int:
+        if self.local:
+            return os.cpu_count() or 1
+        if not self._processors:
+            self._processors = json.loads(self._call("GET", "/info")).get("NCPU") or 1
+        return self._processors
 
     def counters(self) -> dict[str, Counters]:
         """Consumo acumulado de lo encendido, por id."""
@@ -348,9 +475,36 @@ class ContainerHost:
             if progress and layers:
                 progress(100 * sum(a for a, _ in layers.values()) / sum(b for _, b in layers.values()))
         try:
-            self._call("POST", "/images/create", 120, on_line=on_line, fromImage=name, tag=tag or "latest")
+            self._call("POST", "/images/create", 120, on_line=on_line, headers=registries.header(image, self.scheme),
+                       fromImage=name, tag=tag or "latest")
         except NotFound:
-            raise BackendError(tr("The image “{image}” does not exist, or it is private.", image=image)) from None
+            raise BackendError(tr("The image “{image}” does not exist, or it is private. If it is yours, sign in in Containers → Private "
+                                  "registries.", image=image)) from None
+
+    def upload(self, image, target, progress=None, cancelled=None):
+        """Pone a una imagen otro nombre, si hace falta, y la sube a su registro."""
+        name, tag = split_image(target)
+        tag = tag or "latest"
+        if not re.fullmatch(r"[a-z0-9][\w.\-/:]*", name) or "@" in target:
+            raise BackendError(tr("Write a valid image, for example “postgres:17”."))
+        if f"{name}:{tag}" != image:
+            self._call("POST", f"/images/{quote(image)}/tag", 60, repo=name, tag=tag)
+        layers: dict[str, tuple[int, int]] = {}
+
+        def on_line(line):
+            if cancelled and cancelled():
+                raise Cancelled
+            event = json.loads(line) if line.strip() else {}
+            if event.get("error"):
+                raise BackendError(event["error"])
+            detail = event.get("progressDetail") or {}
+            if detail.get("total"):
+                layers[event.get("id", "")] = min(detail["current"], detail["total"]), detail["total"]
+                if progress:
+                    progress(100 * sum(a for a, _ in layers.values()) / sum(b for _, b in layers.values()))
+        # Docker exige la cabecera aunque el registro no pida clave.
+        self._call("POST", f"/images/{quote(name)}/push", 600, on_line=on_line,
+                   headers=registries.header(target, self.scheme) or {"X-Registry-Auth": "e30="}, tag=tag)
 
     def create(self, spec: NewContainer, progress=None, cancelled=None) -> str:
         """Crea el contenedor y, si se pidió, lo inicia. Si no arranca, no deja restos."""
@@ -373,6 +527,10 @@ class ContainerHost:
     def _inspect(self, uuid) -> dict:
         return json.loads(self._call("GET", f"/containers/{quote(uuid, safe='')}/json"))
 
+    def configuration_image(self, uuid) -> str:
+        """La imagen con la que se creó, tal como se escribió."""
+        return self._inspect(uuid)["Config"]["Image"]
+
     def configuration(self, uuid):
         from .container_config import Current
         info, machine = self._inspect(uuid), json.loads(self._call("GET", "/info"))
@@ -385,7 +543,27 @@ class ContainerHost:
         return Current(info, self.image_details(info["Image"]), machine["MemTotal"], machine["NCPU"], used, sharing,
                        (self.image_details(info["Config"]["Image"]) or {}).get("Id", ""))
 
-    def reconfigure(self, uuid, new) -> tuple[str, str]:
+    def update_image(self, uuid, progress=None, cancelled=None) -> tuple[str, str]:
+        """Descarga lo último de su misma etiqueta y lo crea de nuevo. Devuelve lo mismo que reconfigure()."""
+        now = self.configuration(uuid)
+        if reason := now.fixed_reason():
+            raise BackendError(reason)
+        self.pull(now.settings.image, progress, cancelled)
+        if cancelled and cancelled():
+            raise Cancelled
+        now = self.configuration(uuid)
+        if now.tag_id == now.info["Image"]:
+            return uuid, ""  # ya estaba al día
+        return self._rebuild(uuid, now, now.settings, {c.name for c in self.list_vms()}, True)
+
+    def published_digest(self, image) -> str:
+        """Resumen de lo que ofrece ahora su registro, sin descargarlo."""
+        if self.scheme == "podman":  # su API no tiene esta consulta
+            raise BackendError(tr("Podman cannot check it without downloading it. Update it to get the latest one."))
+        return json.loads(self._call("GET", f"/distribution/{quote(image)}/json", 30, headers=registries.header(image, self.scheme)))[
+            "Descriptor"]["digest"]
+
+    def reconfigure(self, uuid, new, progress=None, cancelled=None) -> tuple[str, str]:
         """Aplica los cambios. Devuelve (contenedor, el anterior si hubo que crearlo de nuevo)."""
         now = self.configuration(uuid)
         if problem := new.problem():
@@ -394,6 +572,8 @@ class ContainerHost:
         if new.name != now.settings.name and new.name in names:
             raise BackendError(tr("A container named “{name}” already exists.", name=new.name))
         if new.rebuilds(now.settings):
+            if new.image != now.settings.image and self.image_details(new.image) is None:
+                self.pull(new.image, progress, cancelled)
             return self._rebuild(uuid, now, new, names)
         if body := now.update_body(new):
             self._call("POST", f"/containers/{uuid}/update", 60, body)
@@ -401,11 +581,11 @@ class ContainerHost:
             self._post(uuid, "rename", name=new.name)
         return uuid, ""
 
-    def _rebuild(self, uuid, now, new, names) -> tuple[str, str]:
+    def _rebuild(self, uuid, now, new, names, renew=False) -> tuple[str, str]:
         """Aparta el actual, crea otro con los cambios y, si no funciona, deja todo como estaba."""
         if reason := now.fixed_reason():
             raise BackendError(reason)
-        body, networks = now.rebuild_body(new)
+        body, networks = now.rebuild_body(new, renew)
         state, fresh, moved = now.info["State"], "", False
         ran = state["Running"] or state.get("Restarting", False)
         try:
@@ -476,11 +656,27 @@ class ContainerHost:
         self._call("DELETE", f"/containers/{quote(uuid, safe='')}", 60, v=int(with_volumes))
         return []
 
+    def cli(self) -> list[str]:
+        """El programa del motor, apuntando al mismo servicio que usa BoxEmu."""
+        if not self.local:
+            parts = urlsplit(self.uri)
+            return [self.scheme, "-H", f"ssh://{parts.netloc}"]
+        return [self.scheme, *(["-H", f"unix://{self.path}"] if self.scheme == "docker" else [])]
+
+    def execute(self, uuid, command, timeout=30) -> str:
+        """Ejecuta algo dentro y da lo que escribió. Falla si termina con error."""
+        made = json.loads(self._call("POST", f"/containers/{uuid}/exec", body={"Cmd": command, "AttachStdout": True, "AttachStderr": True}))
+        raw = self._call("POST", f"/exec/{made['Id']}/start", timeout, {"Detach": False, "Tty": False})
+        text = decode_log(raw)
+        code = json.loads(self._call("GET", f"/exec/{made['Id']}/json")).get("ExitCode")
+        if code:
+            raise BackendError(text.strip()[-600:] or tr("Error {status}", status=code))
+        return text
+
     def terminal_command(self, uuid) -> list[str]:
         if not shutil.which(self.scheme):
             raise BackendError(tr("The program “{scheme}” is missing.", scheme=self.scheme))
-        target = ["-H", f"unix://{self.path}"] if self.scheme == "docker" else []
-        return [self.scheme, *target, "exec", "-it", uuid, "sh", "-c",
+        return [*self.cli(), "exec", "-it", uuid, "sh", "-c",
                 "command -v bash >/dev/null && exec bash || exec sh"]
 
 

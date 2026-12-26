@@ -1,22 +1,27 @@
 """Diálogo «Nuevo contenedor», con recomendaciones según la imagen."""
+import re
 import threading
 from dataclasses import replace
 
 from PySide6.QtCore import Qt, QTimer, Signal
-from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout,
-                               QHBoxLayout, QHeaderView, QLabel, QLineEdit, QProgressBar, QPushButton,
+from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout,
+                               QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit, QProgressBar, QPushButton,
                                QSpinBox, QTableWidget, QTabWidget, QVBoxLayout, QWidget)
 
-from .. import recipes
+from .. import docker_run, recipes
 from ..backend import explain
 from ..i18n import tr
 from ..importer import Cancelled
-from ..recipes import RESTART, Mount, NewContainer, Port
+from ..recipes import DRI, NVIDIA, RESTART, Mount, NewContainer, Port
 from .hub_dialog import HubDialog
 from .icons import engine_icon, icon
 from .tasks import on_ui, run_async
 from .widgets import Expander
 from .wizard import Recommended, mode_switch, warning_label
+
+
+HIDDEN = {"devices": "--device", "caps": "--cap-add", "labels": "--label", "hosts": "--add-host", "entrypoint": "--entrypoint",
+          "workdir": "--workdir", "shm": "--shm-size", "privileged": "--privileged", "init": "--init", "tty": "--tty"}
 
 
 class RowTable(QWidget):
@@ -120,6 +125,18 @@ class ContainerDialog(QDialog):
         self.restart = QComboBox()
         for key, text in RESTART.items():
             self.restart.addItem(text, key)
+        self.cpus = QDoubleSpinBox(maximum=256, singleStep=0.5, decimals=2, specialValueText=tr("No limit"))
+        self.network, self.user, self.hostname = QComboBox(), QLineEdit(), QLineEdit()
+        self.user.setPlaceholderText(tr("The one included in the image"))
+        self.hostname.setPlaceholderText(tr("Automatic"))
+        self.health = QLineEdit(placeholderText=tr("For example: curl -f http://localhost/"))
+        self.health.setToolTip(tr("Docker runs it every 30 seconds inside the container; if it fails, it is marked as having problems."))
+        self.gpu = QComboBox()
+        for key, text in ((NVIDIA, tr("NVIDIA (needs its Container Toolkit)")), (DRI, tr("Intel or AMD"))):
+            self.gpu.addItem(text, key)
+        self.gpu.insertItem(0, tr("None"), "")
+        self.gpu.setCurrentIndex(0)
+        self._pasted = NewContainer("", "")  # lo que trajo un «docker run» y no tiene casilla
         self.memory = QSpinBox(maximum=1 << 20, singleStep=128, suffix=" MB", specialValueText=tr("No limit"))
         self.start = QCheckBox(tr("Start when finished"), checked=True)
         self.ports = RowTable([tr("On this computer"), tr("In the container"), tr("Protocol"), tr("Access")], _port_row,
@@ -143,17 +160,24 @@ class ContainerDialog(QDialog):
         row.setContentsMargins(0, 0, 0, 0)
         row.addWidget(self.image, 1)
         row.addWidget(search)
+        row.addWidget(QPushButton(tr("Paste docker run…"), autoDefault=False, clicked=self._paste))
         top, general = QFormLayout(), QWidget()
         for label, widget in ((tr("Connection:"), self.host), (tr("Image:"), self.picker), ("", self.origin),
                               (tr("Name:"), self.name)):
             top.addRow(label, widget)
         form = QFormLayout(general)
         for label, widget in ((tr("Command:"), self.command), (tr("Automatic restart:"), self.restart),
-                              (tr("Memory limit:"), self.memory), ("", self.start)):
+                              (tr("Memory limit:"), self.memory), (tr("Processor limit:"), self.cpus), ("", self.start)):
+            form.addRow(label, widget)
+        more = QWidget()
+        form = QFormLayout(more)
+        for label, widget in ((tr("Network:"), self.network), (tr("User:"), self.user), (tr("Computer name:"), self.hostname),
+                              (tr("Health check:"), self.health), (tr("Graphics card:"), self.gpu)):
             form.addRow(label, widget)
         self.tabs = QTabWidget()
         for widget, name, title in ((general, "general", tr("General")), (self.ports, "network", tr("Ports")),
-                                    (self.mounts, "storage", tr("Volumes")), (self.env, "notes", tr("Variables"))):
+                                    (self.mounts, "storage", tr("Volumes")), (self.env, "notes", tr("Variables")),
+                                    (more, "settings", tr("Advanced"))):
             self.tabs.addTab(widget, icon(name), title)
         self.status, self.bar = QLabel(wordWrap=True, textFormat=Qt.PlainText), QProgressBar(visible=False)
         self.box = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
@@ -184,6 +208,8 @@ class ContainerDialog(QDialog):
         self.command.textEdited.connect(lambda: self._edited("command"))
         self.restart.activated.connect(lambda: self._edited("restart"))
         self.memory.valueChanged.connect(lambda: self._edited("memory"))
+        for signal in (self.cpus.valueChanged, self.network.currentIndexChanged, self.hostname.textChanged):
+            signal.connect(lambda *_: self._check())
         self.image.setEditText(image)
         self._host_changed()
 
@@ -212,6 +238,14 @@ class ContainerDialog(QDialog):
                 self.image.addItem(f"{name}:{recipe.tag}")
         self.image.setEditText(text)
         self.image.blockSignals(False)
+        chosen = self.network.currentData()
+        self.network.blockSignals(True)
+        self.network.clear()
+        self.network.addItem(tr("The usual one"), "")
+        for name in self._entry()[5] if len(self._entry()) > 5 else ():
+            self.network.addItem(name, name)
+        self.network.setCurrentIndex(max(0, self.network.findData(chosen)))
+        self.network.blockSignals(False)
         self._image_changed()
 
     def _image_changed(self, *_):
@@ -247,7 +281,8 @@ class ContainerDialog(QDialog):
         image, names = self.image.currentText().strip(), {c.name for c in self._entry()[3]}
         name = self.name.text().strip() if "name" in self._touched else (
             recipes.suggest_name(image, names) if image else "")
-        self.tips, why = recipes.recommend(image, name, self._details, self._taken_ports())
+        self.tips, why = recipes.recommend(image, name, self._details, self._taken_ports(),
+                                             **({} if self._entry()[0].local else {"free": lambda *_: True}))
         # La contraseña propuesta no debe cambiar mientras se escribe.
         self.tips = replace(self.tips, env=tuple((k, self._secrets.setdefault(k, v)) for k, v in self.tips.env))
         recipe = recipes.recipe_for(image)
@@ -275,17 +310,58 @@ class ContainerDialog(QDialog):
         self._touched &= {"name"}
         self._fill(self._touched)
 
+    def _paste(self):
+        clip = QApplication.clipboard().text()
+        text, ok = QInputDialog.getMultiLineText(self, tr("Paste docker run"), tr("Paste the command as it appears in the image's instructions:"),
+                                                 clip if re.search(r"\b(docker|podman)\b.*\brun\b", clip) else "")
+        if ok and text.strip():
+            try:
+                self.fill_from(*docker_run.parse(text, {c.name for c in self._entry()[3]}))
+            except Exception as exc:
+                self.status.setText(explain(exc))
+
+    def fill_from(self, spec: NewContainer, ignored=()):
+        self._touched |= {"name", "ports", "mounts", "env", "command", "restart", "memory"}
+        self._pasted, self._setting = spec, True
+        self.name.setText(spec.name)
+        self.image.setEditText(spec.image)
+        self.ports.set_values(spec.ports)
+        self.mounts.set_values(spec.mounts)
+        self.env.set_values(spec.env)
+        self.command.setText(spec.command)
+        self.restart.setCurrentIndex(self.restart.findData(spec.restart))
+        self.memory.setValue(spec.memory)
+        self.cpus.setValue(spec.cpus)
+        if spec.network and self.network.findData(spec.network) < 0:
+            self.network.addItem(spec.network, spec.network)
+        self.network.setCurrentIndex(max(0, self.network.findData(spec.network)))
+        self.user.setText(spec.user)
+        self.hostname.setText(spec.hostname)
+        self.health.setText(spec.health)
+        self.gpu.setCurrentIndex(self.gpu.findData(spec.gpu))
+        self._setting = False
+        self.more.setChecked(True)  # para que se vea lo que trae
+        kept = [text for name, text in HIDDEN.items() if getattr(spec, name)]
+        self.status.setText("\n".join(filter(None, (
+            kept and tr("It also applies, although it is not shown here: {parts}", parts=", ".join(kept)),
+            ignored and tr("This part of the command is not applied: {parts}", parts=", ".join(ignored))))))
+        self._check()
+
     def spec(self) -> NewContainer:
-        return NewContainer(self.name.text().strip(), self.image.currentText().strip(), self.ports.values(),
-                            self.mounts.values(), self.env.values(), self.command.text().strip(),
-                            self.restart.currentData(), self.memory.value(), self.start.isChecked())
+        return replace(self._pasted, name=self.name.text().strip(), image=self.image.currentText().strip(), ports=self.ports.values(),
+                       mounts=self.mounts.values(), env=self.env.values(), command=self.command.text().strip(),
+                       restart=self.restart.currentData(), memory=self.memory.value(), start=self.start.isChecked(),
+                       cpus=self.cpus.value(), network=self.network.currentData() or "", user=self.user.text().strip(),
+                       hostname=self.hostname.text().strip(), health=self.health.text().strip(), gpu=self.gpu.currentData())
 
     def _check(self):
         spec = self.spec()
-        self.panel.apply.setVisible(replace(self.tips, start=spec.start) != spec)
+        shown = {f: getattr(spec, f) for f in ("name", "image", "ports", "mounts", "env", "command", "restart", "memory")}
+        self.panel.apply.setVisible(replace(self.tips, **shown) != self.tips)
         self.ok.setEnabled(bool(spec.image and spec.name) and not self._working)
         texts = recipes.warnings(spec, self._taken_ports(), {c.name for c in self._entry()[3]},
-                                 self._entry()[4], self._details) if spec.image else []
+                                 self._entry()[4], self._details,
+                                 recipes.port_free if self._entry()[0].local else lambda *_: True) if spec.image else []
         self.warning.setText("\n".join(texts))
         self.warning.setVisible(bool(texts))
 

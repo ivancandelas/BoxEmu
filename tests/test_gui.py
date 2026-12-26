@@ -338,11 +338,11 @@ class GuiTest(unittest.TestCase):
         window = MainWindow([])
         self.addCleanup(window.close)
         window.resize(700, 400)
-        log, text = window.log, "\n".join(f"línea {n}" for n in range(300))
-        window._show_log(text, False)
+        log, text = window.log.view, "\n".join(f"línea {n}" for n in range(300))
+        window.log.show_text(text, False)
         bar = log.verticalScrollBar()
         self.assertEqual(bar.value(), bar.maximum())
-        window._show_log(text + "\nnueva", True)
+        window.log.show_text(text + "\nnueva", True)
         self.assertTrue(log.toPlainText().endswith("299\nnueva"))
         self.assertEqual(bar.value(), bar.maximum())  # sigue el final
         bar.setValue(10)
@@ -351,11 +351,11 @@ class GuiTest(unittest.TestCase):
         cursor.setPosition(7, cursor.MoveMode.KeepAnchor)
         log.setTextCursor(cursor)
         bar.setValue(10)
-        window._show_log(text + "\nnueva\notra", True)
+        window.log.show_text(text + "\nnueva\notra", True)
         self.assertEqual((log.textCursor().selectedText(), bar.value()), ("línea 0", 10))
-        window._show_log("otro registro", True)
+        window.log.show_text("otro registro", True)
         self.assertTrue(log.toPlainText().endswith("otra"))  # se está copiando
-        window._show_log("de otra máquina", False)
+        window.log.show_text("de otra máquina", False)
         self.assertEqual(log.toPlainText(), "de otra máquina")
 
     def test_autostart(self):

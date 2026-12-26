@@ -6,10 +6,12 @@ import secrets
 import shlex
 import socket
 from dataclasses import dataclass, replace
+from pathlib import Path
 
 from .i18n import tr, trc
 
 KEEP_ALIVE = "sleep infinity"
+NVIDIA, DRI = "nvidia", "dri"
 RESTART = {"unless-stopped": tr("Always, unless you stop it"), "no": tr("Never"),
            "on-failure": tr("Only if it fails"), "always": tr("Always")}
 
@@ -40,6 +42,23 @@ class NewContainer:
     restart: str = "no"
     memory: int = 0  # MiB; 0 = sin límite
     start: bool = True
+    cpus: float = 0  # 0 = sin límite
+    network: str = ""  # vacía: la de costumbre
+    user: str = ""
+    hostname: str = ""
+    health: str = ""  # orden que comprueba si funciona; vacía: la de la imagen
+    gpu: str = ""  # NVIDIA | DRI
+    # Lo que solo llega de un «docker run» pegado:
+    devices: tuple[str, ...] = ()  # /dev/x[:/dev/y[:rwm]]
+    caps: tuple[str, ...] = ()
+    labels: tuple[tuple[str, str], ...] = ()
+    hosts: tuple[str, ...] = ()  # nombre:IP
+    entrypoint: str = ""
+    workdir: str = ""
+    shm: int = 0  # MiB
+    privileged: bool = False
+    init: bool = False
+    tty: bool = False
 
     def problem(self) -> str:
         """Motivo por el que no se puede crear, o vacío."""
@@ -61,9 +80,13 @@ class NewContainer:
             if not key or "=" in key:
                 return tr("Invalid variable name: {value}", value=key or trc("name", "(empty)"))
         try:
-            shlex.split(self.command)
+            shlex.split(self.command), shlex.split(self.entrypoint)
         except ValueError:
             return tr("The command has an unclosed quote.")
+        if self.hostname and not re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9.-]{0,61}[A-Za-z0-9])?", self.hostname):
+            return tr("The computer name can only have unaccented letters, digits, dots and hyphens.")
+        if self.network == "host" and self.ports:
+            return tr("With the “host” network there are no ports to connect: the container uses those of this computer directly.")
         return ""
 
     def to_api(self) -> dict:
@@ -80,9 +103,35 @@ class NewContainer:
                 "ExposedPorts": {k: {} for k in bindings}, "HostConfig": host}
         if self.command:
             body["Cmd"] = shlex.split(self.command)
+        self._add_more(body, host)
         if self.command == KEEP_ALIVE:
             host["Init"] = True  # si no, «sleep» ignora la orden de terminar
         return body
+
+    def _add_more(self, body, host):
+        if self.cpus:
+            host["NanoCpus"] = round(self.cpus * 1e9)
+        if self.network:
+            host["NetworkMode"] = self.network
+        for key, value in (("User", self.user), ("Hostname", self.hostname), ("WorkingDir", self.workdir), ("Tty", self.tty),
+                           ("OpenStdin", self.tty), ("Labels", dict(self.labels)), ("Entrypoint", shlex.split(self.entrypoint))):
+            if value:
+                body[key] = value
+        if self.health:
+            body["Healthcheck"] = {"Test": ["CMD-SHELL", self.health], "Interval": 30 * 10**9, "Timeout": 10 * 10**9, "Retries": 3}
+        devices = [d.split(":") for d in self.devices] + ([["/dev/dri"]] if self.gpu == DRI else [])
+        if devices:
+            host["Devices"] = [{"PathOnHost": d[0], "PathInContainer": d[1] if len(d) > 1 else d[0],
+                                "CgroupPermissions": d[2] if len(d) > 2 else "rwm"} for d in devices]
+        if self.gpu == DRI:  # el programa puede no ser root: necesita el grupo dueño de la tarjeta
+            groups = {str(p.stat().st_gid) for p in Path("/dev/dri").glob("render*")}
+            host["GroupAdd"] = sorted(groups)
+        if self.gpu == NVIDIA:
+            host["DeviceRequests"] = [{"Driver": "", "Count": -1, "Capabilities": [["gpu"]]}]
+        for key, value in (("CapAdd", list(self.caps)), ("ExtraHosts", list(self.hosts)), ("ShmSize", self.shm * 2**20),
+                           ("Privileged", self.privileged), ("Init", self.init)):
+            if value:
+                host[key] = value
 
 
 @dataclass(frozen=True)
@@ -245,6 +294,10 @@ def warnings(spec: NewContainer, taken_ports=(), names=(), volumes=(), details: 
             found.append(tr("The volume “{source}” already exists: its current data will be used.", source=m.source))
     if recipe and recipe.secret and not dict(spec.env).get(recipe.secret):
         found.append(tr("{secret} is missing: the container would not start.", secret=recipe.secret))
+    if spec.privileged:
+        found.append(tr("It asks for full control of this computer (--privileged): only if you trust its image."))
+    elif any(m.source in ("/", "/var/run/docker.sock", "/run/docker.sock") for m in spec.mounts):
+        found.append(tr("It gives the container full control of this computer: only if you trust its image."))
     if spec.image and split_image(spec.image)[1] in ("", "latest"):
         found.append(tr("Without a fixed version, the image may change when you update it."))
     return found

@@ -54,6 +54,19 @@ In a Docker or Podman container's Settings, the name, memory, processors and aut
 Changing ports, volumes or variables recreates it, and the previous one stays in the trash; for
 Compose containers they are only shown, because they are changed in the Compose file.
 
+The “Containers” menu gathers the rest of the Docker work:
+
+- **Compose projects**: create one, edit its files and `.env` (checked before saving), apply them, rebuild, delete its containers and
+  read the log of all its services together.
+- **Updates**: see which containers have a newer image for the same tag and update the ones you choose, keeping their volumes and options.
+- **Free up space**: what no container uses and how much it takes up, with nothing selected for you.
+- **Build** an image from a Dockerfile, **upload** it, and sign in to **private registries**.
+
+A container's “Diagnosis” tab says in plain words why it stopped, whether it is healthy, what it is running and what it wrote outside its
+volumes. “Files…” browses it and copies files in and out; in “Disks and images”, the same for a volume, which can also be backed up to a
+`.tar.gz` and restored into a new one. When creating a container you can paste a `docker run` command: BoxEmu fills in the form and
+says what it does not apply. File → Add connection also reaches Docker on another computer over SSH.
+
 VirtualBox machines are started, paused, saved and shut down from BoxEmu; their settings are changed
 in VirtualBox. A QEMU started by hand also appears: it can always be terminated and, with
 `-qmp unix:control.sock,server,nowait`, also paused, restarted and shut down.
@@ -139,6 +152,10 @@ its file, run the program again and add the language to `NAMES` in `boxemu/i18n.
 - `boxemu/backend.py`: libvirt operations, without Qt.
 - `boxemu/containers.py`: Docker and Podman through their local API; `hub.py` searches Docker Hub.
 - `boxemu/container_config.py`: settings of an existing container, applied live or by recreating it.
+- `boxemu/compose.py`: Compose projects, with the `docker compose` program; `docker_run.py` reads a pasted `docker run`.
+- `boxemu/container_files.py`: files of containers and volumes, and volume backups.
+- `boxemu/image_updates.py`, `cleanup.py`, `diagnosis.py` and `registries.py`: newer images, unused space, why a container
+  stopped, and private registries.
 - `boxemu/external.py`: VirtualBox and standalone QEMU.
 - `boxemu/coexist.py`: shares cores between VirtualBox and KVM.
 - `boxemu/osinfo.py`, `advice.py` and `recipes.py`: recognize systems and recommend.
@@ -176,7 +193,7 @@ Pushing a `v1.2.3` tag that matches `__version__` builds, tests and publishes th
 
     python3 -m unittest                       # quick
     BOXEMU_QEMU_TESTS=1 python3 -m unittest   # with disposable QEMU machines
-    BOXEMU_DOCKER_TESTS=1 python3 -m unittest tests.test_containers
+    BOXEMU_DOCKER_TESTS=1 python3 -m unittest tests.test_containers   # also test_compose, test_gui_docker…
 
 ## Limitations
 
@@ -211,7 +228,15 @@ Pushing a `v1.2.3` tag that matches `__version__` builds, tests and publishes th
 - Docker networks cannot be edited: Docker does not allow it. VirtualBox networks do not appear yet.
 - VMware machines can only be imported; they are not listed or controlled yet.
 - On the system connection, cancelling a clone waits for the current disk to finish.
-- Only public images are downloaded from Docker Hub.
+- Compose needs its program (`docker compose`). A project whose files are not on this computer can only be started and stopped. A
+  service removed from the file keeps its container: BoxEmu tells you, but does not delete it.
+- Private registries were tried with a registry of our own, not with Docker Hub, GitHub or GitLab. The Docker Hub search only shows
+  public images. BoxEmu does not store passwords: `docker login` does.
+- Podman cannot check for newer images without downloading them, and its pods are not shown.
+- Docker on another computer needs key access over SSH and the `docker` program there. Compose files, building and registries only
+  work with the engine of this computer.
+- Listing files needs the container running and a shell in its image. Copying files needs Python 3.10.12, 3.11.4 or 3.12.
+- Graphics cards in containers (NVIDIA, Intel or AMD) have not been tried.
 - LXC containers: only Incus on this computer. Its virtual machines, snapshots, networks and storage do not appear, and LXD and Proxmox
   are not supported. A user in the “incus” group but not in “incus-admin” cannot forward ports. If Docker is on the same computer, its
   firewall may leave them without Internet: BoxEmu shows the command that allows it, but does not change the firewall itself.

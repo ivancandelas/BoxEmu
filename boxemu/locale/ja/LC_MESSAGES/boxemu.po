@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 17:14-0600\n"
+"POT-Creation-Date: 2026-12-25 17:49-0600\n"
 "Language: ja\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -384,6 +384,19 @@ msgstr "ディスクは復元されましたが、UEFI の起動設定は復元�
 msgid "With this version of libvirt, a snapshot whose name has spaces or accents can only be deleted with the machine powered off."
 msgstr "このバージョンの libvirt では、名前に空白や英数字以外の文字を含むスナップショットは、マシンの電源がオフのときだけ削除できます。"
 
+msgid "Not used for a week"
+msgstr "1 週間使われていないもの"
+
+msgid "All of it"
+msgstr "すべて"
+
+#, python-brace-format
+msgid "Project “{name}”"
+msgstr "プロジェクト「{name}」"
+
+msgid "Unnamed"
+msgstr "名前なし"
+
 #, python-brace-format
 msgid "The list of images could not be read: {exc}"
 msgstr "イメージの一覧を読み込めませんでした: {exc}"
@@ -398,6 +411,34 @@ msgstr "{name} をダウンロードできませんでした: {exc}"
 
 msgid "This computer has a single processor, so it cannot be shared out."
 msgstr "このコンピューターはプロセッサーが 1 つだけなので、振り分けできません。"
+
+msgid "Its files are on another computer, so it can only be started and stopped."
+msgstr "ファイルが別のコンピューターにあるため、起動と停止だけができます。"
+
+msgid "Its containers do not say which file they come from, so they can only be started and stopped."
+msgstr "コンテナーに元のファイルの情報がないため、起動と停止だけができます。"
+
+#, python-brace-format
+msgid "Its file is not on this computer: {path}. It can only be started and stopped."
+msgstr "ファイルがこのコンピューターにありません: {path}。起動と停止だけができます。"
+
+msgid "Docker Compose is missing. Its package is usually called docker-compose-v2, docker-compose or docker-compose-plugin."
+msgstr "Docker Compose がありません。パッケージ名は通常 docker-compose-v2、docker-compose、docker-compose-plugin のいずれかです。"
+
+msgid "Compose failed without saying why."
+msgstr "Compose が理由を示さずに失敗しました。"
+
+#, python-brace-format
+msgid "“{path}” was changed by another program while you were editing it. Copy your changes, close this window and open it again."
+msgstr "編集中に別のプログラムが「{path}」を変更しました。変更内容をコピーし、このウィンドウを閉じて開き直してください。"
+
+#, python-brace-format
+msgid "“{path}” could not be saved: {exc}"
+msgstr "「{path}」を保存できませんでした: {exc}"
+
+#, python-brace-format
+msgid "“{path}” could not be read: {exc}"
+msgstr "「{path}」を読み込めませんでした: {exc}"
 
 msgid "There are two variables with the same name."
 msgstr "同じ名前の変数が 2 つあります。"
@@ -421,9 +462,36 @@ msgstr "イメージがこのコンピューターにありません。変更す
 msgid "It shares its network with {names}, which would stop working if this one is recreated."
 msgstr "{names} とネットワークを共有しています。このコンテナーを再作成すると、それらは動作しなくなります。"
 
+msgid "Start the container to see its files."
+msgstr "ファイルを見るにはコンテナーを起動してください。"
+
+msgid "This image has no command interpreter, so its files cannot be listed."
+msgstr "このイメージにはコマンドインタープリターがないため、ファイルを一覧表示できません。"
+
+msgid "Copying files needs a newer Python: 3.10.12, 3.11.4 or 3.12."
+msgstr "ファイルのコピーには新しい Python が必要です: 3.10.12、3.11.4、または 3.12。"
+
+#, python-brace-format
+msgid "The volume “{name}” no longer exists."
+msgstr "ボリューム「{name}」はもう存在しません。"
+
+#, python-brace-format
+msgid "“{path}” is not a complete backup: {exc}"
+msgstr "「{path}」は完全なバックアップではありません: {exc}"
+
+msgid "The name only allows unaccented letters, numbers, dots and hyphens (at least two)."
+msgstr "名前に使用できるのは、半角の英字、数字、ピリオド、ハイフンのみです (2 文字以上)。"
+
+#, python-brace-format
+msgid "A volume named “{name}” already exists. Choose another name: BoxEmu does not overwrite it."
+msgstr "「{name}」という名前のボリュームは既にあります。別の名前を選んでください。BoxEmu は上書きしません。"
+
 #, python-brace-format
 msgid "Unknown container connection: {uri}"
 msgstr "不明なコンテナー接続です: {uri}"
+
+msgid " (this computer only)"
+msgstr " (このコンピューターのみ)"
 
 msgid "Running, with problems"
 msgstr "実行中 (問題あり)"
@@ -454,12 +522,12 @@ msgstr "削除中"
 msgid "Broken"
 msgstr "破損"
 
-msgid " (this computer only)"
-msgstr " (このコンピューターのみ)"
-
 #, python-brace-format
 msgid "{inner} (not published)"
 msgstr "{inner} (非公開)"
+
+msgid "the other computer did not answer"
+msgstr "相手のコンピューターが応答しませんでした"
 
 #, python-brace-format
 msgid "No permission to use {engine}. See Help → Check computer."
@@ -472,6 +540,10 @@ msgstr "{engine} が実行されていません。"
 #, python-brace-format
 msgid "{engine} is taking too long to respond."
 msgstr "{engine} の応答に時間がかかりすぎています。"
+
+#, python-brace-format
+msgid "The connection with {engine} was cut: {exc}"
+msgstr "{engine} との接続が切れました: {exc}"
 
 #, python-brace-format
 msgid "Error {status}"
@@ -489,8 +561,14 @@ msgid "It is used by {names}. Disconnect them first."
 msgstr "{names} が使用しています。先にそれらを切断してください。"
 
 #, python-brace-format
-msgid "The image “{image}” does not exist, or it is private."
-msgstr "イメージ「{image}」は存在しないか、非公開です。"
+msgid "The image “{image}” does not exist, or it is private. If it is yours, sign in in Containers → Private registries."
+msgstr "イメージ「{image}」は存在しないか、非公開です。自分のものなら、コンテナー → 非公開レジストリでサインインしてください。"
+
+msgid "Write a valid image, for example “postgres:17”."
+msgstr "有効なイメージを入力してください (例:「postgres:17」)。"
+
+msgid "Podman cannot check it without downloading it. Update it to get the latest one."
+msgstr "Podman ではダウンロードせずに確認できません。最新にするには更新してください。"
 
 #, python-brace-format
 msgid "A container named “{name}” already exists."
@@ -525,6 +603,100 @@ msgstr "この変更を加えると、コンテナーは起動直後に停止し
 msgid "The program “{scheme}” is missing."
 msgstr "プログラム「{scheme}」がありません。"
 
+msgid "The system closed it because it reached its memory limit. Give it more memory in Settings."
+msgstr "メモリの上限に達したため、システムが終了させました。設定でメモリを増やしてください。"
+
+msgid "Its program finished without errors."
+msgstr "プログラムはエラーなしで終了しました。"
+
+msgid "Docker could not start it."
+msgstr "Docker が起動できませんでした。"
+
+msgid "Its command exists but could not be run: check its permissions or whether the image is for another type of processor."
+msgstr "コマンドはありますが実行できませんでした。権限と、イメージが別の種類のプロセッサ用でないかを確認してください。"
+
+msgid "Its command does not exist in the image: check how it is written."
+msgstr "コマンドがイメージにありません。書き方を確認してください。"
+
+msgid "It was closed by force: someone forced it, it took too long to finish or this computer ran out of memory."
+msgstr "強制終了されました。誰かが強制したか、終了に時間がかかりすぎたか、このコンピューターのメモリが不足しました。"
+
+msgid "Its program crashed because of an internal error (invalid memory access)."
+msgstr "内部エラー (不正なメモリアクセス) でプログラムが異常終了しました。"
+
+msgid "It was asked to finish and it did."
+msgstr "終了を求められ、終了しました。"
+
+#, python-brace-format
+msgid "Its program ended with error {code}. The log usually says why."
+msgstr "プログラムはエラー {code} で終了しました。通常、理由はログにあります。"
+
+msgid "less than a minute"
+msgstr "1 分未満"
+
+#, python-brace-format
+msgid "{count} minute"
+msgid_plural "{count} minutes"
+msgstr[0] "{count} 分"
+
+#, python-brace-format
+msgid "{count} hour"
+msgid_plural "{count} hours"
+msgstr[0] "{count} 時間"
+
+#, python-brace-format
+msgid "{count} day"
+msgid_plural "{count} days"
+msgstr[0] "{count} 日"
+
+msgid "Status"
+msgstr "状態"
+
+#, python-brace-format
+msgid "Running for {time}"
+msgstr "稼働時間: {time}"
+
+msgid "It has never been started."
+msgstr "一度も起動されていません。"
+
+#, python-brace-format
+msgid "Stopped {time} ago (code {code})"
+msgstr "{time}前に停止 (コード {code})"
+
+msgid "Reason"
+msgstr "理由"
+
+msgid "Error"
+msgstr "エラー"
+
+#, python-brace-format
+msgid "Docker has restarted it {count} time because it closed on its own."
+msgid_plural "Docker has restarted it {count} times because it closed on its own."
+msgstr[0] "自分で終了したため、Docker が {count} 回再起動しました。"
+
+msgid "Restarts"
+msgstr "再起動"
+
+msgid "Health"
+msgstr "状態"
+
+msgid "Its image does not check whether it works well."
+msgstr "イメージに正常動作の確認機能がありません。"
+
+msgid "It works well, according to its own check."
+msgstr "自身の確認によると正常に動作しています。"
+
+msgid "It is still starting: its check has not passed yet."
+msgstr "まだ起動中です。確認にはまだ合格していません。"
+
+#, python-brace-format
+msgid "Its check has failed {count} time in a row."
+msgid_plural "Its check has failed {count} times in a row."
+msgstr[0] "確認が {count} 回連続で失敗しました。"
+
+msgid "Last check"
+msgstr "最後の確認"
+
 msgid "Disks (*.qcow2 *.img *.raw *.vdi *.vmdk *.vhd *.vhdx)"
 msgstr "ディスク (*.qcow2 *.img *.raw *.vdi *.vmdk *.vhd *.vhdx)"
 
@@ -551,6 +723,19 @@ msgstr "別のマシンがこのディスクを使用中です。先に電源を
 
 msgid "That file is not a virtual disk that can be used."
 msgstr "このファイルは使用できる仮想ディスクではありません。"
+
+msgid "The command has an unclosed quote."
+msgstr "コマンドに閉じられていない引用符があります。"
+
+msgid "Paste a command that starts with “docker run”."
+msgstr "「docker run」で始まるコマンドを貼り付けてください。"
+
+#, python-brace-format
+msgid "The value of {name} is missing."
+msgstr "{name} の値がありません。"
+
+msgid "The image is missing at the end of the command."
+msgstr "コマンドの最後にイメージがありません。"
 
 msgid "Linux (64-bit)"
 msgstr "Linux (64 ビット)"
@@ -788,6 +973,24 @@ msgstr "バージョンを取得できませんでした: {exc}"
 
 msgid "."
 msgstr "."
+
+msgid "It is fixed to an exact image."
+msgstr "特定のイメージに固定されています。"
+
+msgid "Its image is no longer on this computer."
+msgstr "イメージがこのコンピューターにもうありません。"
+
+msgid "It was built on this computer."
+msgstr "このコンピューターで作成されました。"
+
+msgid "Up to date."
+msgstr "最新です。"
+
+msgid "There is a new image."
+msgstr "新しいイメージがあります。"
+
+msgid "The new image is already downloaded."
+msgstr "新しいイメージは既にダウンロード済みです。"
 
 msgid "Virtual machines (*.ova *.ovf *.vbox *.vmx)"
 msgstr "仮想マシン (*.ova *.ovf *.vbox *.vmx)"
@@ -1504,12 +1707,6 @@ msgstr "失敗した場合のみ"
 msgid "Always"
 msgstr "常に"
 
-msgid "The name only allows unaccented letters, numbers, dots and hyphens (at least two)."
-msgstr "名前に使用できるのは、半角の英字、数字、ピリオド、ハイフンのみです (2 文字以上)。"
-
-msgid "Write a valid image, for example “postgres:17”."
-msgstr "有効なイメージを入力してください (例:「postgres:17」)。"
-
 msgid "There are two identical ports on this computer."
 msgstr "このコンピューター側に同じポートが 2 つあります。"
 
@@ -1535,8 +1732,11 @@ msgstr "ボリューム名でもフォルダーの絶対パスでもありませ
 msgid "Invalid variable name: {value}"
 msgstr "無効な変数名です: {value}"
 
-msgid "The command has an unclosed quote."
-msgstr "コマンドに閉じられていない引用符があります。"
+msgid "The computer name can only have unaccented letters, digits, dots and hyphens."
+msgstr "コンピューター名に使えるのはアクセントなしの英字、数字、ピリオド、ハイフンだけです。"
+
+msgid "With the “host” network there are no ports to connect: the container uses those of this computer directly."
+msgstr "「host」ネットワークでは接続するポートはありません。コンテナーはこのコンピューターのポートを直接使います。"
 
 msgid "Redis does not ask for a password: do not open it to the network."
 msgstr "Redis はパスワードを要求しません。ネットワークに公開しないでください。"
@@ -1605,6 +1805,12 @@ msgstr "ボリューム「{source}」はすでに存在します。現在のデ�
 msgid "{secret} is missing: the container would not start."
 msgstr "{secret} がありません。このままではコンテナーは起動しません。"
 
+msgid "It asks for full control of this computer (--privileged): only if you trust its image."
+msgstr "このコンピューターの完全な制御を求めています (--privileged)。イメージを信頼できる場合だけにしてください。"
+
+msgid "It gives the container full control of this computer: only if you trust its image."
+msgstr "コンテナーにこのコンピューターの完全な制御を与えます。イメージを信頼できる場合だけにしてください。"
+
 msgid "Without a fixed version, the image may change when you update it."
 msgstr "バージョンを固定しないと、更新時にイメージの内容が変わることがあります。"
 
@@ -1617,6 +1823,9 @@ msgstr "ポート {port} はネットワーク全体からの接続を受け付�
 
 msgid "this computer only"
 msgstr "このコンピューターのみ"
+
+msgid "Write the server, for example ghcr.io, the user and the password."
+msgstr "サーバー (例: ghcr.io)、ユーザー、パスワードを入力してください。"
 
 msgid "Available"
 msgstr "利用可能"
@@ -1906,11 +2115,50 @@ msgstr "  対処方法: {fix}"
 msgid "<h2>BoxEmu</h2><p>Version {version}</p><p>Virtual machines and containers in a single window.</p><p>Author: <b>{author}</b><br>Sponsored by <b>{sponsor}</b></p><p><a href=\"{url}\">Source code</a> · GPL-3.0 license</p><p><small>Not affiliated with Oracle, VMware or Docker.</small></p>"
 msgstr "<h2>BoxEmu</h2><p>バージョン {version}</p><p>仮想マシンとコンテナーを 1 つのウィンドウで。</p><p>作者: <b>{author}</b><br>スポンサー: <b>{sponsor}</b></p><p><a href=\"{url}\">ソースコード</a> · GPL-3.0 ライセンス</p><p><small>Oracle、VMware、Docker とは提携していません。</small></p>"
 
+msgid "Build an image"
+msgstr "イメージをビルド"
+
+msgid "The file with the steps, usually called Dockerfile"
+msgstr "手順を書いたファイル (通常は Dockerfile)"
+
+msgid "Optional. For example: VERSION=3 LANGUAGE=en"
+msgstr "省略可。例: VERSION=3 LANGUAGE=ja"
+
+msgid "Check for a newer base image and repeat every step"
+msgstr "新しいベースイメージを確認し、すべての手順をやり直す"
+
+msgid "Browse…"
+msgstr "参照…"
+
+msgid "Image name:"
+msgstr "イメージ名:"
+
+msgid "Arguments:"
+msgstr "引数:"
+
+msgid "Its steps run on this computer: only build files you trust."
+msgstr "手順はこのコンピューターで実行されます。信頼できるファイルだけをビルドしてください。"
+
+msgid "Build"
+msgstr "ビルド"
+
+msgid "Create container…"
+msgstr "コンテナーを作成…"
+
+msgid "Close"
+msgstr "閉じる"
+
+msgid "Building…"
+msgstr "ビルド中…"
+
+msgid "The image is ready."
+msgstr "イメージの準備ができました。"
+
+msgid "Cancelled."
+msgstr "キャンセルしました。"
+
 msgid "Tool or permission"
 msgstr "ツールまたは権限"
-
-msgid "Status"
-msgstr "状態"
 
 msgid "What it is for"
 msgstr "用途"
@@ -1932,9 +2180,6 @@ msgstr "コマンドをコピー"
 
 msgid "Check again"
 msgstr "再チェック"
-
-msgid "Close"
-msgstr "閉じる"
 
 msgid "BoxEmu does not run these commands: copy them into a terminal."
 msgstr "BoxEmu はこれらのコマンドを実行しません。端末にコピーして実行してください。"
@@ -1979,6 +2224,81 @@ msgstr ""
 "不足しているものをすべてインストール:\n"
 "{install_command}"
 
+msgid "Build cache"
+msgstr "ビルドキャッシュ"
+
+msgid "It is created again when needed; the next build takes longer."
+msgstr "必要なときに再作成されます。次のビルドは時間がかかります。"
+
+msgid "Untagged images"
+msgstr "タグのないイメージ"
+
+msgid "They are usually left over from building or updating."
+msgstr "通常はビルドや更新の残りです。"
+
+msgid "Images no container uses"
+msgstr "どのコンテナーも使っていないイメージ"
+
+msgid "They are downloaded again when needed, unless they were built on this computer."
+msgstr "必要なときに再ダウンロードされます。このコンピューターで作成したものは除きます。"
+
+msgid "Volumes no container uses"
+msgstr "どのコンテナーも使っていないボリューム"
+
+msgid "They may hold data you want: once deleted, it cannot be recovered."
+msgstr "必要なデータが入っている可能性があります。削除すると元に戻せません。"
+
+msgid "Networks no container uses"
+msgstr "どのコンテナーも使っていないネットワーク"
+
+msgid "Free up space"
+msgstr "空き容量を増やす"
+
+msgid "Things no container uses, not even a stopped one. Nothing is selected for you."
+msgstr "停止中も含め、どのコンテナーも使っていないものです。最初は何も選択されていません。"
+
+msgid "Size"
+msgstr "サイズ"
+
+msgid "Details"
+msgstr "詳細"
+
+msgid "Delete selected…"
+msgstr "選択したものを削除…"
+
+msgid "Measuring… It may take a while if there are large volumes."
+msgstr "測定中… 大きなボリュームがあると時間がかかります。"
+
+msgid "There is nothing to delete."
+msgstr "削除するものはありません。"
+
+#, python-brace-format
+msgid "Selected: {size}"
+msgstr "選択中: {size}"
+
+#, python-brace-format
+msgid ""
+"\n"
+"… and {value} more"
+msgstr ""
+"\n"
+"… 他 {value} 件"
+
+msgid "The data in these volumes is lost forever:"
+msgstr "これらのボリュームのデータは永久に失われます:"
+
+msgid "Delete"
+msgstr "削除"
+
+msgid "Delete what you selected?"
+msgstr "選択したものを削除しますか?"
+
+msgid "This cannot be undone."
+msgstr "この操作は元に戻せません。"
+
+msgid "Deleting…"
+msgstr "削除中…"
+
 msgid "Clone machine"
 msgstr "マシンのクローン作成"
 
@@ -2010,6 +2330,69 @@ msgstr "実行したい操作を入力"
 msgid "No action matches."
 msgstr "一致する操作はありません。"
 
+msgid "All services"
+msgstr "すべてのサービス"
+
+msgid "Log"
+msgstr "ログ"
+
+msgid "It does not exist yet. Example:"
+msgstr "まだ存在しません。例:"
+
+msgid "Save"
+msgstr "保存"
+
+msgid "Save and apply"
+msgstr "保存して適用"
+
+msgid "Open folder"
+msgstr "フォルダーを開く"
+
+msgid "Nothing yet."
+msgstr "まだ何もありません。"
+
+msgid "Apply"
+msgstr "適用"
+
+#, python-brace-format
+msgid "No longer in the file, but their containers are still there: {names}. If you do not need them, shut them down and delete them in the list."
+msgstr "ファイルからなくなりましたが、コンテナーは残っています: {names}。不要なら、停止して一覧で削除してください。"
+
+msgid "It was not saved:"
+msgstr "保存されませんでした:"
+
+msgid "Close without saving the changes?"
+msgstr "変更を保存せずに閉じますか?"
+
+msgid "New Compose project"
+msgstr "新しい Compose プロジェクト"
+
+msgid "Choose a folder with a Compose file, or an empty one"
+msgstr "Compose ファイルのあるフォルダー、または空のフォルダーを選択"
+
+msgid "Folder:"
+msgstr "フォルダー:"
+
+msgid "Create and start"
+msgstr "作成して起動"
+
+msgid "A Compose project describes in a file several containers that work together."
+msgstr "Compose プロジェクトは、連携する複数のコンテナーを 1 つのファイルに記述します。"
+
+#, python-brace-format
+msgid "It already has “{name}”. Whatever you change here is saved in it."
+msgstr "「{name}」が既にあります。ここでの変更はそのファイルに保存されます。"
+
+msgid "“compose.yaml” will be created with this example: change it or paste yours."
+msgstr "この例で「compose.yaml」を作成します。変更するか、自分のものを貼り付けてください。"
+
+#, python-brace-format
+msgid "“{name}” already exists. Use another name."
+msgstr "「{name}」はすでに存在します。別の名前を使用してください。"
+
+msgid "The name can only have lowercase letters, digits, hyphens and underscores, and starts with a letter or digit."
+msgstr "名前に使えるのは小文字、数字、ハイフン、アンダースコアだけで、英字か数字で始まります。"
+
 msgid "Add"
 msgstr "追加"
 
@@ -2033,6 +2416,21 @@ msgstr "イメージの既定値"
 
 msgid "No limit"
 msgstr "制限なし"
+
+msgid "Automatic"
+msgstr "自動"
+
+msgid "For example: curl -f http://localhost/"
+msgstr "例: curl -f http://localhost/"
+
+msgid "Docker runs it every 30 seconds inside the container; if it fails, it is marked as having problems."
+msgstr "Docker がコンテナー内で 30 秒ごとに実行します。失敗すると問題ありと表示されます。"
+
+msgid "NVIDIA (needs its Container Toolkit)"
+msgstr "NVIDIA (Container Toolkit が必要)"
+
+msgid "Intel or AMD"
+msgstr "Intel または AMD"
 
 msgid "Start when finished"
 msgstr "完了したら起動する"
@@ -2070,6 +2468,9 @@ msgstr "値"
 msgid "Anyone with access to Docker can read these values."
 msgstr "Docker にアクセスできるユーザーは、誰でもこれらの値を読み取れます。"
 
+msgid "Paste docker run…"
+msgstr "docker run を貼り付け…"
+
 msgid "Connection:"
 msgstr "接続:"
 
@@ -2085,6 +2486,24 @@ msgstr "自動再起動:"
 msgid "Memory limit:"
 msgstr "メモリ上限:"
 
+msgid "Processor limit:"
+msgstr "プロセッサー上限:"
+
+msgid "Network:"
+msgstr "ネットワーク:"
+
+msgid "User:"
+msgstr "ユーザー:"
+
+msgid "Computer name:"
+msgstr "コンピューター名:"
+
+msgid "Health check:"
+msgstr "正常性の確認:"
+
+msgid "Graphics card:"
+msgstr "グラフィックカード:"
+
 msgid "Ports"
 msgstr "ポート"
 
@@ -2094,14 +2513,17 @@ msgstr "ボリューム"
 msgid "Variables"
 msgstr "変数"
 
-msgid "Create and start"
-msgstr "作成して起動"
+msgid "Advanced"
+msgstr "詳細"
 
 msgid "Create"
 msgstr "作成"
 
 msgid "Change ports, volumes, variables and more"
 msgstr "ポート、ボリューム、変数などを変更"
+
+msgid "The usual one"
+msgstr "通常のもの"
 
 msgid "Downloaded"
 msgstr "ダウンロード済み"
@@ -2113,6 +2535,20 @@ msgstr "コンテナーの作成時にインターネットからダウンロー
 msgid "Recommended for {value}"
 msgstr "{value} の推奨値"
 
+msgid "Paste docker run"
+msgstr "docker run を貼り付け"
+
+msgid "Paste the command as it appears in the image's instructions:"
+msgstr "イメージの説明にあるコマンドをそのまま貼り付けてください:"
+
+#, python-brace-format
+msgid "It also applies, although it is not shown here: {parts}"
+msgstr "ここには表示されませんが、これも適用されます: {parts}"
+
+#, python-brace-format
+msgid "This part of the command is not applied: {parts}"
+msgstr "コマンドのこの部分は適用されません: {parts}"
+
 msgid "Creating the container…"
 msgstr "コンテナーを作成中…"
 
@@ -2122,18 +2558,12 @@ msgstr "イメージをダウンロード中… 数分かかることがあり�
 msgid "Cancelling…"
 msgstr "キャンセル中…"
 
-msgid "Automatic"
-msgstr "自動"
-
 msgid "Hidden because it looks like a password. It shows while you type."
 msgstr "パスワードと思われるため非表示にしています。入力中は表示されます。"
 
 #, python-brace-format
 msgid "{name} settings"
 msgstr "{name} の設定"
-
-msgid "Processor limit:"
-msgstr "プロセッサー上限:"
 
 #, python-brace-format
 msgid "This computer has {value} MB and {processors} processors."
@@ -2142,9 +2572,6 @@ msgstr "このコンピューターのメモリは {value} MB、プロセッサ�
 msgid "Not counting those already in the image."
 msgstr "イメージに含まれる変数は除きます。"
 
-msgid "Open folder"
-msgstr "フォルダーを開く"
-
 #, python-brace-format
 msgid "It will no longer see the data in {names}. The volume or folder is not deleted."
 msgstr "{names} のデータはコンテナーから参照できなくなります。ボリュームやフォルダーは削除されません。"
@@ -2152,6 +2579,9 @@ msgstr "{names} のデータはコンテナーから参照できなくなりま�
 #, python-brace-format
 msgid "It is using {value} MB now: with less memory, the system may close its program."
 msgstr "現在 {value} MB を使用しています。メモリを減らすと、システムがプログラムを終了させることがあります。"
+
+msgid "Another major version of a database usually cannot open the data of the previous one. Make a backup first."
+msgstr "データベースのメジャーバージョンが変わると、通常は以前のデータを開けません。先にバックアップしてください。"
 
 msgid "The Compose file does not know about this: it may undo the change the next time you use it."
 msgstr "Compose ファイルには反映されないため、次に Compose を使うと変更が元に戻る可能性があります。"
@@ -2167,9 +2597,6 @@ msgstr "停止せずにすぐ適用されます。"
 
 msgid "Save and recreate"
 msgstr "保存して再作成"
-
-msgid "Save"
-msgstr "保存"
 
 msgid "Settings"
 msgstr "設定"
@@ -2301,6 +2728,90 @@ msgstr "最新の行"
 msgid "Preview"
 msgstr "プレビュー"
 
+msgid "New"
+msgstr "新規"
+
+msgid "Changed"
+msgstr "変更日時"
+
+msgid "Deleted"
+msgstr "削除日時"
+
+msgid "Change"
+msgstr "変更"
+
+msgid "Processes"
+msgstr "プロセス"
+
+msgid "Files outside its volumes"
+msgstr "ボリューム外のファイル"
+
+msgid "View everything Docker knows…"
+msgstr "Docker の情報をすべて表示…"
+
+msgid "It is stopped: it has no processes."
+msgstr "停止中のため、プロセスはありません。"
+
+msgid "They are lost when the container is deleted or recreated."
+msgstr "コンテナーを削除または再作成すると失われます。"
+
+msgid "It has not saved anything outside its volumes."
+msgstr "ボリューム外には何も保存していません。"
+
+#, python-brace-format
+msgid "There are {count} more."
+msgstr "ほかに {count} 件あります。"
+
+msgid "Values that look like passwords are hidden."
+msgstr "パスワードらしい値は非表示です。"
+
+msgid "Up one folder"
+msgstr "1 つ上のフォルダー"
+
+msgid "Copy to this computer…"
+msgstr "このコンピューターにコピー…"
+
+msgid "Bring here"
+msgstr "ここに取り込む"
+
+msgid "Files…"
+msgstr "ファイル…"
+
+msgid "A folder…"
+msgstr "フォルダー…"
+
+msgid "You can also drop files here."
+msgstr "ここにファイルをドロップすることもできます。"
+
+msgid "Opening…"
+msgstr "開いています…"
+
+msgid "It is empty."
+msgstr "空です。"
+
+msgid "Reading…"
+msgstr "読み込み中…"
+
+msgid "Copy to this computer"
+msgstr "このコンピューターにコピー"
+
+#, python-brace-format
+msgid "Copied to {folder}: {names}"
+msgstr "{folder} にコピーしました: {names}"
+
+#, python-brace-format
+msgid "These could not be copied, because they are special files or point outside: {names}"
+msgstr "特殊ファイル、または外部を指しているためコピーできませんでした: {names}"
+
+msgid "Copying…"
+msgstr "コピー中…"
+
+msgid "Replace"
+msgstr "置き換える"
+
+msgid "Replace what is already here?"
+msgstr "既にあるものを置き換えますか?"
+
 msgid "Maximize"
 msgstr "最大化"
 
@@ -2354,9 +2865,6 @@ msgstr "スター"
 msgid "Use this image"
 msgstr "このイメージを使用"
 
-msgid "Create container…"
-msgstr "コンテナーを作成…"
-
 msgid "Download only"
 msgstr "ダウンロードのみ"
 
@@ -2391,6 +2899,29 @@ msgstr "ダウンロードをキャンセルしました。"
 msgctxt "kind"
 msgid "Other"
 msgstr "その他"
+
+msgid "Update images"
+msgstr "イメージを更新"
+
+msgid "BoxEmu asks each registry whether the same tag has a newer image. Updating downloads it and creates the container again with its volumes and options; for Compose, with its file."
+msgstr "BoxEmu は同じタグに新しいイメージがあるかを各レジストリに問い合わせます。更新するとダウンロードし、ボリュームとオプションを保ってコンテナーを再作成します。Compose の場合はそのファイルを使います。"
+
+msgid "Container"
+msgstr "コンテナー"
+
+msgid "Asking the registries…"
+msgstr "レジストリに問い合わせ中…"
+
+msgid "Update selected"
+msgstr "選択したものを更新"
+
+#, python-brace-format
+msgid "{count} container can be updated."
+msgid_plural "{count} containers can be updated."
+msgstr[0] "{count} 個のコンテナーを更新できます。"
+
+msgid "There is nothing to update."
+msgstr "更新するものはありません。"
 
 msgid "Import virtual machine"
 msgstr "仮想マシンのインポート"
@@ -2483,10 +3014,6 @@ msgstr "Docker のファイアウォールによりインターネットに接�
 msgid "Reading the list of images…"
 msgstr "イメージの一覧を読み込んでいます…"
 
-#, python-brace-format
-msgid "“{name}” already exists. Use another name."
-msgstr "「{name}」はすでに存在します。別の名前を使用してください。"
-
 msgid "The changes are applied without restarting it."
 msgstr "変更は再起動せずに適用されます。"
 
@@ -2498,9 +3025,6 @@ msgstr "検索: Debian、デスクトップ、サーバー…"
 
 msgid "Contents"
 msgstr "内容"
-
-msgid "Size"
-msgstr "サイズ"
 
 msgid "Without questions"
 msgstr "質問なし"
@@ -2524,6 +3048,21 @@ msgstr "応答なし: {names}"
 
 msgid "Already downloaded"
 msgstr "ダウンロード済み"
+
+msgid "Search in the log"
+msgstr "ログを検索"
+
+msgid "Only matching lines"
+msgstr "一致する行だけ"
+
+msgid "Save…"
+msgstr "保存…"
+
+msgid "With time"
+msgstr "時刻を表示"
+
+msgid "Save log"
+msgstr "ログを保存"
 
 #, python-brace-format
 msgid "{count} selected"
@@ -2551,14 +3090,14 @@ msgstr "VirtualBox と KVM が同時に実行されているため、衝突し�
 msgid "BoxEmu — Virtual machine manager"
 msgstr "BoxEmu — 仮想マシンマネージャー"
 
-msgid "New"
-msgstr "新規"
-
 msgid "New container…"
 msgstr "新しいコンテナー…"
 
 msgid "New LXC container…"
 msgstr "新しい LXC コンテナー…"
+
+msgid "New Compose project…"
+msgstr "新しい Compose プロジェクト…"
 
 msgid "Disks and images…"
 msgstr "ディスクとイメージ…"
@@ -2568,6 +3107,18 @@ msgstr "操作を検索…"
 
 msgid "Networks…"
 msgstr "ネットワーク…"
+
+msgid "Update container images…"
+msgstr "コンテナーのイメージを更新…"
+
+msgid "Free up container space…"
+msgstr "コンテナーの空き容量を増やす…"
+
+msgid "Build an image…"
+msgstr "イメージをビルド…"
+
+msgid "Private registries…"
+msgstr "非公開レジストリ…"
 
 msgid "Search Docker Hub…"
 msgstr "Docker Hub を検索…"
@@ -2637,6 +3188,9 @@ msgstr "ファイル(&F)"
 
 msgid "&Machine"
 msgstr "マシン(&M)"
+
+msgid "&Containers"
+msgstr "コンテナー(&C)"
 
 msgid "&Help"
 msgstr "ヘルプ(&H)"
@@ -2773,20 +3327,14 @@ msgstr "ホーム"
 msgid "Restoring “{name}”"
 msgstr "「{name}」を復元中"
 
-msgid "Delete"
-msgstr "削除"
-
-msgid "Details"
-msgstr "詳細"
-
 msgid "Usage"
 msgstr "使用状況"
 
 msgid "Snapshots"
 msgstr "スナップショット"
 
-msgid "Log"
-msgstr "ログ"
+msgid "Diagnosis"
+msgstr "診断"
 
 msgid "Create a virtual machine"
 msgstr "仮想マシンを作成"
@@ -2884,15 +3432,21 @@ msgid "Check again"
 msgstr "再確認"
 
 #, python-brace-format
-msgid "Group “{group}”"
-msgstr "グループ「{group}」"
-
-#, python-brace-format
 msgid "Total: {count}  ·  "
 msgstr "合計: {count}  ·  "
 
+msgid "It is not created: it only has its files."
+msgstr "作成されていません。ファイルだけがあります。"
+
 msgid "It is empty. Drag machines here, or right-click one and choose “Move to a group”."
 msgstr "空です。マシンをここにドラッグするか、右クリックして「グループに移動」を選んでください。"
+
+#, python-brace-format
+msgid "Group “{group}”"
+msgstr "グループ「{group}」"
+
+msgid "Querying the containers"
+msgstr "コンテナーの情報を取得中"
 
 msgid "It was cancelled and the unfinished work was deleted."
 msgstr "キャンセルし、未完了の作業を削除しました。"
@@ -2973,12 +3527,49 @@ msgid_plural "Shut down {count} items?"
 msgstr[0] "{count} 項目をシャットダウンしますか?"
 
 #, python-brace-format
-msgid ""
-"\n"
-"… and {value} more"
-msgstr ""
-"\n"
-"… 他 {value} 件"
+msgid "Files of the volume “{name}”"
+msgstr "ボリューム「{name}」のファイル"
+
+#, python-brace-format
+msgid "Uploading “{name}”"
+msgstr "「{name}」をアップロード中"
+
+#, python-brace-format
+msgid "“{name}” was uploaded."
+msgstr "「{name}」をアップロードしました。"
+
+msgid "It was interrupted. What was already done stays as it is."
+msgstr "中断されました。完了した分はそのままです。"
+
+#, python-brace-format
+msgid "The volume “{name}” is ready."
+msgstr "ボリューム「{name}」の準備ができました。"
+
+msgid "Back up"
+msgstr "バックアップ"
+
+#, python-brace-format
+msgid "“{name}” is in use. Copy it anyway?"
+msgstr "「{name}」は使用中です。それでもコピーしますか?"
+
+#, python-brace-format
+msgid "Shut these containers down first for the copy to be reliable, above all if it is a database: {names}"
+msgstr "確実にコピーするには、特にデータベースの場合、先にこれらのコンテナーを停止してください: {names}"
+
+msgid "Copy anyway"
+msgstr "それでもコピー"
+
+#, python-brace-format
+msgid "Copying the volume “{name}”"
+msgstr "ボリューム「{name}」をコピー中"
+
+#, python-brace-format
+msgid "The backup was saved in {path}"
+msgstr "バックアップを {path} に保存しました"
+
+#, python-brace-format
+msgid "Files of “{name}”"
+msgstr "「{name}」のファイル"
 
 #, python-brace-format
 msgid "{image} was downloaded"
@@ -3017,8 +3608,38 @@ msgstr "設定を開く"
 msgid "First add Docker or Podman in File → Add connection."
 msgstr "先に「ファイル → 接続を追加」で Docker または Podman を追加してください。"
 
-msgid "Querying the containers"
-msgstr "コンテナーの情報を取得中"
+msgid "Private registries"
+msgstr "非公開レジストリ"
+
+#, python-brace-format
+msgid "Updating “{name}”"
+msgstr "「{name}」を更新中"
+
+#, python-brace-format
+msgid "Creating “{name}”"
+msgstr "「{name}」を作成中"
+
+#, python-brace-format
+msgid "{title}: done."
+msgstr "{title}: 完了。"
+
+msgid "Delete containers"
+msgstr "コンテナーを削除"
+
+#, python-brace-format
+msgid "Delete the containers and networks of “{name}”?"
+msgstr "「{name}」のコンテナーとネットワークを削除しますか?"
+
+msgid "Its files, images and named volumes are kept, so it can be created again. Whatever the containers saved outside their volumes is lost. Containers that are no longer in its file stay."
+msgstr "ファイル、イメージ、名前付きボリュームは残るので、再び作成できます。コンテナーがボリューム外に保存したものは失われます。ファイルにもう記載のないコンテナーは残ります。"
+
+#, python-brace-format
+msgid "Deleting the containers of “{name}”"
+msgstr "「{name}」のコンテナーを削除中"
+
+#, python-brace-format
+msgid "Applying the file of “{name}”"
+msgstr "「{name}」のファイルを適用中"
 
 #, python-brace-format
 msgid "Not available: {names}"
@@ -3257,6 +3878,28 @@ msgstr "すべて再起動"
 msgid "Restart group"
 msgstr "グループを再起動"
 
+msgid "Apply its file"
+msgstr "ファイルを適用"
+
+msgid "Rebuild"
+msgstr "再ビルド"
+
+#, python-brace-format
+msgid "Rebuilding “{name}”"
+msgstr "「{name}」を再ビルド中"
+
+msgid "Delete containers…"
+msgstr "コンテナーを削除…"
+
+msgid "Edit files…"
+msgstr "ファイルを編集…"
+
+msgid "View log…"
+msgstr "ログを表示…"
+
+msgid "Remove from the list"
+msgstr "一覧から外す"
+
 msgid "Start all"
 msgstr "すべて起動"
 
@@ -3320,6 +3963,21 @@ msgstr "拡張…"
 msgid "Create machine…"
 msgstr "マシンを作成…"
 
+msgid "Build…"
+msgstr "ビルド…"
+
+msgid "Upload…"
+msgstr "アップロード…"
+
+msgid "View files…"
+msgstr "ファイルを表示…"
+
+msgid "Back up…"
+msgstr "バックアップ…"
+
+msgid "Restore a backup…"
+msgstr "バックアップを復元…"
+
 msgid "Delete…"
 msgstr "削除…"
 
@@ -3348,8 +4006,25 @@ msgid "Delete this {count} item?"
 msgid_plural "Delete these {count} items?"
 msgstr[0] "この {count} 項目を削除しますか?"
 
-msgid "Deleting…"
-msgstr "削除中…"
+msgid "Upload image"
+msgstr "イメージをアップロード"
+
+msgid ""
+"Name to upload it with, including your user or server.\n"
+"For example: user/app:1 or ghcr.io/user/app:1"
+msgstr ""
+"アップロードする名前 (ユーザー名またはサーバーを含む)。\n"
+"例: user/app:1 または ghcr.io/user/app:1"
+
+#, python-brace-format
+msgid "Back up “{name}”"
+msgstr "「{name}」をバックアップ"
+
+msgid "Restore a backup"
+msgstr "バックアップを復元"
+
+msgid "Name of the new volume:"
+msgstr "新しいボリュームの名前:"
 
 msgid "New disk"
 msgstr "新しいディスク"
@@ -3546,6 +4221,34 @@ msgstr ""
 msgid "Disconnecting…"
 msgstr "切断中…"
 
+msgid "With your session started, BoxEmu can download and upload your private images. For Docker Hub, GitHub and GitLab, use an access token instead of your password."
+msgstr "サインインすると、BoxEmu で非公開イメージをダウンロード、アップロードできます。Docker Hub、GitHub、GitLab ではパスワードの代わりにアクセストークンを使ってください。"
+
+msgid "Sign out"
+msgstr "サインアウト"
+
+msgid "Server:"
+msgstr "サーバー:"
+
+msgid "Password or token:"
+msgstr "パスワードまたはトークン:"
+
+msgid "Sign in"
+msgstr "サインイン"
+
+msgid "Signed in to:"
+msgstr "サインイン先:"
+
+#, python-brace-format
+msgid "On this computer Docker saves it unencrypted in {path}, which only your user can read."
+msgstr "このコンピューターでは、Docker は暗号化せずに {path} に保存します。読めるのはあなたのユーザーだけです。"
+
+msgid "Signing in…"
+msgstr "サインイン中…"
+
+msgid "Signing out…"
+msgstr "サインアウト中…"
+
 msgid "Optical"
 msgstr "光学"
 
@@ -3724,9 +4427,6 @@ msgstr "{bus} (新規)"
 msgid "{gib} GB, will be created on accepting"
 msgstr "{gib} GB、確定時に作成"
 
-msgid "Browse…"
-msgstr "参照…"
-
 msgctxt "attach"
 msgid "New disk"
 msgstr "新しいディスク"
@@ -3893,9 +4593,6 @@ msgstr "ゴミ箱"
 msgid "What is here remains intact and takes up the same space. It is only erased if you delete it forever."
 msgstr "ここにあるものはそのまま残り、同じ容量を使用します。完全に削除するまで消去されません。"
 
-msgid "Deleted"
-msgstr "削除日時"
-
 msgid "Recover"
 msgstr "復元"
 
@@ -3918,9 +4615,6 @@ msgstr "完全に削除"
 #, python-brace-format
 msgid "Delete {names} forever?"
 msgstr "{names} を完全に削除しますか?"
-
-msgid "This cannot be undone."
-msgstr "この操作は元に戻せません。"
 
 msgid "Disks:\n"
 msgstr "ディスク:\n"
@@ -4033,9 +4727,6 @@ msgstr "ダウンロード…"
 msgid "Virtual machine"
 msgstr "仮想マシン"
 
-msgid "Container"
-msgstr "コンテナー"
-
 msgid "Optical disc images (*.iso);;All files (*)"
 msgstr "光ディスクイメージ (*.iso);;すべてのファイル (*)"
 
@@ -4107,9 +4798,6 @@ msgstr "Windows のライセンス条項に同意します"
 
 msgid "Install the desktop (GNOME)"
 msgstr "デスクトップ (GNOME) をインストール"
-
-msgid "User:"
-msgstr "ユーザー:"
 
 msgid "Password:"
 msgstr "パスワード:"
@@ -4229,6 +4917,12 @@ msgstr "qemu+ssh://user@server/system?no_tty=1"
 
 msgid "Docker (containers)"
 msgstr "Docker (コンテナー)"
+
+msgid "Docker on another computer, over SSH"
+msgstr "別のコンピューターの Docker (SSH 経由)"
+
+msgid "docker+ssh://user@server"
+msgstr "docker+ssh://user@server"
 
 msgid "Podman (user containers)"
 msgstr "Podman (ユーザーコンテナー)"
@@ -4417,3 +5111,7 @@ msgstr ""
 "単独で押すと、キーボードとマウスを解放します。\n"
 "\n"
 "他のキーとの組み合わせ: F 全画面表示、C スケーリングモード、G 自動調整、A ウィンドウを合わせる、E スクリーンショット、P 一時停止、T スナップショット、S 状態を保存、H シャットダウン、R 再起動、Del Ctrl+Alt+Del、Q 閉じる。"
+
+#, python-brace-format
+#~ msgid "The image “{image}” does not exist, or it is private."
+#~ msgstr "イメージ「{image}」は存在しないか、非公開です。"

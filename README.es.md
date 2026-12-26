@@ -55,6 +55,20 @@ En la Configuración de los de Docker y Podman, el nombre, la memoria, los proce
 al momento. Para cambiar puertos, volúmenes o variables se crea de nuevo y el anterior queda en
 la papelera; en los de Compose solo se muestran, porque se cambian en su archivo.
 
+El menú «Contenedores» reúne lo demás de Docker:
+
+- **Proyectos de Compose**: crear uno, editar sus archivos y su `.env` (se comprueban antes de guardar), aplicarlos, recompilar, borrar sus
+  contenedores y leer juntos los registros de todos sus servicios.
+- **Actualizaciones**: qué contenedores tienen una imagen más nueva de su misma etiqueta, y actualizar los que elijas conservando sus
+  volúmenes y opciones.
+- **Liberar espacio**: lo que ningún contenedor usa y cuánto ocupa, sin nada marcado de antemano.
+- **Compilar** una imagen desde un Dockerfile, **subirla** e iniciar sesión en **registros privados**.
+
+La pestaña «Diagnóstico» de un contenedor dice con palabras claras por qué se detuvo, si está bien, qué ejecuta y qué escribió fuera de
+sus volúmenes. «Archivos…» lo recorre y copia archivos en los dos sentidos; en «Discos e imágenes», lo mismo con un volumen, que además
+se respalda en un `.tar.gz` y se restaura en uno nuevo. Al crear un contenedor puedes pegar una orden `docker run`: BoxEmu llena el
+formulario y dice qué no aplica. Archivo → Añadir conexión también llega al Docker de otro equipo por SSH.
+
 Las máquinas de VirtualBox se inician, pausan, guardan y apagan desde BoxEmu; su configuración
 se cambia en VirtualBox. Un QEMU iniciado a mano también aparece: siempre se puede terminar, y
 con `-qmp unix:control.sock,server,nowait` también pausar, reiniciar y apagar.
@@ -140,6 +154,10 @@ su archivo, vuelve a ejecutar el programa y añade el idioma a `NAMES` en `boxem
 - `boxemu/domxml.py`: crea y edita el XML, conservando lo que no reconoce.
 - `boxemu/backend.py`: operaciones de libvirt, sin Qt.
 - `boxemu/containers.py`: Docker y Podman por su API local; `hub.py` busca en Docker Hub.
+- `boxemu/compose.py`: proyectos de Compose, con el programa `docker compose`; `docker_run.py` entiende un `docker run` pegado.
+- `boxemu/container_files.py`: archivos de contenedores y volúmenes, y copias de volúmenes.
+- `boxemu/image_updates.py`, `cleanup.py`, `diagnosis.py` y `registries.py`: imágenes nuevas, espacio sin usar, por qué se detuvo un
+  contenedor y registros privados.
 - `boxemu/external.py`: VirtualBox y QEMU suelto.
 - `boxemu/coexist.py`: reparto de núcleos entre VirtualBox y KVM.
 - `boxemu/osinfo.py`, `advice.py` y `recipes.py`: reconocer sistemas y recomendar.
@@ -178,7 +196,7 @@ Al subir una etiqueta `v1.2.3` igual a `__version__` se construye, prueba y publ
 
     python3 -m unittest                       # rápidas
     BOXEMU_QEMU_TESTS=1 python3 -m unittest   # con máquinas QEMU desechables
-    BOXEMU_DOCKER_TESTS=1 python3 -m unittest tests.test_containers
+    BOXEMU_DOCKER_TESTS=1 python3 -m unittest tests.test_containers   # también test_compose, test_gui_docker…
 
 ## Limitaciones
 
@@ -209,7 +227,15 @@ Al subir una etiqueta `v1.2.3` igual a `__version__` se construye, prueba y publ
 - Las redes de Docker no se editan: Docker no lo permite. Las de VirtualBox todavía no aparecen.
 - De VMware solo se importan máquinas; todavía no se listan ni se controlan.
 - En la conexión del sistema, cancelar un clon espera a que termine el disco en curso.
-- De Docker Hub solo se descargan imágenes públicas.
+- Compose necesita su programa (`docker compose`). Un proyecto cuyos archivos no están en este equipo solo se enciende y apaga. Un
+  servicio quitado del archivo conserva su contenedor: BoxEmu lo avisa, pero no lo borra.
+- Los registros privados se probaron con uno propio, no con Docker Hub, GitHub ni GitLab. El buscador de Docker Hub solo muestra
+  imágenes públicas. BoxEmu no guarda contraseñas: lo hace `docker login`.
+- Podman no puede comprobar si hay imágenes nuevas sin descargarlas, y sus pods no se muestran.
+- El Docker de otro equipo necesita acceso por SSH con clave y el programa `docker` allá. Los archivos de Compose, compilar y los
+  registros solo funcionan con el motor de este equipo.
+- Ver los archivos exige el contenedor encendido y un intérprete de órdenes en su imagen. Copiarlos, Python 3.10.12, 3.11.4 o 3.12.
+- Las tarjetas gráficas en contenedores (NVIDIA, Intel o AMD) no se han probado.
 - Contenedores LXC: solo los de Incus en este equipo. No aparecen sus máquinas virtuales, instantáneas, redes ni almacenamiento, y no
   se admiten LXD ni Proxmox. Quien está en el grupo «incus» pero no en «incus-admin» no puede redirigir puertos. Si Docker está en el
   mismo equipo, su cortafuegos puede dejarlos sin Internet: BoxEmu muestra la orden que lo permite, pero no cambia el cortafuegos.

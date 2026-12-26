@@ -1,5 +1,4 @@
 """Configuración de un contenedor existente."""
-import re
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QUrl
@@ -9,14 +8,15 @@ from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QDoubleSpin
                                QVBoxLayout, QWidget)
 
 from ..container_config import MB, Current, Settings, changed
+from ..diagnosis import SECRET
 from ..i18n import tr
+from ..image_updates import is_database_jump
 from ..recipes import RESTART, Mount, Port, port_free
 from .container_dialog import RowTable, _mount_row, _port_row
 from .icons import icon
 from .wizard import warning_label
 
 PAGES = {"general": 0, "ports": 1, "network": 1, "storage": 2, "shares": 2, "env": 3}
-SECRET = re.compile(r"pass|secret|token|key|credential", re.I)
 
 
 def port_row(p):
@@ -37,12 +37,12 @@ def env_row(pair):
 
 
 class ContainerSettingsDialog(QDialog):
-    def __init__(self, parent, current: Current, taken_ports=(), names=(), page="general"):
+    def __init__(self, parent, current: Current, taken_ports=(), names=(), page="general", local=True):
         super().__init__(parent, windowTitle=tr("{name} settings", name=current.settings.name))
         self.resize(720, 480)
         self.current, self.old = current, current.settings
         self.taken, self.names = set(taken_ports), set(names) - {self.old.name}
-        self.fixed = current.fixed_reason()
+        self.fixed, self.local = current.fixed_reason(), local
 
         self.name = QLineEdit(self.old.name)
         self.restart = QComboBox()
@@ -56,9 +56,12 @@ class ContainerSettingsDialog(QDialog):
                                    specialValueText=tr("No limit"))
         general = QWidget()
         form = QFormLayout(general)
-        image = QLabel(current.config.get("Image", ""), textFormat=Qt.PlainText,
-                       textInteractionFlags=Qt.TextSelectableByMouse)
-        for label, widget in ((tr("Image:"), image), (tr("Name:"), self.name), (tr("Automatic restart:"), self.restart),
+        self.image, self.command = QLineEdit(self.old.image), QLineEdit(self.old.command)
+        self.command.setPlaceholderText(tr("The one included in the image"))
+        for widget in (self.image, self.command):
+            widget.setReadOnly(bool(self.fixed))
+            widget.setEnabled(not self.fixed)
+        for label, widget in ((tr("Image:"), self.image), (tr("Name:"), self.name), (tr("Command:"), self.command), (tr("Automatic restart:"), self.restart),
                               (tr("Memory limit:"), self.memory), (tr("Processor limit:"), self.cpus)):
             form.addRow(label, widget)
         form.addRow("", QLabel(tr("This computer has {value} MB and {processors} processors.",
@@ -95,7 +98,7 @@ class ContainerSettingsDialog(QDialog):
         layout.addWidget(self.tabs, 1)
         for widget in (self.warning, self.effect, self.box):
             layout.addWidget(widget)
-        for signal in (self.name.textChanged, self.restart.currentIndexChanged, self.memory.valueChanged,
+        for signal in (self.name.textChanged, self.image.textChanged, self.command.textChanged, self.restart.currentIndexChanged, self.memory.valueChanged,
                        self.cpus.valueChanged):
             signal.connect(self._check)
         self._check()
@@ -114,7 +117,8 @@ class ContainerSettingsDialog(QDialog):
 
     def settings(self) -> Settings:
         return Settings(self.name.text().strip(), self.restart.currentData() or self.old.restart, self.memory.value(),
-                        self.cpus.value(), self.ports.values(), self.mounts.values(), self.env.values())
+                        self.cpus.value(), self.ports.values(), self.mounts.values(), self.env.values(), self.image.text().strip(),
+                        self.command.text().strip())
 
     def _check(self, *_):
         new, notes = self.settings(), []
@@ -122,7 +126,7 @@ class ContainerSettingsDialog(QDialog):
             notes.append(tr("A container named “{name}” already exists.", name=new.name))
         mine = {p.host for p in self.old.ports}
         for p in new.ports:
-            if p.host and p.host not in mine and (p.host in self.taken or not port_free(p.host, p.proto)):
+            if p.host and p.host not in mine and (p.host in self.taken or self.local and not port_free(p.host, p.proto)):
                 notes.append(tr("Port {host} on this computer is already taken.", host=p.host))
         if lost := [m.target for m in self.old.mounts if m.target not in {n.target for n in new.mounts}]:
             notes.append(tr("It will no longer see the data in {names}. The volume or folder is not deleted.",
@@ -130,6 +134,9 @@ class ContainerSettingsDialog(QDialog):
         if new.memory and new.memory != self.old.memory and new.memory * MB < self.current.used_memory:
             notes.append(tr("It is using {value} MB now: with less memory, the system may close its program.",
                             value=self.current.used_memory // MB))
+        if is_database_jump(self.old.image, new.image):
+            notes.append(tr("Another major version of a database usually cannot open the data of the previous one. Make a backup "
+                            "first."))
         if self.current.project and changed(self.old, new):
             notes.append(tr("The Compose file does not know about this: it may undo the change the next time you use "
                             "it."))

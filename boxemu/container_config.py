@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import copy
+import shlex
 from dataclasses import dataclass, replace
 
 from .i18n import tr
@@ -21,11 +22,13 @@ class Settings:
     ports: tuple[Port, ...]
     mounts: tuple[Mount, ...]
     env: tuple[tuple[str, str], ...]  # sin lo que ya trae la imagen
+    image: str = ""
+    command: str = ""  # vacía: la de la imagen
 
     def rebuilds(self, other) -> bool:
         """Docker solo permite cambiar esto creando el contenedor de nuevo."""
-        return (set(self.ports), set(self.mounts), dict(self.env)) != (
-            set(other.ports), set(other.mounts), dict(other.env))
+        return (set(self.ports), set(self.mounts), dict(self.env), self.image, self.command) != (
+            set(other.ports), set(other.mounts), dict(other.env), other.image, other.command)
 
     def problem(self) -> str:
         fixed = tuple(p for p in self.ports if p.host)  # 0: Docker elige el puerto y puede repetirse
@@ -33,7 +36,7 @@ class Settings:
             return tr("There are two variables with the same name.")
         if 0 < self.memory < 6:
             return tr("The minimum memory limit is 6 MB.")
-        return NewContainer(self.name, "imagen", fixed, self.mounts, self.env).problem()
+        return NewContainer(self.name, self.image or "imagen", fixed, self.mounts, self.env, self.command).problem()
 
 
 def _pairs(env):
@@ -64,7 +67,8 @@ class Current:
         self.settings = Settings(
             info["Name"].lstrip("/"), (self.host.get("RestartPolicy") or {}).get("Name") or "no",
             self._memory(), self._cpus(), tuple(self._ports), self._mounts(),
-            tuple((k, v) for k, v in _pairs(self.config.get("Env")) if self._image_env.get(k) != v))
+            tuple((k, v) for k, v in _pairs(self.config.get("Env")) if self._image_env.get(k) != v),
+            self.config.get("Image", ""), self._command())
 
     # --- Leer ---------------------------------------------------------------------------
     def _memory(self):
@@ -86,6 +90,13 @@ class Current:
                 port = Port(int(text) if text.isdigit() else 0, int(number), proto or "tcp", b.get("HostIp") in LOCAL)
                 found.setdefault(port, []).append(b)  # IPv4 e IPv6 pueden venir por separado
         return found
+
+    def _command(self) -> str:
+        mine = self.config.get("Cmd") or []
+        return "" if mine == (self._from_image("Cmd") or []) else shlex.join(mine)
+
+    def _from_image(self, key):
+        return (self.image.get("Config") or {}).get(key)
 
     def _mounts(self):
         return tuple(Mount((m.get("Name") if m["Type"] == "volume" else m.get("Source")) or "", m["Destination"],
@@ -127,8 +138,8 @@ class Current:
         return body
 
     # --- Crear de nuevo --------------------------------------------------------------------------
-    def rebuild_body(self, new: Settings) -> tuple[dict, dict]:
-        """(petición para crear uno igual con los cambios, {red adicional: datos}).
+    def rebuild_body(self, new: Settings, renew=False) -> tuple[dict, dict]:
+        """renew: con lo que ahora tenga la misma etiqueta. Devuelve (petición para crear uno igual con los cambios, {red adicional: datos}).
 
         Se parte de todo lo que tenía, para no perder opciones que BoxEmu no muestra."""
         body, host = copy.deepcopy(self.config), copy.deepcopy(self.host)
@@ -139,8 +150,14 @@ class Current:
             body.pop("Hostname", None)
         body.pop("MacAddress", None)
         # La etiqueta pudo pasar a otra versión desde entonces: se usa exactamente la misma imagen.
-        if self.tag_id != self.info["Image"]:
+        renew = renew or new.image != self.settings.image
+        if renew:
+            body["Image"] = new.image
+            self._forget_image(body)
+        elif self.tag_id != self.info["Image"]:
             body["Image"] = self.info["Image"]
+        if new.command != self.settings.command:
+            self._set_command(body, new.command)
 
         bindings: dict[str, list] = {}
         for p in new.ports:
@@ -160,7 +177,7 @@ class Current:
             {"Type": "bind" if m.source.startswith("/") else "volume", "Source": m.source, "Target": m.target,
              "ReadOnly": m.read_only} for m in new.mounts if m.target not in done]
 
-        env = {**self._image_env, **dict(new.env)}
+        env = {**({} if renew else self._image_env), **dict(new.env)}
         body["Env"] = [f"{k}={v}" for k, v in env.items()]
         if new.memory != self.settings.memory:
             host["Memory"], host["MemorySwap"] = new.memory * MB, 0
@@ -184,6 +201,28 @@ class Current:
             body["NetworkingConfig"] = {"EndpointsConfig": {main: nets.pop(main)}}
         return body, nets
 
+    def _forget_image(self, body):
+        """Docker mezcla lo de la imagen con lo elegido: lo que venía de la anterior debe salir de la nueva."""
+        if body.get("Entrypoint") == self._from_image("Entrypoint"):
+            body.pop("Entrypoint", None)
+            if body.get("Cmd") == self._from_image("Cmd"):
+                body.pop("Cmd", None)
+        for key in ("WorkingDir", "User", "Healthcheck", "StopSignal", "Shell", "OnBuild"):
+            if body.get(key) == self._from_image(key):
+                body.pop(key, None)
+        for key in ("ExposedPorts", "Volumes", "Labels"):
+            old = self._from_image(key) or {}
+            body[key] = {k: v for k, v in (body.get(key) or {}).items() if k not in old or old[k] != v}
+
+    def _set_command(self, body, command):
+        if command:
+            body["Cmd"] = shlex.split(command)
+        elif body.get("Entrypoint") in (None, self._from_image("Entrypoint")):
+            body.pop("Entrypoint", None)  # con uno puesto, Docker no usaría la orden de la imagen
+            body.pop("Cmd", None)
+        else:
+            body["Cmd"] = self._from_image("Cmd")
+
     def old_name(self, names) -> str:
         base = name = self.settings.name + OLD_SUFFIX
         n = 2
@@ -193,4 +232,5 @@ class Current:
 
 
 def changed(old: Settings, new: Settings) -> bool:
-    return new.rebuilds(old) or replace(new, ports=(), mounts=(), env=()) != replace(old, ports=(), mounts=(), env=())
+    return new.rebuilds(old) or replace(new, ports=(), mounts=(), env=(), command="") != replace(
+        old, ports=(), mounts=(), env=(), command="")

@@ -8,9 +8,9 @@ from functools import partial
 from pathlib import Path
 
 from PySide6.QtCore import QByteArray, QItemSelectionModel, QProcess, QSettings, QSize, Qt, QTimer, QUrl
-from PySide6.QtGui import QAction, QActionGroup, QColor, QDesktopServices, QFontDatabase, QIcon, QPainter, QPen, QTextCursor
+from PySide6.QtGui import QAction, QActionGroup, QColor, QDesktopServices, QIcon, QPainter, QPen
 from PySide6.QtWidgets import (QApplication, QFileDialog, QFrame, QHBoxLayout, QInputDialog, QLabel, QMainWindow,
-                               QMenu, QMessageBox, QPlainTextEdit, QSplitter, QStackedWidget, QStyle,
+                               QMenu, QMessageBox, QSplitter, QStackedWidget, QStyle,
                                QStyledItemDelegate, QTabWidget, QToolButton, QTreeWidgetItem,
                                QVBoxLayout, QWidget)
 
@@ -25,11 +25,12 @@ from ..hosts import detected, open_host
 from ..i18n import LANGUAGE, tr, trc, trn
 from ..importer import Cancelled
 from ..incus import INCUS
+from ..container_files import Files
 from ..system_check import own_viewer_available, picture_node
 from ..groups import Groups
 from ..trash import Trash, default_path
 from ..usage import History, Meter
-from .. import __version__, autosnap, exporter, i18n, isos, launcher, updates
+from .. import __version__, autosnap, compose, container_files, exporter, i18n, isos, launcher, updates
 from . import frame, theme
 from .about import AboutDialog
 from .check_dialog import CheckDialog
@@ -54,7 +55,15 @@ from .usage_view import UsageView
 from .widgets import (ATTENTION, CONTAINERS, MACHINES, ON, ActionBar, Banner, Filter, FilterBar, Gauge,
                       ShortButton, TaskRow, Toast, can_draw, confirm, tool)
 from .incus_dialog import IncusSettingsDialog, NewIncusDialog
+from .image_updates import ImageUpdatesDialog
+from .files_dialog import FilesDialog
 from .iso_dialog import downloads
+from .log_view import LogView
+from .cleanup_dialog import CleanupDialog
+from .diagnosis_view import DiagnosisView, InspectionDialog
+from .build_dialog import BuildDialog
+from .registry_dialog import RegistryDialog
+from .compose_dialog import ComposeWindow, NewProjectDialog
 from .wizard import ISO_FILTER, ConnectionDialog, NewVMDialog
 
 HOST_LABELS = {SESSION: tr("QEMU/KVM — user"), SYSTEM: tr("QEMU/KVM — system"),
@@ -67,6 +76,8 @@ LIST, TABLE = 0, 1
 
 
 def host_label(uri):
+    if uri.startswith("docker+ssh://"):
+        return f"Docker — {uri.partition('://')[2]}"
     return HOST_LABELS.get(uri, uri.partition("?")[0])
 
 
@@ -140,6 +151,8 @@ class MainWindow(QMainWindow):
 
         self.trash = Trash(default_path() if self._persist else None)
         self.sets = Groups(default_path().with_name("groups.json") if self._persist else None)
+        self._diagnosis_token = None
+        self.projects = compose.Projects(default_path().with_name("compose.json") if self._persist else None)
         self.plans = autosnap.Plans(default_path().with_name("autosnap.json") if self._persist else None)
         self._snapping, self._snap_after = False, {}  # una automática a la vez; tras un fallo se espera
         self._found: dict[str, list] = {}  # lo último consultado, con lo que está en la papelera
@@ -183,9 +196,14 @@ class MainWindow(QMainWindow):
         a("new", tr("New"), self.new_item, "new", "Ctrl+N")
         a("new_container", tr("New container…"), self.new_container, "new", "Ctrl+Shift+N")
         a("new_incus", tr("New LXC container…"), self.new_incus, "new")
+        a("new_project", tr("New Compose project…"), self.new_project, "new")
         a("media_manager", tr("Disks and images…"), self.manage_media, "storage", "Ctrl+D")
         a("commands", tr("Search for an action…"), self.search_command, "preview", "Ctrl+K")
         a("networks", tr("Networks…"), self.manage_networks, "network", "Ctrl+Shift+R")
+        a("image_updates", tr("Update container images…"), self.update_images, "restore")
+        a("cleanup", tr("Free up container space…"), self.free_space, "discard")
+        a("build", tr("Build an image…"), self.build_image, "settings")
+        a("registries", tr("Private registries…"), self.manage_registries, "settings")
         a("hub", tr("Search Docker Hub…"), self.search_hub, "show")
         a("import", tr("Import machine…"), self.import_vm, "storage", "Ctrl+I")
         a("settings", tr("Settings"), self.edit_vm, "settings", "Ctrl+S")
@@ -197,6 +215,7 @@ class MainWindow(QMainWindow):
         a("headless", tr("Start without display"), partial(self.start_vm, False), "start")
         a("show", tr("View display"), self.open_console, "show")
         a("browse", tr("Open in browser"), self.open_web, "show")
+        a("files", tr("Files…"), self.browse_files, "shares")
         a("pause", tr("Pause"), lambda: self._simple(tr("Pause"), "pause"), "pause", "Ctrl+P")
         a("reset", tr("Restart"), self.reset_vm, "restore", "Ctrl+T")
         a("save", tr("Save state"), self.save_state, "storage")
@@ -220,12 +239,13 @@ class MainWindow(QMainWindow):
             for key in keys:
                 m.addSeparator() if key is None else m.addAction(self.actions_[key])
             return m
-        menu(tr("&File"), ["commands", None, "import", "media_manager", "networks", "hub", "trash", None, "connect",
+        menu(tr("&File"), ["commands", None, "import", "media_manager", "networks", "trash", None, "connect",
                            "disconnect", None, "quit"])
         self.vm_menu = menu(tr("&Machine"), [
-            "new", "new_container", "new_incus", "settings", "clone", "export", "delete", None, "new_group", "group", "ungroup", None, "start", "headless",
-            "show", "browse", None,
+            "new", "new_container", "new_project", "new_incus", "settings", "clone", "export", "delete", None, "new_group", "group", "ungroup", None, "start", "headless",
+            "show", "browse", "files", None,
             "pause", "reset", "media", None, "save", "shutdown", "poweroff", "discard"])
+        menu(tr("&Containers"), ["new_container", "new_project", "new_incus", None, "hub", "build", "registries", None, "image_updates", "cleanup"])
         self._build_view_menu()
         self.help_menu = menu(tr("&Help"), ["check", *(["launcher"] if launcher.available() else []), None, "updates",
                                             None, "about"])
@@ -448,7 +468,7 @@ class MainWindow(QMainWindow):
         new = tool(tr("New"), slot=lambda: self.new_item(), primary=True, tip="Ctrl+N")
         kinds = QMenu(self)
         kinds.addAction(tr("Virtual machine…"), lambda: self.new_vm())
-        for key in ("new_container", "new_incus", "import", "new_group"):
+        for key in ("new_container", "new_project", "new_incus", "import", "new_group"):
             kinds.addAction(self.actions_[key])
         new.setMenu(kinds)
         new.setPopupMode(QToolButton.MenuButtonPopup)
@@ -489,14 +509,18 @@ class MainWindow(QMainWindow):
             lambda vm, name: self._long(tr("Restoring “{name}”", name=vm.name), vm, "restore_snapshot", name))
         self.snaps.delete.connect(lambda vm, name: self._simple(tr("Delete"), "delete_snapshot", name, vm=vm))
         self.snaps.automatic.connect(self.set_automatic)
-        self.log = QPlainTextEdit(readOnly=True, lineWrapMode=QPlainTextEdit.NoWrap)
-        self.log.setFont(QFontDatabase.systemFont(QFontDatabase.FixedFont))
+        self.log = LogView()
         self.tabs = QTabWidget(documentMode=True, objectName="tabs")
         self.tabs.addTab(self.details, icon("notes"), tr("Details"))
         self.usage = UsageView()
         self.tabs.addTab(self.usage, icon("usage"), tr("Usage"))
         self.tabs.addTab(self.snaps, icon("snapshot"), tr("Snapshots"))
         self.tabs.addTab(self.log, icon("general"), tr("Log"))
+        self.log.times_changed.connect(lambda: self._load_tab(True))
+        self.diagnosis = DiagnosisView()
+        self.tabs.addTab(self.diagnosis, icon("tip"), tr("Diagnosis"))
+        self.diagnosis.refresh_requested.connect(lambda: self._load_tab(True))
+        self.diagnosis.inspection_requested.connect(self._inspect_container)
         self.tabs.tabBar().setDrawBase(False)
         self.tabs.currentChanged.connect(lambda *_: self._load_tab(force=True))
 
@@ -607,10 +631,10 @@ class MainWindow(QMainWindow):
         layout.setSpacing(14)
         self.home_title = QLabel(objectName="title", textFormat=Qt.PlainText)
         self.home_text = QLabel(wordWrap=True, textFormat=Qt.PlainText)
-        self.place_row, self._place_entries = QHBoxLayout(), None
+        self.place_rows, self._place_entries = QVBoxLayout(), None
         layout.addWidget(self.home_title)
         layout.addWidget(self.home_text)
-        layout.addLayout(self.place_row)
+        layout.addLayout(self.place_rows)
         layout.addStretch()
         return page
 
@@ -622,12 +646,19 @@ class MainWindow(QMainWindow):
         if texts == self._place_entries:
             return
         self._place_entries = texts
-        while item := self.place_row.takeAt(0):
-            if item.widget():
-                item.widget().deleteLater()
-        for n, (label, slot) in enumerate(e for e in entries if e[0]):
-            self.place_row.addWidget(tool(label, slot=slot, primary=n == 0))
-        self.place_row.addStretch()
+        while row := self.place_rows.takeAt(0):
+            while item := row.takeAt(0):
+                if item.widget():
+                    item.widget().deleteLater()
+        row = None
+        for n, (label, slot) in enumerate(entries):
+            if label is None or not row:  # un separador del menú empieza otra fila
+                row = QHBoxLayout()
+                self.place_rows.addLayout(row)
+            if label:
+                row.addWidget(tool(label, slot=slot, primary=n == 0))
+        for i in range(self.place_rows.count()):
+            self.place_rows.itemAt(i).addStretch()
 
     # --- Búsqueda -------------------------------------------------------------------
     def _matches(self, vm) -> bool:
@@ -694,7 +725,7 @@ class MainWindow(QMainWindow):
     def search_command(self):
         """Todo lo que se puede hacer ahora, con su nombre."""
         commands = []
-        for key in ("new_container", "new_incus", "new_group", "import", "media_manager", "networks", "hub", "trash", "connect", "check", "quit"):
+        for key in ("new_container", "new_project", "new_incus", "new_group", "import", "media_manager", "networks", "hub", "image_updates", "cleanup", "build", "registries", "trash", "connect", "check", "quit"):
             action = self.actions_[key]
             commands.append((action.text().rstrip("…"), action.icon(), action.trigger))
         commands.insert(0, (tr("New virtual machine"), self.actions_["new"].icon(), lambda: self.new_vm()))
@@ -919,7 +950,8 @@ class MainWindow(QMainWindow):
         """Coloca las máquinas: arriba los grupos de la persona; en cada conexión, los de Compose y luego las sueltas."""
         shown = sorted((vm for vms in self._shown.values() for vm in vms), key=lambda vm: vm.name.lower())
         layout = [(self.sets.of(vm), vm.key) for vm in shown]
-        folders = {("", name) for name in self.sets.names} | {group for group, _ in layout if group[1]}
+        folders = {("", name) for name in self.sets.names} | {group for group, _ in layout if group[1]} | {
+            key for key in self.projects.known if key[0] in self.groups}
         layout = sorted(folders, key=lambda g: (g[0], g[1].lower())), layout
         if layout == self._layout:
             return
@@ -997,6 +1029,7 @@ class MainWindow(QMainWindow):
             "save": state in (RUNNING, PAUSED),
             "shutdown": state == RUNNING, "poweroff": live, "discard": state == SAVED,
             "media": qemu and (live or stopped),
+            "files": box and state == RUNNING,
             }
         if vm and vm.can is not None:
             enabled = {key: value and key in vm.can for key, value in enabled.items()}
@@ -1035,11 +1068,16 @@ class MainWindow(QMainWindow):
             elif group:
                 vms = self.group_vms(group)
                 states = [v.text for v in vms]
-                self._show_place(tr("Group “{group}”", group=group[1]), tr("Total: {count}  ·  ",
-                                                                           count=len(vms)) + "  ·  ".join(
-                    f"{s}: {states.count(s)}" for s in dict.fromkeys(states)) if vms else tr(
-                    "It is empty. Drag machines here, or right-click one and choose “Move to a group”."),
-                    self._group_entries(group))
+                text = tr("Total: {count}  ·  ", count=len(vms)) + "  ·  ".join(
+                    f"{s}: {states.count(s)}" for s in dict.fromkeys(states))
+                if group[0]:
+                    project = self.projects.of(group, vms)
+                    text = "\n".join(filter(None, (text if vms else tr("It is not created: it only has its files."), project.folder,
+                                                   project.problem())))
+                elif not vms:
+                    text = tr("It is empty. Drag machines here, or right-click one and choose “Move to a group”.")
+                self._show_place(tr("Project “{name}”", name=group[1]) if group[0] else tr("Group “{group}”", group=group[1]), text,
+                                 self._group_entries(group))
             elif several:
                 states = [v.text for v in several]
                 self._show_place(trn("{count} selected", "{count} selected", len(several)), "  ·  ".join(
@@ -1056,6 +1094,8 @@ class MainWindow(QMainWindow):
         self.head_state.setText(f"{vm.text}  ·  {kind_label(vm.kind)[0]}")
         self.action_bar.sync(busy)
         self.tabs.setTabVisible(self.tabs.indexOf(self.snaps), vm.is_qemu)
+        self.tabs.setTabVisible(self.tabs.indexOf(self.diagnosis), is_container_uri(vm.uri))
+        self.log.times.setVisible(is_container_uri(vm.uri))
         self.details.show_vm(vm, self.hosts[vm.uri].limits)
         self._show_loads()
         if self.pages.currentIndex() == LIST:
@@ -1102,29 +1142,25 @@ class MainWindow(QMainWindow):
                     return self._load_tab()  # se eligió otra mientras tanto
                 same = self.log.property("vm") == vm.key
                 self.log.setProperty("vm", vm.key)
-                self._show_log(text, same)
-            run_async(lambda: host.log_text(vm), show, lambda exc: show(str(exc)))
+                self.log.name = vm.name
+                self.log.show_text(text, same)
+            read = partial(host.log_text, vm, times=True) if self.log.times.isChecked() and is_container_uri(vm.uri) else partial(host.log_text, vm)
+            run_async(read, show, lambda exc: show(str(exc)))
+        elif self.tabs.currentWidget() is self.diagnosis:
+            token = (vm.key, vm.state, vm.text)
+            if force or token != self._diagnosis_token:
+                self._diagnosis_token = token
 
-    def _show_log(self, text, same):
-        """same: sigue siendo la misma máquina, y se respeta lo que se esté leyendo o copiando."""
-        old = self.log.toPlainText()
-        if same and text == old:
-            return
-        bar, cursor = self.log.verticalScrollBar(), self.log.textCursor()
-        place = bar.value() if same and bar.value() < bar.maximum() else None
-        if same and old and text.startswith(old):  # solo creció: se añade lo nuevo sin perder la selección
-            chosen = cursor.anchor(), cursor.position()
-            tail = QTextCursor(self.log.document())
-            tail.movePosition(QTextCursor.End)
-            tail.insertText(text[len(old):])
-            cursor.setPosition(chosen[0])
-            cursor.setPosition(chosen[1], QTextCursor.KeepAnchor)
-            self.log.setTextCursor(cursor)
-        elif same and cursor.hasSelection():
-            return  # cambió entero; se espera a que terminen de copiar
-        else:
-            self.log.setPlainText(text)
-        bar.setValue(bar.maximum() if place is None else place)
+                def told(found):
+                    if (now := self.current_vm()) and now.key == vm.key:
+                        self.diagnosis.show_diagnosis(found)
+                run_async(lambda: host.diagnosis(vm.uuid), told, lambda exc: self.statusBar().showMessage(str(exc), 8000))
+
+    def _inspect_container(self):
+        vm = self.current_vm()
+        host = self.hosts[vm.uri]
+        self._run(tr("Querying the containers"), lambda: host.inspection(vm.uuid),
+                  on_done=lambda text: self._dialog_open() or InspectionDialog(self, vm.name, text).open())
 
     def _show_snapshots(self, vm, found):
         current = self.current_vm()
@@ -1155,10 +1191,10 @@ class MainWindow(QMainWindow):
             self._tell_failure(title, exc, key)
         run_async(work, done, failed)
 
-    def _run_task(self, title, work, on_done=None, key=None, can_cancel=True):
+    def _run_task(self, title, work, on_done=None, key=None, can_cancel=True, cancelled=""):
         """Trabajo largo: work(progreso, cancelado). No bloquea la ventana; con key, tampoco deja tocar esa máquina."""
         stop, token = threading.Event(), object()
-        row = TaskRow(title, (lambda: (stop.set(), row.stopping())) if can_cancel else None)
+        row = TaskRow(title, (lambda: (stop.set(), row.stopping(tr("Cancelling…") if cancelled else ""))) if can_cancel else None)
         if key:
             self._busy.add(key)
             self._sync()
@@ -1185,7 +1221,7 @@ class MainWindow(QMainWindow):
         def failed(exc):
             finish()
             if isinstance(exc, Cancelled):
-                self.toast.tell(tr("It was cancelled and the unfinished work was deleted."))
+                self.toast.tell(cancelled or tr("It was cancelled and the unfinished work was deleted."))
             else:
                 self._tell_failure(title, exc, key)
         run_async(lambda: work(lambda percent: on_ui(lambda: token in self._tasks and row.show_progress(percent)),
@@ -1329,7 +1365,33 @@ class MainWindow(QMainWindow):
         dialog = MediaDialog(self, list(self.hosts.values()), host_label)
         dialog.create_vm.connect(self.new_vm)
         dialog.create_container.connect(lambda image: self.new_container(image=image))
+        dialog.browse.connect(lambda m: (dialog.accept(), FilesDialog(
+            self, Files(self.hosts[m.uri], volume=m.id), tr("Files of the volume “{name}”", name=m.name)).show()))
+        dialog.backup.connect(self._backup_volume)
+        dialog.build.connect(self.build_image)
+        dialog.upload.connect(lambda m, name: self._run_task(
+            tr("Uploading “{name}”", name=name), lambda *report: self.hosts[m.uri].upload(m.id, name, *report),
+            lambda _: self.toast.tell(tr("“{name}” was uploaded.", name=name)), cancelled=tr(
+                "It was interrupted. What was already done stays as it is.")))
+        dialog.restore.connect(lambda host, path, name: self._run_task(
+            tr("Restoring “{name}”", name=name), lambda *report: container_files.restore(host, path, name, *report),
+            lambda _: self.toast.tell(tr("The volume “{name}” is ready.", name=name))))
         dialog.open()
+
+    def _backup_volume(self, volume, path):
+        """Con algo escribiendo en él, la copia de una base de datos puede no servir."""
+        host = self.hosts[volume.uri]
+        running = [v.name for v in self._vms() if v.uri == volume.uri and v.active and v.name in volume.used_by]
+        if running and not self._confirm(tr("Back up"), tr("“{name}” is in use. Copy it anyway?", name=volume.name), tr(
+                "Shut these containers down first for the copy to be reliable, above all if it is a database: {names}",
+                names=", ".join(running)), tr("Copy anyway")):
+            return
+        self._run_task(tr("Copying the volume “{name}”", name=volume.name), lambda *report: container_files.backup(
+            host, volume.id, path, *report, size=max(0, volume.size)), lambda _: self.toast.tell(tr("The backup was saved in {path}", path=path)))
+
+    def browse_files(self):
+        vm = self.current_vm()
+        FilesDialog(self, Files(self.hosts[vm.uri], vm.uuid), tr("Files of “{name}”", name=vm.name)).show()
 
     def manage_networks(self):
         NetworkDialog(self, list(self.hosts.values()), host_label).open()
@@ -1388,6 +1450,100 @@ class MainWindow(QMainWindow):
         self._run(tr("Open settings"), lambda: (host.configuration(vm.uuid), [
             c for c in host.list_vms() if c.uuid != vm.uuid]), vm.key, show)
 
+    def _engine(self, title):
+        """El motor de este equipo para lo que usa sus archivos o su configuración; avisa si no hay."""
+        host = next((self.hosts[u] for u in (DOCKER, PODMAN) if u in self.hosts), None)
+        if not host:
+            QMessageBox.information(self, title, tr("First add Docker or Podman in File → Add connection."))
+        return host
+
+    def build_image(self):
+        if host := self._engine(tr("Build an image")):
+            dialog = BuildDialog(self, host.cli())
+            dialog.built.connect(lambda image: self.new_container(host.uri, image))
+            dialog.show()
+
+    def manage_registries(self):
+        if host := self._engine(tr("Private registries")):
+            RegistryDialog(self, host).open()
+
+    def free_space(self):
+        hosts = [(h, host_label(u)) for u, h in self.hosts.items() if is_container_uri(u)]
+        if not hosts:
+            return QMessageBox.information(self, tr("Free up space"), tr("First add Docker or Podman in File → Add connection."))
+        dialog = CleanupDialog(self, hosts)
+        dialog.finished.connect(lambda _: self.refresh())
+        dialog.open()
+
+    def update_images(self):
+        hosts = [h for u, h in self.hosts.items() if is_container_uri(u)]
+        if not hosts:
+            return QMessageBox.information(self, tr("Update images"), tr("First add Docker or Podman in File → Add connection."))
+        hidden = set(self.trash.items)
+        dialog = ImageUpdatesDialog(self, hosts, lambda uri, vms: [v for v in vms if v.key not in hidden])
+        dialog.chosen.connect(self._update_images)
+        dialog.open()
+
+    def _update_images(self, chosen):
+        projects: dict = {}
+        for status in chosen:
+            vm, host = status.vm, self.hosts[status.vm.uri]
+            if vm.group:
+                projects.setdefault((vm.uri, vm.group), set()).add(vm.service)
+            else:
+                self._run_task(tr("Updating “{name}”", name=vm.name), self._work_update(host, vm),
+                               partial(self._reconfigured, vm.uri, vm.name), vm.key)
+        for key, services in projects.items():
+            project = self.projects.of(key, self.group_vms(key))
+            self._compose(tr("Updating “{name}”", name=project.name), project, *compose.update_orders(sorted(services)))
+
+    @staticmethod
+    def _work_update(host, vm):
+        def work(progress, cancelled):
+            fresh, old = host.update_image(vm.uuid, progress, cancelled)
+            return fresh, old and host.get(old)
+        return work
+
+    # --- Compose ---------------------------------------------------------------------
+    def new_project(self):
+        if not (host := self._engine(tr("New Compose project"))):
+            return
+
+        def show(_):
+            if self._dialog_open():
+                return
+            names = {name for uri, name in self.folders if uri == host.uri}
+            dialog = NewProjectDialog(self, host.uri, host.cli(), names)
+
+            def created():
+                self.projects.keep(dialog.project)
+                self._trash_changed()
+                self._compose(tr("Creating “{name}”", name=dialog.project.name), dialog.project, compose.UP)
+            dialog.accepted.connect(created)
+            dialog.open()
+        self._run(tr("Querying the containers"), lambda: compose.check(host.cli()), on_done=show)
+
+    def _compose(self, title, project, *orders):
+        host = self.hosts[project.uri]
+        self._run_task(title, lambda progress, cancelled: compose.run(host.cli(), project, *orders, cancelled=cancelled),
+                       lambda _: self.toast.tell(tr("{title}: done.", title=title)),
+                       cancelled=tr("It was interrupted. What was already done stays as it is."))
+
+    def _compose_down(self, project, vms):
+        """Compose solo borra los que siguen en su archivo."""
+        if not self._confirm(tr("Delete containers"), tr("Delete the containers and networks of “{name}”?", name=project.name),
+                             "\n".join(v.name for v in vms) + "\n\n" + tr(
+                "Its files, images and named volumes are kept, so it can be created again. Whatever the containers saved outside "
+                "their volumes is lost. Containers that are no longer in its file stay."), tr("Delete")):
+            return
+        self.projects.keep(project)
+        self._compose(tr("Deleting the containers of “{name}”", name=project.name), project, compose.DOWN)
+
+    def _project_window(self, project, vms, page="log"):
+        window = ComposeWindow(self, self.hosts[project.uri].cli(), project, [v.service for v in vms if v.service], page)
+        window.apply.connect(lambda p: self._compose(tr("Applying the file of “{name}”", name=p.name), p, compose.UP))
+        window.show()
+
     def new_container(self, prefer=None, image=""):
         hosts = sorted((h for u, h in self.hosts.items() if is_container_uri(u)),
                        key=lambda h: h.uri != prefer)
@@ -1400,7 +1556,8 @@ class MainWindow(QMainWindow):
             ready, problem = [], None
             for h in hosts:
                 try:
-                    ready.append((h, host_label(h.uri), h.images(), h.list_vms(), h.volumes()))
+                    ready.append((h, host_label(h.uri), h.images(), h.list_vms(), h.volumes(), [
+                        n.name for n in h.network_list()]))
                 except Exception as exc:  # el otro motor puede servir
                     problem = exc
             if not ready:
@@ -1537,15 +1694,18 @@ class MainWindow(QMainWindow):
                 return
             current, others = data
             taken = {int(p.split(" ")[0]) for c in others for p in c.ports if "→" in p}
-            dialog = ContainerSettingsDialog(self, current, taken, {c.name for c in others}, page)
+            dialog = ContainerSettingsDialog(self, current, taken, {c.name for c in others}, page, host.local)
             if dialog.exec():
                 new = dialog.settings()
                 title = tr("Recreate") if new.rebuilds(current.settings) else tr("Save settings")
-                self._run(title, save(new), vm.key, partial(self._reconfigured, vm.uri, new.name))
+                if new.image != current.settings.image:  # puede tener que descargarla
+                    self._run_task(title, save(new), partial(self._reconfigured, vm.uri, new.name), vm.key)
+                else:
+                    self._run(title, save(new), vm.key, partial(self._reconfigured, vm.uri, new.name))
 
         def save(new):
-            def work():
-                fresh, old = host.reconfigure(vm.uuid, new)
+            def work(*report):
+                fresh, old = host.reconfigure(vm.uuid, new, *report)
                 return fresh, old and host.get(old)
             return work
         self._run(tr("Open settings"), lambda: (host.configuration(vm.uuid), [
@@ -1961,9 +2121,26 @@ class MainWindow(QMainWindow):
         each = lambda title, states, method: partial(self._each_in_group, title, group, states, method)
         vms = self.group_vms(group)
         if group[0]:  # lo define Compose
-            return ((trc("containers", "Start all"), lambda: self.start_group(group)),
-                    (trc("containers", "Shut down all"), each(tr("Shut down group"), (RUNNING, PAUSED), "shutdown")),
-                    (tr("Restart all"), each(tr("Restart group"), (RUNNING,), "reset")))
+            project = self.projects.of(group, vms)
+            entries = [(trc("containers", "Start all"), lambda: self.start_group(group)),
+                       (trc("containers", "Shut down all"), each(tr("Shut down group"), (RUNNING, PAUSED), "shutdown")),
+                       (tr("Restart all"), each(tr("Restart group"), (RUNNING,), "reset"))] if vms else []
+            if not project.problem():
+                do = lambda title, *orders: lambda: self._compose(title, project, *orders)
+                if vms:
+                    entries += [(None, None), (tr("Apply its file"), do(tr("Applying the file of “{name}”", name=project.name), compose.UP)),
+                                (tr("Update images"), do(tr("Updating “{name}”", name=project.name), *compose.update_orders())),
+                                (tr("Rebuild"), do(tr("Rebuilding “{name}”", name=project.name), compose.REBUILD)),
+                                (tr("Delete containers…"), lambda: self._compose_down(project, vms))]
+                else:
+                    entries = [(tr("Create and start"), do(tr("Creating “{name}”", name=project.name), compose.UP))]
+                entries += [(None, None), (tr("Edit files…"), lambda: self._project_window(project, vms, "files"))]
+            if vms:
+                entries += [] if not project.problem() else [(None, None)]
+                entries += [(tr("View log…"), lambda: self._project_window(project, vms))]
+            elif group in self.projects.known:
+                entries += [(tr("Remove from the list"), lambda: (self.projects.forget(group), self._trash_changed()))]
+            return tuple(entries)
         entries = [(tr("Start all"), lambda: self.start_group(group)),
                    (tr("Shut down all"), each(tr("Shut down group"), (RUNNING,), "shutdown"))] if vms else []
         if any(self._can(v, "save") for v in vms):
