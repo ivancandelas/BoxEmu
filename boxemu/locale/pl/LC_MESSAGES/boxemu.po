@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 17:49-0600\n"
+"POT-Creation-Date: 2026-12-25 20:11-0600\n"
 "Language: pl\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -255,6 +255,35 @@ msgstr "Od tego dysku pochodzą inne; zmiana by je uszkodziła."
 msgid "“{name}” has a saved state. Start it or discard the state first."
 msgstr "„{name}” ma zapisany stan. Najpierw ją uruchom lub odrzuć stan."
 
+#, python-brace-format
+msgid "“{name}” is not an optical disc image."
+msgstr "„{name}” nie jest obrazem płyty optycznej."
+
+msgid "There is already an image with that name."
+msgstr "Istnieje już obraz o tej nazwie."
+
+#, python-brace-format
+msgid "It is used by {names}. Eject it first."
+msgstr "Używa go {names}. Najpierw go wysuń."
+
+msgid "Disks can only be imported on this computer's user connection."
+msgstr "Dyski można importować tylko w połączeniu użytkownika tego komputera."
+
+#, python-brace-format
+msgid "“{name}” is running. Shut it down first."
+msgstr "„{name}” jest uruchomiona. Najpierw ją zamknij."
+
+msgid "Several machines use this disk. Change it in the settings of each one."
+msgstr "Tego dysku używa kilka maszyn. Zmień go w ustawieniach każdej z nich."
+
+#, python-brace-format
+msgid "“{name}” has snapshots, which would stop working. Delete them first."
+msgstr "„{name}” ma migawki, które przestałyby działać. Najpierw je usuń."
+
+#, python-brace-format
+msgid "The previous disk could not be deleted: {path}"
+msgstr "Nie udało się usunąć poprzedniego dysku: {path}"
+
 msgid "The name cannot be empty or contain “/”."
 msgstr "Nazwa nie może być pusta ani zawierać znaku „/”."
 
@@ -449,6 +478,9 @@ msgstr "Minimalny limit pamięci to 6 MB."
 msgid "It is managed by Docker Compose. Its ports, volumes and variables are changed in its file; here they are only shown."
 msgstr "Zarządza nim Docker Compose. Porty, woluminy i zmienne zmienia się w jego pliku; tutaj są tylko wyświetlane."
 
+msgid "It belongs to a Podman pod: it cannot be recreated on its own."
+msgstr "Należy do poda Podmana: nie można go odtworzyć osobno."
+
 msgid "It is managed by Docker Swarm: its ports, volumes and variables are changed in the service."
 msgstr "Zarządza nim Docker Swarm: porty, woluminy i zmienne zmienia się w usłudze."
 
@@ -471,16 +503,35 @@ msgstr "Ten obraz nie ma interpretera poleceń, więc nie można wyświetlić li
 msgid "Copying files needs a newer Python: 3.10.12, 3.11.4 or 3.12."
 msgstr "Kopiowanie plików wymaga nowszego Pythona: 3.10.12, 3.11.4 lub 3.12."
 
+msgid "The name only allows unaccented letters, numbers, dots and hyphens (at least two)."
+msgstr "Nazwa może zawierać tylko litery bez znaków diakrytycznych, cyfry, kropki i łączniki (co najmniej dwa znaki)."
+
+msgid "Choose the folder."
+msgstr "Wybierz folder."
+
+msgid "Write the server and the shared folder."
+msgstr "Podaj serwer i folder udostępniony."
+
+msgid "Docker does not allow commas in the user or the password."
+msgstr "Docker nie pozwala na przecinki w nazwie użytkownika ani haśle."
+
+msgid "There is already a volume with that name."
+msgstr "Wolumin o tej nazwie już istnieje."
+
 #, python-brace-format
 msgid "The volume “{name}” no longer exists."
 msgstr "Wolumin „{name}” już nie istnieje."
 
 #, python-brace-format
+msgid "It is used by {names}. Without them it would be lost: keep the original."
+msgstr "Używa go {names} i straciłby dane: zachowaj oryginał."
+
+msgid "The copy came out incomplete, so it was deleted. The original was not touched."
+msgstr "Kopia była niekompletna i została usunięta. Oryginał pozostał nietknięty."
+
+#, python-brace-format
 msgid "“{path}” is not a complete backup: {exc}"
 msgstr "„{path}” nie jest pełną kopią zapasową: {exc}"
-
-msgid "The name only allows unaccented letters, numbers, dots and hyphens (at least two)."
-msgstr "Nazwa może zawierać tylko litery bez znaków diakrytycznych, cyfry, kropki i łączniki (co najmniej dwa znaki)."
 
 #, python-brace-format
 msgid "A volume named “{name}” already exists. Choose another name: BoxEmu does not overwrite it."
@@ -557,15 +608,41 @@ msgid "Untagged ({i})"
 msgstr "Bez znacznika ({i})"
 
 #, python-brace-format
+msgid ""
+"{exc}\n"
+"\n"
+"Also, the network could not be put back as it was: {worse}\n"
+"These containers may have been left without it: {names}"
+msgstr ""
+"{exc}\n"
+"\n"
+"Ponadto nie udało się przywrócić sieci: {worse}\n"
+"Te kontenery mogły ją utracić: {names}"
+
+#, python-brace-format
+msgid ""
+"{exc}\n"
+"\n"
+"Nothing was changed: the network is as it was."
+msgstr ""
+"{exc}\n"
+"\n"
+"Nic nie zmieniono: sieć jest taka jak wcześniej."
+
+#, python-brace-format
+msgid "These had a fixed address outside the new subnet and now have an automatic one: {names}"
+msgstr "Te miały stały adres spoza nowej podsieci i mają teraz automatyczny: {names}"
+
+#, python-brace-format
 msgid "It is used by {names}. Disconnect them first."
 msgstr "Korzystają z niej: {names}. Najpierw je odłącz."
+
+msgid "Write a valid image, for example “postgres:17”."
+msgstr "Wpisz prawidłowy obraz, np. „postgres:17”."
 
 #, python-brace-format
 msgid "The image “{image}” does not exist, or it is private. If it is yours, sign in in Containers → Private registries."
 msgstr "Obraz „{image}” nie istnieje lub jest prywatny. Jeśli jest Twój, zaloguj się w Kontenery → Prywatne rejestry."
-
-msgid "Write a valid image, for example “postgres:17”."
-msgstr "Wpisz prawidłowy obraz, np. „postgres:17”."
 
 msgid "Podman cannot check it without downloading it. Update it to get the latest one."
 msgstr "Podman nie może tego sprawdzić bez pobierania. Zaktualizuj, aby mieć najnowszy."
@@ -971,6 +1048,9 @@ msgstr "Elementy: {n}"
 msgid "the machine does not answer. Log in to it and try again."
 msgstr "maszyna nie odpowiada. Zaloguj się w niej i spróbuj ponownie."
 
+msgid "The containers of a pod cannot be moved."
+msgstr "Kontenerów poda nie można przenosić."
+
 msgid "Compose decides the group of its containers, so they cannot be moved."
 msgstr "O grupie kontenerów decyduje Compose, więc nie można ich przenieść."
 
@@ -1216,11 +1296,17 @@ msgstr "Komunikują się tylko między sobą, nawet nie z tym komputerem."
 msgid "They connect to your local network like any other computer. It needs a bridge already created on the system."
 msgstr "Łączą się z siecią lokalną jak każdy inny komputer. Wymaga mostu utworzonego już w systemie."
 
+msgid "Your local network can reach them directly, but its router must know the way to this subnet."
+msgstr "Sieć lokalna dociera do nich bezpośrednio, ale jej router musi znać drogę do tej podsieci."
+
 msgid "The name only allows unaccented letters, numbers, dots and hyphens."
 msgstr "Nazwa może zawierać tylko litery bez znaków diakrytycznych, cyfry, kropki i łączniki."
 
 msgid "Choose the bridge to connect to."
 msgstr "Wybierz most, z którym się połączyć."
+
+msgid "To choose the gateway or the range, write the subnet too."
+msgstr "Aby wybrać bramę lub zakres, podaj także podsieć."
 
 msgid "Write the subnet like 192.168.150.0/24, ending in the network address."
 msgstr "Wpisz podsieć, np. 192.168.150.0/24, zakończoną adresem sieci."
@@ -1236,6 +1322,27 @@ msgid "That subnet clashes with {other}, used by {owner}."
 msgstr "Ta podsieć koliduje z {other}, używaną przez: {owner}."
 
 #, python-brace-format
+msgid "The gateway must be an address in the subnet, for example {example}."
+msgstr "Brama musi być adresem z podsieci, na przykład {example}."
+
+msgid "The range must go from one address in the subnet to a higher one."
+msgstr "Zakres musi prowadzić od adresu z podsieci do wyższego."
+
+#, python-brace-format
+msgid "The range cannot include the gateway, {gateway}."
+msgstr "Zakres nie może obejmować bramy {gateway}."
+
+#, python-brace-format
+msgid "Write the range as a part of the subnet, for example {example}."
+msgstr "Podaj zakres jako część podsieci, na przykład {example}."
+
+msgid "The domain only allows unaccented letters, numbers, dots and hyphens."
+msgstr "Domena może zawierać tylko litery bez znaków diakrytycznych, cyfry, kropki i łączniki."
+
+msgid "Write the IPv6 subnet like fd12:3456:789a::/64, ending in /64."
+msgstr "Podaj podsieć IPv6 w postaci fd12:3456:789a::/64, zakończoną /64."
+
+#, python-brace-format
 msgid "the connection {name}"
 msgstr "połączenie {name}"
 
@@ -1245,6 +1352,15 @@ msgstr "połączenie "
 #, python-brace-format
 msgid "the network “{name}”"
 msgstr "sieć „{name}”"
+
+msgid "Docker creates it and needs it."
+msgstr "Docker ją tworzy i jej potrzebuje."
+
+msgid "It belongs to a Compose project: change it in its file."
+msgstr "Należy do projektu Compose: zmień ją w jego pliku."
+
+msgid "BoxEmu can only change bridge networks."
+msgstr "BoxEmu może zmieniać tylko sieci mostkowe."
 
 msgid "Right Ctrl"
 msgstr "Prawy Ctrl"
@@ -2348,6 +2464,9 @@ msgstr "Wszystkie usługi"
 msgid "Log"
 msgstr "Dziennik"
 
+msgid "Remove their containers…"
+msgstr "Usuń ich kontenery…"
+
 msgid "It does not exist yet. Example:"
 msgstr "Jeszcze nie istnieje. Przykład:"
 
@@ -2367,8 +2486,8 @@ msgid "Apply"
 msgstr "Zastosuj"
 
 #, python-brace-format
-msgid "No longer in the file, but their containers are still there: {names}. If you do not need them, shut them down and delete them in the list."
-msgstr "Nie ma ich już w pliku, ale ich kontenery nadal istnieją: {names}. Jeśli ich nie potrzebujesz, wyłącz je i usuń na liście."
+msgid "No longer in the file, but their containers are still there: {names}."
+msgstr "Nie ma ich już w pliku, ale ich kontenery nadal istnieją: {names}."
 
 msgid "It was not saved:"
 msgstr "Nie zapisano:"
@@ -2417,17 +2536,8 @@ msgstr "nazwa lub /folder"
 msgid "Read-only"
 msgstr "Tylko do odczytu"
 
-msgid "New container"
-msgstr "Nowy kontener"
-
-msgid "Choose one or type its name, for example postgres:17"
-msgstr "Wybierz z listy lub wpisz nazwę, np. postgres:17"
-
 msgid "The one included in the image"
 msgstr "Zawarte w obrazie"
-
-msgid "No limit"
-msgstr "Bez limitu"
 
 msgid "Automatic"
 msgstr "Automatycznie"
@@ -2438,11 +2548,42 @@ msgstr "Na przykład: curl -f http://localhost/"
 msgid "Docker runs it every 30 seconds inside the container; if it fails, it is marked as having problems."
 msgstr "Docker uruchamia to co 30 sekund w kontenerze; w razie niepowodzenia jest oznaczany jako mający problemy."
 
+#, python-brace-format
+msgid "Write “{value}” to turn off the one in the image."
+msgstr "Wpisz „{value}”, aby wyłączyć ten z obrazu."
+
 msgid "NVIDIA (needs its Container Toolkit)"
 msgstr "NVIDIA (wymaga Container Toolkit)"
 
 msgid "Intel or AMD"
 msgstr "Intel lub AMD"
+
+msgid "Network:"
+msgstr "Sieć:"
+
+msgid "User:"
+msgstr "Użytkownik:"
+
+msgid "Computer name:"
+msgstr "Nazwa komputera:"
+
+msgid "Health check:"
+msgstr "Test kondycji:"
+
+msgid "Graphics card:"
+msgstr "Karta graficzna:"
+
+msgid "The usual one"
+msgstr "Zwykła"
+
+msgid "New container"
+msgstr "Nowy kontener"
+
+msgid "Choose one or type its name, for example postgres:17"
+msgstr "Wybierz z listy lub wpisz nazwę, np. postgres:17"
+
+msgid "No limit"
+msgstr "Bez limitu"
 
 msgid "Start when finished"
 msgstr "Uruchom po zakończeniu"
@@ -2501,21 +2642,6 @@ msgstr "Limit pamięci:"
 msgid "Processor limit:"
 msgstr "Limit procesorów:"
 
-msgid "Network:"
-msgstr "Sieć:"
-
-msgid "User:"
-msgstr "Użytkownik:"
-
-msgid "Computer name:"
-msgstr "Nazwa komputera:"
-
-msgid "Health check:"
-msgstr "Test kondycji:"
-
-msgid "Graphics card:"
-msgstr "Karta graficzna:"
-
 msgid "Ports"
 msgstr "Porty"
 
@@ -2533,9 +2659,6 @@ msgstr "Utwórz"
 
 msgid "Change ports, volumes, variables and more"
 msgstr "Zmień porty, woluminy, zmienne i więcej"
-
-msgid "The usual one"
-msgstr "Zwykła"
 
 msgid "Downloaded"
 msgstr "Pobrany"
@@ -2591,6 +2714,9 @@ msgstr "Nie będzie już widzieć danych w {names}. Wolumin ani folder nie są u
 #, python-brace-format
 msgid "It is using {value} MB now: with less memory, the system may close its program."
 msgstr "Używa teraz {value} MB: przy mniejszej pamięci system może zamknąć jego program."
+
+msgid "With that network it leaves all the others."
+msgstr "Z tą siecią opuszcza wszystkie pozostałe."
 
 msgid "Another major version of a database usually cannot open the data of the previous one. Make a backup first."
 msgstr "Inna główna wersja bazy danych zwykle nie otworzy danych poprzedniej. Najpierw zrób kopię zapasową."
@@ -2659,6 +2785,9 @@ msgstr ", odłączona"
 #, python-brace-format
 msgid "{kind} container"
 msgstr "Kontener {kind}"
+
+msgid "Pod"
+msgstr "Pod"
 
 msgid "Project"
 msgstr "Projekt"
@@ -2777,6 +2906,188 @@ msgstr "Pozostało: {count}."
 msgid "Values that look like passwords are hidden."
 msgstr "Wartości wyglądające na hasła są ukryte."
 
+#, python-brace-format
+msgid "Edit “{name}”"
+msgstr "Edytuj „{name}”"
+
+msgid "New disk"
+msgstr "Nowy dysk"
+
+msgid "Reserve all the space now"
+msgstr "Zarezerwuj od razu całe miejsce"
+
+msgid "qcow2 (recommended)"
+msgstr "qcow2 (zalecany)"
+
+msgid "VirtIO: the fastest; Windows needs its drivers"
+msgstr "VirtIO: najszybszy; Windows wymaga sterowników"
+
+msgid "SATA: works with almost any system"
+msgstr "SATA: działa z prawie każdym systemem"
+
+msgid "Maximum size (GB):"
+msgstr "Maksymalny rozmiar (GB):"
+
+msgid "Format:"
+msgstr "Format:"
+
+msgid "Save in:"
+msgstr "Zapisz w:"
+
+msgid "Connect to machine:"
+msgstr "Podłącz do maszyny:"
+
+msgid "Connector:"
+msgstr "Złącze:"
+
+#, python-brace-format
+msgid "{pool} ({free} GB free)"
+msgstr "{pool} ({free} GB wolnego)"
+
+msgid "None for now"
+msgstr "Na razie żadna"
+
+msgid "It takes up its full size from the start, so it never runs out of room."
+msgstr "Od razu zajmuje cały rozmiar, więc nigdy nie zabraknie mu miejsca."
+
+msgid "It grows as it is used: it does not take up all that space from the start."
+msgstr "Rośnie w miarę używania: nie zajmuje od razu całego miejsca."
+
+msgid "Somewhat faster and easy to use in other programs, but the machine that uses it cannot have snapshots."
+msgstr "Nieco szybszy i łatwy do użycia w innych programach, ale maszyna, która go używa, nie może mieć migawek."
+
+msgid "Allows the machine to have snapshots."
+msgstr "Pozwala maszynie mieć migawki."
+
+msgid "Querying…"
+msgstr "Odpytywanie…"
+
+msgid "There is already a disk with that name."
+msgstr "Dysk o tej nazwie już istnieje."
+
+#, python-brace-format
+msgid "It does not fit: only {free} GB are free."
+msgstr "Nie mieści się: wolne jest tylko {free} GB."
+
+#, python-brace-format
+msgid "“{name}” will no longer be able to have snapshots."
+msgstr "„{name}” nie będzie już mogła mieć migawek."
+
+#, python-brace-format
+msgid "“{name}” is running: it will see the disk the next time it starts."
+msgstr "„{name}” jest uruchomiona: zobaczy dysk przy następnym uruchomieniu."
+
+msgid "Other disks derive from this one: it cannot be changed."
+msgstr "Inne dyski pochodzą od tego: nie można go zmienić."
+
+#, python-brace-format
+msgid "“{name}” is running: until you shut it down, the disk can only be enlarged."
+msgstr "„{name}” jest uruchomiona: dopóki jej nie zamkniesz, dysk można tylko powiększyć."
+
+#, python-brace-format
+msgid "“{name}” has snapshots, which would stop working: the disk can only be enlarged."
+msgstr "„{name}” ma migawki, które przestałyby działać: dysk można tylko powiększyć."
+
+msgid "It can only grow. Afterwards, enlarge the partition inside the guest system."
+msgstr "Może tylko rosnąć. Potem powiększ partycję w systemie gościa."
+
+msgid "The whole disk is copied, and the previous one is deleted at the end. It may take a while."
+msgstr "Cały dysk jest kopiowany, a poprzedni na końcu usuwany. Może to potrwać."
+
+#, python-brace-format
+msgid "“{name}” will no longer have this disk. If its system is there, it will not start."
+msgstr "„{name}” nie będzie już mieć tego dysku. Jeśli jest na nim system, maszyna się nie uruchomi."
+
+msgid "If the system is on this disk, it may not start with another connector: you can come back and undo it."
+msgstr "Jeśli system jest na tym dysku, z innym złączem może się nie uruchomić: możesz tu wrócić i to cofnąć."
+
+msgid "Add an ISO image"
+msgstr "Dodaj obraz ISO"
+
+msgid "Move it instead of copying it"
+msgstr "Przenieś zamiast kopiować"
+
+msgid "It will no longer be in its current folder, and it does not take up twice the space."
+msgstr "Zniknie z obecnego folderu i nie zajmie podwójnego miejsca."
+
+msgid "ISO image:"
+msgstr "Obraz ISO:"
+
+msgid "It will be downloaded first."
+msgstr "Najpierw zostanie pobrany."
+
+msgid "New volume"
+msgstr "Nowy wolumin"
+
+msgid "Normal"
+msgstr "Zwykły"
+
+msgid "A folder of this computer"
+msgstr "Folder tego komputera"
+
+msgid "Network folder (NFS)"
+msgstr "Folder sieciowy (NFS)"
+
+msgid "Windows shared folder (SMB)"
+msgstr "Folder udostępniony Windows (SMB)"
+
+msgid "Guest"
+msgstr "Gość"
+
+msgid "Where it is kept:"
+msgstr "Gdzie jest przechowywany:"
+
+msgid "Server:"
+msgstr "Serwer:"
+
+msgid "Shared folder:"
+msgstr "Folder udostępniony:"
+
+msgid "Password:"
+msgstr "Hasło:"
+
+msgid "documents"
+msgstr "dokumenty"
+
+msgid "The engine keeps it and manages its space."
+msgstr "Silnik przechowuje go i zarządza jego miejscem."
+
+msgid "What the containers save is in that folder, and deleting the volume does not delete it."
+msgstr "To, co zapiszą kontenery, trafia do tego folderu, a usunięcie woluminu go nie kasuje."
+
+msgid "The files are on another computer or a NAS. Deleting the volume does not delete them."
+msgstr "Pliki są na innym komputerze lub serwerze NAS. Usunięcie woluminu ich nie kasuje."
+
+msgid "The files are on another computer. The engine keeps the password unencrypted: use a user with few permissions."
+msgstr "Pliki są na innym komputerze. Silnik przechowuje hasło bez szyfrowania: użyj konta z małymi uprawnieniami."
+
+msgid "There is already another with that name."
+msgstr "Istnieje już inny o tej nazwie."
+
+msgid "Import a disk"
+msgstr "Importuj dysk"
+
+msgid "Import"
+msgstr "Importuj"
+
+msgid "Choose disk"
+msgstr "Wybierz dysk"
+
+msgid "File:"
+msgstr "Plik:"
+
+msgid "A copy is made, converted if needed. The original is not touched."
+msgstr "Powstaje kopia, w razie potrzeby przekonwertowana. Oryginał pozostaje nietknięty."
+
+msgid "Restore a backup"
+msgstr "Przywróć kopię zapasową"
+
+msgid "Restore"
+msgstr "Przywróć"
+
+msgid "Name of the new volume:"
+msgstr "Nazwa nowego woluminu:"
+
 msgid "Up one folder"
 msgstr "Folder wyżej"
 
@@ -2829,9 +3140,6 @@ msgstr "Zmaksymalizuj"
 
 msgid "Menu (F10)"
 msgstr "Menu (F10)"
-
-msgid "Restore"
-msgstr "Przywróć"
 
 #, python-brace-format
 msgid "{used} of {total}"
@@ -2966,12 +3274,6 @@ msgstr "Dyski:"
 
 msgid "Keep in mind:"
 msgstr "Warto wiedzieć:"
-
-msgid "Import"
-msgstr "Importuj"
-
-msgid "File:"
-msgstr "Plik:"
 
 msgid "Nothing in particular."
 msgstr "Nic szczególnego."
@@ -3451,11 +3753,18 @@ msgstr "Sprawdź ponownie"
 msgid "Total: {count}  ·  "
 msgstr "Razem: {count}  ·  "
 
+msgid "Its containers share the network and the ports."
+msgstr "Jego kontenery współdzielą sieć i porty."
+
 msgid "It is not created: it only has its files."
 msgstr "Nie jest utworzony: ma tylko pliki."
 
 msgid "It is empty. Drag machines here, or right-click one and choose “Move to a group”."
 msgstr "Jest pusta. Przeciągnij tu maszyny albo kliknij maszynę prawym przyciskiem i wybierz „Przenieś do grupy”."
+
+#, python-brace-format
+msgid "Pod “{name}”"
+msgstr "Pod „{name}”"
 
 #, python-brace-format
 msgid "Group “{group}”"
@@ -3549,6 +3858,17 @@ msgstr[2] "Wyłączyć {count} elementów?"
 #, python-brace-format
 msgid "Files of the volume “{name}”"
 msgstr "Pliki woluminu „{name}”"
+
+#, python-brace-format
+msgid "Changing “{name}”"
+msgstr "Zmienianie „{name}”"
+
+#, python-brace-format
+msgid "“{name}” was changed."
+msgstr "Zmieniono „{name}”."
+
+msgid "It was cancelled. The disk stays as it was."
+msgstr "Anulowano. Dysk pozostaje bez zmian."
 
 #, python-brace-format
 msgid "Uploading “{name}”"
@@ -3657,6 +3977,15 @@ msgstr "Jego pliki, obrazy i nazwane woluminy pozostają, więc można go utworz
 msgid "Deleting the containers of “{name}”"
 msgstr "Usuwanie kontenerów „{name}”"
 
+msgid "Shut down these containers and move them to the trash?"
+msgstr "Zamknąć te kontenery i przenieść je do kosza?"
+
+msgid "Nothing is erased: it can be recovered from the trash."
+msgstr "Nic nie jest kasowane: można to odzyskać z kosza."
+
+msgid "It did not shut down in time. Nothing was moved to the trash."
+msgstr "Nie zamknął się na czas. Nic nie przeniesiono do kosza."
+
 #, python-brace-format
 msgid "Applying the file of “{name}”"
 msgstr "Stosowanie pliku „{name}”"
@@ -3677,6 +4006,14 @@ msgstr "Kopiowanie dysku „{name}”"
 
 msgid "Create machine"
 msgstr "Utwórz maszynę"
+
+#, python-brace-format
+msgid "Adding “{name}”"
+msgstr "Dodawanie „{name}”"
+
+#, python-brace-format
+msgid "“{name}” is in Disks and images."
+msgstr "„{name}” jest w Dyskach i obrazach."
 
 #, python-brace-format
 msgid "{name} is ready in your downloads folder."
@@ -3727,9 +4064,6 @@ msgstr "Przenieść kontener „{name}” do kosza?"
 #, python-brace-format
 msgid "Move the machine “{name}” to the trash?"
 msgstr "Przenieść maszynę „{name}” do kosza?"
-
-msgid "Nothing is erased: it can be recovered from the trash."
-msgstr "Nic nie jest kasowane: można to odzyskać z kosza."
 
 #, python-brace-format
 msgid "“{name}” is in the trash"
@@ -3887,6 +4221,16 @@ msgstr "Wysuń dysk"
 msgid "Choose ISO image"
 msgstr "Wybierz obraz ISO"
 
+msgid "Delete pod"
+msgstr "Usuń pod"
+
+#, python-brace-format
+msgid "Delete the pod “{name}” and its containers?"
+msgstr "Usunąć pod „{name}” i jego kontenery?"
+
+msgid "Named volumes are kept. Whatever the containers saved outside their volumes is lost."
+msgstr "Nazwane woluminy zostają. To, co kontenery zapisały poza woluminami, przepadnie."
+
 msgctxt "containers"
 msgid "Start all"
 msgstr "Uruchom wszystkie"
@@ -3903,6 +4247,9 @@ msgstr "Uruchom ponownie wszystkie"
 
 msgid "Restart group"
 msgstr "Uruchom ponownie grupę"
+
+msgid "Delete pod…"
+msgstr "Usuń pod…"
 
 msgid "Apply its file"
 msgstr "Zastosuj jego plik"
@@ -3983,8 +4330,14 @@ msgstr "Położenie"
 msgid "New disk…"
 msgstr "Nowy dysk…"
 
-msgid "Enlarge…"
-msgstr "Powiększ…"
+msgid "Import…"
+msgstr "Importuj…"
+
+msgid "Edit…"
+msgstr "Edytuj…"
+
+msgid "Add…"
+msgstr "Dodaj…"
 
 msgid "Create machine…"
 msgstr "Utwórz maszynę…"
@@ -3992,11 +4345,32 @@ msgstr "Utwórz maszynę…"
 msgid "Build…"
 msgstr "Zbuduj…"
 
-msgid "Upload…"
-msgstr "Wyślij…"
+msgid "New volume…"
+msgstr "Nowy wolumin…"
 
 msgid "View files…"
 msgstr "Pokaż pliki…"
+
+msgid "Duplicate…"
+msgstr "Duplikuj…"
+
+msgid "Open its folder"
+msgstr "Otwórz jego folder"
+
+msgid "Change name…"
+msgstr "Zmień nazwę…"
+
+msgid "Update"
+msgstr "Zaktualizuj"
+
+msgid "Save to a file…"
+msgstr "Zapisz do pliku…"
+
+msgid "Load from a file…"
+msgstr "Wczytaj z pliku…"
+
+msgid "Upload…"
+msgstr "Wyślij…"
 
 msgid "Back up…"
 msgstr "Kopia zapasowa…"
@@ -4004,11 +4378,11 @@ msgstr "Kopia zapasowa…"
 msgid "Restore a backup…"
 msgstr "Przywróć kopię zapasową…"
 
+msgid "More"
+msgstr "Więcej"
+
 msgid "Delete…"
 msgstr "Usuń…"
-
-msgid "Querying…"
-msgstr "Odpytywanie…"
 
 msgid "Nobody"
 msgstr "Nikt"
@@ -4048,34 +4422,78 @@ msgstr ""
 msgid "Back up “{name}”"
 msgstr "Kopia zapasowa „{name}”"
 
-msgid "Restore a backup"
-msgstr "Przywróć kopię zapasową"
-
-msgid "Name of the new volume:"
-msgstr "Nazwa nowego woluminu:"
-
-msgid "New disk"
-msgstr "Nowy dysk"
-
-msgid "Maximum size in GB (it grows as it is used):"
-msgstr "Maksymalny rozmiar w GB (rośnie w miarę używania):"
-
 msgid "Creating…"
 msgstr "Tworzenie…"
 
-msgid "Enlarge disk"
-msgstr "Powiększ dysk"
+msgid "Checking that it can be opened…"
+msgstr "Sprawdzanie, czy da się otworzyć…"
 
 #, python-brace-format
-msgid ""
-"New maximum size of “{name}” in GB.\n"
-"Afterwards, enlarge the partition inside the guest system."
-msgstr ""
-"Nowy maksymalny rozmiar „{name}” w GB.\n"
-"Potem powiększ partycję w systemie gościa."
+msgid "Importing “{name}”"
+msgstr "Importowanie „{name}”"
 
-msgid "Enlarging…"
-msgstr "Powiększanie…"
+#, python-brace-format
+msgid "Duplicate “{name}”"
+msgstr "Duplikuj „{name}”"
+
+#, python-brace-format
+msgid "{name}-copy"
+msgstr "{name}-kopia"
+
+msgid "Duplicate"
+msgstr "Duplikuj"
+
+msgid "The copy is not connected to any machine."
+msgstr "Kopia nie jest podłączona do żadnej maszyny."
+
+#, python-brace-format
+msgid "Copying “{name}”"
+msgstr "Kopiowanie „{name}”"
+
+msgid "A volume cannot be changed: its content is copied to a new one."
+msgstr "Woluminu nie można zmienić: jego zawartość jest kopiowana do nowego."
+
+msgid "Keep the original too"
+msgstr "Zachowaj też oryginał"
+
+#, python-brace-format
+msgid "It is used by {names}, so the original is kept. Afterwards, choose the new one in their settings."
+msgstr "Używa go {names}, więc oryginał zostaje. Potem wybierz nowy w ustawieniach."
+
+msgid "Change name"
+msgstr "Zmień nazwę"
+
+msgid "For example, user/app:1. Without a tag, “latest” is used."
+msgstr "Na przykład user/app:1. Bez etykiety używana jest „latest”."
+
+msgid "Keep the previous name too"
+msgstr "Zachowaj też poprzednią nazwę"
+
+#, python-brace-format
+msgid "It is used by {names}, so the previous name is kept."
+msgstr "Używa go {names}, więc poprzednia nazwa zostaje."
+
+msgid "Saving…"
+msgstr "Zapisywanie…"
+
+#, python-brace-format
+msgid "“{name}” is up to date. The containers keep using the previous one until you update them."
+msgstr "„{name}” jest aktualny. Kontenery używają poprzedniego, dopóki ich nie zaktualizujesz."
+
+#, python-brace-format
+msgid "Saving “{name}”"
+msgstr "Zapisywanie „{name}”"
+
+#, python-brace-format
+msgid "The image was saved in {path}"
+msgstr "Obraz zapisano w {path}"
+
+#, python-brace-format
+msgid "Loading “{name}”"
+msgstr "Wczytywanie „{name}”"
+
+msgid "The image is in Disks and images."
+msgstr "Obraz jest w Dyskach i obrazach."
 
 #, python-brace-format
 msgid "Edit network “{name}”"
@@ -4099,6 +4517,36 @@ msgstr "Podsieć:"
 msgid "Bridge:"
 msgstr "Most:"
 
+msgid "The address of this computer on that network: the machines go out through it."
+msgstr "Adres tego komputera w tej sieci: maszyny wychodzą przez niego."
+
+msgid "Docker only hands out addresses from this part. The rest stays free to set them by hand."
+msgstr "Docker przydziela adresy tylko z tej części. Reszta pozostaje wolna do ręcznego ustawienia."
+
+msgid "None; for example home.lan"
+msgstr "Brak; na przykład dom.lan"
+
+msgid "The machines find each other by name, for example web.home.lan."
+msgstr "Maszyny znajdują się po nazwie, na przykład web.dom.lan."
+
+msgid "Gateway:"
+msgstr "Brama:"
+
+msgid "DHCP range:"
+msgstr "Zakres DHCP:"
+
+msgid "Range to hand out:"
+msgstr "Przydzielany zakres:"
+
+msgid "Domain:"
+msgstr "Domena:"
+
+msgid "Gateway, range, IPv6 and more"
+msgstr "Brama, zakres, IPv6 i więcej"
+
+msgid "The whole subnet"
+msgstr "Cała podsieć"
+
 msgid "They only talk to each other, without internet."
 msgstr "Komunikują się tylko między sobą, bez internetu."
 
@@ -4110,6 +4558,22 @@ msgstr "Wpisz podsieć."
 
 msgid "This computer has no bridge. It must be created first in the system's network settings."
 msgstr "Ten komputer nie ma mostu. Trzeba go najpierw utworzyć w ustawieniach sieciowych systemu."
+
+msgid "None; for example db"
+msgstr "Brak; na przykład db"
+
+msgid "Another name by which the others on this network can find it."
+msgstr "Inna nazwa, pod którą inni w tej sieci mogą go znaleźć."
+
+msgid "Also call it:"
+msgstr "Nazywaj też:"
+
+msgid "Fixed address:"
+msgstr "Stały adres:"
+
+#, python-brace-format
+msgid "The address must be in the subnet {subnet}."
+msgstr "Adres musi należeć do podsieci {subnet}."
 
 msgid "Filter by name, subnet or who uses it"
 msgstr "Filtruj według nazwy, podsieci lub tego, kto korzysta z sieci"
@@ -4123,9 +4587,6 @@ msgstr "Używana przez"
 
 msgid "New…"
 msgstr "Nowa…"
-
-msgid "Edit…"
-msgstr "Edytuj…"
 
 msgid "Connect container…"
 msgstr "Podłącz kontener…"
@@ -4143,12 +4604,6 @@ msgstr "Zatrzymana"
 msgid "Stop"
 msgstr "Zatrzymaj"
 
-msgid "Docker does not allow changing a network: create another one and connect the containers."
-msgstr "Docker nie pozwala zmieniać sieci: utwórz nową i podłącz do niej kontenery."
-
-msgid "Docker creates it and needs it."
-msgstr "Docker ją tworzy i jej potrzebuje."
-
 msgctxt "network"
 msgid "A machine or container is using it."
 msgstr "Korzysta z niej maszyna lub kontener."
@@ -4156,6 +4611,14 @@ msgstr "Korzysta z niej maszyna lub kontener."
 #, python-brace-format
 msgid "This computer: {gateway}"
 msgstr "Ten komputer: {gateway}"
+
+#, python-brace-format
+msgid "Domain: {domain}"
+msgstr "Domena: {domain}"
+
+#, python-brace-format
+msgid "It hands out: {pool}"
+msgstr "Przydziela: {pool}"
 
 #, python-brace-format
 msgid "Interface: {device}"
@@ -4185,8 +4648,16 @@ msgstr ""
 msgid "Edit network"
 msgstr "Edytuj sieć"
 
-msgid "Saving…"
-msgstr "Zapisywanie…"
+#, python-brace-format
+msgid "Recreate “{name}” with the changes?"
+msgstr "Odtworzyć „{name}” ze zmianami?"
+
+#, python-brace-format
+msgid "A network cannot be changed: it is created again and its containers are reconnected. The ones that are running lose their connections for a moment and change address: {names}"
+msgstr "Sieci nie można zmienić: jest tworzona od nowa, a jej kontenery są ponownie podłączane. Uruchomione na chwilę tracą połączenia i zmieniają adres: {names}"
+
+msgid "Podman does not say which addresses were fixed by hand: if any was, it becomes automatic."
+msgstr "Podman nie podaje, które adresy ustawiono ręcznie: jeśli jakieś były, staną się automatyczne."
 
 msgid "Starting…"
 msgstr "Uruchamianie…"
@@ -4226,8 +4697,11 @@ msgid "Connect container"
 msgstr "Podłącz kontener"
 
 #, python-brace-format
-msgid "Container that will join “{name}”:"
-msgstr "Kontener, który dołączy do „{name}”:"
+msgid "Containers that will join “{name}”:"
+msgstr "Kontenery, które dołączą do „{name}”:"
+
+msgid "Connect"
+msgstr "Połącz"
 
 msgid "Connecting…"
 msgstr "Łączenie…"
@@ -4239,12 +4713,11 @@ msgid "Disconnect container"
 msgstr "Odłącz kontener"
 
 #, python-brace-format
-msgid ""
-"Container that will leave “{name}”.\n"
-"It will lose contact with the others on this network:"
-msgstr ""
-"Kontener, który opuści „{name}”.\n"
-"Straci kontakt z pozostałymi w tej sieci:"
+msgid "Containers that will leave “{name}”. They will lose contact with the others on this network:"
+msgstr "Kontenery, które opuszczą „{name}”. Utracą kontakt z innymi w tej sieci:"
+
+msgid "Disconnect"
+msgstr "Odłącz"
 
 msgid "Disconnecting…"
 msgstr "Odłączanie…"
@@ -4254,9 +4727,6 @@ msgstr "Po zalogowaniu BoxEmu może pobierać i wysyłać Twoje prywatne obrazy.
 
 msgid "Sign out"
 msgstr "Wyloguj"
-
-msgid "Server:"
-msgstr "Serwer:"
 
 msgid "Password or token:"
 msgstr "Hasło lub token:"
@@ -4459,21 +4929,12 @@ msgctxt "attach"
 msgid "New disk"
 msgstr "Nowy dysk"
 
-msgid "Maximum size (GB):"
-msgstr "Maksymalny rozmiar (GB):"
-
-msgid "Choose disk"
-msgstr "Wybierz dysk"
-
 #, python-brace-format
 msgid "Adapter {value}"
 msgstr "Karta {value}"
 
 msgid "Path"
 msgstr "Ścieżka"
-
-msgid "Add…"
-msgstr "Dodaj…"
 
 msgid "Mount it automatically when the machine starts"
 msgstr "Montuj automatycznie przy starcie maszyny"
@@ -4739,9 +5200,6 @@ msgstr "Filtruj"
 msgid "Clear filters"
 msgstr "Wyczyść filtry"
 
-msgid "More"
-msgstr "Więcej"
-
 msgctxt "fem"
 msgid "None"
 msgstr "Brak"
@@ -4784,9 +5242,6 @@ msgstr "Obraz dysku: qcow2, raw, VDI, VMDK lub VHD"
 msgid "Work on a copy and leave the original untouched"
 msgstr "Pracuj na kopii i pozostaw oryginał bez zmian"
 
-msgid "ISO image:"
-msgstr "Obraz ISO:"
-
 msgid "System:"
 msgstr "System:"
 
@@ -4826,9 +5281,6 @@ msgstr "Akceptuję postanowienia licencyjne systemu Windows"
 
 msgid "Install the desktop (GNOME)"
 msgstr "Zainstaluj pulpit (GNOME)"
-
-msgid "Password:"
-msgstr "Hasło:"
 
 msgid "Edition:"
 msgstr "Edycja:"
@@ -4975,9 +5427,6 @@ msgstr "Połączenia SSH wymagają dostępu za pomocą klucza, bez hasła."
 
 msgid "Hypervisor:"
 msgstr "Hipernadzorca:"
-
-msgid "Connect"
-msgstr "Połącz"
 
 #, python-brace-format
 msgid "Could not connect: {exc}"
@@ -5139,6 +5588,48 @@ msgstr ""
 "Naciśnij sam, aby zwolnić klawiaturę i mysz.\n"
 "\n"
 "Z innym klawiszem: F pełny ekran, C tryb skalowany, G automatyczne dopasowanie, A dopasuj okno, E zrzut ekranu, P wstrzymaj, T migawka, S zapisz stan, H wyłącz, R uruchom ponownie, Del Ctrl+Alt+Del, Q zamknij."
+
+#~ msgid "Enlarge…"
+#~ msgstr "Powiększ…"
+
+#~ msgid "Enlarge disk"
+#~ msgstr "Powiększ dysk"
+
+#, python-brace-format
+#~ msgid ""
+#~ "New maximum size of “{name}” in GB.\n"
+#~ "Afterwards, enlarge the partition inside the guest system."
+#~ msgstr ""
+#~ "Nowy maksymalny rozmiar „{name}” w GB.\n"
+#~ "Potem powiększ partycję w systemie gościa."
+
+#~ msgid "Enlarging…"
+#~ msgstr "Powiększanie…"
+
+#, python-brace-format
+#~ msgid "Container that will join “{name}”:"
+#~ msgstr "Kontener, który dołączy do „{name}”:"
+
+#, python-brace-format
+#~ msgid ""
+#~ "Container that will leave “{name}”.\n"
+#~ "It will lose contact with the others on this network:"
+#~ msgstr ""
+#~ "Kontener, który opuści „{name}”.\n"
+#~ "Straci kontakt z pozostałymi w tej sieci:"
+
+#~ msgid "Choose…"
+#~ msgstr "Wybierz…"
+
+#~ msgid "Maximum size in GB (it grows as it is used):"
+#~ msgstr "Maksymalny rozmiar w GB (rośnie w miarę używania):"
+
+#, python-brace-format
+#~ msgid "No longer in the file, but their containers are still there: {names}. If you do not need them, shut them down and delete them in the list."
+#~ msgstr "Nie ma ich już w pliku, ale ich kontenery nadal istnieją: {names}. Jeśli ich nie potrzebujesz, wyłącz je i usuń na liście."
+
+#~ msgid "Docker does not allow changing a network: create another one and connect the containers."
+#~ msgstr "Docker nie pozwala zmieniać sieci: utwórz nową i podłącz do niej kontenery."
 
 #, python-brace-format
 #~ msgid "The image “{image}” does not exist, or it is private."

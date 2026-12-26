@@ -108,10 +108,7 @@ class BuildDialog(QDialog):
         self.built.emit(self.name.text().strip())
         self.close()
 
-    def reject(self):
-        self.close()
-
-    def closeEvent(self, event):
+    def reject(self):  # también al cerrar la ventana
         self._closed = True
         self._stop.set()  # cerrarla cancela lo que esté en curso
-        super().closeEvent(event)
+        super().reject()

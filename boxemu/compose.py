@@ -239,6 +239,16 @@ def validate(engine: list[str], project: Project, texts: dict[Path, str]) -> str
     return "\n".join(m[1].replace('\\"', '"') for m in re.finditer(r'level=warning msg="((?:[^"\\]|\\.)*)"', said))
 
 
+def belongs(project: Project, vm) -> bool:
+    """Si salió de los mismos archivos: dos carpetas pueden usar el mismo nombre de proyecto."""
+    made = from_containers([vm])
+    return bool(made) and bool(made.files) and set(made.paths()) <= set(project.paths())  # los que no cambiaron tienen la lista corta
+
+
+def mine(project: Project, vms) -> list[str]:
+    return sorted({v.service for v in vms if v.service and belongs(project, v)})
+
+
 def services(engine: list[str], project: Project) -> set[str] | None:
     """Los que describen sus archivos, también los opcionales. None si no se pudo saber."""
     try:

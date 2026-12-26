@@ -3,9 +3,11 @@ import subprocess
 import tempfile
 import unittest
 import uuid
+from dataclasses import replace
 
 from boxemu.backend import BackendError, Host
 from boxemu.containers import DOCKER, ContainerHost
+from boxemu.networks import automatic_range, docker_edited, docker_same, endpoint_body, suggest_ipv6
 from boxemu.networks import (BRIDGE, HOST_ONLY, INTERNAL, NAT, NetworkSpec, docker_body, host_routes, network_xml,
                              parse_docker, parse_network, suggest_subnet)
 
@@ -14,6 +16,27 @@ CUSTOM = """<network xmlns:dnsmasq="http://libvirt.org/schemas/network/dnsmasq/1
 <ip address="192.168.99.1" netmask="255.255.255.0"><dhcp><range start="192.168.99.50" end="192.168.99.60"/>
 <host mac="52:54:00:00:00:01" ip="192.168.99.5"/></dhcp></ip><dnsmasq:options><dnsmasq:option value="foo"/>
 </dnsmasq:options></network>"""
+
+
+class DockerEditTest(unittest.TestCase):
+    data = {"Id": "1" * 64, "Name": "mia", "Driver": "bridge", "Scope": "local", "Internal": False, "Options": {"a": "b"}, "Labels": {"c": "d"},
+            "IPAM": {"Driver": "default", "Config": [{"Subnet": "10.1.0.0/24", "Gateway": "10.1.0.1"}, {"Subnet": "fd00::/64"}]}}
+
+    def test_keeps_what_is_not_shown(self):
+        body = docker_edited(self.data, NetworkSpec("mia", INTERNAL, "10.2.0.0/24"))
+        self.assertEqual((body["Internal"], body["Options"], body["Labels"]), (True, {"a": "b"}, {"c": "d"}))
+        self.assertEqual(body["IPAM"]["Config"], [{"Subnet": "10.2.0.0/24"}, {"Subnet": "fd00::/64"}])
+        self.assertEqual(docker_edited(self.data, NetworkSpec("mia", NAT, "10.1.0.0/24")), docker_same(self.data))
+
+    def test_who_can_be_edited(self):
+        can = lambda **x: parse_docker("", {**self.data, **x}).editable
+        self.assertEqual([can(), can(Name="bridge"), can(Driver="overlay"), can(Labels={"com.docker.compose.project": "x"})], [True, False, False, False])
+
+    def test_fixed_addresses(self):
+        end = {"IPAMConfig": {"IPv4Address": "10.1.0.9"}, "Aliases": ["web", "c" * 12]}
+        self.assertEqual(endpoint_body(end, "c" * 64), ({"IPAMConfig": {"IPv4Address": "10.1.0.9"}, "Aliases": ["web"]}, False))
+        self.assertEqual(endpoint_body(end, "c" * 64, ["10.1.0.0/16"])[1], False)
+        self.assertEqual(endpoint_body(end, "c" * 64, ["10.2.0.0/24"]), ({"Aliases": ["web"]}, True))
 
 
 class NetworksTest(unittest.TestCase):
@@ -50,6 +73,35 @@ class NetworksTest(unittest.TestCase):
         self.assertEqual(parse_network("", moved, True, True).kind, HOST_ONLY)
         self.assertIn("foo", moved)
         self.assertNotIn("192.168.99", moved)
+
+    def test_more_options(self):
+        spec = NetworkSpec("n", NAT, "10.9.0.0/24", gateway="10.9.0.254", dhcp_range=("10.9.0.100", "10.9.0.150"), domain="casa.lan", ipv6="fd12:3456:789a::/64")
+        self.assertEqual(spec.problem(), "")
+        xml = network_xml(spec)
+        net = parse_network("", xml, True, True)
+        self.assertEqual((net.gateway, net.dhcp, net.domain, net.ipv6), ("10.9.0.254", ("10.9.0.100", "10.9.0.150"), "casa.lan", "fd12:3456:789a::/64"))
+        self.assertIn('<nat ipv6="yes"', xml)
+        alone = network_xml(replace(spec, kind=HOST_ONLY), xml)
+        self.assertEqual(parse_network("", alone, True, True).ipv6, "fd12:3456:789a::/64")
+        self.assertNotIn("<nat", alone)
+        less = parse_network("", network_xml(replace(spec, domain="", ipv6=""), xml), True, True)
+        self.assertEqual((less.domain, less.ipv6, less.dhcp), ("", "", net.dhcp))
+        moved = network_xml(NetworkSpec("x", NAT, "192.168.99.0/24", dhcp_range=("192.168.99.100", "192.168.99.110")), CUSTOM)
+        self.assertIn("52:54:00:00:00:01", moved)  # la dirección reservada sigue
+        self.assertEqual(parse_network("", moved, True, True).dhcp, ("192.168.99.100", "192.168.99.110"))
+        for change in ({"gateway": "10.8.0.1"}, {"gateway": "10.9.0.0"}, {"gateway": "x"}, {"gateway": "10.9.0.120"}, {"dhcp_range": ("10.9.0.9", "10.9.0.2")},
+                       {"dhcp_range": ("10.9.0.9", "10.9.1.2")}, {"pool": "10.8.0.0/25"}, {"pool": "fd00::/64"}, {"domain": "a b"}, {"ipv6": "fd00::/48"},
+                       {"ipv6": "10.0.0.0/8"}, {"subnet": "", "pool": "10.9.0.0/25"}):
+            self.assertTrue(replace(spec, **change).problem(), change)
+        self.assertEqual(automatic_range("10.9.0.0/24"), ("10.9.0.2", "10.9.0.254"))
+        self.assertEqual(automatic_range("10.9.0.0/24", "10.9.0.254"), ("10.9.0.1", "10.9.0.253"))
+        self.assertEqual(NetworkSpec("n", NAT, "10.9.0.0/24", ipv6=suggest_ipv6()).problem(), "")
+        full = NetworkSpec("n", NAT, "10.9.0.0/24", gateway="10.9.0.9", pool="10.9.0.128/25", ipv6="fd00:1::/64")
+        body = docker_body(full)
+        self.assertEqual(body["IPAM"]["Config"], [{"Subnet": "10.9.0.0/24", "Gateway": "10.9.0.9", "IPRange": "10.9.0.128/25"}, {"Subnet": "fd00:1::/64"}])
+        self.assertTrue(body["EnableIPv6"])
+        body = docker_edited(DockerEditTest.data, NetworkSpec("mia", NAT, "10.1.0.0/24", pool="10.1.0.128/25", ipv6=""))
+        self.assertEqual((body["IPAM"]["Config"], body["EnableIPv6"]), ([{"Subnet": "10.1.0.0/24", "IPRange": "10.1.0.128/25"}], False))
 
     def test_docker(self):
         net = parse_docker(DOCKER, {"Id": "a" * 64, "Name": "bridge", "Driver": "bridge", "IPAM": {"Config": None}})
@@ -94,6 +146,16 @@ class DockerNetworkTest(unittest.TestCase):
         self.assertEqual((find().used_by, find().running), ((name,), ()))
         with self.assertRaisesRegex(BackendError, "La usa"):
             host.delete_network(find().id)
+        self.assertEqual(host.edit_network(find().id, NetworkSpec(name, NAT, "10.213.0.0/24")), "")
+        self.assertEqual((find().subnet, find().kind, find().used_by), ("10.213.0.0/24", NAT, (name,)))
+        full = NetworkSpec(name, NAT, "10.213.0.0/24", gateway="10.213.0.9", pool="10.213.0.128/25", ipv6=suggest_ipv6())
+        host.edit_network(find().id, full)
+        self.assertEqual((find().gateway, find().pool, find().ipv6), (full.gateway, full.pool, full.ipv6))
+        self.assertEqual(host.connect_networks(find().id, {name: name}, False), "")
+        self.assertEqual(host.connect_networks(find().id, {name: name}, alias="otro", ip="10.213.0.77"), "")
+        end = host._inspect(name)["NetworkSettings"]["Networks"][name]
+        self.assertEqual((end["IPAMConfig"]["IPv4Address"], "otro" in end["Aliases"]), ("10.213.0.77", True))
+        self.assertIn("nadie", host.connect_networks(find().id, {"nadie": "nadie"}))
         host.connect_network(find().id, name, False)
         host.delete_network(find().id)
         self.assertIsNone(find())

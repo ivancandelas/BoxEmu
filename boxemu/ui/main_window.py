@@ -15,7 +15,7 @@ from PySide6.QtWidgets import (QApplication, QFileDialog, QFrame, QHBoxLayout, Q
                                QVBoxLayout, QWidget)
 
 from ..backend import (CRASHED, OFF, PAUSED, RUNNING, SAVED, SESSION, STOPPING, SYSTEM, VM, Host,
-                       explain)
+                       BackendError, explain)
 from ..coexist import RIVALS, Coexist
 from ..containers import DOCKER, PODMAN, is_container_uri, web_url
 from ..disks import FLOPPY_FILTER
@@ -25,6 +25,7 @@ from ..hosts import detected, open_host
 from ..i18n import LANGUAGE, tr, trc, trn
 from ..importer import Cancelled
 from ..incus import INCUS
+from ..container_config import USUAL
 from ..container_files import Files
 from ..system_check import own_viewer_available, picture_node
 from ..groups import Groups
@@ -73,6 +74,11 @@ POLL_MS = 2000
 
 PREVIEW_LINES = 20
 LIST, TABLE = 0, 1
+
+
+def _network_names(host) -> list[str]:
+    """Las que se pueden elegir, además de la de costumbre."""
+    return [n.name for n in host.network_list() if n.name not in USUAL]
 
 
 def host_label(uri):
@@ -1070,13 +1076,16 @@ class MainWindow(QMainWindow):
                 states = [v.text for v in vms]
                 text = tr("Total: {count}  ·  ", count=len(vms)) + "  ·  ".join(
                     f"{s}: {states.count(s)}" for s in dict.fromkeys(states))
-                if group[0]:
+                pod = self._is_pod(vms)
+                if pod:
+                    text += "\n" + tr("Its containers share the network and the ports.")
+                elif group[0]:
                     project = self.projects.of(group, vms)
                     text = "\n".join(filter(None, (text if vms else tr("It is not created: it only has its files."), project.folder,
                                                    project.problem())))
                 elif not vms:
                     text = tr("It is empty. Drag machines here, or right-click one and choose “Move to a group”.")
-                self._show_place(tr("Project “{name}”", name=group[1]) if group[0] else tr("Group “{group}”", group=group[1]), text,
+                self._show_place(tr("Pod “{name}”", name=group[1]) if pod else tr("Project “{name}”", name=group[1]) if group[0] else tr("Group “{group}”", group=group[1]), text,
                                  self._group_entries(group))
             elif several:
                 states = [v.text for v in several]
@@ -1365,9 +1374,16 @@ class MainWindow(QMainWindow):
         dialog = MediaDialog(self, list(self.hosts.values()), host_label)
         dialog.create_vm.connect(self.new_vm)
         dialog.create_container.connect(lambda image: self.new_container(image=image))
-        dialog.browse.connect(lambda m: (dialog.accept(), FilesDialog(
-            self, Files(self.hosts[m.uri], volume=m.id), tr("Files of the volume “{name}”", name=m.name)).show()))
+        dialog.browse.connect(lambda m: FilesDialog(
+            dialog, Files(self.hosts[m.uri], volume=m.id), tr("Files of the volume “{name}”", name=m.name)).open())
         dialog.backup.connect(self._backup_volume)
+        dialog.create_vm_disk.connect(lambda path: self.new_vm(disk=path))
+        dialog.task.connect(lambda title, work, text: self._run_task(title, work, lambda _: (self.toast.tell(text), self.refresh())))
+        dialog.add_iso.connect(self._add_iso)
+        dialog.move.connect(lambda host, spec, key, name: self._run_task(
+            tr("Changing “{name}”", name=name), lambda *report: host.edit_disk(**spec, progress=report[0], cancelled=report[1]),
+            lambda result: (self.toast.tell(result[1] or tr("“{name}” was changed.", name=name)), self.refresh()), key,
+            cancelled=tr("It was cancelled. The disk stays as it was.")))
         dialog.build.connect(self.build_image)
         dialog.upload.connect(lambda m, name: self._run_task(
             tr("Uploading “{name}”", name=name), lambda *report: self.hosts[m.uri].upload(m.id, name, *report),
@@ -1539,8 +1555,37 @@ class MainWindow(QMainWindow):
         self.projects.keep(project)
         self._compose(tr("Deleting the containers of “{name}”", name=project.name), project, compose.DOWN)
 
+    def _drop_services(self, project, names):
+        """Los contenedores de servicios que ya no están en el archivo: se apagan y van a la papelera."""
+        vms = [v for v in self._vms() if v.key[0] == project.uri and v.group == project.name and v.service in names
+               and compose.belongs(project, v)]
+        if not vms or not self._confirm(tr("Move to trash"), tr("Shut down these containers and move them to the trash?"),
+                                        "\n".join(v.name for v in vms) + "\n\n" + tr(
+                                            "Nothing is erased: it can be recovered from the trash."), tr("Move to trash")):
+            return
+        host = self.hosts[project.uri]
+
+        def stop():
+            for v in vms:
+                if v.active:
+                    host.shutdown(v.uuid)  # no espera a que termine
+            keys, end = {v.key for v in vms}, time.monotonic() + 30
+            while True:
+                found = host.list_vms()
+                if not any(v.active and v.key in keys for v in found):
+                    return found
+                if time.monotonic() > end:
+                    raise BackendError(tr("It did not shut down in time. Nothing was moved to the trash."))
+                time.sleep(0.5)
+
+        def done(found):
+            self._found[project.uri] = found  # con los datos viejos seguirían encendidos, y la papelera los devolvería
+            self._to_trash(vms)
+        self._run(tr("Shutting down"), stop, on_done=done)
+
     def _project_window(self, project, vms, page="log"):
-        window = ComposeWindow(self, self.hosts[project.uri].cli(), project, [v.service for v in vms if v.service], page)
+        window = ComposeWindow(self, self.hosts[project.uri].cli(), project, compose.mine(project, vms), page)
+        window.leftovers.connect(lambda names: self._drop_services(project, names))
         window.apply.connect(lambda p: self._compose(tr("Applying the file of “{name}”", name=p.name), p, compose.UP))
         window.show()
 
@@ -1556,8 +1601,7 @@ class MainWindow(QMainWindow):
             ready, problem = [], None
             for h in hosts:
                 try:
-                    ready.append((h, host_label(h.uri), h.images(), h.list_vms(), h.volumes(), [
-                        n.name for n in h.network_list()]))
+                    ready.append((h, host_label(h.uri), h.images(), h.list_vms(), h.volumes(), _network_names(h)))
                 except Exception as exc:  # el otro motor puede servir
                     problem = exc
             if not ready:
@@ -1578,7 +1622,7 @@ class MainWindow(QMainWindow):
             dialog.open()
         self._run(tr("Querying the containers"), probe, on_done=show)
 
-    def new_vm(self, iso=""):
+    def new_vm(self, iso="", disk=""):
         hosts = [h for h in self.hosts.values() if h.can_create]
 
         def probe():
@@ -1607,6 +1651,8 @@ class MainWindow(QMainWindow):
             dialog.iso.only_download.connect(self._download_iso)
             if iso:
                 dialog.iso.edit.setText(iso)
+            if disk:
+                dialog.use_disk(disk)
 
             def create():
                 host, spec = dialog.result_spec()
@@ -1630,6 +1676,14 @@ class MainWindow(QMainWindow):
             dialog.accepted.connect(create)
             dialog.open()
         self._run(tr("Querying connections"), probe, on_done=show)
+
+    def _add_iso(self, host, iso, spec):
+        def work(progress, cancelled):
+            part = lambda base, share: lambda percent: progress(base + percent * share)
+            source = isos.fetch(iso, downloads(), part(0, .8), cancelled) if iso else spec["source"]
+            return host.add_iso(**{**spec, "source": source}, progress=part(80, .2) if iso else progress, cancelled=cancelled)
+        self._run_task(tr("Adding “{name}”", name=spec["name"]), work, lambda _: self.toast.tell(
+            tr("“{name}” is in Disks and images.", name=spec["name"])))
 
     def _download_iso(self, iso):
         self._run_task(tr("Downloading {image}…", image=iso.name), lambda *report: isos.fetch(iso, downloads(), *report),
@@ -1692,9 +1746,9 @@ class MainWindow(QMainWindow):
         def show(data):
             if self._dialog_open():
                 return
-            current, others = data
+            current, others, networks = data
             taken = {int(p.split(" ")[0]) for c in others for p in c.ports if "→" in p}
-            dialog = ContainerSettingsDialog(self, current, taken, {c.name for c in others}, page, host.local)
+            dialog = ContainerSettingsDialog(self, current, taken, {c.name for c in others}, page, host.local, networks)
             if dialog.exec():
                 new = dialog.settings()
                 title = tr("Recreate") if new.rebuilds(current.settings) else tr("Save settings")
@@ -1709,7 +1763,7 @@ class MainWindow(QMainWindow):
                 return fresh, old and host.get(old)
             return work
         self._run(tr("Open settings"), lambda: (host.configuration(vm.uuid), [
-            c for c in host.list_vms() if c.uuid != vm.uuid]), vm.key, show)
+            c for c in host.list_vms() if c.uuid != vm.uuid], _network_names(host)), vm.key, show)
 
     def _reconfigured(self, uri, name, result):
         fresh, old = result
@@ -2117,9 +2171,29 @@ class MainWindow(QMainWindow):
         if path:
             self._simple(tr("Insert disc"), "change_media", drive.target, path, vm=vm)
 
+    @staticmethod
+    def _is_pod(vms) -> bool:
+        return bool(vms) and all(v.is_container and getattr(v, "pod", "") and v.pod == v.group for v in vms)
+
+    def _pod_entries(self, group):
+        """Se le pide al pod entero: su contenedor interno, que no se enseña, guarda la red y los puertos."""
+        host, name = self.hosts[group[0]], group[1]
+        do = lambda title, action: lambda: self._run(title, lambda: host.pod_action(name, action), on_done=lambda _: self.refresh())
+
+        def delete():
+            if self._confirm(tr("Delete pod"), tr("Delete the pod “{name}” and its containers?", name=name),
+                             "\n".join(v.name for v in self.group_vms(group)) + "\n\n" + tr(
+                                 "Named volumes are kept. Whatever the containers saved outside their volumes is lost."), tr("Delete")):
+                do(tr("Delete pod"), "delete")()
+        return ((trc("containers", "Start all"), do(tr("Start group"), "start")),
+                (trc("containers", "Shut down all"), do(tr("Shut down group"), "stop")),
+                (tr("Restart all"), do(tr("Restart group"), "restart")), (None, None), (tr("Delete pod…"), delete))
+
     def _group_entries(self, group):
         each = lambda title, states, method: partial(self._each_in_group, title, group, states, method)
         vms = self.group_vms(group)
+        if self._is_pod(vms):
+            return self._pod_entries(group)
         if group[0]:  # lo define Compose
             project = self.projects.of(group, vms)
             entries = [(trc("containers", "Start all"), lambda: self.start_group(group)),

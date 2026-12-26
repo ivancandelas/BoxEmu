@@ -46,6 +46,8 @@ class Groups:
 
     def why_not(self, vms) -> str:
         """Por qué no se pueden cambiar de grupo, o vacío si se puede."""
+        if any(getattr(vm, "pod", "") for vm in vms):
+            return tr("The containers of a pod cannot be moved.")
         if any(vm.is_container and vm.group for vm in vms):
             return tr("Compose decides the group of its containers, so they cannot be moved.")
         if any(vm.uri == LOOSE for vm in vms):

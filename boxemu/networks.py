@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import ipaddress
 import re
+import secrets
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from pathlib import Path
@@ -16,7 +17,8 @@ HELP = {NAT: tr("They reach the internet through this computer. They cannot be r
         HOST_ONLY: tr("They talk to each other and to this computer, without internet."),
         INTERNAL: tr("They only talk to each other, not even to this computer."),
         BRIDGE: tr("They connect to your local network like any other computer. It needs a bridge already created on "
-                   "the system.")}
+                   "the system."),
+        ROUTED: tr("Your local network can reach them directly, but its router must know the way to this subnet.")}
 
 
 @dataclass(frozen=True)
@@ -36,6 +38,9 @@ class Network:
     builtin: bool = False  # la crea el propio Docker: no se puede quitar
     editable: bool = False
     group: str = ""  # proyecto de Compose
+    domain: str = ""
+    ipv6: str = ""  # subred
+    pool: str = ""  # Docker: parte de la subred de la que reparte direcciones
 
     @property
     def key(self):
@@ -50,6 +55,12 @@ class NetworkSpec:
     dhcp: bool = True
     device: str = ""  # puente existente
     autostart: bool = True
+    # Vacío: lo de costumbre o, al editar sin mover la subred, lo que ya tenía. None: no se toca.
+    gateway: str = ""
+    dhcp_range: tuple[str, str] | None = None
+    domain: str | None = None
+    ipv6: str | None = None
+    pool: str = ""
 
     def problem(self, taken=()) -> str:
         """taken: [(nombre de quien la usa, red)] ya presentes en el equipo."""
@@ -57,8 +68,8 @@ class NetworkSpec:
             return tr("The name only allows unaccented letters, numbers, dots and hyphens.")
         if self.kind == BRIDGE:
             return "" if self.device else tr("Choose the bridge to connect to.")
-        if self.kind == INTERNAL or not self.subnet:
-            return ""
+        if not self.subnet:
+            return tr("To choose the gateway or the range, write the subnet too.") if self.gateway or self.pool else self._ipv6_problem()
         try:
             net = ipaddress.ip_network(self.subnet)
         except ValueError:
@@ -70,7 +81,59 @@ class NetworkSpec:
         for owner, other in taken:
             if net.overlaps(ipaddress.ip_network(other, strict=False)):
                 return tr("That subnet clashes with {other}, used by {owner}.", other=other, owner=owner)
+        return self._address_problem(net) or self._ipv6_problem()
+
+    def _address_problem(self, net) -> str:
+        def inside(text):
+            try:
+                address = ipaddress.ip_address(text)
+            except ValueError:
+                return None
+            return address if address in net and address not in (net[0], net[-1]) else None
+        gateway = inside(self.gateway or str(net[1]))
+        if not gateway:
+            return tr("The gateway must be an address in the subnet, for example {example}.", example=net[1])
+        if self.dhcp and self.dhcp_range:
+            first, last = map(inside, self.dhcp_range)
+            if not first or not last or first > last:
+                return tr("The range must go from one address in the subnet to a higher one.")
+            if first <= gateway <= last:
+                return tr("The range cannot include the gateway, {gateway}.", gateway=gateway)
+        if self.pool:
+            try:
+                fits = ipaddress.ip_network(self.pool).subnet_of(net)
+            except (ValueError, TypeError):
+                fits = False
+            if not fits:
+                return tr("Write the range as a part of the subnet, for example {example}.",
+                          example=list(net.subnets(1))[1])
+        if self.domain and not re.fullmatch(r"[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)*", self.domain):
+            return tr("The domain only allows unaccented letters, numbers, dots and hyphens.")
         return ""
+
+    def _ipv6_problem(self) -> str:
+        if not self.ipv6:
+            return ""
+        try:
+            net = ipaddress.ip_network(self.ipv6)
+        except ValueError:
+            net = None
+        if not net or net.version != 6 or net.prefixlen != 64 or net.is_link_local or net.is_multicast:
+            return tr("Write the IPv6 subnet like fd12:3456:789a::/64, ending in /64.")
+        return ""
+
+
+def automatic_range(subnet, gateway="") -> tuple[str, str]:
+    """El tramo más grande que deja fuera la puerta de enlace."""
+    net = ipaddress.ip_network(subnet)
+    own = ipaddress.ip_address(gateway) if gateway else net[1]
+    below, above = int(own) - int(net[1]), int(net[-2]) - int(own)
+    return (str(own + 1), str(net[-2])) if above >= below else (str(net[1]), str(own - 1))
+
+
+def suggest_ipv6() -> str:
+    """Una subred privada al azar, como pide la RFC 4193 para que no choque con otras."""
+    return str(ipaddress.ip_network((int.from_bytes(b"\xfd" + secrets.token_bytes(5)) << 80, 64)))
 
 
 def host_routes(path="/proc/net/route") -> list[tuple[str, str]]:
@@ -128,10 +191,12 @@ def parse_network(uri, xml, active, autostart, used_by=(), running=()) -> Networ
             f"{gateway}/{ip.get('netmask') or ip.get('prefix') or 24}").network)
         ranged = ip.find("dhcp/range")
         dhcp = (ranged.get("start"), ranged.get("end")) if ranged is not None else None
-    bridge = root.find("bridge")
+    six = next((e for e in root.findall("ip") if e.get("family") == "ipv6" and e.get("address")), None)
+    ipv6 = str(ipaddress.ip_interface(f"{six.get('address')}/{six.get('prefix') or 64}").network) if six is not None else ""
+    bridge, domain = root.find("bridge"), root.find("domain")
     return Network(uri, root.findtext("uuid", ""), root.findtext("name"), kind, active, subnet, gateway, dhcp,
                    bridge.get("name", "") if bridge is not None else "", autostart, tuple(used_by), tuple(running),
-                   editable=kind != OTHER)
+                   editable=kind != OTHER, domain=domain.get("name", "") if domain is not None else "", ipv6=ipv6)
 
 
 def network_xml(spec: NetworkSpec, original: str = "") -> str:
@@ -150,33 +215,136 @@ def network_xml(spec: NetworkSpec, original: str = "") -> str:
         bridge = root.find("bridge")
         bridge = bridge if bridge is not None else ET.SubElement(root, "bridge")
         bridge.attrib = {"name": spec.device}
-    elif spec.kind != INTERNAL and spec.subnet and (
-            not old or old.subnet != spec.subnet or bool(old.dhcp) != spec.dhcp or old.kind != spec.kind):
+    elif spec.kind != INTERNAL and spec.subnet:
+        _set_ipv4(root, spec, old)
+        if spec.domain is not None and spec.domain != (old.domain if old else ""):
+            for el in root.findall("domain"):
+                root.remove(el)
+            if spec.domain:
+                ET.SubElement(root, "domain", name=spec.domain, localOnly="yes")
+        ipv6 = spec.ipv6 if spec.ipv6 is not None else old.ipv6 if old else ""
+        if ipv6 != (old.ipv6 if old else "") or ipv6 and old.kind != spec.kind:
+            _set_ipv6(root, spec.kind, ipv6)
+    return ET.tostring(root, encoding="unicode")
+
+
+def _set_ipv4(root, spec, old):
+    net = ipaddress.ip_network(spec.subnet)
+    if old and old.subnet == spec.subnet:  # se retoca, para no perder las direcciones reservadas
+        gateway = spec.gateway or old.gateway
+        ip = next(e for e in root.findall("ip") if e.get("family", "ipv4") == "ipv4")
+        ip.set("address", gateway)
+        ranged = spec.dhcp_range or old.dhcp
+    else:
         for el in [e for e in root.findall("ip") if e.get("family", "ipv4") == "ipv4"]:
             root.remove(el)
-        net = ipaddress.ip_network(spec.subnet)
-        ip = ET.SubElement(root, "ip", address=str(net[1]), netmask=str(net.netmask))
-        if spec.dhcp:
-            ET.SubElement(ET.SubElement(ip, "dhcp"), "range", start=str(net[2]), end=str(net[-2]))
-    return ET.tostring(root, encoding="unicode")
+        gateway = spec.gateway or str(net[1])
+        ip = ET.SubElement(root, "ip", address=gateway, netmask=str(net.netmask))
+        ranged = spec.dhcp_range
+    dhcp = ip.find("dhcp")
+    if not spec.dhcp:
+        if dhcp is not None:
+            ip.remove(dhcp)
+        return
+    dhcp = dhcp if dhcp is not None else ET.SubElement(ip, "dhcp")
+    el = dhcp.find("range")
+    if el is None:
+        el = ET.Element("range")
+        dhcp.insert(0, el)
+    start, end = ranged or automatic_range(spec.subnet, gateway)
+    el.set("start", start)
+    el.set("end", end)
+
+
+def _set_ipv6(root, kind, ipv6):
+    for el in [e for e in root.findall("ip") if e.get("family") == "ipv6"]:
+        root.remove(el)
+    forward = root.find("forward")
+    nat = forward.find("nat") if forward is not None else None
+    if ipv6:
+        ET.SubElement(root, "ip", family="ipv6", address=str(ipaddress.ip_network(ipv6)[1]), prefix="64")
+        if kind == NAT:  # sin esto saldría a internet con direcciones privadas, que no vuelven
+            (nat if nat is not None else ET.SubElement(forward, "nat")).set("ipv6", "yes")
+    elif nat is not None:
+        nat.attrib.pop("ipv6", None)
 
 
 # --- API de Docker --------------------------------------------------------------------
 def parse_docker(uri, data, used_by=(), running=()) -> Network:
-    config = ((data.get("IPAM") or {}).get("Config") or [{}])[0]
+    configs = (data.get("IPAM") or {}).get("Config") or []
+    config = next((c for c in configs if ":" not in c.get("Subnet", "")), {})
+    ipv6 = next((c["Subnet"] for c in configs if ":" in c.get("Subnet", "")), "")
     driver, options = data.get("Driver", ""), data.get("Options") or {}
     kind = INTERNAL if data.get("Internal") else NAT if driver == "bridge" else OTHER
     device = options.get("com.docker.network.bridge.name") or (f"br-{data['Id'][:12]}" if driver == "bridge" else "")
     builtin = data["Name"] in ("bridge", "host", "none", "podman")
     return Network(uri, data["Id"], data["Name"], kind, True, config.get("Subnet", ""), config.get("Gateway", ""),
-                   None, device, True, tuple(used_by), tuple(running), builtin,
-                   group=(data.get("Labels") or {}).get("com.docker.compose.project", ""))
+                   None, device, True, tuple(used_by), tuple(running), builtin, editable=not docker_fixed(data),
+                   group=(data.get("Labels") or {}).get("com.docker.compose.project", ""), ipv6=ipv6, pool=config.get("IPRange", ""))
+
+
+def docker_fixed(data) -> str:
+    """Por qué no se puede cambiar, o vacío. Cambiarla es crearla de nuevo."""
+    if data["Name"] in ("bridge", "host", "none", "podman"):
+        return tr("Docker creates it and needs it.")
+    if (data.get("Labels") or {}).get("com.docker.compose.project"):
+        return tr("It belongs to a Compose project: change it in its file.")
+    if data.get("Driver") != "bridge" or data.get("Scope", "local") != "local":
+        return tr("BoxEmu can only change bridge networks.")
+    return ""
+
+
+def docker_edited(data: dict, spec: NetworkSpec) -> dict:
+    """Petición para crearla de nuevo con los cambios, sin perder lo que BoxEmu no muestra."""
+    body = docker_same(data)
+    body["Internal"] = spec.kind == INTERNAL
+    old = parse_docker("", data)
+    four, six = ([c for c in body["IPAM"]["Config"] if (":" in c.get("Subnet", "")) is v6] for v6 in (False, True))
+    if (spec.subnet, spec.gateway or old.gateway, spec.pool) != (old.subnet, old.gateway, old.pool):
+        four = _docker_ipv4(spec)
+    if spec.ipv6 is not None and spec.ipv6 != old.ipv6:
+        six = [{"Subnet": spec.ipv6}] if spec.ipv6 else []
+        body["EnableIPv6"] = bool(spec.ipv6)
+    body["IPAM"]["Config"] = four + six
+    return body
+
+
+def _docker_ipv4(spec) -> list[dict]:
+    found = {"Subnet": spec.subnet, "Gateway": spec.gateway, "IPRange": spec.pool}
+    return [{k: v for k, v in found.items() if v}] if spec.subnet else []
+
+
+def docker_same(data: dict) -> dict:
+    ipam = data.get("IPAM") or {}
+    return {"Name": data["Name"], "CheckDuplicate": True, "Driver": data.get("Driver", "bridge"), "Internal": bool(data.get("Internal")),
+            "Attachable": bool(data.get("Attachable")), "EnableIPv6": bool(data.get("EnableIPv6")), "Options": dict(data.get("Options") or {}),
+            "Labels": dict(data.get("Labels") or {}),
+            "IPAM": {"Driver": ipam.get("Driver") or "default", "Options": ipam.get("Options") or {},
+                     "Config": [{k: v for k, v in c.items() if v} for c in ipam.get("Config") or []]}}
+
+
+def endpoint_body(endpoint: dict, container: str, subnets=None) -> tuple[dict, bool]:
+    """Lo que hay que conservar al reconectar. subnets: las nuevas; una dirección fija fuera de ellas se quita (True)."""
+    fixed = {k: v for k, v in (endpoint.get("IPAMConfig") or {}).items() if v}
+    lost = False
+    if subnets is not None:
+        for key in ("IPv4Address", "IPv6Address"):
+            if key in fixed and not any(ipaddress.ip_address(fixed[key]) in ipaddress.ip_network(s, strict=False) for s in subnets):
+                fixed.pop(key)
+                lost = True
+    data = {"IPAMConfig": fixed, "Links": endpoint.get("Links"), "DriverOpts": endpoint.get("DriverOpts"),
+            "Aliases": [a for a in endpoint.get("Aliases") or [] if a != container[:12]]}
+    return {k: v for k, v in data.items() if v}, lost
 
 
 def docker_body(spec: NetworkSpec) -> dict:
     body = {"Name": spec.name, "Driver": "bridge", "Internal": spec.kind == INTERNAL, "CheckDuplicate": True}
-    if spec.subnet:
-        body["IPAM"] = {"Config": [{"Subnet": spec.subnet}]}
+    config = _docker_ipv4(spec)
+    if spec.ipv6:
+        body["EnableIPv6"] = True
+        config.append({"Subnet": spec.ipv6})
+    if config:
+        body["IPAM"] = {"Config": config}
     return body
 
 

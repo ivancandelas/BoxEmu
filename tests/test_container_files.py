@@ -9,7 +9,7 @@ from pathlib import Path
 
 from boxemu import container_files
 from boxemu.backend import BackendError
-from boxemu.container_files import Entry, Files
+from boxemu.container_files import Entry, Files, NewVolume
 from boxemu.containers import DOCKER, HELPER, ContainerHost
 from boxemu.importer import Cancelled
 
@@ -98,6 +98,59 @@ class RealFilesTest(unittest.TestCase):
         with self.assertRaises(BackendError):
             container_files.restore(self.host, copy, volumes[1])  # ya existe: no se pisa
         self.assertEqual(self.docker("ps", "-aq", "--filter", f"label={HELPER}"), "")
+
+    def test_new_and_copied_volumes(self):
+        host, tag = ContainerHost(DOCKER), "boxemutest" + uuid.uuid4().hex[:6]
+        run = lambda *a: subprocess.run(["docker", *a], capture_output=True, text=True)
+        self.addCleanup(run, "volume", "rm", *(tag + x for x in "abcde"))
+        self.addCleanup(run, "rm", "-f", tag)
+        with tempfile.TemporaryDirectory() as folder:
+            Path(folder, "hola").write_text("carpeta")
+            container_files.create_volume(host, NewVolume(tag + "a", container_files.FOLDER, path=folder))
+            self.assertEqual(run("run", "--rm", "-v", f"{tag}a:/v", "alpine:3", "cat", "/v/hola").stdout, "carpeta")
+            run("volume", "rm", tag + "a")
+            self.assertTrue(Path(folder, "hola").exists())
+        for bad in (NewVolume(tag + "b", container_files.FOLDER, path="/no/existe"), NewVolume(tag + "b", container_files.NFS, "127.0.0.1", "/nada")):
+            with self.assertRaises(BackendError):
+                container_files.create_volume(host, bad)
+        self.assertNotIn(tag + "b", host.volumes())
+        container_files.create_volume(host, NewVolume(tag + "c"))
+        run("run", "--name", tag, "-v", f"{tag}c:/v", "alpine:3", "sh", "-c", "echo dato > /v/f; chown 70:70 /v /v/f; chmod 700 /v")
+        with self.assertRaises(BackendError):
+            container_files.copy_volume(host, tag + "c", host, tag + "d", keep=False)  # en uso
+        with self.assertRaises(Cancelled):
+            container_files.copy_volume(host, tag + "c", host, tag + "d", cancelled=lambda: True)
+        self.assertNotIn(tag + "d", host.volumes())
+        container_files.copy_volume(host, tag + "c", host, tag + "d")
+        run("rm", tag)
+        container_files.copy_volume(host, tag + "d", host, tag + "e", keep=False)
+        self.assertEqual({v[-1] for v in host.volumes() if v.startswith(tag)}, {"c", "e"})
+        self.assertEqual(run("run", "--rm", "-v", f"{tag}e:/v", "alpine:3", "sh", "-c", "cat /v/f; stat -c '%u %a' /v /v/f").stdout, "dato\n70 700\n70 644\n")
+
+    def test_images_in_files(self):
+        host, tag = ContainerHost(DOCKER), "boxemutest" + uuid.uuid4().hex[:6]
+        run = lambda *a: subprocess.run(["docker", *a], capture_output=True, text=True)
+        self.addCleanup(run, "rmi", tag + ":uno", tag + ":latest")
+        host.pull("alpine:3")
+        host.tag_image("alpine:3", tag + ":uno", keep=True)
+        with self.assertRaises(BackendError):
+            host.tag_image("alpine:3", tag + ":uno")
+        host.tag_image(tag + ":uno", tag)
+        names = lambda: {i for i in host.images() if tag in i}
+        self.assertEqual((names(), "alpine:3" in host.images()), ({tag + ":latest"}, True))
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, "i.tar")
+            container_files.save_image(host, tag + ":latest", path)
+            with self.assertRaises(Cancelled):
+                container_files.save_image(host, tag + ":latest", Path(folder, "no.tar"), cancelled=lambda: True)
+            self.assertEqual([p.name for p in Path(folder).iterdir()], ["i.tar"])
+            run("rmi", tag + ":latest")
+            self.assertEqual(names(), set())
+            self.assertIn(tag, container_files.load_image(host, path))
+            self.assertEqual(names(), {tag + ":latest"})
+            path.write_bytes(b"basura" * 200)
+            with self.assertRaises(BackendError):
+                container_files.load_image(host, path)
 
 
 if __name__ == "__main__":

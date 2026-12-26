@@ -52,13 +52,13 @@ Containers (Debian, Ubuntu, Fedora, Alpine, Arch…), descarga el que elijas y l
 compartidas se cambian sin apagarlo. Ayuda → Verificar equipo dice cómo instalar Incus y dar permiso a tu usuario.
 
 En la Configuración de los de Docker y Podman, el nombre, la memoria, los procesadores y el reinicio automático se cambian
-al momento. Para cambiar puertos, volúmenes o variables se crea de nuevo y el anterior queda en
-la papelera; en los de Compose solo se muestran, porque se cambian en su archivo.
+al momento. Para cambiar lo demás (imagen, puertos, volúmenes, variables, red, usuario, comprobación de salud, tarjeta gráfica) se crea de
+nuevo y el anterior queda en la papelera; en los de Compose solo se muestran, porque se cambian en su archivo.
 
 El menú «Contenedores» reúne lo demás de Docker:
 
 - **Proyectos de Compose**: crear uno, editar sus archivos y su `.env` (se comprueban antes de guardar), aplicarlos, recompilar, borrar sus
-  contenedores y leer juntos los registros de todos sus servicios.
+  contenedores, quitar los de servicios que ya no están en el archivo y leer juntos los registros de todos sus servicios.
 - **Actualizaciones**: qué contenedores tienen una imagen más nueva de su misma etiqueta, y actualizar los que elijas conservando sus
   volúmenes y opciones.
 - **Liberar espacio**: lo que ningún contenedor usa y cuánto ocupa, sin nada marcado de antemano.
@@ -67,7 +67,7 @@ El menú «Contenedores» reúne lo demás de Docker:
 La pestaña «Diagnóstico» de un contenedor dice con palabras claras por qué se detuvo, si está bien, qué ejecuta y qué escribió fuera de
 sus volúmenes. «Archivos…» lo recorre y copia archivos en los dos sentidos; en «Discos e imágenes», lo mismo con un volumen, que además
 se respalda en un `.tar.gz` y se restaura en uno nuevo. Al crear un contenedor puedes pegar una orden `docker run`: BoxEmu llena el
-formulario y dice qué no aplica. Archivo → Añadir conexión también llega al Docker de otro equipo por SSH.
+formulario y dice qué no aplica. Los pods de Podman aparecen como un grupo que se enciende, apaga o elimina entero. Archivo → Añadir conexión también llega al Docker de otro equipo por SSH.
 
 Las máquinas de VirtualBox se inician, pausan, guardan y apagan desde BoxEmu; su configuración
 se cambia en VirtualBox. Un QEMU iniciado a mano también aparece: siempre se puede terminar, y
@@ -123,9 +123,13 @@ elige tema claro, oscuro o el del sistema.
 «Filtrar», junto al buscador, reduce la lista por estado y por tipo. La pestaña «Consumo» de cada máquina
 y contenedor tiene gráficas de su procesador, memoria, disco y red de los últimos cinco minutos.
 
-En «Discos e imágenes» se ven, agrandan y eliminan discos, ISO,
-imágenes y volúmenes; lo que está en uso no se puede borrar. En «Redes» se ven, crean,
-editan y eliminan las redes de libvirt y Docker, y se conectan contenedores.
+En «Discos e imágenes» se importan o duplican, y luego se cambia cualquiera de esas cosas. Se añaden ISO, de tus carpetas o del catálogo, y se
+les cambia el nombre o el lugar. Las imágenes de contenedores se actualizan, renombran y guardan o cargan de un archivo.
+Los volúmenes pueden ser normales, una carpeta de este equipo o una de la red (NFS o SMB), y se copian con otro nombre o
+de Docker a Podman. Lo que está en uso no se puede borrar.
+
+En «Redes» se ven, crean, editan y eliminan las redes de libvirt y Docker, con su puerta de enlace, rango de direcciones,
+IPv6 y dominio, y se conectan contenedores, con otro nombre o dirección fija si hace falta.
 
 Elige varias con Ctrl o Mayús para iniciarlas, apagarlas, agruparlas o mandarlas a la papelera a la vez, y arrastra
 máquinas a un grupo para moverlas. Lo creas con Máquina → «Grupo nuevo…» o soltando una máquina sobre
@@ -224,14 +228,16 @@ Al subir una etiqueta `v1.2.3` igual a `__version__` se construye, prueba y publ
 - La lista de ISO de instalación solo tiene imágenes para PC de 64 bits. BoxEmu compara cada archivo con la suma que publica su proyecto, por HTTPS, pero no comprueba firmas. La
   lista de Linux Mint sale de kernel.org, uno de sus espejos. Windows no está: Microsoft solo lo ofrece en su página.
 - OpenBSD se reconoce, pero su instalador se responde a mano.
-- Las redes de Docker no se editan: Docker no lo permite. Las de VirtualBox todavía no aparecen.
+- Editar una red de Docker o Podman la crea de nuevo y reconecta sus contenedores, que pierden sus conexiones un momento. Solo se
+  editan las de tipo puente que no son de Compose, y Podman no dice qué direcciones se fijaron a mano: pasan a ser automáticas.
+- Las redes de VirtualBox todavía no aparecen.
 - De VMware solo se importan máquinas; todavía no se listan ni se controlan.
 - En la conexión del sistema, cancelar un clon espera a que termine el disco en curso.
-- Compose necesita su programa (`docker compose`). Un proyecto cuyos archivos no están en este equipo solo se enciende y apaga. Un
-  servicio quitado del archivo conserva su contenedor: BoxEmu lo avisa, pero no lo borra.
+- Compose necesita su programa (`docker compose`). Un proyecto cuyos archivos no están en este equipo solo se enciende y apaga.
 - Los registros privados se probaron con uno propio, no con Docker Hub, GitHub ni GitLab. El buscador de Docker Hub solo muestra
   imágenes públicas. BoxEmu no guarda contraseñas: lo hace `docker login`.
-- Podman no puede comprobar si hay imágenes nuevas sin descargarlas, y sus pods no se muestran.
+- Podman no puede comprobar si hay imágenes nuevas sin descargarlas. Sus pods no se crean ni se cambian desde BoxEmu, y verlos exige
+  Podman 4 o posterior.
 - El Docker de otro equipo necesita acceso por SSH con clave y el programa `docker` allá. Los archivos de Compose, compilar y los
   registros solo funcionan con el motor de este equipo.
 - Ver los archivos exige el contenedor encendido y un intérprete de órdenes en su imagen. Copiarlos, Python 3.10.12, 3.11.4 o 3.12.

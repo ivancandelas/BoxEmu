@@ -12,9 +12,10 @@ import re
 import shutil
 import socket
 import subprocess
+import threading
 import time
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from urllib.parse import quote, urlencode, urlsplit
 
 from . import registries
@@ -31,6 +32,10 @@ API = "/v1.41"  # la admiten Docker 20.10 o posterior y Podman 4 o posterior; si
 STATES = {"running": RUNNING, "restarting": RUNNING, "paused": PAUSED}
 MAX_LOG_LINES = 2000
 HELPER = "boxemu.helper"  # contenedores que BoxEmu crea para mirar un volumen, y borra después
+RELEASE = 2  # segundos
+REST = 7  # el servicio de Podman se cierra tras 5 sin consultas
+BUSY_PORT = "address already in use"
+PODS = "/v4.0.0/libpod/pods"  # la API propia de Podman; la de Docker no conoce los pods
 SETTLE = 3  # segundos que debe aguantar un contenedor recién creado de nuevo
 
 
@@ -85,6 +90,7 @@ class Container:
     networks: tuple[tuple[str, str], ...]  # (red, IP)
     mounts: tuple[tuple[str, str], ...]  # (destino, origen)
     compose: tuple[str, str, str] = ()  # (carpeta, archivos, archivos de variables), separados por comas
+    pod: str = ""  # de Podman; si no es de Compose, también es su grupo
 
     is_container, is_qemu, has_forwards = True, False, False
     can = frozenset(("settings", "start", "show", "pause", "reset", "shutdown", "poweroff", "delete", "files"))
@@ -248,6 +254,8 @@ class ContainerHost:
         self.local = not plus
         self.ssh = ssh_target(uri) if plus else []
         self.path = "" if plus else socket_path(uri)
+        self._awake, self._resting = threading.Event(), 0  # mientras se deja en reposo a Podman, las consultas esperan
+        self._awake.set()
 
     def _connect(self, timeout) -> http.client.HTTPConnection:
         return _UnixConnection(self.path, timeout) if self.local else _SshConnection(self.ssh, timeout)
@@ -255,10 +263,12 @@ class ContainerHost:
     @contextmanager
     def _open(self, method, path, /, timeout=20, body=None, headers=None, **query):
         """La respuesta sin leer, para lo que no cabe en memoria. body: bytes o un archivo, que se envía por partes."""
+        if threading.get_ident() != self._resting:
+            self._awake.wait(REST * 2)
         conn = self._connect(timeout)
         try:
             chunked = hasattr(body, "read")
-            conn.request(method, f"{self.api}{path}" + (f"?{urlencode(query)}" if query else ""), body,
+            conn.request(method, f"{'' if path.startswith(PODS) else self.api}{path}" + (f"?{urlencode(query)}" if query else ""), body,
                          {"Content-Type": "application/json", **({"Transfer-Encoding": "chunked"} if chunked else {}), **(headers or {})},
                          encode_chunked=chunked)
             answer = conn.getresponse()
@@ -317,7 +327,8 @@ class ContainerHost:
     # --- Consulta ---------------------------------------------------------------------
     def list_vms(self) -> list[Container]:
         found = json.loads(self._call("GET", "/containers/json", all=1))
-        return sorted((parse_container(self.uri, c) for c in found if HELPER not in (c.get("Labels") or {})), key=lambda c: c.name.lower())
+        boxes = [parse_container(self.uri, c) for c in found if HELPER not in (c.get("Labels") or {})]
+        return sorted(self._in_pods(boxes) if self.scheme == "podman" else boxes, key=lambda c: c.name.lower())
 
     def get(self, uuid) -> Container:
         found = next((c for c in self.list_vms() if c.uuid == uuid), None)
@@ -433,6 +444,52 @@ class ContainerHost:
             raise BackendError(tr("A network named “{name}” already exists.", name=spec.name))
         self._call("POST", "/networks/create", 60, docker_body(spec))
 
+    def edit_network(self, uuid, spec) -> str:
+        """Docker no deja cambiar una red: se crea de nuevo y se reconectan sus contenedores, o queda como estaba. Devuelve un aviso."""
+        from .networks import docker_edited, docker_fixed, docker_same, endpoint_body
+        data = json.loads(self._call("GET", f"/networks/{uuid}"))
+        if reason := docker_fixed(data):
+            raise BackendError(reason)
+        name, body, joined = data["Name"], docker_edited(data, spec), []
+        if body == docker_same(data):
+            return ""
+        for c in json.loads(self._call("GET", "/containers/json", all=1)):  # también los apagados
+            if name in ((c.get("NetworkSettings") or {}).get("Networks") or {}):
+                info = self._inspect(c["Id"])
+                joined.append((c["Id"], info["Name"].lstrip("/"), info["NetworkSettings"]["Networks"][name]))
+
+        def create(what, subnets=None) -> list[str]:
+            made, moved = json.loads(self._call("POST", "/networks/create", 60, what))["Id"], []
+            if subnets is not None:
+                subnets = [x["Subnet"] for x in json.loads(self._call("GET", f"/networks/{made}"))["IPAM"]["Config"] if x.get("Subnet")]
+            for container, title, endpoint in joined:
+                keep, lost = endpoint_body(endpoint, container, subnets)
+                moved += [title] * lost
+                self._call("POST", f"/networks/{made}/connect", 60, {"Container": container, "EndpointConfig": keep})
+            return moved
+
+        def remove():
+            left = json.loads(self._call("GET", "/networks"))
+            for net in (n for n in left if n["Name"] == name):
+                for container, *_ in joined:
+                    try:
+                        self._call("POST", f"/networks/{net['Id']}/disconnect", 60, {"Container": container, "Force": True})
+                    except BackendError:  # ya no estaba: si quedara alguno, no se podría borrar
+                        pass
+                self._call("DELETE", f"/networks/{net['Id']}", 60)
+        try:
+            remove()
+            moved = create(body, [])
+        except Exception as exc:
+            try:
+                remove()
+                create(docker_same(data))
+            except BackendError as worse:
+                raise BackendError(tr("{exc}\n\nAlso, the network could not be put back as it was: {worse}\nThese containers may have "
+                                      "been left without it: {names}", exc=exc, worse=worse, names=", ".join(j[1] for j in joined))) from exc
+            raise BackendError(tr("{exc}\n\nNothing was changed: the network is as it was.", exc=exc)) from exc
+        return tr("These had a fixed address outside the new subnet and now have an automatic one: {names}", names=", ".join(moved)) if moved else ""
+
     def delete_network(self, uuid):
         info = next((n for n in self.network_list() if n.id == uuid), None)
         if not info:
@@ -441,8 +498,33 @@ class ContainerHost:
             raise BackendError(tr("It is used by {names}. Disconnect them first.", names=", ".join(info.used_by)))
         self._call("DELETE", f"/networks/{uuid}", 60)
 
-    def connect_network(self, uuid, container, on=True):
-        self._call("POST", f"/networks/{uuid}/{'connect' if on else 'disconnect'}", 60, {"Container": container})
+    def connect_network(self, uuid, container, on=True, alias="", ip=""):
+        """alias: otro nombre con el que la encuentran los demás de esa red. ip: fija; vacía, automática."""
+        extra = {k: v for k, v in (("Aliases", [alias] if alias else None), ("IPAMConfig", {"IPv4Address": ip} if ip else None)) if v}
+        self._call("POST", f"/networks/{uuid}/{'connect' if on else 'disconnect'}", 60,
+                   {"Container": container} | ({"EndpointConfig": extra} if extra else {}))
+
+    def connect_networks(self, uuid, containers, on=True, **extra) -> str:
+        """containers: {nombre o identificador: nombre}. Sigue con los demás si uno falla; devuelve los que fallaron y por qué."""
+        failed = []
+        for container, name in containers.items():
+            try:
+                self.connect_network(uuid, container, on, **extra)
+            except BackendError as exc:
+                failed.append(f"{name}: {exc}")
+        return "\n\n".join(failed)
+
+    def tag_image(self, image, target, keep=False):
+        """Le da otro nombre. keep: conserva también el anterior."""
+        name, tag = split_image(target)
+        if not re.fullmatch(r"[a-z0-9][\w.\-/:]*", name) or "@" in target:
+            raise BackendError(tr("Write a valid image, for example “postgres:17”."))
+        new = f"{name}:{tag or 'latest'}"
+        if any(m.id == new for m in self.media() if m.kind == "image"):
+            raise BackendError(tr("There is already an image with that name."))
+        self._call("POST", f"/images/{quote(image)}/tag", 60, repo=name, tag=tag or "latest")
+        if not keep and not image.startswith("sha256:"):
+            self._call("DELETE", f"/images/{quote(image)}", 60, noprune=1)  # solo quita el nombre: queda el nuevo
 
     def delete_medium(self, kind, name):
         """Sin forzar: el servicio se niega si algo lo usa."""
@@ -541,7 +623,7 @@ class ContainerHost:
         sharing = [c["Names"][0].lstrip("/") for c in json.loads(self._call("GET", "/containers/json", all=1))
                    if (c.get("HostConfig") or {}).get("NetworkMode") == f"container:{info['Id']}"]
         return Current(info, self.image_details(info["Image"]), machine["MemTotal"], machine["NCPU"], used, sharing,
-                       (self.image_details(info["Config"]["Image"]) or {}).get("Id", ""))
+                       (self.image_details(info["Config"]["Image"]) or {}).get("Id", ""), self.get(uuid).pod)
 
     def update_image(self, uuid, progress=None, cancelled=None) -> tuple[str, str]:
         """Descarga lo último de su misma etiqueta y lo crea de nuevo. Devuelve lo mismo que reconfigure()."""
@@ -566,7 +648,7 @@ class ContainerHost:
     def reconfigure(self, uuid, new, progress=None, cancelled=None) -> tuple[str, str]:
         """Aplica los cambios. Devuelve (contenedor, el anterior si hubo que crearlo de nuevo)."""
         now = self.configuration(uuid)
-        if problem := new.problem():
+        if problem := new.problem(now.settings):
             raise BackendError(problem)
         names = {c.name for c in self.list_vms()}
         if new.name != now.settings.name and new.name in names:
@@ -586,6 +668,8 @@ class ContainerHost:
         if reason := now.fixed_reason():
             raise BackendError(reason)
         body, networks = now.rebuild_body(new, renew)
+        if self.scheme == "podman" and not body["HostConfig"].get("MemorySwappiness"):
+            body["HostConfig"].pop("MemorySwappiness", None)  # dice 0 cuando no se eligió, y no lo admite de vuelta
         state, fresh, moved = now.info["State"], "", False
         ran = state["Running"] or state.get("Restarting", False)
         try:
@@ -600,7 +684,7 @@ class ContainerHost:
                 self._call("POST", f"/networks/{quote(network, safe='')}/connect", 60,
                            {"Container": fresh, "EndpointConfig": endpoint})
             if ran:
-                self._post(fresh, "start")
+                self._start_again(fresh)
                 self._settle(fresh)
         except Exception as exc:
             try:
@@ -609,7 +693,7 @@ class ContainerHost:
                 if moved:
                     self._post(uuid, "rename", name=now.settings.name)
                 if ran:
-                    self._post(uuid, "start")
+                    self._start_again(uuid)
             except BackendError as worse:
                 raise BackendError(tr("{exc}\n\nAlso, it could not be put back as it was: {worse}\nThe original "
                                       "container still exists, with its data ({uuid}).", exc=exc, worse=worse,
@@ -618,6 +702,33 @@ class ContainerHost:
         if now.settings.restart != "no":  # si no, el anterior podría encenderse al reiniciar el equipo
             self._call("POST", f"/containers/{uuid}/update", 60, {"RestartPolicy": {"Name": "no"}})
         return fresh, uuid
+
+    def _start_again(self, uuid):
+        """El puerto de uno recién apagado puede tardar un momento en quedar libre."""
+        try:
+            return self._when_free(lambda: self._post(uuid, "start"))
+        except BackendError as exc:
+            if self.scheme != "podman" or BUSY_PORT not in str(exc).lower():
+                raise
+        # Si un arranque falla, Podman deja el puerto tomado hasta que su servicio se cierra, y no se cierra si se le consulta
+        self._resting = threading.get_ident()
+        self._awake.clear()
+        try:
+            time.sleep(REST)
+            return self._post(uuid, "start")
+        finally:
+            self._awake.set()
+
+    @staticmethod
+    def _when_free(start):
+        end = time.monotonic() + RELEASE
+        while True:
+            try:
+                return start()
+            except BackendError as exc:
+                if BUSY_PORT not in str(exc).lower() or time.monotonic() > end:
+                    raise
+                time.sleep(0.3)
 
     def _settle(self, uuid):
         """Falla si se cae nada más empezar; terminar sin error es válido."""
@@ -662,6 +773,38 @@ class ContainerHost:
             parts = urlsplit(self.uri)
             return [self.scheme, "-H", f"ssh://{parts.netloc}"]
         return [self.scheme, *(["-H", f"unix://{self.path}"] if self.scheme == "docker" else [])]
+
+    # --- Pods ------------------------------------------------------------------------------
+    def _in_pods(self, boxes) -> list[Container]:
+        """Pone cada contenedor en su pod. El interno, que solo guarda la red, se enseña si el pod no tiene otro."""
+        try:
+            pods = json.loads(self._call("GET", f"{PODS}/json")) or []
+        except BackendError:  # Podman anterior a la 4
+            return boxes
+        where = {c["Id"]: pod for pod in pods for c in pod.get("Containers") or []}
+        found = []
+        for box in boxes:
+            if pod := where.get(box.uuid):
+                if box.uuid == pod.get("InfraId") and len(pod["Containers"]) > 1:
+                    continue
+                box = replace(box, pod=pod["Name"], group=box.group or pod["Name"])
+            found.append(box)
+        return found
+
+    def pod_action(self, name, action):
+        """start | stop | restart | delete. «restart» de Podman enciende antes de liberar los puertos: se hace en dos pasos."""
+        path = f"{PODS}/{quote(name, safe='')}"
+        if action == "delete":
+            return self._call("DELETE", path, 120, force="true")
+        if action in ("stop", "restart"):
+            self._pod_call(f"{path}/stop")
+        if action in ("start", "restart"):
+            self._when_free(lambda: self._pod_call(f"{path}/start"))
+
+    def _pod_call(self, path):
+        answer = self._call("POST", path, 120)  # 304, sin contenido, si ya estaba así
+        if answer.strip() and (errors := json.loads(answer).get("Errs")):
+            raise BackendError("\n".join(errors))
 
     def execute(self, uuid, command, timeout=30) -> str:
         """Ejecuta algo dentro y da lo que escribió. Falla si termina con error."""

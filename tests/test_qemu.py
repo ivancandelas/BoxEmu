@@ -2,6 +2,7 @@
 
 Solo corre con BOXEMU_QEMU_TESTS=1.
 """
+import json
 import os
 import random
 import socket
@@ -249,6 +250,153 @@ class QemuTest(unittest.TestCase):
         self.assertEqual(self.host.get(u).state, "running")
         with self.assertRaises(backend.BackendError):
             self.host.import_appliance(vm)  # nombre repetido
+
+    def test_new_disks(self):
+        h, u = self.host, self.new()
+        for fmt in ("qcow2", "raw"):
+            for full in (False, True):
+                path = h.new_disk(f"{self.tag}-{fmt}-{full}", 1, fmt=fmt, full=full, uuid=u, bus="" if full else "sata")
+                self.addCleanup(h._delete_volumes, [path])
+                with self.subTest(fmt=fmt, full=full):
+                    info = json.loads(subprocess.run(["qemu-img", "info", "--output=json", path], capture_output=True, check=True).stdout)
+                    self.assertEqual((info["format"], info["virtual-size"]), (fmt, 2**30))
+                    used = os.stat(path).st_blocks * 512
+                    self.assertGreaterEqual(used, 2**30) if full else self.assertLess(used, 2**20)
+        added = [(d.format, d.bus) for d in h.get(u).config.disks if self.tag in d.source][-4:]
+        usual = h.get(u).config.usual_bus
+        self.assertCountEqual(added, [("qcow2", "sata"), ("qcow2", usual), ("raw", "sata"), ("raw", usual)])
+        h.start(u)
+        self.assertEqual(h.get(u).state, "running")
+        h.new_disk(self.tag + "-encendida", 1, uuid=u, bus="usb")
+        self.addCleanup(h._delete_volumes, [next(d.source for d in h.editable_config(u).disks if d.bus == "usb")])
+        before = {m.id for m in media.collect([h])[0]}
+        with self.assertRaises(Exception):
+            h.new_disk(self.tag + "-huerfano", 1, uuid="no-existe")
+        self.assertEqual({m.id for m in media.collect([h])[0]}, before)
+
+    def test_edit_disk(self):
+        h, one = self.host, self.new()
+        two = h.create(NewVM(self.tag + "-2", "linux", 512, 1, 1))
+        folder = Path(self.tmp.name) / "otro"
+        folder.mkdir()
+        pool = h.conn.storagePoolDefineXML(f"<pool type='dir'><name>{self.tag}-p</name><target><path>{folder}</path></target></pool>")
+        pool.create()
+        self.addCleanup(lambda: (pool.isActive() and pool.destroy(), pool.isPersistent() and pool.undefine()))
+        path = h.new_disk(self.tag + "-datos", 1, fmt="raw", uuid=one)
+        made = [path]
+        self.addCleanup(lambda: h._delete_volumes(made))
+        with open(path, "r+b") as f:
+            f.seek(2**20)
+            f.write(b"conservado")
+
+        def edit(**spec):
+            new, note = h.edit_disk(made[-1], **spec)
+            self.assertEqual(note, "")
+            if new != made[-1]:
+                self.assertFalse(Path(made[-1]).exists())
+            made.append(new)
+            subprocess.run(["qemu-img", "convert", "-U", "-O", "raw", new, folder / "leido"], check=True)
+            with open(folder / "leido", "rb") as f:
+                f.seek(2**20)
+                self.assertEqual(f.read(10), b"conservado")
+            (folder / "leido").unlink()
+            return new
+        disk = lambda u: next(((d.source, d.format, d.bus) for d in h.get(u).config.disks if d.source == made[-1]), None)
+        inode = os.stat(path).st_ino
+        self.assertEqual(Path(edit(stem="con espacio")).name, "con-espacio.raw")
+        self.assertEqual(os.stat(made[-1]).st_ino, inode)  # solo se renombra
+        self.assertEqual(disk(one), (made[-1], "raw", "virtio"))
+        new = edit(fmt="qcow2", pool=self.tag + "-p", gib=2)
+        self.assertEqual((Path(new).parent, disk(one), h.disk_size(new)), (folder, (new, "qcow2", "virtio"), 2 * 2**30))
+        edit(bus="sata")
+        self.assertEqual(disk(one), (new, "qcow2", "sata"))
+        h.start(one)
+        with self.assertRaisesRegex(BackendError, "encendida"):
+            h.edit_disk(new, stem="no")
+        edit(gib=3)  # agrandar, sí
+        h.power_off(one)
+        self.assertEqual(h.disk_size(new), 3 * 2**30)
+        edit(owner=two)
+        self.assertEqual((disk(one), disk(two)), (None, (new, "qcow2", "virtio")))
+        with self.assertRaises(importer.Cancelled):
+            h.edit_disk(new, fmt="raw", cancelled=lambda: True)
+        self.assertEqual((sorted(p.name for p in folder.iterdir()), disk(two)), ([Path(new).name], (new, "qcow2", "virtio")))
+        with mock.patch.object(h, "_check_quiet", side_effect=[None, BackendError("encendida a medias")]), self.assertRaisesRegex(BackendError, "medias"):
+            h.edit_disk(new, stem="otro")
+        self.assertEqual((sorted(p.name for p in folder.iterdir()), disk(two)), ([Path(new).name], (new, "qcow2", "virtio")))
+        subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", "-b", new, "-F", "qcow2", folder / "hijo.qcow2"], check=True)
+        with self.assertRaisesRegex(BackendError, "derivan"):
+            h.edit_disk(new, stem="no")
+        (folder / "hijo.qcow2").unlink()
+        h.take_snapshot(two, "antes")
+        with self.assertRaisesRegex(BackendError, "instantáneas"):
+            h.edit_disk(new, stem="no")
+        h.delete_snapshot(two, h.snapshots(two)[0].name)
+        edit(owner="")
+        self.assertIsNone(disk(two))
+
+    def test_add_iso(self):
+        h, folder = self.host, Path(self.tmp.name)
+        data = os.urandom(3 * 2**20)
+        with tempfile.TemporaryDirectory() as other:
+            source, bad = Path(other, "mi disco.iso"), Path(other, "no.iso")
+            source.write_bytes(data[:0x8001] + b"CD001" + data[0x8006:])
+            bad.write_bytes(data)
+            for args in ((bad,), (source, "", self.tag, False, None, lambda: True)):
+                with self.assertRaises((BackendError, Cancelled)):
+                    h.add_iso(*args)
+            steps = []
+            path = h.add_iso(source, progress=steps.append)
+            self.assertEqual((Path(path).name, Path(path).read_bytes(), steps[-1]), ("mi-disco.iso", source.read_bytes(), 100))
+            with self.assertRaisesRegex(BackendError, "Ya hay"):
+                h.add_iso(source)
+            with mock.patch("boxemu.backend.os.access", return_value=False):  # como en la conexión del sistema o en otro equipo
+                far = h.add_iso(source, name="lejos", progress=steps.append)
+                self.assertEqual(Path(far).read_bytes(), source.read_bytes())
+                with self.assertRaises(Cancelled):
+                    h.add_iso(source, name="a medias", cancelled=lambda: True)
+            moved = h.add_iso(source, name="movida.iso", move=True)
+            self.assertFalse(source.exists())
+        self.assertEqual({m.id for m in media.collect([h])[0] if m.kind == media.ISO}, {path, far, moved})
+        self.assertEqual([p.name for p in folder.iterdir() if p.suffix != ".iso"], [])
+
+    def test_import_duplicate_and_move(self):
+        h, folder = self.host, Path(self.tmp.name)
+        with tempfile.TemporaryDirectory() as other:
+            pool = h.conn.storagePoolDefineXML(f"<pool type='dir'><name>{self.tag}-p</name><target><path>{other}</path></target></pool>")
+            pool.create()
+            self.addCleanup(pool.undefine)
+            self.addCleanup(lambda: pool.isActive() and pool.destroy())
+            foreign, raw = Path(other, "de otro.vdi"), Path(other, "x.raw")
+            raw.write_bytes(b"dato" + bytes(2**20 - 4))
+            subprocess.run(["qemu-img", "convert", "-O", "vdi", raw, foreign], check=True)
+            read = lambda path: subprocess.run(["qemu-img", "convert", "-O", "raw", path, folder / "leido"], check=True) and (folder / "leido").read_bytes()[:4]
+            path = h.import_disk(foreign)
+            self.assertEqual((Path(path).name, read(path), foreign.exists()), ("de-otro.qcow2", b"dato", True))
+            twin = h.duplicate_disk(path, "gemelo", self.tag + "-p")
+            self.assertEqual((Path(twin).parent, read(twin)), (Path(other), b"dato"))
+            with self.assertRaises(Cancelled):
+                h.duplicate_disk(path, "nada", cancelled=lambda: True)
+            u = self.new()
+            h.start(u)
+            with self.assertRaisesRegex(BackendError, "encendida"):
+                h.duplicate_disk(h.get(u).config.disks[0].source, "nada")
+            h.power_off(u)
+            self.assertFalse([p for p in folder.iterdir() if "nada" in p.name])
+            disc = folder / "disco.iso"
+            disc.write_bytes(bytes(0x8001) + b"CD001" + bytes(3000))
+            h.media()
+            new = h.edit_iso(str(disc), "otro nombre", self.tag + "-p")
+            self.assertEqual((Path(new), disc.exists()), (Path(other, "otro-nombre.iso"), False))
+            with mock.patch("boxemu.backend.os.access", return_value=False):  # la hace libvirt
+                back = h.edit_iso(new, "vuelta", self.tag)
+            self.assertEqual((Path(back).read_bytes()[0x8001:0x8006], Path(new).exists()), (b"CD001", False))
+            cfg = h.editable_config(u)
+            cfg.add_disk(back, "sata", "cdrom")
+            h.apply_config(u, cfg)
+            with self.assertRaisesRegex(BackendError, "La usa"):
+                h.edit_iso(back, "no")
+            pool.destroy()
 
     def test_media(self):
         h, stem = self.host, self.tag + "-suelto"

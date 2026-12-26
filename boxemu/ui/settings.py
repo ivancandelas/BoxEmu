@@ -349,14 +349,10 @@ class SettingsDialog(QDialog):
         self.storage_buttons["eject"].setEnabled(removable)
         self.storage_buttons["remove"].setEnabled(bool(cur))
 
-    def _bus(self):
-        own = next((d.bus for d in self.cfg.disks if d.device == "disk"), None)
-        return own or PRESETS[self.cfg.os_id].bus
-
     def _new_disk(self):
         gib, ok = QInputDialog.getInt(self, trc("attach", "New disk"), tr("Maximum size (GB):"), 20, 1, 8192)
         if ok:
-            self.new_disks.append((gib, self._bus()))
+            self.new_disks.append((gib, self.cfg.usual_bus))
             self._reload_disks()
 
     def _existing_disk(self):
@@ -364,7 +360,7 @@ class SettingsDialog(QDialog):
         if not path:
             return
         try:
-            self.cfg.add_disk(path, self._bus(), fmt=disks.probe(path).format)
+            self.cfg.add_disk(path, self.cfg.usual_bus, fmt=disks.probe(path).format)
         except ApplianceError as exc:
             QMessageBox.warning(self, tr("Choose disk"), str(exc))
         self._reload_disks()

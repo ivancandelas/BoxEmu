@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 17:49-0600\n"
+"POT-Creation-Date: 2026-12-25 20:11-0600\n"
 "Language: zh_CN\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -255,6 +255,35 @@ msgstr "其他磁盘派生自此磁盘；更改它会损坏那些磁盘。"
 msgid "“{name}” has a saved state. Start it or discard the state first."
 msgstr "“{name}”有已保存的状态。请先启动它或丢弃该状态。"
 
+#, python-brace-format
+msgid "“{name}” is not an optical disc image."
+msgstr "“{name}”不是光盘映像。"
+
+msgid "There is already an image with that name."
+msgstr "已有同名映像。"
+
+#, python-brace-format
+msgid "It is used by {names}. Eject it first."
+msgstr "{names} 正在使用它。请先弹出。"
+
+msgid "Disks can only be imported on this computer's user connection."
+msgstr "只能在本机的用户连接中导入磁盘。"
+
+#, python-brace-format
+msgid "“{name}” is running. Shut it down first."
+msgstr "“{name}”正在运行。请先将其关闭。"
+
+msgid "Several machines use this disk. Change it in the settings of each one."
+msgstr "多台虚拟机使用此磁盘。请在各自的设置中更改。"
+
+#, python-brace-format
+msgid "“{name}” has snapshots, which would stop working. Delete them first."
+msgstr "“{name}”有快照，它们将失效。请先删除。"
+
+#, python-brace-format
+msgid "The previous disk could not be deleted: {path}"
+msgstr "无法删除原磁盘：{path}"
+
 msgid "The name cannot be empty or contain “/”."
 msgstr "名称不能为空，也不能包含“/”。"
 
@@ -449,6 +478,9 @@ msgstr "内存限制最小为 6 MB。"
 msgid "It is managed by Docker Compose. Its ports, volumes and variables are changed in its file; here they are only shown."
 msgstr "它由 Docker Compose 管理。端口、卷和变量需在其文件中修改；此处仅供查看。"
 
+msgid "It belongs to a Podman pod: it cannot be recreated on its own."
+msgstr "它属于 Podman 的 Pod，无法单独重新创建。"
+
 msgid "It is managed by Docker Swarm: its ports, volumes and variables are changed in the service."
 msgstr "它由 Docker Swarm 管理：端口、卷和变量需在服务中修改。"
 
@@ -471,16 +503,35 @@ msgstr "此映像没有命令解释器，因此无法列出其文件。"
 msgid "Copying files needs a newer Python: 3.10.12, 3.11.4 or 3.12."
 msgstr "复制文件需要更新的 Python：3.10.12、3.11.4 或 3.12。"
 
+msgid "The name only allows unaccented letters, numbers, dots and hyphens (at least two)."
+msgstr "名称只能使用不带重音的字母、数字、点和连字符（至少两个字符）。"
+
+msgid "Choose the folder."
+msgstr "请选择文件夹。"
+
+msgid "Write the server and the shared folder."
+msgstr "请填写服务器和共享文件夹。"
+
+msgid "Docker does not allow commas in the user or the password."
+msgstr "Docker 不允许用户名或密码中包含逗号。"
+
+msgid "There is already a volume with that name."
+msgstr "已有同名卷。"
+
 #, python-brace-format
 msgid "The volume “{name}” no longer exists."
 msgstr "卷“{name}”已不存在。"
 
 #, python-brace-format
+msgid "It is used by {names}. Without them it would be lost: keep the original."
+msgstr "{names} 正在使用它，会丢失数据：请保留原卷。"
+
+msgid "The copy came out incomplete, so it was deleted. The original was not touched."
+msgstr "副本不完整，已删除。原卷未受影响。"
+
+#, python-brace-format
 msgid "“{path}” is not a complete backup: {exc}"
 msgstr "“{path}”不是完整的备份：{exc}"
-
-msgid "The name only allows unaccented letters, numbers, dots and hyphens (at least two)."
-msgstr "名称只能使用不带重音的字母、数字、点和连字符（至少两个字符）。"
 
 #, python-brace-format
 msgid "A volume named “{name}” already exists. Choose another name: BoxEmu does not overwrite it."
@@ -557,15 +608,41 @@ msgid "Untagged ({i})"
 msgstr "无标签（{i}）"
 
 #, python-brace-format
+msgid ""
+"{exc}\n"
+"\n"
+"Also, the network could not be put back as it was: {worse}\n"
+"These containers may have been left without it: {names}"
+msgstr ""
+"{exc}\n"
+"\n"
+"此外，网络无法恢复原状：{worse}\n"
+"以下容器可能已失去该网络：{names}"
+
+#, python-brace-format
+msgid ""
+"{exc}\n"
+"\n"
+"Nothing was changed: the network is as it was."
+msgstr ""
+"{exc}\n"
+"\n"
+"未做任何更改：网络保持原样。"
+
+#, python-brace-format
+msgid "These had a fixed address outside the new subnet and now have an automatic one: {names}"
+msgstr "以下容器的固定地址不在新子网内，现已改为自动地址：{names}"
+
+#, python-brace-format
 msgid "It is used by {names}. Disconnect them first."
 msgstr "它正由 {names} 使用。请先断开它们的连接。"
+
+msgid "Write a valid image, for example “postgres:17”."
+msgstr "请填写有效的镜像，例如“postgres:17”。"
 
 #, python-brace-format
 msgid "The image “{image}” does not exist, or it is private. If it is yours, sign in in Containers → Private registries."
 msgstr "映像“{image}”不存在或为私有。如果是您的，请在“容器 → 私有仓库”中登录。"
-
-msgid "Write a valid image, for example “postgres:17”."
-msgstr "请填写有效的镜像，例如“postgres:17”。"
 
 msgid "Podman cannot check it without downloading it. Update it to get the latest one."
 msgstr "Podman 不下载就无法检查。请更新以获取最新版本。"
@@ -961,6 +1038,9 @@ msgstr "{n} 项"
 msgid "the machine does not answer. Log in to it and try again."
 msgstr "虚拟机没有响应。请登录虚拟机后重试。"
 
+msgid "The containers of a pod cannot be moved."
+msgstr "Pod 中的容器无法移动。"
+
 msgid "Compose decides the group of its containers, so they cannot be moved."
 msgstr "容器的组由 Compose 决定，因此无法移动。"
 
@@ -1204,11 +1284,17 @@ msgstr "它们只能彼此通信，甚至无法与本机通信。"
 msgid "They connect to your local network like any other computer. It needs a bridge already created on the system."
 msgstr "它们像其他计算机一样连接到您的局域网。需要系统上已创建好网桥。"
 
+msgid "Your local network can reach them directly, but its router must know the way to this subnet."
+msgstr "本地网络可直接访问它们，但路由器必须知道通往此子网的路径。"
+
 msgid "The name only allows unaccented letters, numbers, dots and hyphens."
 msgstr "名称只能使用不带重音的字母、数字、点和连字符。"
 
 msgid "Choose the bridge to connect to."
 msgstr "请选择要连接的网桥。"
+
+msgid "To choose the gateway or the range, write the subnet too."
+msgstr "要选择网关或范围，请同时填写子网。"
 
 msgid "Write the subnet like 192.168.150.0/24, ending in the network address."
 msgstr "请按 192.168.150.0/24 的格式填写子网，以网络地址结尾。"
@@ -1224,6 +1310,27 @@ msgid "That subnet clashes with {other}, used by {owner}."
 msgstr "该子网与 {owner} 使用的 {other} 冲突。"
 
 #, python-brace-format
+msgid "The gateway must be an address in the subnet, for example {example}."
+msgstr "网关必须是子网内的地址，例如 {example}。"
+
+msgid "The range must go from one address in the subnet to a higher one."
+msgstr "范围必须从子网内的一个地址到更大的地址。"
+
+#, python-brace-format
+msgid "The range cannot include the gateway, {gateway}."
+msgstr "范围不能包含网关 {gateway}。"
+
+#, python-brace-format
+msgid "Write the range as a part of the subnet, for example {example}."
+msgstr "请将范围写为子网的一部分，例如 {example}。"
+
+msgid "The domain only allows unaccented letters, numbers, dots and hyphens."
+msgstr "域名只允许不带重音的字母、数字、点和连字符。"
+
+msgid "Write the IPv6 subnet like fd12:3456:789a::/64, ending in /64."
+msgstr "请按 fd12:3456:789a::/64 的形式填写 IPv6 子网，以 /64 结尾。"
+
+#, python-brace-format
 msgid "the connection {name}"
 msgstr "连接 {name}"
 
@@ -1233,6 +1340,15 @@ msgstr "连接 "
 #, python-brace-format
 msgid "the network “{name}”"
 msgstr "网络“{name}”"
+
+msgid "Docker creates it and needs it."
+msgstr "此网络由 Docker 创建，且为 Docker 所需。"
+
+msgid "It belongs to a Compose project: change it in its file."
+msgstr "它属于 Compose 项目：请在其文件中更改。"
+
+msgid "BoxEmu can only change bridge networks."
+msgstr "BoxEmu 只能更改桥接网络。"
 
 msgid "Right Ctrl"
 msgstr "右 Ctrl"
@@ -2336,6 +2452,9 @@ msgstr "所有服务"
 msgid "Log"
 msgstr "日志"
 
+msgid "Remove their containers…"
+msgstr "移除其容器…"
+
 msgid "It does not exist yet. Example:"
 msgstr "尚不存在。示例："
 
@@ -2355,8 +2474,8 @@ msgid "Apply"
 msgstr "应用"
 
 #, python-brace-format
-msgid "No longer in the file, but their containers are still there: {names}. If you do not need them, shut them down and delete them in the list."
-msgstr "文件中已没有，但其容器仍在：{names}。如果不需要，请将其关闭并在列表中删除。"
+msgid "No longer in the file, but their containers are still there: {names}."
+msgstr "文件中已不存在，但其容器仍在：{names}。"
 
 msgid "It was not saved:"
 msgstr "未保存："
@@ -2405,17 +2524,8 @@ msgstr "名称或 /文件夹"
 msgid "Read-only"
 msgstr "只读"
 
-msgid "New container"
-msgstr "新建容器"
-
-msgid "Choose one or type its name, for example postgres:17"
-msgstr "选择一个或输入名称，例如 postgres:17"
-
 msgid "The one included in the image"
 msgstr "镜像自带的命令"
-
-msgid "No limit"
-msgstr "无限制"
 
 msgid "Automatic"
 msgstr "自动"
@@ -2426,11 +2536,42 @@ msgstr "例如：curl -f http://localhost/"
 msgid "Docker runs it every 30 seconds inside the container; if it fails, it is marked as having problems."
 msgstr "Docker 每 30 秒在容器内运行一次；如果失败，会标记为有问题。"
 
+#, python-brace-format
+msgid "Write “{value}” to turn off the one in the image."
+msgstr "输入“{value}”可关闭镜像自带的检查。"
+
 msgid "NVIDIA (needs its Container Toolkit)"
 msgstr "NVIDIA（需要其 Container Toolkit）"
 
 msgid "Intel or AMD"
 msgstr "Intel 或 AMD"
+
+msgid "Network:"
+msgstr "网络："
+
+msgid "User:"
+msgstr "用户名："
+
+msgid "Computer name:"
+msgstr "计算机名："
+
+msgid "Health check:"
+msgstr "健康检查："
+
+msgid "Graphics card:"
+msgstr "显卡："
+
+msgid "The usual one"
+msgstr "默认网络"
+
+msgid "New container"
+msgstr "新建容器"
+
+msgid "Choose one or type its name, for example postgres:17"
+msgstr "选择一个或输入名称，例如 postgres:17"
+
+msgid "No limit"
+msgstr "无限制"
 
 msgid "Start when finished"
 msgstr "完成后启动"
@@ -2489,21 +2630,6 @@ msgstr "内存限制："
 msgid "Processor limit:"
 msgstr "处理器限制："
 
-msgid "Network:"
-msgstr "网络："
-
-msgid "User:"
-msgstr "用户名："
-
-msgid "Computer name:"
-msgstr "计算机名："
-
-msgid "Health check:"
-msgstr "健康检查："
-
-msgid "Graphics card:"
-msgstr "显卡："
-
 msgid "Ports"
 msgstr "端口"
 
@@ -2521,9 +2647,6 @@ msgstr "创建"
 
 msgid "Change ports, volumes, variables and more"
 msgstr "更改端口、卷、变量等"
-
-msgid "The usual one"
-msgstr "默认网络"
 
 msgid "Downloaded"
 msgstr "已下载"
@@ -2579,6 +2702,9 @@ msgstr "它将无法再看到 {names} 中的数据。卷或文件夹不会被删
 #, python-brace-format
 msgid "It is using {value} MB now: with less memory, the system may close its program."
 msgstr "它当前使用 {value} MB：内存减少后，系统可能会关闭其中的程序。"
+
+msgid "With that network it leaves all the others."
+msgstr "使用该网络后，它将离开其他所有网络。"
 
 msgid "Another major version of a database usually cannot open the data of the previous one. Make a backup first."
 msgstr "数据库的不同主版本通常无法打开旧版本的数据。请先备份。"
@@ -2647,6 +2773,9 @@ msgstr "，已断开"
 #, python-brace-format
 msgid "{kind} container"
 msgstr "{kind} 容器"
+
+msgid "Pod"
+msgstr "Pod"
 
 msgid "Project"
 msgstr "项目"
@@ -2765,6 +2894,188 @@ msgstr "还有 {count} 个。"
 msgid "Values that look like passwords are hidden."
 msgstr "看起来像密码的值已隐藏。"
 
+#, python-brace-format
+msgid "Edit “{name}”"
+msgstr "编辑“{name}”"
+
+msgid "New disk"
+msgstr "新建磁盘"
+
+msgid "Reserve all the space now"
+msgstr "立即预留全部空间"
+
+msgid "qcow2 (recommended)"
+msgstr "qcow2（推荐）"
+
+msgid "VirtIO: the fastest; Windows needs its drivers"
+msgstr "VirtIO：最快；Windows 需要其驱动程序"
+
+msgid "SATA: works with almost any system"
+msgstr "SATA：几乎适用于任何系统"
+
+msgid "Maximum size (GB):"
+msgstr "最大容量（GB）："
+
+msgid "Format:"
+msgstr "格式："
+
+msgid "Save in:"
+msgstr "保存到："
+
+msgid "Connect to machine:"
+msgstr "连接到虚拟机："
+
+msgid "Connector:"
+msgstr "接口："
+
+#, python-brace-format
+msgid "{pool} ({free} GB free)"
+msgstr "{pool}（可用 {free} GB）"
+
+msgid "None for now"
+msgstr "暂不连接"
+
+msgid "It takes up its full size from the start, so it never runs out of room."
+msgstr "从一开始就占用全部大小，因此不会出现空间不足。"
+
+msgid "It grows as it is used: it does not take up all that space from the start."
+msgstr "随使用增长：不会一开始就占用全部空间。"
+
+msgid "Somewhat faster and easy to use in other programs, but the machine that uses it cannot have snapshots."
+msgstr "速度稍快且便于其他程序使用，但使用它的虚拟机无法创建快照。"
+
+msgid "Allows the machine to have snapshots."
+msgstr "允许虚拟机创建快照。"
+
+msgid "Querying…"
+msgstr "正在查询…"
+
+msgid "There is already a disk with that name."
+msgstr "已有同名磁盘。"
+
+#, python-brace-format
+msgid "It does not fit: only {free} GB are free."
+msgstr "放不下：仅剩 {free} GB 可用空间。"
+
+#, python-brace-format
+msgid "“{name}” will no longer be able to have snapshots."
+msgstr "“{name}”将无法再创建快照。"
+
+#, python-brace-format
+msgid "“{name}” is running: it will see the disk the next time it starts."
+msgstr "“{name}”正在运行：下次启动时才能看到该磁盘。"
+
+msgid "Other disks derive from this one: it cannot be changed."
+msgstr "其他磁盘派生自此磁盘：无法更改。"
+
+#, python-brace-format
+msgid "“{name}” is running: until you shut it down, the disk can only be enlarged."
+msgstr "“{name}”正在运行：关闭之前只能扩大磁盘。"
+
+#, python-brace-format
+msgid "“{name}” has snapshots, which would stop working: the disk can only be enlarged."
+msgstr "“{name}”有快照，更改会使其失效：只能扩大磁盘。"
+
+msgid "It can only grow. Afterwards, enlarge the partition inside the guest system."
+msgstr "只能扩大。之后请在客户机系统内扩大分区。"
+
+msgid "The whole disk is copied, and the previous one is deleted at the end. It may take a while."
+msgstr "将复制整个磁盘，最后删除原磁盘。可能需要一些时间。"
+
+#, python-brace-format
+msgid "“{name}” will no longer have this disk. If its system is there, it will not start."
+msgstr "“{name}”将不再拥有此磁盘。如果其系统在上面，将无法启动。"
+
+msgid "If the system is on this disk, it may not start with another connector: you can come back and undo it."
+msgstr "如果系统在此磁盘上，更换接口后可能无法启动：可以回到此处还原。"
+
+msgid "Add an ISO image"
+msgstr "添加 ISO 映像"
+
+msgid "Move it instead of copying it"
+msgstr "移动而不是复制"
+
+msgid "It will no longer be in its current folder, and it does not take up twice the space."
+msgstr "它将不再位于当前文件夹，也不会占用双倍空间。"
+
+msgid "ISO image:"
+msgstr "ISO 镜像："
+
+msgid "It will be downloaded first."
+msgstr "将先下载。"
+
+msgid "New volume"
+msgstr "新建卷"
+
+msgid "Normal"
+msgstr "普通"
+
+msgid "A folder of this computer"
+msgstr "本机的文件夹"
+
+msgid "Network folder (NFS)"
+msgstr "网络文件夹 (NFS)"
+
+msgid "Windows shared folder (SMB)"
+msgstr "Windows 共享文件夹 (SMB)"
+
+msgid "Guest"
+msgstr "访客"
+
+msgid "Where it is kept:"
+msgstr "保存位置："
+
+msgid "Server:"
+msgstr "服务器："
+
+msgid "Shared folder:"
+msgstr "共享文件夹："
+
+msgid "Password:"
+msgstr "密码："
+
+msgid "documents"
+msgstr "documents"
+
+msgid "The engine keeps it and manages its space."
+msgstr "由引擎保存并管理空间。"
+
+msgid "What the containers save is in that folder, and deleting the volume does not delete it."
+msgstr "容器保存的内容位于该文件夹，删除卷不会删除它。"
+
+msgid "The files are on another computer or a NAS. Deleting the volume does not delete them."
+msgstr "文件位于另一台计算机或 NAS 上。删除卷不会删除它们。"
+
+msgid "The files are on another computer. The engine keeps the password unencrypted: use a user with few permissions."
+msgstr "文件位于另一台计算机上。引擎以明文保存密码：请使用权限较少的用户。"
+
+msgid "There is already another with that name."
+msgstr "已有同名项。"
+
+msgid "Import a disk"
+msgstr "导入磁盘"
+
+msgid "Import"
+msgstr "导入"
+
+msgid "Choose disk"
+msgstr "选择磁盘"
+
+msgid "File:"
+msgstr "文件："
+
+msgid "A copy is made, converted if needed. The original is not touched."
+msgstr "会制作副本，必要时进行转换。原文件不受影响。"
+
+msgid "Restore a backup"
+msgstr "恢复备份"
+
+msgid "Restore"
+msgstr "还原"
+
+msgid "Name of the new volume:"
+msgstr "新卷的名称："
+
 msgid "Up one folder"
 msgstr "上一级文件夹"
 
@@ -2817,9 +3128,6 @@ msgstr "最大化"
 
 msgid "Menu (F10)"
 msgstr "菜单（F10）"
-
-msgid "Restore"
-msgstr "还原"
 
 #, python-brace-format
 msgid "{used} of {total}"
@@ -2952,12 +3260,6 @@ msgstr "磁盘："
 
 msgid "Keep in mind:"
 msgstr "注意事项："
-
-msgid "Import"
-msgstr "导入"
-
-msgid "File:"
-msgstr "文件："
 
 msgid "Nothing in particular."
 msgstr "没有特别事项。"
@@ -3435,11 +3737,18 @@ msgstr "重新检查"
 msgid "Total: {count}  ·  "
 msgstr "总计：{count}  ·  "
 
+msgid "Its containers share the network and the ports."
+msgstr "其中的容器共享网络和端口。"
+
 msgid "It is not created: it only has its files."
 msgstr "尚未创建：只有其文件。"
 
 msgid "It is empty. Drag machines here, or right-click one and choose “Move to a group”."
 msgstr "该组为空。将虚拟机拖到此处，或右键单击虚拟机并选择“移至分组”。"
+
+#, python-brace-format
+msgid "Pod “{name}”"
+msgstr "Pod“{name}”"
 
 #, python-brace-format
 msgid "Group “{group}”"
@@ -3529,6 +3838,17 @@ msgstr[0] "要关闭 {count} 个项目吗？"
 #, python-brace-format
 msgid "Files of the volume “{name}”"
 msgstr "卷“{name}”的文件"
+
+#, python-brace-format
+msgid "Changing “{name}”"
+msgstr "正在更改“{name}”"
+
+#, python-brace-format
+msgid "“{name}” was changed."
+msgstr "“{name}”已更改。"
+
+msgid "It was cancelled. The disk stays as it was."
+msgstr "已取消。磁盘保持原样。"
 
 #, python-brace-format
 msgid "Uploading “{name}”"
@@ -3637,6 +3957,15 @@ msgstr "其文件、映像和命名卷会保留，因此可以重新创建。容
 msgid "Deleting the containers of “{name}”"
 msgstr "正在删除“{name}”的容器"
 
+msgid "Shut down these containers and move them to the trash?"
+msgstr "关闭这些容器并移到回收站？"
+
+msgid "Nothing is erased: it can be recovered from the trash."
+msgstr "不会清除任何内容：可以从回收站恢复。"
+
+msgid "It did not shut down in time. Nothing was moved to the trash."
+msgstr "未能及时关闭。没有任何内容移到回收站。"
+
 #, python-brace-format
 msgid "Applying the file of “{name}”"
 msgstr "正在应用“{name}”的文件"
@@ -3657,6 +3986,14 @@ msgstr "正在复制“{name}”的磁盘"
 
 msgid "Create machine"
 msgstr "创建虚拟机"
+
+#, python-brace-format
+msgid "Adding “{name}”"
+msgstr "正在添加“{name}”"
+
+#, python-brace-format
+msgid "“{name}” is in Disks and images."
+msgstr "“{name}”已在“磁盘和镜像”中。"
 
 #, python-brace-format
 msgid "{name} is ready in your downloads folder."
@@ -3705,9 +4042,6 @@ msgstr "要将容器“{name}”移至回收站吗？"
 #, python-brace-format
 msgid "Move the machine “{name}” to the trash?"
 msgstr "要将虚拟机“{name}”移至回收站吗？"
-
-msgid "Nothing is erased: it can be recovered from the trash."
-msgstr "不会清除任何内容：可以从回收站恢复。"
 
 #, python-brace-format
 msgid "“{name}” is in the trash"
@@ -3861,6 +4195,16 @@ msgstr "弹出光盘"
 msgid "Choose ISO image"
 msgstr "选择 ISO 镜像"
 
+msgid "Delete pod"
+msgstr "删除 Pod"
+
+#, python-brace-format
+msgid "Delete the pod “{name}” and its containers?"
+msgstr "删除 Pod“{name}”及其容器？"
+
+msgid "Named volumes are kept. Whatever the containers saved outside their volumes is lost."
+msgstr "命名卷会保留。容器保存在卷之外的内容将丢失。"
+
 msgctxt "containers"
 msgid "Start all"
 msgstr "全部启动"
@@ -3877,6 +4221,9 @@ msgstr "全部重启"
 
 msgid "Restart group"
 msgstr "重启分组"
+
+msgid "Delete pod…"
+msgstr "删除 Pod…"
 
 msgid "Apply its file"
 msgstr "应用其文件"
@@ -3957,8 +4304,14 @@ msgstr "位置"
 msgid "New disk…"
 msgstr "新建磁盘…"
 
-msgid "Enlarge…"
-msgstr "扩容…"
+msgid "Import…"
+msgstr "导入…"
+
+msgid "Edit…"
+msgstr "编辑…"
+
+msgid "Add…"
+msgstr "添加…"
 
 msgid "Create machine…"
 msgstr "创建虚拟机…"
@@ -3966,11 +4319,32 @@ msgstr "创建虚拟机…"
 msgid "Build…"
 msgstr "构建…"
 
-msgid "Upload…"
-msgstr "上传…"
+msgid "New volume…"
+msgstr "新建卷…"
 
 msgid "View files…"
 msgstr "查看文件…"
+
+msgid "Duplicate…"
+msgstr "复制副本…"
+
+msgid "Open its folder"
+msgstr "打开所在文件夹"
+
+msgid "Change name…"
+msgstr "更改名称…"
+
+msgid "Update"
+msgstr "更新"
+
+msgid "Save to a file…"
+msgstr "保存到文件…"
+
+msgid "Load from a file…"
+msgstr "从文件加载…"
+
+msgid "Upload…"
+msgstr "上传…"
 
 msgid "Back up…"
 msgstr "备份…"
@@ -3978,11 +4352,11 @@ msgstr "备份…"
 msgid "Restore a backup…"
 msgstr "恢复备份…"
 
+msgid "More"
+msgstr "更多"
+
 msgid "Delete…"
 msgstr "删除…"
-
-msgid "Querying…"
-msgstr "正在查询…"
 
 msgid "Nobody"
 msgstr "无人使用"
@@ -4020,34 +4394,78 @@ msgstr ""
 msgid "Back up “{name}”"
 msgstr "备份“{name}”"
 
-msgid "Restore a backup"
-msgstr "恢复备份"
-
-msgid "Name of the new volume:"
-msgstr "新卷的名称："
-
-msgid "New disk"
-msgstr "新建磁盘"
-
-msgid "Maximum size in GB (it grows as it is used):"
-msgstr "最大容量（GB，随使用逐渐增长）："
-
 msgid "Creating…"
 msgstr "正在创建…"
 
-msgid "Enlarge disk"
-msgstr "扩容磁盘"
+msgid "Checking that it can be opened…"
+msgstr "正在检查能否打开…"
 
 #, python-brace-format
-msgid ""
-"New maximum size of “{name}” in GB.\n"
-"Afterwards, enlarge the partition inside the guest system."
-msgstr ""
-"“{name}”的新最大容量（GB）。\n"
-"之后请在客户机系统内扩展分区。"
+msgid "Importing “{name}”"
+msgstr "正在导入“{name}”"
 
-msgid "Enlarging…"
-msgstr "正在扩容…"
+#, python-brace-format
+msgid "Duplicate “{name}”"
+msgstr "复制“{name}”"
+
+#, python-brace-format
+msgid "{name}-copy"
+msgstr "{name}-copy"
+
+msgid "Duplicate"
+msgstr "复制副本"
+
+msgid "The copy is not connected to any machine."
+msgstr "副本不会连接到任何虚拟机。"
+
+#, python-brace-format
+msgid "Copying “{name}”"
+msgstr "正在复制“{name}”"
+
+msgid "A volume cannot be changed: its content is copied to a new one."
+msgstr "卷无法更改：其内容会复制到新卷。"
+
+msgid "Keep the original too"
+msgstr "同时保留原件"
+
+#, python-brace-format
+msgid "It is used by {names}, so the original is kept. Afterwards, choose the new one in their settings."
+msgstr "{names} 正在使用它，因此会保留原卷。之后请在其设置中选择新卷。"
+
+msgid "Change name"
+msgstr "更改名称"
+
+msgid "For example, user/app:1. Without a tag, “latest” is used."
+msgstr "例如 user/app:1。不写标签则使用“latest”。"
+
+msgid "Keep the previous name too"
+msgstr "同时保留原名称"
+
+#, python-brace-format
+msgid "It is used by {names}, so the previous name is kept."
+msgstr "{names} 正在使用它，因此会保留原名称。"
+
+msgid "Saving…"
+msgstr "正在保存…"
+
+#, python-brace-format
+msgid "“{name}” is up to date. The containers keep using the previous one until you update them."
+msgstr "“{name}”已是最新。容器在更新前会继续使用旧镜像。"
+
+#, python-brace-format
+msgid "Saving “{name}”"
+msgstr "正在保存“{name}”"
+
+#, python-brace-format
+msgid "The image was saved in {path}"
+msgstr "镜像已保存到 {path}"
+
+#, python-brace-format
+msgid "Loading “{name}”"
+msgstr "正在加载“{name}”"
+
+msgid "The image is in Disks and images."
+msgstr "镜像已在“磁盘和镜像”中。"
 
 #, python-brace-format
 msgid "Edit network “{name}”"
@@ -4071,6 +4489,36 @@ msgstr "子网："
 msgid "Bridge:"
 msgstr "网桥："
 
+msgid "The address of this computer on that network: the machines go out through it."
+msgstr "此计算机在该网络上的地址：虚拟机通过它访问外部。"
+
+msgid "Docker only hands out addresses from this part. The rest stays free to set them by hand."
+msgstr "Docker 仅从此部分分配地址。其余部分可手动固定。"
+
+msgid "None; for example home.lan"
+msgstr "无；例如 home.lan"
+
+msgid "The machines find each other by name, for example web.home.lan."
+msgstr "虚拟机可通过名称互相找到，例如 web.home.lan。"
+
+msgid "Gateway:"
+msgstr "网关："
+
+msgid "DHCP range:"
+msgstr "DHCP 范围："
+
+msgid "Range to hand out:"
+msgstr "分配范围："
+
+msgid "Domain:"
+msgstr "域名："
+
+msgid "Gateway, range, IPv6 and more"
+msgstr "网关、范围、IPv6 等"
+
+msgid "The whole subnet"
+msgstr "整个子网"
+
 msgid "They only talk to each other, without internet."
 msgstr "它们只能彼此通信，不能访问互联网。"
 
@@ -4082,6 +4530,22 @@ msgstr "请填写子网。"
 
 msgid "This computer has no bridge. It must be created first in the system's network settings."
 msgstr "本机没有网桥。必须先在系统的网络设置中创建。"
+
+msgid "None; for example db"
+msgstr "无；例如 db"
+
+msgid "Another name by which the others on this network can find it."
+msgstr "此网络上的其他容器可用来找到它的另一个名称。"
+
+msgid "Also call it:"
+msgstr "别名："
+
+msgid "Fixed address:"
+msgstr "固定地址："
+
+#, python-brace-format
+msgid "The address must be in the subnet {subnet}."
+msgstr "地址必须在子网 {subnet} 内。"
 
 msgid "Filter by name, subnet or who uses it"
 msgstr "按名称、子网或使用者筛选"
@@ -4095,9 +4559,6 @@ msgstr "使用者"
 
 msgid "New…"
 msgstr "新建…"
-
-msgid "Edit…"
-msgstr "编辑…"
 
 msgid "Connect container…"
 msgstr "连接容器…"
@@ -4115,12 +4576,6 @@ msgstr "已停止"
 msgid "Stop"
 msgstr "停止"
 
-msgid "Docker does not allow changing a network: create another one and connect the containers."
-msgstr "Docker 不允许更改网络：请另建一个网络并将容器连接过去。"
-
-msgid "Docker creates it and needs it."
-msgstr "此网络由 Docker 创建，且为 Docker 所需。"
-
 msgctxt "network"
 msgid "A machine or container is using it."
 msgstr "有虚拟机或容器正在使用它。"
@@ -4128,6 +4583,14 @@ msgstr "有虚拟机或容器正在使用它。"
 #, python-brace-format
 msgid "This computer: {gateway}"
 msgstr "本机：{gateway}"
+
+#, python-brace-format
+msgid "Domain: {domain}"
+msgstr "域名：{domain}"
+
+#, python-brace-format
+msgid "It hands out: {pool}"
+msgstr "分配：{pool}"
 
 #, python-brace-format
 msgid "Interface: {device}"
@@ -4157,8 +4620,16 @@ msgstr ""
 msgid "Edit network"
 msgstr "编辑网络"
 
-msgid "Saving…"
-msgstr "正在保存…"
+#, python-brace-format
+msgid "Recreate “{name}” with the changes?"
+msgstr "使用更改重新创建“{name}”？"
+
+#, python-brace-format
+msgid "A network cannot be changed: it is created again and its containers are reconnected. The ones that are running lose their connections for a moment and change address: {names}"
+msgstr "网络无法直接更改：将重新创建并重新连接其容器。正在运行的容器会短暂断开连接并更换地址：{names}"
+
+msgid "Podman does not say which addresses were fixed by hand: if any was, it becomes automatic."
+msgstr "Podman 不会说明哪些地址是手动固定的：如果有，将变为自动地址。"
 
 msgid "Starting…"
 msgstr "正在启动…"
@@ -4198,8 +4669,11 @@ msgid "Connect container"
 msgstr "连接容器"
 
 #, python-brace-format
-msgid "Container that will join “{name}”:"
+msgid "Containers that will join “{name}”:"
 msgstr "要加入“{name}”的容器："
+
+msgid "Connect"
+msgstr "连接"
 
 msgid "Connecting…"
 msgstr "正在连接…"
@@ -4211,12 +4685,11 @@ msgid "Disconnect container"
 msgstr "断开容器"
 
 #, python-brace-format
-msgid ""
-"Container that will leave “{name}”.\n"
-"It will lose contact with the others on this network:"
-msgstr ""
-"要离开“{name}”的容器。\n"
-"它将与此网络中的其他容器失去联系："
+msgid "Containers that will leave “{name}”. They will lose contact with the others on this network:"
+msgstr "要离开“{name}”的容器。它们将与此网络上的其他容器失去联系："
+
+msgid "Disconnect"
+msgstr "断开"
 
 msgid "Disconnecting…"
 msgstr "正在断开…"
@@ -4226,9 +4699,6 @@ msgstr "登录后，BoxEmu 可以下载和上传您的私有映像。对于 Dock
 
 msgid "Sign out"
 msgstr "退出登录"
-
-msgid "Server:"
-msgstr "服务器："
 
 msgid "Password or token:"
 msgstr "密码或令牌："
@@ -4431,21 +4901,12 @@ msgctxt "attach"
 msgid "New disk"
 msgstr "新磁盘"
 
-msgid "Maximum size (GB):"
-msgstr "最大容量（GB）："
-
-msgid "Choose disk"
-msgstr "选择磁盘"
-
 #, python-brace-format
 msgid "Adapter {value}"
 msgstr "网卡 {value}"
 
 msgid "Path"
 msgstr "路径"
-
-msgid "Add…"
-msgstr "添加…"
 
 msgid "Mount it automatically when the machine starts"
 msgstr "虚拟机启动时自动挂载"
@@ -4711,9 +5172,6 @@ msgstr "筛选"
 msgid "Clear filters"
 msgstr "清除筛选"
 
-msgid "More"
-msgstr "更多"
-
 msgctxt "fem"
 msgid "None"
 msgstr "无"
@@ -4756,9 +5214,6 @@ msgstr "磁盘镜像：qcow2、raw、VDI、VMDK 或 VHD"
 msgid "Work on a copy and leave the original untouched"
 msgstr "使用副本，保持原文件不变"
 
-msgid "ISO image:"
-msgstr "ISO 镜像："
-
 msgid "System:"
 msgstr "系统："
 
@@ -4798,9 +5253,6 @@ msgstr "我接受 Windows 许可条款"
 
 msgid "Install the desktop (GNOME)"
 msgstr "安装桌面环境 (GNOME)"
-
-msgid "Password:"
-msgstr "密码："
 
 msgid "Edition:"
 msgstr "版本："
@@ -4947,9 +5399,6 @@ msgstr "SSH 连接需要使用密钥访问，不使用密码。"
 
 msgid "Hypervisor:"
 msgstr "虚拟机管理程序："
-
-msgid "Connect"
-msgstr "连接"
 
 #, python-brace-format
 msgid "Could not connect: {exc}"
@@ -5111,6 +5560,48 @@ msgstr ""
 "单独按下可释放键盘和鼠标。\n"
 "\n"
 "与其他键组合：F 全屏，C 缩放模式，G 自动适应，A 适应窗口，E 截屏，P 暂停，T 快照，S 保存状态，H 关机，R 重启，Del Ctrl+Alt+Del，Q 关闭。"
+
+#~ msgid "Enlarge…"
+#~ msgstr "扩容…"
+
+#~ msgid "Enlarge disk"
+#~ msgstr "扩容磁盘"
+
+#, python-brace-format
+#~ msgid ""
+#~ "New maximum size of “{name}” in GB.\n"
+#~ "Afterwards, enlarge the partition inside the guest system."
+#~ msgstr ""
+#~ "“{name}”的新最大容量（GB）。\n"
+#~ "之后请在客户机系统内扩展分区。"
+
+#~ msgid "Enlarging…"
+#~ msgstr "正在扩容…"
+
+#, python-brace-format
+#~ msgid "Container that will join “{name}”:"
+#~ msgstr "要加入“{name}”的容器："
+
+#, python-brace-format
+#~ msgid ""
+#~ "Container that will leave “{name}”.\n"
+#~ "It will lose contact with the others on this network:"
+#~ msgstr ""
+#~ "要离开“{name}”的容器。\n"
+#~ "它将与此网络中的其他容器失去联系："
+
+#~ msgid "Choose…"
+#~ msgstr "选择…"
+
+#~ msgid "Maximum size in GB (it grows as it is used):"
+#~ msgstr "最大容量（GB，随使用逐渐增长）："
+
+#, python-brace-format
+#~ msgid "No longer in the file, but their containers are still there: {names}. If you do not need them, shut them down and delete them in the list."
+#~ msgstr "文件中已没有，但其容器仍在：{names}。如果不需要，请将其关闭并在列表中删除。"
+
+#~ msgid "Docker does not allow changing a network: create another one and connect the containers."
+#~ msgstr "Docker 不允许更改网络：请另建一个网络并将容器连接过去。"
 
 #, python-brace-format
 #~ msgid "The image “{image}” does not exist, or it is private."

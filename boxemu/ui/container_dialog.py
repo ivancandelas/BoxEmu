@@ -12,7 +12,7 @@ from .. import docker_run, recipes
 from ..backend import explain
 from ..i18n import tr
 from ..importer import Cancelled
-from ..recipes import DRI, NVIDIA, RESTART, Mount, NewContainer, Port
+from ..recipes import DRI, NO_HEALTH, NVIDIA, RESTART, Mount, NewContainer, Port
 from .hub_dialog import HubDialog
 from .icons import engine_icon, icon
 from .tasks import on_ui, run_async
@@ -101,6 +101,58 @@ def _mount_row(m):
             QLineEdit(m.target, placeholderText="/ruta"), QCheckBox(tr("Read-only"), checked=m.read_only))
 
 
+class Advanced(QWidget):
+    """Red, usuario, nombre de equipo, comprobación de salud y tarjeta gráfica: al crear y en la Configuración."""
+
+    def __init__(self, on_change):
+        super().__init__()
+        self._filling = False
+        self.network, self.user, self.hostname = QComboBox(), QLineEdit(), QLineEdit()
+        self.user.setPlaceholderText(tr("The one included in the image"))
+        self.hostname.setPlaceholderText(tr("Automatic"))
+        self.health = QLineEdit(placeholderText=tr("For example: curl -f http://localhost/"))
+        self.health.setToolTip(tr("Docker runs it every 30 seconds inside the container; if it fails, it is marked as having problems.")
+                               + "\n" + tr("Write “{value}” to turn off the one in the image.", value=NO_HEALTH))
+        self.gpu = QComboBox()
+        for key, text in (("", tr("None")), (NVIDIA, tr("NVIDIA (needs its Container Toolkit)")), (DRI, tr("Intel or AMD"))):
+            self.gpu.addItem(text, key)
+        self.set_networks(())
+        form = QFormLayout(self)
+        for label, widget in ((tr("Network:"), self.network), (tr("User:"), self.user), (tr("Computer name:"), self.hostname),
+                              (tr("Health check:"), self.health), (tr("Graphics card:"), self.gpu)):
+            form.addRow(label, widget)
+        for signal in (self.network.currentIndexChanged, self.user.textChanged, self.hostname.textChanged, self.health.textChanged,
+                       self.gpu.currentIndexChanged):
+            signal.connect(lambda *_: self._filling or on_change())
+
+    def set_networks(self, names):
+        """Conserva la elegida, si sigue."""
+        chosen = self.network.currentData()
+        self.network.blockSignals(True)
+        self.network.clear()
+        self.network.addItem(tr("The usual one"), "")
+        for name in names:
+            self.network.addItem(name, name)
+        self.network.setCurrentIndex(max(0, self.network.findData(chosen)))
+        self.network.blockSignals(False)
+
+    def fill(self, spec):
+        """spec: NewContainer o Settings. No avisa de cambios."""
+        self._filling = True
+        if self.network.findData(spec.network) < 0:
+            self.network.addItem(spec.network, spec.network)
+        self.network.setCurrentIndex(self.network.findData(spec.network))
+        self.user.setText(spec.user)
+        self.hostname.setText(spec.hostname)
+        self.health.setText(spec.health)
+        self.gpu.setCurrentIndex(self.gpu.findData(spec.gpu))
+        self._filling = False
+
+    def values(self) -> dict:
+        return {"network": self.network.currentData() or "", "user": self.user.text().strip(), "hostname": self.hostname.text().strip(),
+                "health": self.health.text().strip(), "gpu": self.gpu.currentData()}
+
+
 class ContainerDialog(QDialog):
     """hosts: [(ContainerHost, etiqueta, imágenes, contenedores, volúmenes)] ya consultados."""
 
@@ -126,16 +178,8 @@ class ContainerDialog(QDialog):
         for key, text in RESTART.items():
             self.restart.addItem(text, key)
         self.cpus = QDoubleSpinBox(maximum=256, singleStep=0.5, decimals=2, specialValueText=tr("No limit"))
-        self.network, self.user, self.hostname = QComboBox(), QLineEdit(), QLineEdit()
-        self.user.setPlaceholderText(tr("The one included in the image"))
-        self.hostname.setPlaceholderText(tr("Automatic"))
-        self.health = QLineEdit(placeholderText=tr("For example: curl -f http://localhost/"))
-        self.health.setToolTip(tr("Docker runs it every 30 seconds inside the container; if it fails, it is marked as having problems."))
-        self.gpu = QComboBox()
-        for key, text in ((NVIDIA, tr("NVIDIA (needs its Container Toolkit)")), (DRI, tr("Intel or AMD"))):
-            self.gpu.addItem(text, key)
-        self.gpu.insertItem(0, tr("None"), "")
-        self.gpu.setCurrentIndex(0)
+        self.advanced = more = Advanced(self._check)
+        self.network, self.user, self.hostname, self.health, self.gpu = more.network, more.user, more.hostname, more.health, more.gpu
         self._pasted = NewContainer("", "")  # lo que trajo un «docker run» y no tiene casilla
         self.memory = QSpinBox(maximum=1 << 20, singleStep=128, suffix=" MB", specialValueText=tr("No limit"))
         self.start = QCheckBox(tr("Start when finished"), checked=True)
@@ -168,11 +212,6 @@ class ContainerDialog(QDialog):
         form = QFormLayout(general)
         for label, widget in ((tr("Command:"), self.command), (tr("Automatic restart:"), self.restart),
                               (tr("Memory limit:"), self.memory), (tr("Processor limit:"), self.cpus), ("", self.start)):
-            form.addRow(label, widget)
-        more = QWidget()
-        form = QFormLayout(more)
-        for label, widget in ((tr("Network:"), self.network), (tr("User:"), self.user), (tr("Computer name:"), self.hostname),
-                              (tr("Health check:"), self.health), (tr("Graphics card:"), self.gpu)):
             form.addRow(label, widget)
         self.tabs = QTabWidget()
         for widget, name, title in ((general, "general", tr("General")), (self.ports, "network", tr("Ports")),
@@ -208,8 +247,7 @@ class ContainerDialog(QDialog):
         self.command.textEdited.connect(lambda: self._edited("command"))
         self.restart.activated.connect(lambda: self._edited("restart"))
         self.memory.valueChanged.connect(lambda: self._edited("memory"))
-        for signal in (self.cpus.valueChanged, self.network.currentIndexChanged, self.hostname.textChanged):
-            signal.connect(lambda *_: self._check())
+        self.cpus.valueChanged.connect(lambda *_: self._check())
         self.image.setEditText(image)
         self._host_changed()
 
@@ -238,14 +276,7 @@ class ContainerDialog(QDialog):
                 self.image.addItem(f"{name}:{recipe.tag}")
         self.image.setEditText(text)
         self.image.blockSignals(False)
-        chosen = self.network.currentData()
-        self.network.blockSignals(True)
-        self.network.clear()
-        self.network.addItem(tr("The usual one"), "")
-        for name in self._entry()[5] if len(self._entry()) > 5 else ():
-            self.network.addItem(name, name)
-        self.network.setCurrentIndex(max(0, self.network.findData(chosen)))
-        self.network.blockSignals(False)
+        self.advanced.set_networks(self._entry()[5] if len(self._entry()) > 5 else ())
         self._image_changed()
 
     def _image_changed(self, *_):
@@ -332,13 +363,7 @@ class ContainerDialog(QDialog):
         self.restart.setCurrentIndex(self.restart.findData(spec.restart))
         self.memory.setValue(spec.memory)
         self.cpus.setValue(spec.cpus)
-        if spec.network and self.network.findData(spec.network) < 0:
-            self.network.addItem(spec.network, spec.network)
-        self.network.setCurrentIndex(max(0, self.network.findData(spec.network)))
-        self.user.setText(spec.user)
-        self.hostname.setText(spec.hostname)
-        self.health.setText(spec.health)
-        self.gpu.setCurrentIndex(self.gpu.findData(spec.gpu))
+        self.advanced.fill(spec)
         self._setting = False
         self.more.setChecked(True)  # para que se vea lo que trae
         kept = [text for name, text in HIDDEN.items() if getattr(spec, name)]
@@ -351,8 +376,7 @@ class ContainerDialog(QDialog):
         return replace(self._pasted, name=self.name.text().strip(), image=self.image.currentText().strip(), ports=self.ports.values(),
                        mounts=self.mounts.values(), env=self.env.values(), command=self.command.text().strip(),
                        restart=self.restart.currentData(), memory=self.memory.value(), start=self.start.isChecked(),
-                       cpus=self.cpus.value(), network=self.network.currentData() or "", user=self.user.text().strip(),
-                       hostname=self.hostname.text().strip(), health=self.health.text().strip(), gpu=self.gpu.currentData())
+                       cpus=self.cpus.value(), **self.advanced.values())
 
     def _check(self):
         spec = self.spec()

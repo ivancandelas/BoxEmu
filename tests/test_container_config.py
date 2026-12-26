@@ -103,6 +103,39 @@ class ChangeTest(unittest.TestCase):
         body, extra = c.rebuild_body(c.settings)
         self.assertEqual((extra, "NetworkingConfig" in body, "ExposedPorts" in body), ({}, False, False))
 
+    def test_advanced_is_read(self):
+        s = current(lambda i: (i["Config"].update(Hostname="equipo", Healthcheck={"Test": ["CMD-SHELL", "true"], "Interval": 5}),
+                               i["HostConfig"].update(Devices=[{"PathOnHost": "/dev/dri"}]))).settings
+        self.assertEqual((s.network, s.user, s.hostname, s.health, s.gpu), ("tienda_red", "1000", "equipo", "true", "dri"))
+        usual = lambda mode, net: current(lambda i: (i["HostConfig"].update(NetworkMode=mode), i["NetworkSettings"].update(Networks={net: {}}))).settings.network
+        self.assertEqual([usual(*x) for x in (("default", "bridge"), ("bridge", "bridge"), ("bridge", "podman"), ("mia", "mia"), ("mia", "otra"))],
+                         ["", "", "", "mia", "otra"])
+
+    def test_advanced_changes(self):
+        c = current(lambda i: i["Config"].update(Healthcheck={"Test": ["CMD-SHELL", "true"], "Interval": 5}))
+        body, extra = c.rebuild_body(replace(c.settings, network="nueva", user="", hostname="yo", health="false", gpu="nvidia"))
+        host = body["HostConfig"]
+        self.assertEqual((host["NetworkMode"], body["NetworkingConfig"]["EndpointsConfig"], "User" in body, body["Hostname"]),
+                         ("nueva", {"nueva": {}}, False, "yo"))
+        self.assertNotIn("tienda_red", extra)
+        self.assertEqual(body["Healthcheck"], {"Test": ["CMD-SHELL", "false"], "Interval": 5, "Timeout": 10**10, "Retries": 3})
+        self.assertEqual(len(host["DeviceRequests"]), 1)
+        self.assertEqual(host["CapAdd"], ["NET_ADMIN"])
+        for network, mode in (("host", "host"), ("none", "none"), ("", "default")):
+            body, extra = c.rebuild_body(replace(c.settings, network=network))
+            self.assertEqual((body["HostConfig"]["NetworkMode"], "NetworkingConfig" in body, "tienda_red" in extra), (mode, False, False))
+        self.assertEqual(c.rebuild_body(replace(c.settings, health="none"))[0]["Healthcheck"], {"Test": ["NONE"]})
+
+    def test_what_podman_adds_is_not_shown(self):
+        c = current(lambda i: i["Config"].update(Hostname="abc", Env=["container=podman", "HOSTNAME=abc", "HOME=/root", "HOME2=/", "A=1"]))
+        self.assertEqual(c.settings.env, (("HOME2", "/"), ("A", "1")))
+
+    def test_old_oddities_do_not_block_other_changes(self):
+        s = replace(current().settings, network="host", hostname="con_guion")
+        self.assertEqual(replace(s, memory=512).problem(s), "")
+        self.assertTrue(replace(s, hostname="con_otro").problem(s))
+        self.assertTrue(s.problem(replace(s, network="")))
+
     def test_problems(self):
         s = current().settings
         self.assertIn("6 MB", replace(s, memory=3).problem())

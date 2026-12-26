@@ -775,7 +775,7 @@ class Host:
                 time.sleep(0.25)
 
     @staticmethod
-    def _volume_xml(pool, stem, capacity, fmt="qcow2") -> str:
+    def _volume_xml(pool, stem, capacity, fmt="qcow2", full=False) -> str:
         Host._refresh(pool)
         taken = set(pool.listVolumes())
         stem = re.sub(r"[/\s]+", "-", stem)
@@ -785,12 +785,29 @@ class Host:
         root = ET.Element("volume")
         ET.SubElement(root, "name").text = name
         ET.SubElement(root, "capacity", unit="bytes").text = str(capacity)
+        ET.SubElement(root, "allocation", unit="bytes").text = str(capacity if full else 0)  # sin él, libvirt reserva los raw enteros
         ET.SubElement(ET.SubElement(root, "target"), "format", type=fmt)
         return ET.tostring(root, encoding="unicode")
 
-    def create_disk(self, stem, gib, pool="") -> str:
+    def create_disk(self, stem, gib, pool="", fmt="qcow2", full=False) -> str:
+        """full: ocupa todo su tamaño desde el principio."""
         p = self._pool(pool)
-        return p.createXML(self._volume_xml(p, stem, gib * 2**30)).path()
+        # En qcow2, libvirt solo reserva el espacio si se le pide preparar también su índice
+        flags = libvirt.VIR_STORAGE_VOL_CREATE_PREALLOC_METADATA if full and fmt == "qcow2" else 0
+        return p.createXML(self._volume_xml(p, stem, gib * 2**30, fmt, full), flags).path()
+
+    def new_disk(self, stem, gib, pool="", fmt="qcow2", full=False, uuid="", bus="") -> str:
+        """Crea un disco y, con uuid, lo conecta a esa máquina; sin bus, como sus otros discos. Encendida, lo verá al volver a iniciar."""
+        path = self.create_disk(stem, gib, pool, fmt, full)
+        try:
+            if uuid:
+                cfg = self.editable_config(uuid)
+                cfg.add_disk(path, bus or cfg.usual_bus, fmt=fmt)
+                self.conn.defineXML(cfg.to_xml())
+        except Exception:
+            self._delete_volumes([path])
+            raise
+        return path
 
     def _find_volume(self, path):
         try:
@@ -878,6 +895,233 @@ class Host:
                 dom.blockResize(path, new, libvirt.VIR_DOMAIN_BLOCK_RESIZE_BYTES)
                 return
         vol.resize(new)
+
+    def add_iso(self, source, pool="", name="", move=False, progress=None, cancelled=None) -> str:
+        """Copia (o mueve) una imagen de disco óptico a un pool, también de otro equipo."""
+        source = Path(source)
+        with source.open("rb") as f:
+            f.seek(0x8001)
+            if f.read(5) not in (b"CD001", b"BEA01", b"NSR02", b"NSR03"):
+                raise BackendError(tr("“{name}” is not an optical disc image.", name=source.name))
+        p, size = self._pool(pool), source.stat().st_size
+        self._refresh(p)
+        name = re.sub(r"[/\s]+", "-", name or source.name)
+        name += "" if name.lower().endswith(".iso") else ".iso"
+        if name in p.listVolumes():
+            raise BackendError(tr("There is already an image with that name."))
+        folder = ET.fromstring(p.XMLDesc()).findtext("target/path")
+        if self.local and folder and os.access(folder, os.W_OK):
+            target = Path(folder, name)
+            if not (move and source.stat().st_dev == os.stat(folder).st_dev):
+                importer.require_space(Path(folder), size)
+                self._copy_file(source, target, size, progress, cancelled)
+                if move:
+                    source.unlink()
+            else:
+                source.rename(target)
+            self._refresh(p)
+            return str(target)
+        root = ET.Element("volume")
+        ET.SubElement(root, "name").text = name
+        ET.SubElement(root, "capacity", unit="bytes").text = str(size)
+        ET.SubElement(root, "allocation", unit="bytes").text = "0"
+        ET.SubElement(ET.SubElement(root, "target"), "format", type="raw")
+        vol = p.createXML(ET.tostring(root, encoding="unicode"))
+        try:
+            stream, sent = self.conn.newStream(), 0
+            vol.upload(stream, 0, size)
+            try:
+                with source.open("rb") as f:
+                    while part := f.read(2**18):
+                        while part:
+                            part = part[stream.send(part):]
+                        sent = f.tell()
+                        if cancelled and cancelled():
+                            raise importer.Cancelled
+                        if progress:
+                            progress(100 * sent / size)
+                stream.finish()
+            except BaseException:
+                stream.abort()
+                raise
+        except BaseException:
+            vol.delete()
+            raise
+        if move:
+            source.unlink()
+        self._refresh(p)
+        return vol.path()
+
+    @staticmethod
+    def _copy_file(source, target, size, progress, cancelled):
+        partial = target.with_name(f".{target.name}.part")
+        try:
+            with source.open("rb") as read, partial.open("wb") as write:
+                while part := read.read(2**22):
+                    write.write(part)
+                    if cancelled and cancelled():
+                        raise importer.Cancelled
+                    if progress:
+                        progress(100 * read.tell() / size)
+            partial.replace(target)
+        finally:
+            partial.unlink(missing_ok=True)
+
+    def edit_iso(self, path, name="", pool="", progress=None, cancelled=None) -> str:
+        """Otro nombre u otro lugar, si ninguna máquina la tiene puesta."""
+        vol = self._find_volume(path)
+        if users := [d.name() for d in self.conn.listAllDomains() if self._uses(d, path)]:
+            raise BackendError(tr("It is used by {names}. Eject it first.", names=", ".join(users)))
+        here, name = vol.storagePoolLookupByVolume(), name or vol.name()
+        if self.local and os.access(path, os.R_OK) and os.access(Path(path).parent, os.W_OK):
+            new = self.add_iso(path, pool or here.name(), name, True, progress, cancelled)
+            self._refresh(here)
+            return new
+        p, name = self._pool(pool or here.name()), re.sub(r"[/\s]+", "-", name)
+        name += "" if name.lower().endswith(".iso") else ".iso"
+        if name in p.listVolumes():
+            raise BackendError(tr("There is already an image with that name."))
+        root = ET.fromstring(vol.XMLDesc())
+        root.find("name").text = name
+        for tag in ("key", "source"):
+            for el in root.findall(tag):
+                root.remove(el)
+        for el in root.findall("target/path"):
+            root.find("target").remove(el)
+        new = p.createXMLFrom(ET.tostring(root, encoding="unicode"), vol).path()  # la hace libvirt, que sí puede leerla
+        vol.delete()
+        return new
+
+    def import_disk(self, source, stem="", pool="", fmt="qcow2", progress=None, cancelled=None) -> str:
+        """Una copia de un disco de otra carpeta o de otro programa; el original no se toca."""
+        info, p = disks.probe(source), self._pool(pool)
+        folder = Path(ET.fromstring(p.XMLDesc()).findtext("target/path"))
+        if not self.can_import or not os.access(folder, os.W_OK):
+            raise BackendError(tr("Disks can only be imported on this computer's user connection."))
+        name = ET.fromstring(self._volume_xml(p, stem or Path(source).stem, 1, fmt)).findtext("name")
+        origin = ["-f", info.format, str(source)]
+        importer.require_space(folder, json.loads(importer.qemu_img("measure", "--output=json", "-O", fmt, *origin))["required"])
+        importer.copy_disk(origin, Path(source).name, folder / name, fmt, progress, cancelled)
+        self._refresh(p)
+        return str(folder / name)
+
+    def duplicate_disk(self, path, stem, pool="", progress=None, cancelled=None) -> str:
+        """Una copia suelta, sin conectar. Con el disco en uso saldría a medias."""
+        vol = self._find_volume(path)
+        for dom in self.conn.listAllDomains():
+            if dom.isActive() and self._uses(dom, path):
+                raise BackendError(tr("“{name}” is running. Shut it down first.", name=dom.name()))
+        fmt = ET.fromstring(vol.XMLDesc()).find("target/format").get("type", "raw")
+        new = self._copy_volume(vol, stem, "qcow2" if fmt not in disks.DIRECT else fmt, progress, cancelled, self._pool(pool) if pool else None, fmt)
+        if cancelled and cancelled():
+            self._delete_volumes([new])
+            raise importer.Cancelled
+        return new
+
+    def edit_disk(self, path, stem="", fmt="", pool="", gib=0, owner=None, bus="", progress=None, cancelled=None) -> tuple[str, str]:
+        """Cambia nombre, formato, lugar, tamaño, máquina o conector; vacío es «como está». owner: uuid, o "" para desconectarlo.
+
+        Devuelve (ruta, aviso). El original solo se borra cuando el nuevo ya está hecho y conectado.
+        """
+        vol = self._find_volume(path)
+        stem = re.sub(r"[/\s]+", "-", stem)
+        root, was = ET.fromstring(vol.XMLDesc()), Path(path)
+        old_fmt = root.find("target/format").get("type", "raw")
+        here = vol.storagePoolLookupByVolume().name()
+        fmt, pool = fmt or old_fmt, pool or here
+        moves = fmt != old_fmt or pool != here or bool(stem) and stem != was.stem
+        users = [d for d in self.conn.listAllDomains() if self._uses(d, path)]
+        now = next((d.UUIDString() for d in users), "")
+        rewires = owner is not None and owner != now or bool(bus) and bool(now)
+        if rewires and len(users) > 1:
+            raise BackendError(tr("Several machines use this disk. Change it in the settings of each one."))
+        if moves and path in self._backing_files([path]).values():
+            raise BackendError(tr("Other disks derive from this one; changing it would damage them."))
+        if moves or rewires:
+            self._check_quiet(users)
+        note = ""
+        if moves:
+            path, note = self._move_disk(vol, was, stem or was.stem, old_fmt, fmt, pool if pool != here else "", users, progress, cancelled)
+        if rewires:
+            self._rewire(path, fmt, now, now if owner is None else owner, bus)
+        if gib and gib * 2**30 > self.disk_size(path):
+            self.resize_disk(path, gib)
+        return path, note
+
+    def _uses(self, dom, path) -> bool:
+        """También como disco compartido o de solo lectura, que _all_disk_paths no cuenta."""
+        return path in self._all_disk_paths(dom) or any(
+            d.source == path for flags in (0, libvirt.VIR_DOMAIN_XML_INACTIVE) for d in DomainConfig(dom.XMLDesc(flags)).disks)
+
+    def _check_quiet(self, domains):
+        """Las instantáneas guardan la ruta del disco y, algunas, los datos dentro de él: moverlo las dejaría inservibles."""
+        for dom in domains:
+            if dom.isActive():
+                raise BackendError(tr("“{name}” is running. Shut it down first.", name=dom.name()))
+            if self._describe(dom).state == SAVED:
+                raise BackendError(tr("“{name}” has a saved state. Start it or discard the state first.", name=dom.name()))
+            if dom.snapshotNum():
+                raise BackendError(tr("“{name}” has snapshots, which would stop working. Delete them first.", name=dom.name()))
+
+    def _move_disk(self, vol, was, stem, old_fmt, fmt, pool, users, progress, cancelled) -> tuple[str, str]:
+        old, home = str(was), vol.storagePoolLookupByVolume()
+        renames = fmt == old_fmt and not pool and self.local and os.access(was.parent, os.W_OK)
+        if renames:
+            self._refresh(home)
+            taken, new, n = {p.name for p in was.parent.iterdir()}, was.with_name(stem + was.suffix), 1
+            while new.name in taken:
+                new, n = new.with_name(f"{stem}-{n}{was.suffix}"), n + 1
+            was.rename(new)
+            new = str(new)
+        else:
+            new = self._copy_volume(vol, stem, fmt, progress, cancelled, self._pool(pool) if pool else None, old_fmt)
+        saved = []
+        try:
+            self._refresh(home)
+            if cancelled and cancelled():
+                raise importer.Cancelled
+            self._check_quiet(users)  # pudo cambiar mientras se copiaba
+            for dom in users:
+                xml = dom.XMLDesc(libvirt.VIR_DOMAIN_XML_INACTIVE | libvirt.VIR_DOMAIN_XML_SECURE)
+                cfg = self.editable_config(dom.UUIDString())
+                cfg.move_disk(old, new, fmt)
+                saved.append(xml)
+                self.conn.defineXML(cfg.to_xml())
+        except BaseException:
+            for xml in saved:
+                self.conn.defineXML(xml)
+            if renames:
+                Path(new).rename(old)
+                self._refresh(home)
+            else:
+                self._delete_volumes([new])
+            raise
+        if not renames and self._delete_volumes([old]):
+            return new, tr("The previous disk could not be deleted: {path}", path=old)
+        return new, ""
+
+    def _rewire(self, path, fmt, now, owner, bus):
+        source = lambda cfg: next(d.target for d in cfg.disks if d.source == path)
+        if owner and owner == now:
+            cfg = self.editable_config(owner)
+            if cfg.disk_element(source(cfg)).find("target").get("bus") != bus:
+                cfg.set_bus(source(cfg), bus)
+                self.conn.defineXML(cfg.to_xml())
+            return
+        before = self._dom(now).XMLDesc(libvirt.VIR_DOMAIN_XML_INACTIVE | libvirt.VIR_DOMAIN_XML_SECURE) if now else ""
+        if now:
+            cfg = self.editable_config(now)
+            cfg.remove_disk(source(cfg))
+            self.conn.defineXML(cfg.to_xml())
+        try:
+            if owner:
+                cfg = self.editable_config(owner)
+                cfg.add_disk(path, bus or cfg.usual_bus, fmt=fmt)
+                self.conn.defineXML(cfg.to_xml())
+        except Exception:
+            if before:
+                self.conn.defineXML(before)
+            raise
 
     def _delete_volumes(self, paths) -> list[str]:
         """Borra volúmenes y devuelve los que no se pudieron borrar."""
@@ -1543,8 +1787,9 @@ class Host:
             notes.append(tr("All its network adapters become NAT."))
         return notes
 
-    def _copy_volume(self, src, name, fmt, progress, cancelled) -> str:
-        pool = src.storagePoolLookupByVolume()
+    def _copy_volume(self, src, name, fmt, progress, cancelled, pool=None, was="") -> str:
+        """pool: a otro lugar. was: el formato que tiene, si la copia va en otro."""
+        pool, was = pool or src.storagePoolLookupByVolume(), was or fmt
         xml = self._volume_xml(pool, name, src.info()[1], fmt)
         folder = ET.fromstring(pool.XMLDesc()).findtext("target/path")
         if not (self.can_import and folder and os.access(folder, os.W_OK) and shutil.which("qemu-img")):
@@ -1558,8 +1803,8 @@ class Host:
                 return pool.createXMLFrom(xml, src).path()
         target = Path(folder, ET.fromstring(xml).findtext("name"))
         importer.require_space(Path(folder), json.loads(importer.qemu_img(  # incluye lo que esté en sus bases
-            "measure", "--output=json", "-O", fmt, "-f", fmt, src.path()))["required"])
-        importer.copy_disk(["-f", fmt, src.path()], src.name(), target, fmt, progress, cancelled)
+            "measure", "--output=json", "-O", fmt, "-f", was, src.path()))["required"])
+        importer.copy_disk(["-f", was, src.path()], src.name(), target, fmt, progress, cancelled)
         self._refresh(pool)
         return str(target)
 

@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 17:49-0600\n"
+"POT-Creation-Date: 2026-12-25 20:11-0600\n"
 "Language: ko\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -255,6 +255,35 @@ msgstr "이 디스크에서 파생된 디스크가 있어 변경하면 해당 �
 msgid "“{name}” has a saved state. Start it or discard the state first."
 msgstr "“{name}”에 저장된 상태가 있습니다. 먼저 시작하거나 저장된 상태를 버리십시오."
 
+#, python-brace-format
+msgid "“{name}” is not an optical disc image."
+msgstr "“{name}”은(는) 광학 디스크 이미지가 아닙니다."
+
+msgid "There is already an image with that name."
+msgstr "같은 이름의 이미지가 이미 있습니다."
+
+#, python-brace-format
+msgid "It is used by {names}. Eject it first."
+msgstr "{names}에서 사용 중입니다. 먼저 꺼내세요."
+
+msgid "Disks can only be imported on this computer's user connection."
+msgstr "디스크는 이 컴퓨터의 사용자 연결에서만 가져올 수 있습니다."
+
+#, python-brace-format
+msgid "“{name}” is running. Shut it down first."
+msgstr "“{name}”이(가) 실행 중입니다. 먼저 종료하세요."
+
+msgid "Several machines use this disk. Change it in the settings of each one."
+msgstr "여러 머신이 이 디스크를 사용합니다. 각 머신의 설정에서 변경하세요."
+
+#, python-brace-format
+msgid "“{name}” has snapshots, which would stop working. Delete them first."
+msgstr "“{name}”에 스냅샷이 있어 작동하지 않게 됩니다. 먼저 삭제하세요."
+
+#, python-brace-format
+msgid "The previous disk could not be deleted: {path}"
+msgstr "이전 디스크를 삭제하지 못했습니다: {path}"
+
 msgid "The name cannot be empty or contain “/”."
 msgstr "이름은 비워 둘 수 없으며 “/”를 포함할 수 없습니다."
 
@@ -449,6 +478,9 @@ msgstr "메모리 제한의 최솟값은 6MB입니다."
 msgid "It is managed by Docker Compose. Its ports, volumes and variables are changed in its file; here they are only shown."
 msgstr "Docker Compose에서 관리합니다. 포트, 볼륨, 변수는 해당 파일에서 변경하며 여기에는 표시만 됩니다."
 
+msgid "It belongs to a Podman pod: it cannot be recreated on its own."
+msgstr "Podman 포드에 속해 있어 따로 다시 만들 수 없습니다."
+
 msgid "It is managed by Docker Swarm: its ports, volumes and variables are changed in the service."
 msgstr "Docker Swarm에서 관리합니다. 포트, 볼륨, 변수는 서비스에서 변경합니다."
 
@@ -471,16 +503,35 @@ msgstr "이 이미지에는 명령 해석기가 없어 파일 목록을 볼 수 
 msgid "Copying files needs a newer Python: 3.10.12, 3.11.4 or 3.12."
 msgstr "파일을 복사하려면 더 새로운 Python이 필요합니다: 3.10.12, 3.11.4 또는 3.12."
 
+msgid "The name only allows unaccented letters, numbers, dots and hyphens (at least two)."
+msgstr "이름에는 영문자(악센트 없음), 숫자, 점, 하이픈만 사용할 수 있습니다(두 자 이상)."
+
+msgid "Choose the folder."
+msgstr "폴더를 선택하세요."
+
+msgid "Write the server and the shared folder."
+msgstr "서버와 공유 폴더를 입력하세요."
+
+msgid "Docker does not allow commas in the user or the password."
+msgstr "Docker는 사용자 이름이나 비밀번호에 쉼표를 허용하지 않습니다."
+
+msgid "There is already a volume with that name."
+msgstr "같은 이름의 볼륨이 이미 있습니다."
+
 #, python-brace-format
 msgid "The volume “{name}” no longer exists."
 msgstr "볼륨 “{name}”이(가) 더 이상 없습니다."
 
 #, python-brace-format
+msgid "It is used by {names}. Without them it would be lost: keep the original."
+msgstr "{names}에서 사용 중이라 데이터를 잃게 됩니다. 원본을 유지하세요."
+
+msgid "The copy came out incomplete, so it was deleted. The original was not touched."
+msgstr "사본이 불완전하여 삭제했습니다. 원본은 그대로입니다."
+
+#, python-brace-format
 msgid "“{path}” is not a complete backup: {exc}"
 msgstr "“{path}”은(는) 완전한 백업이 아닙니다: {exc}"
-
-msgid "The name only allows unaccented letters, numbers, dots and hyphens (at least two)."
-msgstr "이름에는 영문자(악센트 없음), 숫자, 점, 하이픈만 사용할 수 있습니다(두 자 이상)."
 
 #, python-brace-format
 msgid "A volume named “{name}” already exists. Choose another name: BoxEmu does not overwrite it."
@@ -557,15 +608,41 @@ msgid "Untagged ({i})"
 msgstr "태그 없음({i})"
 
 #, python-brace-format
+msgid ""
+"{exc}\n"
+"\n"
+"Also, the network could not be put back as it was: {worse}\n"
+"These containers may have been left without it: {names}"
+msgstr ""
+"{exc}\n"
+"\n"
+"또한 네트워크를 원래대로 되돌리지 못했습니다: {worse}\n"
+"다음 컨테이너는 연결이 끊겼을 수 있습니다: {names}"
+
+#, python-brace-format
+msgid ""
+"{exc}\n"
+"\n"
+"Nothing was changed: the network is as it was."
+msgstr ""
+"{exc}\n"
+"\n"
+"변경된 것이 없습니다. 네트워크는 그대로입니다."
+
+#, python-brace-format
+msgid "These had a fixed address outside the new subnet and now have an automatic one: {names}"
+msgstr "다음은 고정 주소가 새 서브넷 밖에 있어 자동 주소로 바뀌었습니다: {names}"
+
+#, python-brace-format
 msgid "It is used by {names}. Disconnect them first."
 msgstr "{names}에서 사용 중입니다. 먼저 연결을 해제하십시오."
+
+msgid "Write a valid image, for example “postgres:17”."
+msgstr "올바른 이미지를 입력하십시오(예: “postgres:17”)."
 
 #, python-brace-format
 msgid "The image “{image}” does not exist, or it is private. If it is yours, sign in in Containers → Private registries."
 msgstr "이미지 “{image}”이(가) 없거나 비공개입니다. 본인의 이미지라면 컨테이너 → 비공개 레지스트리에서 로그인하세요."
-
-msgid "Write a valid image, for example “postgres:17”."
-msgstr "올바른 이미지를 입력하십시오(예: “postgres:17”)."
 
 msgid "Podman cannot check it without downloading it. Update it to get the latest one."
 msgstr "Podman은 다운로드하지 않고는 확인할 수 없습니다. 최신 버전을 받으려면 업데이트하세요."
@@ -961,6 +1038,9 @@ msgstr "{n}개 항목"
 msgid "the machine does not answer. Log in to it and try again."
 msgstr "머신이 응답하지 않습니다. 머신에 로그인한 후 다시 시도하십시오."
 
+msgid "The containers of a pod cannot be moved."
+msgstr "포드의 컨테이너는 옮길 수 없습니다."
+
 msgid "Compose decides the group of its containers, so they cannot be moved."
 msgstr "컨테이너의 그룹은 Compose가 정하므로 옮길 수 없습니다."
 
@@ -1204,11 +1284,17 @@ msgstr "머신끼리만 통신하며 이 컴퓨터와도 통신하지 않습니�
 msgid "They connect to your local network like any other computer. It needs a bridge already created on the system."
 msgstr "다른 컴퓨터처럼 로컬 네트워크에 연결됩니다. 시스템에 미리 만든 브리지가 필요합니다."
 
+msgid "Your local network can reach them directly, but its router must know the way to this subnet."
+msgstr "로컬 네트워크에서 직접 접근할 수 있지만, 라우터가 이 서브넷으로 가는 경로를 알아야 합니다."
+
 msgid "The name only allows unaccented letters, numbers, dots and hyphens."
 msgstr "이름에는 영문자(악센트 없음), 숫자, 점, 하이픈만 사용할 수 있습니다."
 
 msgid "Choose the bridge to connect to."
 msgstr "연결할 브리지를 선택하십시오."
+
+msgid "To choose the gateway or the range, write the subnet too."
+msgstr "게이트웨이나 범위를 정하려면 서브넷도 입력하세요."
 
 msgid "Write the subnet like 192.168.150.0/24, ending in the network address."
 msgstr "서브넷은 192.168.150.0/24처럼 네트워크 주소로 끝나게 입력하십시오."
@@ -1224,6 +1310,27 @@ msgid "That subnet clashes with {other}, used by {owner}."
 msgstr "해당 서브넷이 {owner}에서 사용하는 {other}와(과) 충돌합니다."
 
 #, python-brace-format
+msgid "The gateway must be an address in the subnet, for example {example}."
+msgstr "게이트웨이는 서브넷 안의 주소여야 합니다. 예: {example}"
+
+msgid "The range must go from one address in the subnet to a higher one."
+msgstr "범위는 서브넷 안의 주소에서 더 큰 주소까지여야 합니다."
+
+#, python-brace-format
+msgid "The range cannot include the gateway, {gateway}."
+msgstr "범위에 게이트웨이 {gateway}을(를) 포함할 수 없습니다."
+
+#, python-brace-format
+msgid "Write the range as a part of the subnet, for example {example}."
+msgstr "범위를 서브넷의 일부로 입력하세요. 예: {example}"
+
+msgid "The domain only allows unaccented letters, numbers, dots and hyphens."
+msgstr "도메인에는 악센트 없는 영문자, 숫자, 점, 하이픈만 쓸 수 있습니다."
+
+msgid "Write the IPv6 subnet like fd12:3456:789a::/64, ending in /64."
+msgstr "IPv6 서브넷은 fd12:3456:789a::/64처럼 /64로 끝나게 입력하세요."
+
+#, python-brace-format
 msgid "the connection {name}"
 msgstr "연결 {name}"
 
@@ -1233,6 +1340,15 @@ msgstr "연결 "
 #, python-brace-format
 msgid "the network “{name}”"
 msgstr "“{name}” 네트워크"
+
+msgid "Docker creates it and needs it."
+msgstr "Docker가 만들며 Docker에 필요한 네트워크입니다."
+
+msgid "It belongs to a Compose project: change it in its file."
+msgstr "Compose 프로젝트에 속합니다. 해당 파일에서 변경하세요."
+
+msgid "BoxEmu can only change bridge networks."
+msgstr "BoxEmu는 브리지 네트워크만 변경할 수 있습니다."
 
 msgid "Right Ctrl"
 msgstr "오른쪽 Ctrl"
@@ -2336,6 +2452,9 @@ msgstr "모든 서비스"
 msgid "Log"
 msgstr "로그"
 
+msgid "Remove their containers…"
+msgstr "해당 컨테이너 제거…"
+
 msgid "It does not exist yet. Example:"
 msgstr "아직 없습니다. 예:"
 
@@ -2355,8 +2474,8 @@ msgid "Apply"
 msgstr "적용"
 
 #, python-brace-format
-msgid "No longer in the file, but their containers are still there: {names}. If you do not need them, shut them down and delete them in the list."
-msgstr "파일에는 더 이상 없지만 컨테이너가 남아 있습니다: {names}. 필요 없으면 중지한 뒤 목록에서 삭제하세요."
+msgid "No longer in the file, but their containers are still there: {names}."
+msgstr "파일에는 더 이상 없지만 컨테이너가 남아 있습니다: {names}."
 
 msgid "It was not saved:"
 msgstr "저장되지 않았습니다:"
@@ -2405,17 +2524,8 @@ msgstr "이름 또는 /폴더"
 msgid "Read-only"
 msgstr "읽기 전용"
 
-msgid "New container"
-msgstr "새 컨테이너"
-
-msgid "Choose one or type its name, for example postgres:17"
-msgstr "하나를 선택하거나 이름을 입력하십시오(예: postgres:17)"
-
 msgid "The one included in the image"
 msgstr "이미지에 포함된 명령"
-
-msgid "No limit"
-msgstr "제한 없음"
 
 msgid "Automatic"
 msgstr "자동"
@@ -2426,11 +2536,42 @@ msgstr "예: curl -f http://localhost/"
 msgid "Docker runs it every 30 seconds inside the container; if it fails, it is marked as having problems."
 msgstr "Docker가 컨테이너 안에서 30초마다 실행합니다. 실패하면 문제가 있는 것으로 표시됩니다."
 
+#, python-brace-format
+msgid "Write “{value}” to turn off the one in the image."
+msgstr "이미지에 있는 것을 끄려면 “{value}”를 입력하세요."
+
 msgid "NVIDIA (needs its Container Toolkit)"
 msgstr "NVIDIA(Container Toolkit 필요)"
 
 msgid "Intel or AMD"
 msgstr "Intel 또는 AMD"
+
+msgid "Network:"
+msgstr "네트워크:"
+
+msgid "User:"
+msgstr "사용자:"
+
+msgid "Computer name:"
+msgstr "컴퓨터 이름:"
+
+msgid "Health check:"
+msgstr "상태 확인:"
+
+msgid "Graphics card:"
+msgstr "그래픽 카드:"
+
+msgid "The usual one"
+msgstr "기본 네트워크"
+
+msgid "New container"
+msgstr "새 컨테이너"
+
+msgid "Choose one or type its name, for example postgres:17"
+msgstr "하나를 선택하거나 이름을 입력하십시오(예: postgres:17)"
+
+msgid "No limit"
+msgstr "제한 없음"
 
 msgid "Start when finished"
 msgstr "완료 후 시작"
@@ -2489,21 +2630,6 @@ msgstr "메모리 제한:"
 msgid "Processor limit:"
 msgstr "프로세서 제한:"
 
-msgid "Network:"
-msgstr "네트워크:"
-
-msgid "User:"
-msgstr "사용자:"
-
-msgid "Computer name:"
-msgstr "컴퓨터 이름:"
-
-msgid "Health check:"
-msgstr "상태 확인:"
-
-msgid "Graphics card:"
-msgstr "그래픽 카드:"
-
 msgid "Ports"
 msgstr "포트"
 
@@ -2521,9 +2647,6 @@ msgstr "만들기"
 
 msgid "Change ports, volumes, variables and more"
 msgstr "포트, 볼륨, 변수 등 변경"
-
-msgid "The usual one"
-msgstr "기본 네트워크"
 
 msgid "Downloaded"
 msgstr "다운로드됨"
@@ -2579,6 +2702,9 @@ msgstr "{names}의 데이터를 더 이상 볼 수 없게 됩니다. 볼륨이�
 #, python-brace-format
 msgid "It is using {value} MB now: with less memory, the system may close its program."
 msgstr "현재 {value}MB를 사용 중입니다. 메모리를 줄이면 시스템이 해당 프로그램을 종료할 수 있습니다."
+
+msgid "With that network it leaves all the others."
+msgstr "이 네트워크를 쓰면 다른 모든 네트워크에서 빠집니다."
 
 msgid "Another major version of a database usually cannot open the data of the previous one. Make a backup first."
 msgstr "데이터베이스의 주 버전이 바뀌면 보통 이전 데이터를 열 수 없습니다. 먼저 백업하세요."
@@ -2647,6 +2773,9 @@ msgstr ", 연결 끊김"
 #, python-brace-format
 msgid "{kind} container"
 msgstr "{kind} 컨테이너"
+
+msgid "Pod"
+msgstr "포드"
 
 msgid "Project"
 msgstr "프로젝트"
@@ -2765,6 +2894,188 @@ msgstr "{count}개 더 있습니다."
 msgid "Values that look like passwords are hidden."
 msgstr "비밀번호로 보이는 값은 숨겨집니다."
 
+#, python-brace-format
+msgid "Edit “{name}”"
+msgstr "“{name}” 편집"
+
+msgid "New disk"
+msgstr "새 디스크"
+
+msgid "Reserve all the space now"
+msgstr "지금 전체 공간 확보"
+
+msgid "qcow2 (recommended)"
+msgstr "qcow2(권장)"
+
+msgid "VirtIO: the fastest; Windows needs its drivers"
+msgstr "VirtIO: 가장 빠름, Windows는 드라이버 필요"
+
+msgid "SATA: works with almost any system"
+msgstr "SATA: 거의 모든 시스템에서 작동"
+
+msgid "Maximum size (GB):"
+msgstr "최대 크기(GB):"
+
+msgid "Format:"
+msgstr "형식:"
+
+msgid "Save in:"
+msgstr "저장 위치:"
+
+msgid "Connect to machine:"
+msgstr "연결할 머신:"
+
+msgid "Connector:"
+msgstr "커넥터:"
+
+#, python-brace-format
+msgid "{pool} ({free} GB free)"
+msgstr "{pool} ({free} GB 남음)"
+
+msgid "None for now"
+msgstr "지금은 없음"
+
+msgid "It takes up its full size from the start, so it never runs out of room."
+msgstr "처음부터 전체 크기를 차지하므로 공간이 부족해지지 않습니다."
+
+msgid "It grows as it is used: it does not take up all that space from the start."
+msgstr "사용하는 만큼 커지며 처음부터 전체 공간을 차지하지 않습니다."
+
+msgid "Somewhat faster and easy to use in other programs, but the machine that uses it cannot have snapshots."
+msgstr "조금 더 빠르고 다른 프로그램에서 쓰기 쉽지만, 이를 사용하는 머신은 스냅샷을 만들 수 없습니다."
+
+msgid "Allows the machine to have snapshots."
+msgstr "머신에서 스냅샷을 사용할 수 있습니다."
+
+msgid "Querying…"
+msgstr "조회 중…"
+
+msgid "There is already a disk with that name."
+msgstr "같은 이름의 디스크가 이미 있습니다."
+
+#, python-brace-format
+msgid "It does not fit: only {free} GB are free."
+msgstr "들어가지 않습니다. 남은 공간이 {free} GB뿐입니다."
+
+#, python-brace-format
+msgid "“{name}” will no longer be able to have snapshots."
+msgstr "“{name}”은(는) 더 이상 스냅샷을 만들 수 없습니다."
+
+#, python-brace-format
+msgid "“{name}” is running: it will see the disk the next time it starts."
+msgstr "“{name}”이(가) 실행 중입니다. 다음에 시작할 때 디스크가 보입니다."
+
+msgid "Other disks derive from this one: it cannot be changed."
+msgstr "다른 디스크가 이 디스크에서 파생되어 변경할 수 없습니다."
+
+#, python-brace-format
+msgid "“{name}” is running: until you shut it down, the disk can only be enlarged."
+msgstr "“{name}”이(가) 실행 중입니다. 종료할 때까지는 디스크를 늘리기만 할 수 있습니다."
+
+#, python-brace-format
+msgid "“{name}” has snapshots, which would stop working: the disk can only be enlarged."
+msgstr "“{name}”에 스냅샷이 있어 작동하지 않게 되므로 디스크를 늘리기만 할 수 있습니다."
+
+msgid "It can only grow. Afterwards, enlarge the partition inside the guest system."
+msgstr "늘리기만 할 수 있습니다. 그런 다음 게스트 시스템 안에서 파티션을 늘리세요."
+
+msgid "The whole disk is copied, and the previous one is deleted at the end. It may take a while."
+msgstr "디스크 전체를 복사하고 마지막에 이전 디스크를 삭제합니다. 시간이 걸릴 수 있습니다."
+
+#, python-brace-format
+msgid "“{name}” will no longer have this disk. If its system is there, it will not start."
+msgstr "“{name}”에서 이 디스크가 빠집니다. 시스템이 들어 있으면 시작되지 않습니다."
+
+msgid "If the system is on this disk, it may not start with another connector: you can come back and undo it."
+msgstr "시스템이 이 디스크에 있으면 다른 커넥터로 시작되지 않을 수 있습니다. 여기로 돌아와 되돌릴 수 있습니다."
+
+msgid "Add an ISO image"
+msgstr "ISO 이미지 추가"
+
+msgid "Move it instead of copying it"
+msgstr "복사하지 않고 이동"
+
+msgid "It will no longer be in its current folder, and it does not take up twice the space."
+msgstr "현재 폴더에서 사라지며 공간을 두 배로 차지하지 않습니다."
+
+msgid "ISO image:"
+msgstr "ISO 이미지:"
+
+msgid "It will be downloaded first."
+msgstr "먼저 다운로드합니다."
+
+msgid "New volume"
+msgstr "새 볼륨"
+
+msgid "Normal"
+msgstr "일반"
+
+msgid "A folder of this computer"
+msgstr "이 컴퓨터의 폴더"
+
+msgid "Network folder (NFS)"
+msgstr "네트워크 폴더(NFS)"
+
+msgid "Windows shared folder (SMB)"
+msgstr "Windows 공유 폴더(SMB)"
+
+msgid "Guest"
+msgstr "게스트"
+
+msgid "Where it is kept:"
+msgstr "저장 위치:"
+
+msgid "Server:"
+msgstr "서버:"
+
+msgid "Shared folder:"
+msgstr "공유 폴더:"
+
+msgid "Password:"
+msgstr "암호:"
+
+msgid "documents"
+msgstr "documents"
+
+msgid "The engine keeps it and manages its space."
+msgstr "엔진이 보관하고 공간을 관리합니다."
+
+msgid "What the containers save is in that folder, and deleting the volume does not delete it."
+msgstr "컨테이너가 저장한 내용은 그 폴더에 있으며 볼륨을 삭제해도 지워지지 않습니다."
+
+msgid "The files are on another computer or a NAS. Deleting the volume does not delete them."
+msgstr "파일은 다른 컴퓨터나 NAS에 있습니다. 볼륨을 삭제해도 지워지지 않습니다."
+
+msgid "The files are on another computer. The engine keeps the password unencrypted: use a user with few permissions."
+msgstr "파일은 다른 컴퓨터에 있습니다. 엔진은 비밀번호를 암호화하지 않고 저장하므로 권한이 적은 사용자를 쓰세요."
+
+msgid "There is already another with that name."
+msgstr "같은 이름이 이미 있습니다."
+
+msgid "Import a disk"
+msgstr "디스크 가져오기"
+
+msgid "Import"
+msgstr "가져오기"
+
+msgid "Choose disk"
+msgstr "디스크 선택"
+
+msgid "File:"
+msgstr "파일:"
+
+msgid "A copy is made, converted if needed. The original is not touched."
+msgstr "필요하면 변환하여 사본을 만듭니다. 원본은 그대로 둡니다."
+
+msgid "Restore a backup"
+msgstr "백업 복원"
+
+msgid "Restore"
+msgstr "이전 크기로 복원"
+
+msgid "Name of the new volume:"
+msgstr "새 볼륨 이름:"
+
 msgid "Up one folder"
 msgstr "상위 폴더"
 
@@ -2817,9 +3128,6 @@ msgstr "최대화"
 
 msgid "Menu (F10)"
 msgstr "메뉴(F10)"
-
-msgid "Restore"
-msgstr "이전 크기로 복원"
 
 #, python-brace-format
 msgid "{used} of {total}"
@@ -2952,12 +3260,6 @@ msgstr "디스크:"
 
 msgid "Keep in mind:"
 msgstr "참고 사항:"
-
-msgid "Import"
-msgstr "가져오기"
-
-msgid "File:"
-msgstr "파일:"
 
 msgid "Nothing in particular."
 msgstr "특이 사항 없음."
@@ -3435,11 +3737,18 @@ msgstr "다시 확인"
 msgid "Total: {count}  ·  "
 msgstr "전체: {count}  ·  "
 
+msgid "Its containers share the network and the ports."
+msgstr "컨테이너들이 네트워크와 포트를 공유합니다."
+
 msgid "It is not created: it only has its files."
 msgstr "만들어지지 않았습니다. 파일만 있습니다."
 
 msgid "It is empty. Drag machines here, or right-click one and choose “Move to a group”."
 msgstr "비어 있습니다. 머신을 여기로 끌어 놓거나, 머신을 오른쪽 클릭하고 “그룹으로 이동”을(를) 선택하세요."
+
+#, python-brace-format
+msgid "Pod “{name}”"
+msgstr "포드 “{name}”"
 
 #, python-brace-format
 msgid "Group “{group}”"
@@ -3529,6 +3838,17 @@ msgstr[0] "{count}개 항목을 종료하시겠습니까?"
 #, python-brace-format
 msgid "Files of the volume “{name}”"
 msgstr "볼륨 “{name}”의 파일"
+
+#, python-brace-format
+msgid "Changing “{name}”"
+msgstr "“{name}” 변경 중"
+
+#, python-brace-format
+msgid "“{name}” was changed."
+msgstr "“{name}”을(를) 변경했습니다."
+
+msgid "It was cancelled. The disk stays as it was."
+msgstr "취소되었습니다. 디스크는 그대로입니다."
 
 #, python-brace-format
 msgid "Uploading “{name}”"
@@ -3637,6 +3957,15 @@ msgstr "파일, 이미지, 이름 있는 볼륨은 유지되므로 다시 만들
 msgid "Deleting the containers of “{name}”"
 msgstr "“{name}”의 컨테이너 삭제 중"
 
+msgid "Shut down these containers and move them to the trash?"
+msgstr "이 컨테이너들을 종료하고 휴지통으로 옮길까요?"
+
+msgid "Nothing is erased: it can be recovered from the trash."
+msgstr "아무것도 지워지지 않으며 휴지통에서 복구할 수 있습니다."
+
+msgid "It did not shut down in time. Nothing was moved to the trash."
+msgstr "제시간에 종료되지 않았습니다. 휴지통으로 옮긴 것이 없습니다."
+
 #, python-brace-format
 msgid "Applying the file of “{name}”"
 msgstr "“{name}”의 파일 적용 중"
@@ -3657,6 +3986,14 @@ msgstr "“{name}”의 디스크 복사 중"
 
 msgid "Create machine"
 msgstr "머신 만들기"
+
+#, python-brace-format
+msgid "Adding “{name}”"
+msgstr "“{name}” 추가 중"
+
+#, python-brace-format
+msgid "“{name}” is in Disks and images."
+msgstr "“{name}”이(가) 디스크 및 이미지에 있습니다."
 
 #, python-brace-format
 msgid "{name} is ready in your downloads folder."
@@ -3705,9 +4042,6 @@ msgstr "“{name}” 컨테이너를 휴지통으로 이동하시겠습니까?"
 #, python-brace-format
 msgid "Move the machine “{name}” to the trash?"
 msgstr "“{name}” 머신을 휴지통으로 이동하시겠습니까?"
-
-msgid "Nothing is erased: it can be recovered from the trash."
-msgstr "아무것도 지워지지 않으며 휴지통에서 복구할 수 있습니다."
 
 #, python-brace-format
 msgid "“{name}” is in the trash"
@@ -3861,6 +4195,16 @@ msgstr "디스크 꺼내기"
 msgid "Choose ISO image"
 msgstr "ISO 이미지 선택"
 
+msgid "Delete pod"
+msgstr "포드 삭제"
+
+#, python-brace-format
+msgid "Delete the pod “{name}” and its containers?"
+msgstr "포드 “{name}”와 그 컨테이너를 삭제할까요?"
+
+msgid "Named volumes are kept. Whatever the containers saved outside their volumes is lost."
+msgstr "이름 있는 볼륨은 유지됩니다. 컨테이너가 볼륨 밖에 저장한 내용은 사라집니다."
+
 msgctxt "containers"
 msgid "Start all"
 msgstr "모두 시작"
@@ -3877,6 +4221,9 @@ msgstr "모두 다시 시작"
 
 msgid "Restart group"
 msgstr "그룹 다시 시작"
+
+msgid "Delete pod…"
+msgstr "포드 삭제…"
 
 msgid "Apply its file"
 msgstr "파일 적용"
@@ -3957,8 +4304,14 @@ msgstr "위치"
 msgid "New disk…"
 msgstr "새 디스크…"
 
-msgid "Enlarge…"
-msgstr "확장…"
+msgid "Import…"
+msgstr "가져오기…"
+
+msgid "Edit…"
+msgstr "편집…"
+
+msgid "Add…"
+msgstr "추가…"
 
 msgid "Create machine…"
 msgstr "머신 만들기…"
@@ -3966,11 +4319,32 @@ msgstr "머신 만들기…"
 msgid "Build…"
 msgstr "빌드…"
 
-msgid "Upload…"
-msgstr "업로드…"
+msgid "New volume…"
+msgstr "새 볼륨…"
 
 msgid "View files…"
 msgstr "파일 보기…"
+
+msgid "Duplicate…"
+msgstr "복제…"
+
+msgid "Open its folder"
+msgstr "폴더 열기"
+
+msgid "Change name…"
+msgstr "이름 변경…"
+
+msgid "Update"
+msgstr "업데이트"
+
+msgid "Save to a file…"
+msgstr "파일로 저장…"
+
+msgid "Load from a file…"
+msgstr "파일에서 불러오기…"
+
+msgid "Upload…"
+msgstr "업로드…"
 
 msgid "Back up…"
 msgstr "백업…"
@@ -3978,11 +4352,11 @@ msgstr "백업…"
 msgid "Restore a backup…"
 msgstr "백업 복원…"
 
+msgid "More"
+msgstr "더 보기"
+
 msgid "Delete…"
 msgstr "삭제…"
-
-msgid "Querying…"
-msgstr "조회 중…"
 
 msgid "Nobody"
 msgstr "없음"
@@ -4020,34 +4394,78 @@ msgstr ""
 msgid "Back up “{name}”"
 msgstr "“{name}” 백업"
 
-msgid "Restore a backup"
-msgstr "백업 복원"
-
-msgid "Name of the new volume:"
-msgstr "새 볼륨 이름:"
-
-msgid "New disk"
-msgstr "새 디스크"
-
-msgid "Maximum size in GB (it grows as it is used):"
-msgstr "최대 크기(GB, 사용하는 만큼 늘어남):"
-
 msgid "Creating…"
 msgstr "만드는 중…"
 
-msgid "Enlarge disk"
-msgstr "디스크 확장"
+msgid "Checking that it can be opened…"
+msgstr "열 수 있는지 확인하는 중…"
 
 #, python-brace-format
-msgid ""
-"New maximum size of “{name}” in GB.\n"
-"Afterwards, enlarge the partition inside the guest system."
-msgstr ""
-"“{name}”의 새 최대 크기(GB).\n"
-"확장한 후 게스트 시스템 안에서 파티션을 늘리십시오."
+msgid "Importing “{name}”"
+msgstr "“{name}” 가져오는 중"
 
-msgid "Enlarging…"
-msgstr "확장 중…"
+#, python-brace-format
+msgid "Duplicate “{name}”"
+msgstr "“{name}” 복제"
+
+#, python-brace-format
+msgid "{name}-copy"
+msgstr "{name}-copy"
+
+msgid "Duplicate"
+msgstr "복제"
+
+msgid "The copy is not connected to any machine."
+msgstr "사본은 어떤 머신에도 연결되지 않습니다."
+
+#, python-brace-format
+msgid "Copying “{name}”"
+msgstr "“{name}” 복사 중"
+
+msgid "A volume cannot be changed: its content is copied to a new one."
+msgstr "볼륨은 변경할 수 없어 내용을 새 볼륨에 복사합니다."
+
+msgid "Keep the original too"
+msgstr "원본도 유지"
+
+#, python-brace-format
+msgid "It is used by {names}, so the original is kept. Afterwards, choose the new one in their settings."
+msgstr "{names}에서 사용 중이므로 원본을 유지합니다. 이후 설정에서 새 볼륨을 선택하세요."
+
+msgid "Change name"
+msgstr "이름 변경"
+
+msgid "For example, user/app:1. Without a tag, “latest” is used."
+msgstr "예: user/app:1. 태그가 없으면 “latest”를 사용합니다."
+
+msgid "Keep the previous name too"
+msgstr "이전 이름도 유지"
+
+#, python-brace-format
+msgid "It is used by {names}, so the previous name is kept."
+msgstr "{names}에서 사용 중이므로 이전 이름을 유지합니다."
+
+msgid "Saving…"
+msgstr "저장 중…"
+
+#, python-brace-format
+msgid "“{name}” is up to date. The containers keep using the previous one until you update them."
+msgstr "“{name}”은(는) 최신입니다. 컨테이너는 업데이트할 때까지 이전 이미지를 사용합니다."
+
+#, python-brace-format
+msgid "Saving “{name}”"
+msgstr "“{name}” 저장 중"
+
+#, python-brace-format
+msgid "The image was saved in {path}"
+msgstr "이미지를 {path}에 저장했습니다"
+
+#, python-brace-format
+msgid "Loading “{name}”"
+msgstr "“{name}” 불러오는 중"
+
+msgid "The image is in Disks and images."
+msgstr "이미지가 디스크 및 이미지에 있습니다."
 
 #, python-brace-format
 msgid "Edit network “{name}”"
@@ -4071,6 +4489,36 @@ msgstr "서브넷:"
 msgid "Bridge:"
 msgstr "브리지:"
 
+msgid "The address of this computer on that network: the machines go out through it."
+msgstr "그 네트워크에서 이 컴퓨터의 주소입니다. 머신은 이 주소를 통해 밖으로 나갑니다."
+
+msgid "Docker only hands out addresses from this part. The rest stays free to set them by hand."
+msgstr "Docker는 이 부분의 주소만 배정합니다. 나머지는 직접 지정할 수 있게 비워 둡니다."
+
+msgid "None; for example home.lan"
+msgstr "없음. 예: home.lan"
+
+msgid "The machines find each other by name, for example web.home.lan."
+msgstr "머신끼리 이름으로 찾습니다. 예: web.home.lan"
+
+msgid "Gateway:"
+msgstr "게이트웨이:"
+
+msgid "DHCP range:"
+msgstr "DHCP 범위:"
+
+msgid "Range to hand out:"
+msgstr "배정할 범위:"
+
+msgid "Domain:"
+msgstr "도메인:"
+
+msgid "Gateway, range, IPv6 and more"
+msgstr "게이트웨이, 범위, IPv6 등"
+
+msgid "The whole subnet"
+msgstr "서브넷 전체"
+
 msgid "They only talk to each other, without internet."
 msgstr "인터넷 없이 서로 간에만 통신합니다."
 
@@ -4082,6 +4530,22 @@ msgstr "서브넷을 입력하십시오."
 
 msgid "This computer has no bridge. It must be created first in the system's network settings."
 msgstr "이 컴퓨터에는 브리지가 없습니다. 먼저 시스템의 네트워크 설정에서 만들어야 합니다."
+
+msgid "None; for example db"
+msgstr "없음. 예: db"
+
+msgid "Another name by which the others on this network can find it."
+msgstr "이 네트워크의 다른 컨테이너가 찾을 수 있는 다른 이름입니다."
+
+msgid "Also call it:"
+msgstr "다른 이름:"
+
+msgid "Fixed address:"
+msgstr "고정 주소:"
+
+#, python-brace-format
+msgid "The address must be in the subnet {subnet}."
+msgstr "주소는 서브넷 {subnet} 안에 있어야 합니다."
 
 msgid "Filter by name, subnet or who uses it"
 msgstr "이름, 서브넷 또는 사용 항목으로 필터링"
@@ -4095,9 +4559,6 @@ msgstr "사용 항목"
 
 msgid "New…"
 msgstr "새로 만들기…"
-
-msgid "Edit…"
-msgstr "편집…"
 
 msgid "Connect container…"
 msgstr "컨테이너 연결…"
@@ -4115,12 +4576,6 @@ msgstr "중지됨"
 msgid "Stop"
 msgstr "중지"
 
-msgid "Docker does not allow changing a network: create another one and connect the containers."
-msgstr "Docker에서는 네트워크를 변경할 수 없습니다. 새 네트워크를 만들고 컨테이너를 연결하십시오."
-
-msgid "Docker creates it and needs it."
-msgstr "Docker가 만들며 Docker에 필요한 네트워크입니다."
-
 msgctxt "network"
 msgid "A machine or container is using it."
 msgstr "머신 또는 컨테이너에서 사용 중입니다."
@@ -4128,6 +4583,14 @@ msgstr "머신 또는 컨테이너에서 사용 중입니다."
 #, python-brace-format
 msgid "This computer: {gateway}"
 msgstr "이 컴퓨터: {gateway}"
+
+#, python-brace-format
+msgid "Domain: {domain}"
+msgstr "도메인: {domain}"
+
+#, python-brace-format
+msgid "It hands out: {pool}"
+msgstr "배정: {pool}"
 
 #, python-brace-format
 msgid "Interface: {device}"
@@ -4157,8 +4620,16 @@ msgstr ""
 msgid "Edit network"
 msgstr "네트워크 편집"
 
-msgid "Saving…"
-msgstr "저장 중…"
+#, python-brace-format
+msgid "Recreate “{name}” with the changes?"
+msgstr "변경 사항으로 “{name}”을(를) 다시 만들까요?"
+
+#, python-brace-format
+msgid "A network cannot be changed: it is created again and its containers are reconnected. The ones that are running lose their connections for a moment and change address: {names}"
+msgstr "네트워크는 변경할 수 없으므로 다시 만들고 컨테이너를 다시 연결합니다. 실행 중인 컨테이너는 잠시 연결이 끊기고 주소가 바뀝니다: {names}"
+
+msgid "Podman does not say which addresses were fixed by hand: if any was, it becomes automatic."
+msgstr "Podman은 어떤 주소를 직접 고정했는지 알려 주지 않습니다. 있었다면 자동 주소로 바뀝니다."
 
 msgid "Starting…"
 msgstr "시작하는 중…"
@@ -4198,8 +4669,11 @@ msgid "Connect container"
 msgstr "컨테이너 연결"
 
 #, python-brace-format
-msgid "Container that will join “{name}”:"
+msgid "Containers that will join “{name}”:"
 msgstr "“{name}”에 연결할 컨테이너:"
+
+msgid "Connect"
+msgstr "연결"
 
 msgid "Connecting…"
 msgstr "연결 중…"
@@ -4211,12 +4685,11 @@ msgid "Disconnect container"
 msgstr "컨테이너 연결 해제"
 
 #, python-brace-format
-msgid ""
-"Container that will leave “{name}”.\n"
-"It will lose contact with the others on this network:"
-msgstr ""
-"“{name}”에서 연결을 해제할 컨테이너.\n"
-"이 네트워크의 다른 컨테이너와 통신할 수 없게 됩니다:"
+msgid "Containers that will leave “{name}”. They will lose contact with the others on this network:"
+msgstr "“{name}”에서 나갈 컨테이너. 이 네트워크의 다른 컨테이너와 연결이 끊깁니다:"
+
+msgid "Disconnect"
+msgstr "연결 끊기"
 
 msgid "Disconnecting…"
 msgstr "연결 해제 중…"
@@ -4226,9 +4699,6 @@ msgstr "로그인하면 BoxEmu가 비공개 이미지를 다운로드하고 업�
 
 msgid "Sign out"
 msgstr "로그아웃"
-
-msgid "Server:"
-msgstr "서버:"
 
 msgid "Password or token:"
 msgstr "비밀번호 또는 토큰:"
@@ -4431,21 +4901,12 @@ msgctxt "attach"
 msgid "New disk"
 msgstr "새 디스크"
 
-msgid "Maximum size (GB):"
-msgstr "최대 크기(GB):"
-
-msgid "Choose disk"
-msgstr "디스크 선택"
-
 #, python-brace-format
 msgid "Adapter {value}"
 msgstr "어댑터 {value}"
 
 msgid "Path"
 msgstr "경로"
-
-msgid "Add…"
-msgstr "추가…"
 
 msgid "Mount it automatically when the machine starts"
 msgstr "머신이 시작될 때 자동으로 마운트"
@@ -4711,9 +5172,6 @@ msgstr "필터"
 msgid "Clear filters"
 msgstr "필터 지우기"
 
-msgid "More"
-msgstr "더 보기"
-
 msgctxt "fem"
 msgid "None"
 msgstr "없음"
@@ -4756,9 +5214,6 @@ msgstr "디스크 이미지: qcow2, raw, VDI, VMDK 또는 VHD"
 msgid "Work on a copy and leave the original untouched"
 msgstr "사본으로 작업하고 원본은 그대로 두기"
 
-msgid "ISO image:"
-msgstr "ISO 이미지:"
-
 msgid "System:"
 msgstr "시스템:"
 
@@ -4798,9 +5253,6 @@ msgstr "Windows 사용 조건에 동의합니다"
 
 msgid "Install the desktop (GNOME)"
 msgstr "데스크톱(GNOME) 설치"
-
-msgid "Password:"
-msgstr "암호:"
 
 msgid "Edition:"
 msgstr "에디션:"
@@ -4947,9 +5399,6 @@ msgstr "SSH 연결에는 암호 없는 키 접속이 필요합니다."
 
 msgid "Hypervisor:"
 msgstr "하이퍼바이저:"
-
-msgid "Connect"
-msgstr "연결"
 
 #, python-brace-format
 msgid "Could not connect: {exc}"
@@ -5111,6 +5560,48 @@ msgstr ""
 "이 키만 누르면 키보드와 마우스가 해제됩니다.\n"
 "\n"
 "다른 키와 함께 누르면: F 전체 화면, C 크기 조정 모드, G 자동 맞춤, A 창 맞추기, E 스크린샷, P 일시 중지, T 스냅샷, S 상태 저장, H 종료, R 다시 시작, Del Ctrl+Alt+Del, Q 닫기."
+
+#~ msgid "Enlarge…"
+#~ msgstr "확장…"
+
+#~ msgid "Enlarge disk"
+#~ msgstr "디스크 확장"
+
+#, python-brace-format
+#~ msgid ""
+#~ "New maximum size of “{name}” in GB.\n"
+#~ "Afterwards, enlarge the partition inside the guest system."
+#~ msgstr ""
+#~ "“{name}”의 새 최대 크기(GB).\n"
+#~ "확장한 후 게스트 시스템 안에서 파티션을 늘리십시오."
+
+#~ msgid "Enlarging…"
+#~ msgstr "확장 중…"
+
+#, python-brace-format
+#~ msgid "Container that will join “{name}”:"
+#~ msgstr "“{name}”에 연결할 컨테이너:"
+
+#, python-brace-format
+#~ msgid ""
+#~ "Container that will leave “{name}”.\n"
+#~ "It will lose contact with the others on this network:"
+#~ msgstr ""
+#~ "“{name}”에서 연결을 해제할 컨테이너.\n"
+#~ "이 네트워크의 다른 컨테이너와 통신할 수 없게 됩니다:"
+
+#~ msgid "Choose…"
+#~ msgstr "선택…"
+
+#~ msgid "Maximum size in GB (it grows as it is used):"
+#~ msgstr "최대 크기(GB, 사용하는 만큼 늘어남):"
+
+#, python-brace-format
+#~ msgid "No longer in the file, but their containers are still there: {names}. If you do not need them, shut them down and delete them in the list."
+#~ msgstr "파일에는 더 이상 없지만 컨테이너가 남아 있습니다: {names}. 필요 없으면 중지한 뒤 목록에서 삭제하세요."
+
+#~ msgid "Docker does not allow changing a network: create another one and connect the containers."
+#~ msgstr "Docker에서는 네트워크를 변경할 수 없습니다. 새 네트워크를 만들고 컨테이너를 연결하십시오."
 
 #, python-brace-format
 #~ msgid "The image “{image}” does not exist, or it is private."

@@ -51,13 +51,14 @@ project (Debian, Ubuntu, Fedora, Alpine, Arch…), downloads the one you choose 
 folders can be changed while it runs. Help → Check computer says how to install Incus and give your user permission.
 
 In a Docker or Podman container's Settings, the name, memory, processors and automatic restart change immediately.
-Changing ports, volumes or variables recreates it, and the previous one stays in the trash; for
+Changing anything else (image, ports, volumes, variables, network, user, health check, graphics card) recreates it, and the previous one
+stays in the trash; for
 Compose containers they are only shown, because they are changed in the Compose file.
 
 The “Containers” menu gathers the rest of the Docker work:
 
-- **Compose projects**: create one, edit its files and `.env` (checked before saving), apply them, rebuild, delete its containers and
-  read the log of all its services together.
+- **Compose projects**: create one, edit its files and `.env` (checked before saving), apply them, rebuild, delete its containers,
+  remove those of services no longer in the file, and read the log of all its services together.
 - **Updates**: see which containers have a newer image for the same tag and update the ones you choose, keeping their volumes and options.
 - **Free up space**: what no container uses and how much it takes up, with nothing selected for you.
 - **Build** an image from a Dockerfile, **upload** it, and sign in to **private registries**.
@@ -65,7 +66,7 @@ The “Containers” menu gathers the rest of the Docker work:
 A container's “Diagnosis” tab says in plain words why it stopped, whether it is healthy, what it is running and what it wrote outside its
 volumes. “Files…” browses it and copies files in and out; in “Disks and images”, the same for a volume, which can also be backed up to a
 `.tar.gz` and restored into a new one. When creating a container you can paste a `docker run` command: BoxEmu fills in the form and
-says what it does not apply. File → Add connection also reaches Docker on another computer over SSH.
+says what it does not apply. Podman pods appear as a group that is started, shut down or deleted as a whole. File → Add connection also reaches Docker on another computer over SSH.
 
 VirtualBox machines are started, paused, saved and shut down from BoxEmu; their settings are changed
 in VirtualBox. A QEMU started by hand also appears: it can always be terminated and, with
@@ -120,9 +121,13 @@ at once (Ctrl+2). Home sums up what is running and how much it uses, Ctrl+K find
 “Filter”, next to the search box, narrows the list by status and type. The “Usage” tab of each machine
 and container has charts of its processor, memory, disk and network over the last five minutes.
 
-“Disks and images” shows, enlarges and deletes disks, ISO files, images and volumes; whatever is in use
-cannot be deleted. “Networks” shows, creates, edits and deletes libvirt and Docker networks, and
-connects containers.
+“Disks and images” creates disks (size, format, location and the machine they go to), imports or duplicates them,
+and later changes any of that. It adds ISO files, from your folders or the catalog, and renames or moves them. Container
+images can be updated, renamed, and saved to or loaded from a file. Volumes can be normal, a folder of this computer or a
+network one (NFS or SMB), and can be copied under another name or from Docker to Podman. Whatever is in use cannot be deleted.
+
+“Networks” shows, creates, edits and deletes libvirt and Docker networks, with their gateway, address range, IPv6 and
+domain, and connects containers, with another name or a fixed address if needed.
 
 Select several with Ctrl or Shift to start, shut down, group or trash them together, and drag machines onto a group to
 move them. Machine → New group… creates one, and so does dropping a machine on another; a group can mix QEMU/KVM, VirtualBox and
@@ -225,14 +230,16 @@ Pushing a `v1.2.3` tag that matches `__version__` builds, tests and publishes th
   compares each file with the checksum its project publishes, over HTTPS, but does not check signatures. Linux Mint's list
   comes from kernel.org, one of its mirrors. Windows is not included: Microsoft only offers it on its page.
 - OpenBSD is recognized, but its installer has to be answered by hand.
-- Docker networks cannot be edited: Docker does not allow it. VirtualBox networks do not appear yet.
+- Editing a Docker or Podman network creates it again and reconnects its containers, which lose their connections for a moment. Only
+  bridge networks outside Compose can be edited, and Podman does not say which addresses were fixed by hand, so they become automatic.
+- VirtualBox networks do not appear yet.
 - VMware machines can only be imported; they are not listed or controlled yet.
 - On the system connection, cancelling a clone waits for the current disk to finish.
-- Compose needs its program (`docker compose`). A project whose files are not on this computer can only be started and stopped. A
-  service removed from the file keeps its container: BoxEmu tells you, but does not delete it.
+- Compose needs its program (`docker compose`). A project whose files are not on this computer can only be started and stopped.
 - Private registries were tried with a registry of our own, not with Docker Hub, GitHub or GitLab. The Docker Hub search only shows
   public images. BoxEmu does not store passwords: `docker login` does.
-- Podman cannot check for newer images without downloading them, and its pods are not shown.
+- Podman cannot check for newer images without downloading them. Its pods cannot be created or changed from BoxEmu, and
+  showing them needs Podman 4 or later.
 - Docker on another computer needs key access over SSH and the `docker` program there. Compose files, building and registries only
   work with the engine of this computer.
 - Listing files needs the container running and a shell in its image. Copying files needs Python 3.10.12, 3.11.4 or 3.12.

@@ -590,6 +590,11 @@ class DomainConfig:
                 return el
         raise KeyError(target)
 
+    @property
+    def usual_bus(self) -> str:
+        """El de sus discos; si no tiene, el que conviene a su sistema."""
+        return next((d.bus for d in self.disks if d.device == "disk"), None) or PRESETS[self.os_id].bus
+
     def next_target(self, bus) -> str:
         used, prefix = {d.target for d in self.disks}, DISK_PREFIX[bus]
         return next(prefix + c for c in "abcdefghijklmnopqrstuvwxyz" if prefix + c not in used)
@@ -612,6 +617,23 @@ class DomainConfig:
         if not any(c.get("type") == "scsi" for c in self.devices.findall("controller")):
             _sub(self.devices, "controller", type="scsi", index="0", model="virtio-scsi")
         self.add_disk(path, "scsi", "cdrom")
+
+    def move_disk(self, old, new, fmt):
+        """El disco cambió de sitio o de formato: el conector y el orden de arranque siguen."""
+        for el in self.devices.findall("disk"):
+            source = el.find("source")
+            if source is not None and source.get("file") == old:
+                source.set("file", new)
+                for chain in el.findall("backingStore"):  # describiría la cadena anterior
+                    el.remove(chain)
+                driver = el.find("driver")
+                (driver if driver is not None else _sub(el, "driver", name="qemu")).set("type", fmt)
+
+    def set_bus(self, target, bus):
+        el, new = self.disk_element(target), self.next_target(bus)
+        el.find("target").attrib.update(dev=new, bus=bus)
+        for address in el.findall("address"):  # la pone libvirt según el conector
+            el.remove(address)
 
     def remove_disk(self, target):
         self.devices.remove(self.disk_element(target))

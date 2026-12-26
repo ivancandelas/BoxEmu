@@ -26,7 +26,7 @@ from boxemu.containers import DOCKER, Container
 from boxemu.hosts import open_host
 from boxemu.isos import Iso
 from boxemu.domxml import DomainConfig, Forward, Nic, SharedFolder, UsbFilter, new_domain
-from boxemu.media import VOLUME, Medium
+from boxemu.media import DISK, ISO, VOLUME, Medium
 from boxemu.osinfo import OSInfo
 from boxemu.usage import Load
 from boxemu.ui import theme
@@ -37,6 +37,8 @@ from boxemu.ui.import_dialog import ImportDialog
 from boxemu.ui.incus_dialog import IncusSettingsDialog, NewIncusDialog
 from boxemu.ui.iso_dialog import IsoDialog
 from boxemu.ui.main_window import VM_ROLE, MainWindow
+from boxemu.ui.files_dialog import FilesDialog
+from boxemu.ui.disk_form import DiskForm, IsoForm, VolumeForm
 from boxemu.ui.media_dialog import MediaDialog
 from boxemu.ui.snapshots import EVERY, AutoDialog, SnapshotsView
 from boxemu.ui.settings import ForwardsDialog, SettingsDialog
@@ -468,6 +470,151 @@ class GuiTest(unittest.TestCase):
             dialog.file.edit.setText(folder + "/no-existe.ova")
             self.assertFalse(dialog.ok.isEnabled())
 
+    def test_new_disk_in_one_form(self):
+        made, disks = [], [Medium(DISK, "a", "/p/viejo.qcow2", "viejo.qcow2", "lento", 1)]
+
+        def create(**spec):
+            made.append(spec)
+            disks.append(Medium(DISK, "a", "/p/nuevo.raw", "nuevo.raw", spec["pool"], 1))
+            return "/p/nuevo.raw"
+        vms = [SimpleNamespace(name="Casa", uuid="u1", is_qemu=True, active=True), SimpleNamespace(name="otra", uuid="u2", is_qemu=False)]
+        one = SimpleNamespace(uri="a", can_create=True, media=lambda: list(disks), pool_space=lambda: {"rápido": 50, "lento": 500}, new_disk=create, list_vms=lambda: vms)
+        two = SimpleNamespace(uri="b", can_create=True, media=lambda: [], pool_space=lambda: {}, list_vms=lambda: [])
+        dialog = MediaDialog(None, [one, two], str)
+        self.addCleanup(dialog.close)
+        self.assertTrue(wait_for(lambda: not dialog.busy))
+        dialog._new_disk()
+        form = dialog.findChild(DiskForm)
+        self.assertTrue(wait_for(lambda: form.pool.count() == 2))
+        self.assertFalse(form.ok.isEnabled())
+        form.name.setText("viejo")
+        self.assertTrue(form.ok.isEnabled())
+        form.pool.setCurrentIndex(1)
+        self.assertFalse(form.ok.isEnabled())  # ahí ya hay uno que se llama así
+        form.pool.setCurrentIndex(0)
+        form.size.setValue(80)
+        self.assertFalse(form.warning.isHidden())  # crece: se avisa, pero se puede
+        form.full.setChecked(True)
+        self.assertFalse(form.ok.isEnabled())  # reservado entero no cabe
+        form.name.setText("nuevo")
+        form.where.setCurrentIndex(1)
+        self.assertTrue(wait_for(lambda: "b" in form._known))
+        self.assertFalse(form.ok.isEnabled())
+        form.where.setCurrentIndex(0)
+        form.size.setValue(8)
+        self.assertEqual(form.vm.count(), 2)
+        self.assertFalse(form.form.isRowVisible(form.bus))
+        form.vm.setCurrentIndex(1)
+        form.format.setCurrentIndex(1)
+        self.assertTrue(form.form.isRowVisible(form.bus))
+        self.assertEqual(form.warning.text().count("Casa"), 2)  # sin instantáneas, y lo verá al volver a iniciar
+        form.ok.click()
+        self.assertTrue(wait_for(lambda: made and not dialog.busy and dialog.selected()))
+        self.assertEqual(made, [{"stem": "nuevo", "gib": 8, "pool": "rápido", "fmt": "raw", "full": True, "uuid": "u1", "bus": ""}])
+        self.assertEqual([m.name for m in dialog.selected()], ["nuevo.raw"])
+
+    def test_add_iso_form(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, "Debian 13.iso")
+            path.write_bytes(b"x")
+            added, made = [], []
+            host = SimpleNamespace(uri="a", can_create=True, media=lambda: [Medium(ISO, "a", "/p/ya.iso", "ya.iso", "uno", 1)], pool_space=lambda: {"uno": 50})
+            engine = SimpleNamespace(uri=DOCKER, media=lambda: [Medium(VOLUME, DOCKER, "viejo", "viejo", "Docker", 1)], volume_sizes=lambda: {})
+            dialog = MediaDialog(None, [host, engine], str)
+            self.addCleanup(dialog.close)
+            dialog.add_iso.connect(lambda *a: added.append(a))
+            self.assertTrue(wait_for(lambda: not dialog.busy))
+            dialog._new_volume()
+            form = dialog.findChild(VolumeForm)
+            for name, right in (("viejo", False), ("con espacio", False), ("nuevo", True)):
+                form.name.setText(name)
+                self.assertEqual(form.ok.isEnabled(), right, name)
+            with mock.patch("boxemu.container_files.create_volume", side_effect=lambda h, spec: made.append(spec.name)):
+                form.ok.click()
+                self.assertTrue(wait_for(lambda: made == ["nuevo"] and not dialog.busy))
+            dialog._add_iso()
+            form = dialog.findChild(IsoForm)
+            self.assertTrue(wait_for(lambda: form.pool.count()))
+            self.assertFalse(form.ok.isEnabled())
+            form.iso.edit.setText(str(path))
+            self.assertEqual((form.name.text(), form.ok.isEnabled(), form.move.isChecked()), ("Debian 13", True, False))
+            form.name.setText("ya")
+            self.assertFalse(form.ok.isEnabled())
+            form.name.setText("otra")
+            form.ok.click()
+            self.assertEqual(added, [(host, None, {"source": str(path), "pool": "uno", "name": "otra", "move": False})])
+
+    def test_edit_disk_form(self):
+        saved, moved = [], []
+        disk = Medium(DISK, "a", "/p/viejo.qcow2", "viejo.qcow2", "lento", 2**30, 10 * 2**30, "qcow2", ("Casa",))
+        vm = lambda name, active=False, snapshots=0, own=False: SimpleNamespace(
+            name=name, uuid=name, key=("a", name), is_qemu=True, active=active, snapshots=snapshots,
+            config=SimpleNamespace(disks=[SimpleNamespace(source=disk.id, bus="ide")] if own else []))
+        vms = [vm("Casa", own=True), vm("otra")]
+        host = SimpleNamespace(uri="a", local=True, can_create=True, media=lambda: [disk], pool_space=lambda: {"rápido": 50, "lento": 500},
+                               list_vms=lambda: vms, edit_disk=lambda **spec: saved.append(spec) or ("/p/nuevo.qcow2", ""))
+        dialog = MediaDialog(None, [host], str)
+        self.addCleanup(dialog.close)
+        dialog.move.connect(lambda *a: moved.append(a))
+        self.assertTrue(wait_for(lambda: not dialog.busy))
+
+        def edit():
+            dialog.trees[DISK].topLevelItem(0).setSelected(True)
+            dialog._edit()
+            form = dialog.findChildren(DiskForm)[-1]
+            self.assertTrue(wait_for(lambda: form._filled))
+            return form
+        with mock.patch("boxemu.ui.disk_form.os.access", return_value=True):
+            form = edit()
+            self.assertEqual((form.name.text(), form.pool.currentData(), form.vm.currentText(), form.bus.currentData(), form.changes()),
+                             ("viejo", "lento", "Casa", "ide", {}))
+            self.assertFalse(form.ok.isEnabled())  # nada que guardar
+            form.name.setText("nuevo")
+            form.size.setValue(20)
+            form.ok.click()
+            self.assertTrue(wait_for(lambda: saved and not dialog.busy))
+            self.assertEqual(saved, [{"path": disk.id, "stem": "nuevo", "gib": 20}])
+            form = edit()
+            form.vm.setCurrentIndex(0)
+            self.assertEqual(form.changes(), {"owner": ""})
+            self.assertIn("Casa", form.warning.text())
+            form.reject()
+            for changed in (vm("Casa", active=True, own=True), vm("Casa", snapshots=1, own=True)):
+                vms[0] = changed
+                form = edit()
+                self.assertFalse(form.name.isEnabled() or form.format.isEnabled() or form.vm.isEnabled())
+                form.size.setValue(11)
+                self.assertTrue(form.ok.isEnabled())
+                form.reject()
+            vms[0] = vm("Casa", own=True)
+            form = edit()
+            form.pool.setCurrentIndex(0)
+            form.format.setCurrentIndex(1)
+            form.ok.click()
+        self.maxDiff = None
+        self.assertEqual(moved, [(host, {"path": disk.id, "fmt": "raw", "pool": "rápido"}, ("a", "Casa"), "viejo.qcow2")])
+
+    def test_files_of_a_volume_return_to_disks(self):
+        window = MainWindow([])
+        self.addCleanup(window.close)
+        self.addCleanup(window.timer.stop)
+        window.show()
+        window.hosts = {DOCKER: SimpleNamespace(uri=DOCKER, volume_sizes=lambda: {}, media=lambda: [Medium(VOLUME, DOCKER, "v", "v", "Docker", 1)])}
+        with mock.patch("boxemu.ui.main_window.Files") as files:
+            files.return_value.list.return_value = []
+            window.manage_media()
+            dialog = window.findChild(MediaDialog)
+            self.assertTrue(wait_for(lambda: not dialog.busy))
+            dialog.browse.emit(dialog._items(VOLUME)[0])
+            inside = dialog.findChild(FilesDialog)
+            self.assertTrue(wait_for(lambda: inside.isVisible() and inside.put.isEnabled()))
+            gone = []
+            inside.destroyed.connect(lambda *_: gone.append(1))
+            inside.close_button.click()
+            self.assertTrue(wait_for(lambda: gone))
+            self.assertTrue(dialog.isVisible())
+            dialog.close()
+
     def test_one_dialog_at_a_time(self):
         window = MainWindow([])
         self.addCleanup(window.close)
@@ -479,6 +626,7 @@ class GuiTest(unittest.TestCase):
         window.tree.setCurrentItem(next(iter(window.items.values())))
         window.show()
         asked = []
+        host.network_list = lambda: []
         host.configuration = lambda uuid: (time.sleep(0.1), asked.append(uuid), current())[2]
         opened = []
 
@@ -1050,10 +1198,20 @@ class GuiTest(unittest.TestCase):
         dialog = QDialog(parent)
         dialog.resize(300, 200)
         dialog.open()
-        app.shade.cover(dialog)
+        app.shade.watch(parent)
+        dialog.close()
+        dialog.open()  # sin que nadie le dé el foco
+        self.assertTrue(wait_for(lambda: dialog in app.shade.covers))
         self.assertEqual(app.shade.covers[dialog].size(), parent.size())
         dialog.close()
         self.assertEqual(app.shade.covers, {})
+        free = QDialog(parent)  # no impide usar la de atrás
+        free.show()
+        free.activateWindow()
+        self.assertTrue(wait_for(lambda: free in app.shade.covers))
+        parent.activateWindow()
+        self.assertTrue(wait_for(lambda: not app.shade.covers))
+        free.close()
 
     def test_themes(self):
         theme.setup(theme.DARK)

@@ -28,6 +28,7 @@ def _editor(text="") -> QPlainTextEdit:
 class ComposeWindow(QDialog):
     """No impide usar la ventana principal. `apply` pide levantar el proyecto con lo guardado."""
     apply = Signal(object)
+    leftovers = Signal(list)  # servicios que ya no están en el archivo, para quitar sus contenedores
 
     def __init__(self, parent, engine, project: Project, services=(), page="log"):
         super().__init__(parent, windowTitle=tr("Project “{name}”", name=project.name))
@@ -46,6 +47,8 @@ class ComposeWindow(QDialog):
         self.tabs.addTab(self.log, icon("notes"), tr("Log"))
         self.edits: dict[Path, QPlainTextEdit] = {}
         self.before: dict[Path, str | None] = {}
+        self.gone: list[str] = []
+        self.clean = QPushButton(icon("delete"), tr("Remove their containers…"), autoDefault=False, visible=False, clicked=self._clean)
         self.note, self.warning = QLabel(wordWrap=True, textFormat=Qt.PlainText, objectName="dim"), warning_label()
         self.warning.hide()
         problem = project.problem()
@@ -73,6 +76,7 @@ class ComposeWindow(QDialog):
         layout.addWidget(self.note)
         layout.addWidget(self.tabs, 1)
         layout.addWidget(self.warning)
+        layout.addWidget(self.clean, 0, Qt.AlignLeft)
         layout.addLayout(bottom)
         self.timer = QTimer(self, interval=EVERY)
         self.timer.timeout.connect(self._load)
@@ -82,6 +86,8 @@ class ComposeWindow(QDialog):
             self.tabs.setCurrentIndex(1)
         self._tab()
         self._edited()
+        if self.edits:
+            run_async(self._left, lambda gone: gone and not self._closed and self._tell(self.warning.text(), gone), lambda _: None)
 
     def _tab(self, *_):
         editing = self.tabs.currentWidget() is not self.log
@@ -115,9 +121,23 @@ class ComposeWindow(QDialog):
         self.save.setEnabled(self.changed())
         self.save_apply.setText(tr("Save and apply") if self.changed() else tr("Apply"))
 
-    def _tell(self, text):
+    def _left(self) -> list[str]:
+        now = compose.services(self.engine, self.project) if self.services else None
+        return [] if now is None else sorted(self.services - now)
+
+    def _tell(self, text, gone=()):
+        self.gone = list(gone)
+        if gone:
+            text = "\n".join(filter(None, (text, tr("No longer in the file, but their containers are still there: {names}.", names=", ".join(gone)))))
+        self.clean.setVisible(bool(gone))
         self.warning.setText(text)
         self.warning.setVisible(bool(text))
+
+    def _clean(self):
+        gone = self.gone
+        self.services -= set(gone)
+        self._tell("")
+        self.leftovers.emit(gone)
 
     def _save(self, then_apply):
         texts, before = self.texts(), dict(self.before)
@@ -128,17 +148,14 @@ class ComposeWindow(QDialog):
         def work():
             notes = compose.validate(self.engine, self.project, texts)
             compose.save(texts, before)
-            left = compose.services(self.engine, self.project)
-            if left is not None and (gone := sorted(self.services - left)):
-                notes += "\n" + tr("No longer in the file, but their containers are still there: {names}. If you do not need them, shut them down "
-                                   "and delete them in the list.", names=", ".join(gone))
-            return notes.strip()
+            return notes, self._left()
 
-        def done(notes):
+        def done(result):
+            notes, gone = result
             self.setEnabled(True)
             self.before.update(texts)
             self._edited()
-            self._tell(notes)
+            self._tell(notes, gone)
             if then_apply:
                 self.apply.emit(self.project)
 
@@ -147,16 +164,13 @@ class ComposeWindow(QDialog):
             self._tell(tr("It was not saved:") + "\n" + explain(exc))
         run_async(work, done, failed)
 
-    def reject(self):
-        self.close()
-
-    def closeEvent(self, event):
+    def reject(self):  # también al cerrar la ventana
         if self.changed() and QMessageBox.question(self, self.windowTitle(), tr("Close without saving the changes?"),
                                                    defaultButton=QMessageBox.No) != QMessageBox.Yes:
-            return event.ignore()
+            return
         self._closed = True
         self.timer.stop()
-        super().closeEvent(event)
+        super().reject()
 
 
 class NewProjectDialog(QDialog):

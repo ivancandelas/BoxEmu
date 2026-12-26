@@ -6,11 +6,12 @@ import shlex
 from dataclasses import dataclass, replace
 
 from .i18n import tr
-from .recipes import Mount, NewContainer, Port
+from .recipes import NO_HEALTH, Mount, NewContainer, Port, add_gpu, health_body, read_gpu, remove_gpu
 
 MB = 2**20
 LOCAL = ("127.0.0.1", "::1")
 OLD_SUFFIX = "-anterior"
+USUAL = ("default", "bridge", "podman")  # la red de costumbre, según el motor y su versión
 
 
 @dataclass(frozen=True)
@@ -24,19 +25,30 @@ class Settings:
     env: tuple[tuple[str, str], ...]  # sin lo que ya trae la imagen
     image: str = ""
     command: str = ""  # vacía: la de la imagen
+    network: str = ""  # vacía: la de costumbre
+    user: str = ""  # vacíos, como en NewContainer: lo de la imagen, o automático
+    hostname: str = ""
+    health: str = ""
+    gpu: str = ""
 
     def rebuilds(self, other) -> bool:
         """Docker solo permite cambiar esto creando el contenedor de nuevo."""
-        return (set(self.ports), set(self.mounts), dict(self.env), self.image, self.command) != (
-            set(other.ports), set(other.mounts), dict(other.env), other.image, other.command)
+        return self._fixed() != other._fixed()
 
-    def problem(self) -> str:
+    def _fixed(self):
+        return (set(self.ports), set(self.mounts), dict(self.env), self.image, self.command, self.network, self.user, self.hostname,
+                self.health, self.gpu)
+
+    def problem(self, old: Settings | None = None) -> str:
+        """old: lo que tenía. Lo que ya estaba así funciona, aunque BoxEmu no lo dejaría elegir."""
         fixed = tuple(p for p in self.ports if p.host)  # 0: Docker elige el puerto y puede repetirse
         if len({k for k, _ in self.env}) < len(self.env):
             return tr("There are two variables with the same name.")
         if 0 < self.memory < 6:
             return tr("The minimum memory limit is 6 MB.")
-        return NewContainer(self.name, self.image or "imagen", fixed, self.mounts, self.env, self.command).problem()
+        return NewContainer(self.name, self.image or "imagen", fixed, self.mounts, self.env, self.command,
+                            network="" if old and (self.network, self.ports) == (old.network, old.ports) else self.network,
+                            hostname="" if old and self.hostname == old.hostname else self.hostname).problem()
 
 
 def _pairs(env):
@@ -51,10 +63,11 @@ class Current:
     """Lo que respondió Docker sobre un contenedor, su imagen y el equipo."""
 
     def __init__(self, info: dict, image: dict | None, total_memory: int, processors: int, used_memory=0,
-                 sharing=(), tag_id=""):
+                 sharing=(), tag_id="", pod=""):
         self.info, self.config, self.host = info, info["Config"], info["HostConfig"]
         self.image, self.total, self.processors = image or {}, total_memory, processors
         self.used_memory, self.sharing, self.tag_id = used_memory, tuple(sharing), tag_id
+        self.pod = pod
         labels = self.config.get("Labels") or {}
         self.project = labels.get("com.docker.compose.project", "")
         self.service = labels.get("com.docker.compose.service", "")
@@ -67,8 +80,9 @@ class Current:
         self.settings = Settings(
             info["Name"].lstrip("/"), (self.host.get("RestartPolicy") or {}).get("Name") or "no",
             self._memory(), self._cpus(), tuple(self._ports), self._mounts(),
-            tuple((k, v) for k, v in _pairs(self.config.get("Env")) if self._image_env.get(k) != v),
-            self.config.get("Image", ""), self._command())
+            tuple((k, v) for k, v in _pairs(self.config.get("Env")) if self._image_env.get(k) != v and not self._from_podman(k, v)),
+            self.config.get("Image", ""), self._command(), self._network(), self._own("User"), self._hostname(),
+            self._health(), read_gpu(self.host))
 
     # --- Leer ---------------------------------------------------------------------------
     def _memory(self):
@@ -95,6 +109,43 @@ class Current:
         mine = self.config.get("Cmd") or []
         return "" if mine == (self._from_image("Cmd") or []) else shlex.join(mine)
 
+    def _from_podman(self, key, value) -> bool:
+        """Podman enseña como elegidas las variables que pone él mismo; repetirlas las dejaría fijas."""
+        return "container=podman" in (self.config.get("Env") or []) and (
+            key == "container" or key == "HOSTNAME" and value == self.config.get("Hostname") or key == "HOME" and value in ("/", "/root"))
+
+    def _own(self, key) -> str:
+        mine = self.config.get(key) or ""
+        return "" if mine == (self._from_image(key) or "") else mine
+
+    def _endpoints(self) -> dict:
+        return (self.info.get("NetworkSettings") or {}).get("Networks") or {}
+
+    def networks(self) -> tuple[str, ...]:
+        return tuple(self._endpoints())
+
+    def _network(self) -> str:
+        mode, nets = self.host.get("NetworkMode") or "default", self._endpoints()
+        if mode in ("host", "none") or mode.startswith("container:"):
+            return mode
+        name = next((n for n, e in nets.items() if (e or {}).get("NetworkID") == mode), mode)
+        if name in USUAL:
+            name = next((n for n in USUAL if n in nets), name)
+        if nets and name not in nets:  # se cambió de red después de crearlo
+            name = next(iter(nets))
+        return "" if name in USUAL else name
+
+    def _hostname(self) -> str:
+        name, mode = self.config.get("Hostname") or "", self.host.get("NetworkMode") or ""
+        return "" if name == self.info["Id"][:12] or mode == "host" or mode.startswith("container:") else name
+
+    def _health(self) -> str:
+        mine = self.config.get("Healthcheck") or {}
+        test = mine.get("Test") or []
+        if not test or mine == (self._from_image("Healthcheck") or {}):
+            return ""
+        return NO_HEALTH if test[0] == "NONE" else test[1] if test[0] == "CMD-SHELL" and len(test) == 2 else shlex.join(test[1:])
+
     def _from_image(self, key):
         return (self.image.get("Config") or {}).get(key)
 
@@ -108,6 +159,8 @@ class Current:
         if self.project:
             return (tr("It is managed by Docker Compose. Its ports, volumes and variables are changed in its file; "
                        "here they are only shown."))
+        if self.pod:
+            return tr("It belongs to a Podman pod: it cannot be recreated on its own.")
         if self.swarm:
             return tr("It is managed by Docker Swarm: its ports, volumes and variables are changed in the service.")
         if self.temporary:
@@ -145,6 +198,9 @@ class Current:
         body, host = copy.deepcopy(self.config), copy.deepcopy(self.host)
         short = self.info["Id"][:12]
         mode = host.get("NetworkMode") or "default"
+        moved = new.network != self.settings.network
+        if moved:
+            mode = host["NetworkMode"] = new.network or "default"
         shared = mode == "host" or mode.startswith("container:")
         if shared or body.get("Hostname") == short:
             body.pop("Hostname", None)
@@ -158,6 +214,7 @@ class Current:
             body["Image"] = self.info["Image"]
         if new.command != self.settings.command:
             self._set_command(body, new.command)
+        self._set_advanced(body, host, new)
 
         bindings: dict[str, list] = {}
         for p in new.ports:
@@ -192,9 +249,14 @@ class Current:
             name: {k: v for k, v in {
                 "IPAMConfig": ep.get("IPAMConfig"), "Links": ep.get("Links"), "DriverOpts": ep.get("DriverOpts"),
                 "Aliases": [a for a in ep.get("Aliases") or [] if a != short]}.items() if v}
-            for name, ep in ((self.info.get("NetworkSettings") or {}).get("Networks") or {}).items()}
+            for name, ep in self._endpoints().items()}
         main = "bridge" if mode == "default" else mode
-        if nets and main not in nets:  # se cambió de red después de crearlo
+        if moved:
+            for name in [self.settings.network] if self.settings.network else USUAL:
+                nets.pop(name, None)
+            if new.network and not shared and mode != "none":
+                nets.setdefault(main, {})
+        elif nets and main not in nets:  # se cambió de red después de crearlo
             main = host["NetworkMode"] = next(iter(nets))
         body["HostConfig"] = host
         if main in nets:
@@ -213,6 +275,22 @@ class Current:
         for key in ("ExposedPorts", "Volumes", "Labels"):
             old = self._from_image(key) or {}
             body[key] = {k: v for k, v in (body.get(key) or {}).items() if k not in old or old[k] != v}
+
+    def _set_advanced(self, body, host, new):
+        """Solo lo que cambió. Sin el dato, Docker pone lo de la imagen."""
+        old = self.settings
+        for key, value, before in (("User", new.user, old.user), ("Hostname", new.hostname, old.hostname)):
+            if value != before:
+                body.pop(key, None)
+                if value:
+                    body[key] = value
+        if new.health != old.health:
+            before = body.pop("Healthcheck", None)
+            if new.health:
+                body["Healthcheck"] = health_body(new.health, before)
+        if new.gpu != old.gpu:
+            remove_gpu(host)
+            add_gpu(host, new.gpu)
 
     def _set_command(self, body, command):
         if command:

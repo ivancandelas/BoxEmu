@@ -30,7 +30,23 @@ class Shade(QObject):
     def __init__(self, app: QApplication):
         super().__init__(app)
         self.covers: dict[QDialog, _Cover] = {}
-        app.focusWindowChanged.connect(lambda *_: self.cover(app.activeModalWidget()))
+        self.watched: set[QWidget] = set()
+        app.focusWindowChanged.connect(self._focused)
+
+    def _focused(self, *_):
+        for dialog in list(self.covers):  # los que dejan usar la de atrás, solo mientras se está en ellos
+            if not dialog.isModal() and dialog.parentWidget().window().isActiveWindow():
+                self._uncover(dialog)
+        for window in (QApplication.activeWindow(), QApplication.activeModalWidget()):
+            self.cover(window)
+            self.watch(window)
+
+    def watch(self, window):
+        """El foco no basta: el escritorio puede no dárselo al diálogo. Qt avisa a cada ventana cuando otra la bloquea."""
+        if window and window not in self.watched:
+            self.watched.add(window)
+            window.installEventFilter(self)
+            window.destroyed.connect(lambda *_: self.watched.discard(window))
 
     def cover(self, dialog):
         """Oscurece la ventana a la que pertenece el diálogo hasta que se cierre."""
@@ -41,7 +57,15 @@ class Shade(QObject):
             self.covers[dialog] = _Cover(parent)
             if frame := getattr(parent, "frame", None):
                 frame.raise_rim()  # las esquinas siguen recortadas
-            dialog.installEventFilter(self)
+            self.watch(dialog)
+
+    def _uncover(self, dialog):
+        cover = self.covers.pop(dialog)
+        cover.hide()
+        cover.deleteLater()
+
+    def _blocked(self):
+        self.cover(QApplication.activeModalWidget())
 
     @staticmethod
     def _refocus():
@@ -52,9 +76,8 @@ class Shade(QObject):
 
     def eventFilter(self, dialog, event):
         if event.type() == QEvent.Hide and dialog in self.covers:
-            dialog.removeEventFilter(self)
-            cover = self.covers.pop(dialog)
-            cover.hide()
-            cover.deleteLater()
+            self._uncover(dialog)
             QTimer.singleShot(0, self._refocus)
+        elif event.type() == QEvent.WindowBlocked:  # el diálogo aún no se ve
+            QTimer.singleShot(0, self._blocked)
         return False

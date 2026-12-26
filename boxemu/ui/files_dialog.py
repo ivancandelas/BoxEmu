@@ -43,7 +43,7 @@ class FilesDialog(QDialog):
         menu.addAction(tr("Files…"), lambda: self._send(QFileDialog.getOpenFileNames(self, self.put.text())[0]))
         menu.addAction(tr("A folder…"), lambda: self._send([p for p in [QFileDialog.getExistingDirectory(self, self.put.text())] if p]))
         self.put.setMenu(menu)
-        self.close_button = QPushButton(tr("Close"), autoDefault=False, clicked=self.close)
+        self.close_button = QPushButton(tr("Close"), autoDefault=False, clicked=self.reject)
         top, bottom, layout = QHBoxLayout(), QHBoxLayout(), QVBoxLayout(self)
         top.addWidget(up)
         top.addWidget(self.path, 1)
@@ -159,11 +159,9 @@ class FilesDialog(QDialog):
         self._send(paths)
 
     def reject(self):
-        self.close()
-
-    def closeEvent(self, event):
+        """También al cerrar la ventana: QDialog pasa por aquí. Llamar a close() desde aquí impediría que se cierre."""
         self._closed = True
         self._stop.set()
         if not self._busy:
             run_async(self.files.close)
-        super().closeEvent(event)
+        super().reject()

@@ -33,7 +33,7 @@ def container_sections(vm):
     rows = [(tr("Name"), vm.name), (tr("Type"), tr("{kind} container", kind=kind_label(vm.kind)[0])),
             (tr("Status"), vm.text)]
     if vm.group:
-        rows.append((tr("Project"), vm.group))
+        rows.append((tr("Pod") if vm.pod == vm.group else tr("Project"), vm.group))
     if vm.service:
         rows.append((tr("Service"), vm.service))
     yield "general", "general", tr("General"), rows

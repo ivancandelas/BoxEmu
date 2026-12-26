@@ -1,6 +1,7 @@
 """«docker run» pegado y opciones avanzadas al crear."""
 import os
 import subprocess
+import time
 import unittest
 import uuid
 from dataclasses import replace
@@ -63,7 +64,11 @@ class RealTest(unittest.TestCase):
         host = ContainerHost(DOCKER)
         try:
             cid = host.create(spec)
-            text = host.log_text(host.get(cid))
+            for _ in range(50):  # el programa tarda un momento en escribir
+                text = host.log_text(host.get(cid))
+                if " 32 " in text:
+                    break
+                time.sleep(0.1)
             for part in ("yo\n1000\n/tmp\n10.0.0.9", " 32 "):
                 self.assertIn(part, text)
             self.assertEqual(host._inspect(cid)["State"]["Health"]["Status"], "starting")

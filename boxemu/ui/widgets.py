@@ -210,6 +210,15 @@ class TaskRow(QFrame):
         self.cancel.setEnabled(False)
 
 
+def grow_to_fit(dialog):
+    """Con textos que se parten en líneas, Qt no agranda la ventana solo: los aplasta."""
+    dialog.layout().activate()
+    need = max(dialog.layout().totalHeightForWidth(dialog.width()), dialog.layout().totalMinimumSize().height())
+    dialog.setMinimumHeight(need)
+    if dialog.height() < need:
+        dialog.resize(dialog.width(), need)
+
+
 class Expander(QToolButton):
     """Muestra u oculta las opciones que casi nadie necesita."""
 

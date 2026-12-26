@@ -1,25 +1,30 @@
 """Gestor de redes de libvirt y de Docker/Podman."""
-from PySide6.QtCore import Qt
+import ipaddress
+from dataclasses import replace
+from functools import partial
+
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QHBoxLayout,
-                               QInputDialog, QLabel, QLineEdit, QMessageBox, QPushButton, QTreeWidget,
-                               QTreeWidgetItem, QVBoxLayout)
+                               QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QPushButton, QTreeWidget,
+                               QTreeWidgetItem, QVBoxLayout, QWidget)
 
 from .. import networks
 from ..backend import explain
-from ..containers import is_container_uri
+from ..containers import PODMAN, is_container_uri
 from ..i18n import tr, trc
 from ..networks import BRIDGE, HELP, HOST_ONLY, INTERNAL, KINDS, NAT, ROUTED, NetworkSpec
 from .icons import engine_icon, icon
 from .tasks import run_async
+from .widgets import Expander, grow_to_fit
 from .wizard import warning_label
 
 
 class NetworkForm(QDialog):
-    """Crear una red, o editar una de libvirt. hosts: [(host, etiqueta)]."""
+    """Crear una red, o editarla. hosts: [(host, etiqueta)]."""
 
     def __init__(self, parent, hosts, known, edit=None):
         super().__init__(parent, windowTitle=tr("Edit network “{name}”", name=edit.name) if edit else tr("New network"))
-        self.setMinimumWidth(520)
+        self.setMinimumWidth(580)
         self.hosts, self.edit, self._subnet_touched = hosts, edit, bool(edit)
         self.taken = networks.taken_subnets(known, edit.key if edit else None)
         self.host, self.name, self.kind = QComboBox(), QLineEdit(), QComboBox()
@@ -36,6 +41,26 @@ class NetworkForm(QDialog):
                               ("", self.help), (tr("Subnet:"), self.subnet), (tr("Bridge:"), self.device),
                               ("", self.dhcp), ("", self.autostart)):
             self.form.addRow(label, widget)
+        self.gateway, self.first, self.last, self.pool, self.domain, self.ipv6 = (QLineEdit() for _ in range(6))
+        self.gateway.setToolTip(tr("The address of this computer on that network: the machines go out through it."))
+        self.pool.setToolTip(tr("Docker only hands out addresses from this part. The rest stays free to set them by hand."))
+        self.domain.setPlaceholderText(tr("None; for example home.lan"))
+        self.domain.setToolTip(tr("The machines find each other by name, for example web.home.lan."))
+        self.with_ipv6 = QCheckBox("IPv6")
+        self.with_ipv6.toggled.connect(self._toggle_ipv6)
+        self.dhcp_range = QWidget()
+        both = QHBoxLayout(self.dhcp_range)
+        both.setContentsMargins(0, 0, 0, 0)
+        for widget in (self.first, QLabel("–"), self.last):
+            both.addWidget(widget)
+        extra = QWidget()
+        self.extra = QFormLayout(extra)
+        self.extra.setContentsMargins(18, 0, 0, 0)
+        for label, widget in ((tr("Gateway:"), self.gateway), (tr("DHCP range:"), self.dhcp_range), (tr("Range to hand out:"), self.pool),
+                              (tr("Domain:"), self.domain), (self.with_ipv6, self.ipv6)):
+            self.extra.addRow(label, widget)
+        self.more = Expander(tr("Gateway, range, IPv6 and more"), extra)
+        self.more.toggled.connect(lambda _: self._fit())
         box = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         self.ok = box.button(QDialogButtonBox.Ok)
         self.ok.setText(tr("Save") if edit else tr("Create"))
@@ -43,9 +68,12 @@ class NetworkForm(QDialog):
         box.rejected.connect(self.reject)
         layout = QVBoxLayout(self)
         layout.addLayout(self.form)
+        layout.addWidget(self.more)
+        layout.addWidget(extra)
         layout.addWidget(self.warning)
         layout.addStretch()
         layout.addWidget(box)
+        self._toggle_ipv6(False)
         self._host_changed()
         if edit:
             self.host.setEnabled(False)
@@ -53,6 +81,13 @@ class NetworkForm(QDialog):
             self.name.setEnabled(False)
             self.kind.setCurrentIndex(self.kind.findData(edit.kind))
             self.subnet.setText(edit.subnet)
+            self.gateway.setText(edit.gateway)
+            self.pool.setText(edit.pool)
+            self.domain.setText(edit.domain)
+            for field, text in zip((self.first, self.last), edit.dhcp or ("", "")):
+                field.setText(text)
+            self.with_ipv6.setChecked(bool(edit.ipv6))
+            self.ipv6.setText(edit.ipv6)
             self.dhcp.setChecked(bool(edit.dhcp))
             self.autostart.setChecked(edit.autostart)
             if edit.kind == BRIDGE:
@@ -63,16 +98,53 @@ class NetworkForm(QDialog):
         self.kind.currentIndexChanged.connect(self._sync)
         self.name.textChanged.connect(self._sync)
         self.subnet.textEdited.connect(lambda: setattr(self, "_subnet_touched", True))
-        self.subnet.textChanged.connect(self._sync)
+        self.subnet.textChanged.connect(self._drop_strangers)
+        for signal in (self.subnet.textChanged, self.gateway.textChanged, self.first.textChanged, self.last.textChanged, self.pool.textChanged,
+                       self.domain.textChanged, self.ipv6.textChanged, self.dhcp.toggled):
+            signal.connect(self._sync)
         self._sync()
+
+    def _fit(self):
+        QTimer.singleShot(0, self, partial(grow_to_fit, self))
+
+    def _toggle_ipv6(self, on):
+        self.ipv6.setEnabled(on)
+        self.ipv6.setText(networks.suggest_ipv6() if on else "")
+
+    def _drop_strangers(self, text):
+        """Al cambiar de subred, lo que era de la anterior vuelve a ser automático."""
+        try:
+            net = ipaddress.ip_network(text.strip())
+        except ValueError:
+            return  # se está escribiendo
+        for field in (self.gateway, self.first, self.last, self.pool):
+            try:
+                stays = not field.text() or ipaddress.ip_network(field.text().strip()).subnet_of(net)
+            except (ValueError, TypeError):
+                stays = False
+            if not stays:
+                field.clear()
+
+    def _hints(self, docker):
+        """Lo que se usará donde no se escriba nada."""
+        try:
+            net = ipaddress.ip_network(self.subnet.text().strip())
+            gateway = self.gateway.text().strip() or str(net[1])
+            first, last = networks.automatic_range(str(net), gateway)
+        except (ValueError, IndexError):
+            net, first, last = None, "", ""
+        automatic = tr("Automatic")
+        self.gateway.setPlaceholderText(str(net[1]) if net else automatic)
+        self.first.setPlaceholderText(first or automatic)
+        self.last.setPlaceholderText(last or automatic)
+        self.pool.setPlaceholderText(tr("The whole subnet"))
+        return first, last
 
     def _docker(self):
         return is_container_uri(self.hosts[self.host.currentIndex()][0].uri)
 
     def _host_changed(self, *_):
-        kinds = [NAT, INTERNAL] if self._docker() else [NAT, HOST_ONLY, INTERNAL, BRIDGE]
-        if self.edit and self.edit.kind == ROUTED:
-            kinds.append(ROUTED)
+        kinds = [NAT, INTERNAL] if self._docker() else [NAT, HOST_ONLY, INTERNAL, BRIDGE, ROUTED]
         self.kind.clear()
         for kind in kinds:
             self.kind.addItem(KINDS[kind], kind)
@@ -89,9 +161,15 @@ class NetworkForm(QDialog):
         self.form.setRowVisible(self.dhcp, ranged and not docker)
         self.form.setRowVisible(self.device, kind == BRIDGE)
         self.form.setRowVisible(self.autostart, not docker)
+        self.more.setVisible(ranged)
+        self.more.content.setVisible(ranged and self.more.isChecked())
+        self.extra.setRowVisible(self.dhcp_range, not docker and self.dhcp.isChecked())
+        self.extra.setRowVisible(self.pool, docker)
+        self.extra.setRowVisible(self.domain, not docker)
         self.subnet.setPlaceholderText(tr("Docker chooses it") if docker else "192.168.150.0/24")
         if ranged and not self._subnet_touched:
             self.subnet.setText("" if docker else networks.suggest_subnet(self.taken))
+        self._hints(docker)
         spec = self.spec()
         problem = spec.problem(self.taken)
         if not problem and ranged and not docker and not spec.subnet:
@@ -101,11 +179,83 @@ class NetworkForm(QDialog):
         self.ok.setEnabled(not problem)
         self.warning.setText(problem)
         self.warning.setVisible(bool(problem and spec.name))
+        self._fit()
 
     def spec(self) -> NetworkSpec:
-        return NetworkSpec(self.name.text().strip(), self.kind.currentData(), self.subnet.text().strip()
-                           if self.form.isRowVisible(self.subnet) else "", self.dhcp.isChecked(),
-                           self.device.currentText(), self.autostart.isChecked())
+        base = NetworkSpec(self.name.text().strip(), self.kind.currentData(), "", self.dhcp.isChecked(), self.device.currentText(),
+                           self.autostart.isChecked())
+        if not self.form.isRowVisible(self.subnet):
+            return base
+        docker, text = self._docker(), lambda field: field.text().strip()
+        ranged = tuple(text(field) or hint for field, hint in zip((self.first, self.last), self._hints(docker)))
+        # Al editar, vacío es «automático», no «como estaba»
+        gateway = text(self.gateway) or (self.gateway.placeholderText() if self.edit and text(self.subnet) else "")
+        return replace(base, subnet=text(self.subnet), gateway=gateway, dhcp_range=ranged if not docker and all(ranged) else None,
+                       domain=None if docker else text(self.domain), ipv6=text(self.ipv6), pool=text(self.pool) if docker else "")
+
+
+class PickContainers(QDialog):
+    """Elegir uno o varios contenedores. containers: {identificador: (nombre, si está encendido)}."""
+
+    def __init__(self, parent, title, text, containers, action, network=None):
+        """network: la red a la que se conectan, para ofrecer alias y dirección fija."""
+        super().__init__(parent, windowTitle=title)
+        self.setMinimumWidth(460)
+        self.network, self.list, self.alias, self.ip = network, QListWidget(), QLineEdit(), QLineEdit(placeholderText=tr("Automatic"))
+        for key, (name, running) in containers.items():
+            row = QListWidgetItem(icon("start" if running else "stop"), name)
+            row.setData(Qt.UserRole, key)
+            row.setFlags(Qt.ItemIsEnabled | Qt.ItemIsUserCheckable | Qt.ItemIsSelectable)
+            row.setCheckState(Qt.Checked if len(containers) == 1 else Qt.Unchecked)
+            self.list.addItem(row)
+        self.alias.setPlaceholderText(tr("None; for example db"))
+        self.alias.setToolTip(tr("Another name by which the others on this network can find it."))
+        self.warning = warning_label()
+        self.form = QFormLayout()
+        self.form.addRow(tr("Also call it:"), self.alias)
+        self.form.addRow(tr("Fixed address:"), self.ip)
+        box = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        self.ok = box.button(QDialogButtonBox.Ok)
+        self.ok.setText(action)
+        self.ok.setProperty("primary", True)
+        box.accepted.connect(self.accept)
+        box.rejected.connect(self.reject)
+        layout = QVBoxLayout(self)
+        layout.addWidget(QLabel(text, wordWrap=True, textFormat=Qt.PlainText))
+        layout.addWidget(self.list, 1)
+        layout.addLayout(self.form)
+        layout.addWidget(self.warning)
+        layout.addWidget(box)
+        self.list.itemChanged.connect(self._sync)
+        self.list.itemDoubleClicked.connect(lambda i: i.setCheckState(Qt.Unchecked if i.checkState() == Qt.Checked else Qt.Checked))
+        self.ip.textChanged.connect(self._sync)
+        self._sync()
+
+    def chosen(self) -> dict[str, str]:
+        rows = (self.list.item(i) for i in range(self.list.count()))
+        return {r.data(Qt.UserRole): r.text() for r in rows if r.checkState() == Qt.Checked}
+
+    def _extra(self) -> bool:
+        """La red «bridge» no los admite, y un alias o una dirección son de uno solo."""
+        return bool(self.network) and not self.network.builtin and len(self.chosen()) == 1
+
+    def values(self) -> dict:
+        return {"alias": self.alias.text().strip(), "ip": self.ip.text().strip()} if self._extra() else {}
+
+    def _sync(self, *_):
+        extra, problem = self._extra(), ""
+        for field in (self.alias, self.ip):
+            field.setEnabled(extra)
+            self.form.setRowVisible(field, bool(self.network) and not self.network.builtin)
+        if extra and self.ip.text().strip():
+            try:
+                fits = ipaddress.IPv4Address(self.ip.text().strip()) in ipaddress.ip_network(self.network.subnet)
+            except ValueError:
+                fits = False
+            problem = "" if fits else tr("The address must be in the subnet {subnet}.", subnet=self.network.subnet)
+        self.warning.setText(problem)
+        self.warning.setVisible(bool(problem))
+        self.ok.setEnabled(bool(self.chosen()) and not problem)
 
 
 class NetworkDialog(QDialog):
@@ -123,6 +273,7 @@ class NetworkDialog(QDialog):
             self.tree.setColumnWidth(column, width)
         self.tree.sortByColumn(5, Qt.AscendingOrder)
         self.tree.itemSelectionChanged.connect(self._sync)
+        self.tree.itemDoubleClicked.connect(lambda *_: self.buttons["edit"].isEnabled() and self._edit())
         self.buttons, bar = {}, QHBoxLayout()
         for key, image, text, slot in (
                 ("new", "add", tr("New…"), self._new), ("edit", "settings", tr("Edit…"), self._edit),
@@ -197,15 +348,16 @@ class NetworkDialog(QDialog):
                         "delete": managed and not n.builtin and not n.used_by}.items():
             self.buttons[key].setEnabled(bool(on) and not self.busy)
         self.buttons["toggle"].setText(tr("Stop") if n and n.active and not docker else tr("Start"))
-        self.buttons["edit"].setToolTip(tr("Docker does not allow changing a network: create another one and connect "
-                                           "the containers.")
-                                        if docker else "")
+        self.buttons["edit"].setToolTip("" if not docker or n.editable else tr("Docker creates it and needs it.") if n.builtin else
+                                        tr("It belongs to a Compose project: change it in its file.") if n.group else
+                                        tr("BoxEmu can only change bridge networks."))
         self.buttons["delete"].setToolTip("" if not n else tr("Docker creates it and needs it.") if n.builtin else
                                           trc("network", "A machine or container is using it.") if n.used_by else "")
         if not n:
             self.details.setText("")
             return
-        parts = [tr("This computer: {gateway}", gateway=n.gateway) if n.gateway else "", tr("Interface: {device}",
+        parts = [tr("This computer: {gateway}", gateway=n.gateway) if n.gateway else "", f"IPv6: {n.ipv6}" if n.ipv6 else "",
+                 tr("Domain: {domain}", domain=n.domain) if n.domain else "", tr("It hands out: {pool}", pool=n.pool) if n.pool else "", tr("Interface: {device}",
             device=n.device) if n.device else "",
                  f"DHCP: {n.dhcp[0]} – {n.dhcp[1]}" if n.dhcp else "", tr("Project: {group}",
                                                                           group=n.group) if n.group else "",
@@ -249,6 +401,16 @@ class NetworkDialog(QDialog):
         if not form.exec():
             return
         spec = form.spec()
+        if is_container_uri(n.uri) and (spec.kind, spec.subnet, spec.gateway or n.gateway, spec.ipv6, spec.pool) == (
+                n.kind, n.subnet, n.gateway, n.ipv6, n.pool):
+            return
+        if is_container_uri(n.uri) and n.used_by and not self._confirm(
+                tr("Edit network"), tr("Recreate “{name}” with the changes?", name=n.name),
+                tr("A network cannot be changed: it is created again and its containers are reconnected. The ones that are "
+                   "running lose their connections for a moment and change address: {names}", names=", ".join(n.used_by))
+                + ("\n\n" + tr("Podman does not say which addresses were fixed by hand: if any was, it becomes automatic.")
+                   if n.uri == PODMAN else ""), tr("Recreate")):
+            return
 
         def done(note):
             if note:
@@ -290,22 +452,24 @@ class NetworkDialog(QDialog):
         host = self._host(n)
 
         def ask(containers):
-            free = {c.name: c.uuid for c in containers if c.name not in n.used_by}
+            free = {c.uuid: (c.name, c.active) for c in containers if c.name not in n.used_by and not c.pod}  # los de un pod usan la del pod
             if not free:
                 return QMessageBox.information(self, tr("Networks"), tr("All the containers are already on this "
                                                                         "network."))
-            name, ok = QInputDialog.getItem(self, tr("Connect container"), tr("Container that will join “{name}”:",
-                                                                              name=n.name),
-                                            list(free), 0, False)
-            if ok:
-                self._work(tr("Connecting…"), lambda: host.connect_network(n.id, free[name]))
+            form = PickContainers(self, tr("Connect container"), tr("Containers that will join “{name}”:", name=n.name), free, tr("Connect"), n)
+            if form.exec():
+                self._work(tr("Connecting…"), lambda: host.connect_networks(n.id, form.chosen(), **form.values()), self._changed)
         self._work(tr("Querying containers…"), host.list_vms, ask)
 
     def _leave(self):
         n = self.current()
-        name, ok = QInputDialog.getItem(self, tr("Disconnect container"), tr("Container that will leave “{name}”.\nIt "
-                                                                             "will lose contact with the others on "
-                                                                             "this network:", name=n.name),
-                                                                             list(n.used_by), 0, False)
-        if ok:
-            self._work(tr("Disconnecting…"), lambda: self._host(n).connect_network(n.id, name, False))
+        form = PickContainers(self, tr("Disconnect container"), tr(
+            "Containers that will leave “{name}”. They will lose contact with the others on this network:", name=n.name),
+            {name: (name, name in n.running) for name in n.used_by}, tr("Disconnect"))
+        if form.exec():
+            self._work(tr("Disconnecting…"), lambda: self._host(n).connect_networks(n.id, form.chosen(), False), self._changed)
+
+    def _changed(self, failed):
+        if failed:
+            QMessageBox.warning(self, tr("Networks"), failed)
+        self.reload()

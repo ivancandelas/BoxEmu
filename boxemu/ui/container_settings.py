@@ -12,7 +12,7 @@ from ..diagnosis import SECRET
 from ..i18n import tr
 from ..image_updates import is_database_jump
 from ..recipes import RESTART, Mount, Port, port_free
-from .container_dialog import RowTable, _mount_row, _port_row
+from .container_dialog import Advanced, RowTable, _mount_row, _port_row
 from .icons import icon
 from .wizard import warning_label
 
@@ -37,7 +37,7 @@ def env_row(pair):
 
 
 class ContainerSettingsDialog(QDialog):
-    def __init__(self, parent, current: Current, taken_ports=(), names=(), page="general", local=True):
+    def __init__(self, parent, current: Current, taken_ports=(), names=(), page="general", local=True, networks=()):
         super().__init__(parent, windowTitle=tr("{name} settings", name=current.settings.name))
         self.resize(720, 480)
         self.current, self.old = current, current.settings
@@ -76,9 +76,14 @@ class ContainerSettingsDialog(QDialog):
                                self._check, tr("What is saved here is kept."))
         self.env = RowTable([tr("Variable"), tr("Value")], env_row, lambda k, v: (k.text().strip(), v.text()),
                             self._check, tr("Not counting those already in the image."))
+        self.advanced = Advanced(self._check)
+        self.advanced.set_networks(networks)
+        self.advanced.fill(self.old)
+        self.advanced.setEnabled(not self.fixed)
         self.tabs = QTabWidget()
         for widget, name, title in ((general, "general", tr("General")), (self.ports, "network", tr("Ports")),
-                                    (self.mounts, "storage", tr("Volumes")), (self.env, "notes", tr("Variables"))):
+                                    (self.mounts, "storage", tr("Volumes")), (self.env, "notes", tr("Variables")),
+                                    (self.advanced, "settings", tr("Advanced"))):
             self.tabs.addTab(widget, icon(name), title)
         for table, values in ((self.ports, self.old.ports), (self.mounts, self.old.mounts), (self.env, self.old.env)):
             table.set_values(values)
@@ -118,7 +123,7 @@ class ContainerSettingsDialog(QDialog):
     def settings(self) -> Settings:
         return Settings(self.name.text().strip(), self.restart.currentData() or self.old.restart, self.memory.value(),
                         self.cpus.value(), self.ports.values(), self.mounts.values(), self.env.values(), self.image.text().strip(),
-                        self.command.text().strip())
+                        self.command.text().strip(), **self.advanced.values())
 
     def _check(self, *_):
         new, notes = self.settings(), []
@@ -134,6 +139,8 @@ class ContainerSettingsDialog(QDialog):
         if new.memory and new.memory != self.old.memory and new.memory * MB < self.current.used_memory:
             notes.append(tr("It is using {value} MB now: with less memory, the system may close its program.",
                             value=self.current.used_memory // MB))
+        if new.network != self.old.network and new.network in ("host", "none") and len(self.current.networks()) > 1:
+            notes.append(tr("With that network it leaves all the others."))
         if is_database_jump(self.old.image, new.image):
             notes.append(tr("Another major version of a database usually cannot open the data of the previous one. Make a backup "
                             "first."))
@@ -153,7 +160,7 @@ class ContainerSettingsDialog(QDialog):
 
     def _accept(self):
         new = self.settings()
-        if problem := new.problem():
+        if problem := new.problem(self.old):
             return QMessageBox.warning(self, tr("Settings"), problem)
         if new.rebuilds(self.old):
             text = (tr("“{name}” will be recreated with the changes. It keeps its volumes, networks and other "

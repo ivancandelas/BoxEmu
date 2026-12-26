@@ -79,6 +79,7 @@ def nearby_isos() -> list[str]:
 class IsoPicker(FilePicker):
     """Ofrece las ISO de Descargas; también se puede buscar, escribir otra o elegirla del catálogo."""
     only_download = Signal(object)  # isos.Iso
+    offers_only = True
 
     def __init__(self):
         super().__init__(tr("Choose ISO image"), IMAGE_FILTER)
@@ -105,6 +106,7 @@ class IsoPicker(FilePicker):
         from .iso_dialog import IsoDialog
         dialog = IsoDialog(self.window())
         dialog.setAttribute(Qt.WA_DeleteOnClose)
+        dialog.only.setVisible(self.offers_only)
 
         def chosen():
             if dialog.only_download:
@@ -548,6 +550,10 @@ class NewVMDialog(QDialog):
         self._fit()
 
     # --- Reconocer el sistema ---------------------------------------------------------
+    def use_disk(self, path):
+        self.disk_from.setCurrentIndex(self.disk_from.findData(OWN_DISK))
+        self.own_disk.edit.setText(path)
+
     def _iso_changed(self, *_):
         self.info = None
         self.found.setText("")

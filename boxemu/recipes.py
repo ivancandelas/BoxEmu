@@ -10,6 +10,7 @@ from pathlib import Path
 
 from .i18n import tr, trc
 
+NO_HEALTH = "none"  # sin comprobación, aunque la imagen traiga una
 KEEP_ALIVE = "sleep infinity"
 NVIDIA, DRI = "nvidia", "dri"
 RESTART = {"unless-stopped": tr("Always, unless you stop it"), "no": tr("Never"),
@@ -118,20 +119,53 @@ class NewContainer:
             if value:
                 body[key] = value
         if self.health:
-            body["Healthcheck"] = {"Test": ["CMD-SHELL", self.health], "Interval": 30 * 10**9, "Timeout": 10 * 10**9, "Retries": 3}
-        devices = [d.split(":") for d in self.devices] + ([["/dev/dri"]] if self.gpu == DRI else [])
+            body["Healthcheck"] = health_body(self.health)
+        devices = [d.split(":") for d in self.devices]
         if devices:
             host["Devices"] = [{"PathOnHost": d[0], "PathInContainer": d[1] if len(d) > 1 else d[0],
                                 "CgroupPermissions": d[2] if len(d) > 2 else "rwm"} for d in devices]
-        if self.gpu == DRI:  # el programa puede no ser root: necesita el grupo dueño de la tarjeta
-            groups = {str(p.stat().st_gid) for p in Path("/dev/dri").glob("render*")}
-            host["GroupAdd"] = sorted(groups)
-        if self.gpu == NVIDIA:
-            host["DeviceRequests"] = [{"Driver": "", "Count": -1, "Capabilities": [["gpu"]]}]
+        add_gpu(host, self.gpu)
         for key, value in (("CapAdd", list(self.caps)), ("ExtraHosts", list(self.hosts)), ("ShmSize", self.shm * 2**20),
                            ("Privileged", self.privileged), ("Init", self.init)):
             if value:
                 host[key] = value
+
+
+def health_body(command, old: dict | None = None) -> dict:
+    """old: la comprobación anterior, para conservar sus plazos."""
+    if command == NO_HEALTH:
+        return {"Test": ["NONE"]}
+    return {"Interval": 30 * 10**9, "Timeout": 10 * 10**9, "Retries": 3, **(old or {}), "Test": ["CMD-SHELL", command]}
+
+
+def _card_groups() -> set[str]:
+    return {str(p.stat().st_gid) for p in Path("/dev/dri").glob("render*")}
+
+
+def add_gpu(host: dict, gpu):
+    if gpu == DRI:  # el programa puede no ser root: necesita el grupo dueño de la tarjeta
+        host["Devices"] = [*(host.get("Devices") or []),
+                           {"PathOnHost": "/dev/dri", "PathInContainer": "/dev/dri", "CgroupPermissions": "rwm"}]
+        host["GroupAdd"] = sorted({*(host.get("GroupAdd") or []), *_card_groups()})
+    if gpu == NVIDIA:
+        host["DeviceRequests"] = [*(host.get("DeviceRequests") or []), {"Driver": "", "Count": -1, "Capabilities": [["gpu"]]}]
+
+
+def _is_gpu(request) -> bool:
+    return any("gpu" in group for group in request.get("Capabilities") or [])
+
+
+def read_gpu(host: dict) -> str:
+    if any(_is_gpu(d) for d in host.get("DeviceRequests") or []):
+        return NVIDIA
+    return DRI if any(d.get("PathOnHost") == "/dev/dri" for d in host.get("Devices") or []) else ""
+
+
+def remove_gpu(host: dict):
+    if read_gpu(host) == DRI:
+        host["GroupAdd"] = [g for g in host.get("GroupAdd") or [] if g not in _card_groups()]
+    host["Devices"] = [d for d in host.get("Devices") or [] if d.get("PathOnHost") != "/dev/dri"]
+    host["DeviceRequests"] = [d for d in host.get("DeviceRequests") or [] if not _is_gpu(d)]
 
 
 @dataclass(frozen=True)
