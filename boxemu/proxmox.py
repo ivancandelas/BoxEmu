@@ -23,6 +23,7 @@ from .backend import OFF, PAUSED, RUNNING, SAVED, BackendError
 from .domxml import guess_os
 from .external import External
 from .i18n import decimal, tr
+from .proxmox_manage import CREATE, NEEDS, Manage
 from .trash import default_path
 from .usage import Load
 
@@ -30,11 +31,13 @@ SCHEME, PORT = "proxmox", 8006
 TOKEN = re.compile(r"[^\s:/@!]+@[A-Za-z][\w.-]*![A-Za-z][\w.-]*")
 POWER, CONSOLE = "VM.PowerMgmt", "VM.Console"
 PRIVILEGES = "VM.Audit VM.PowerMgmt VM.Console Sys.Audit"
+MANAGE = (f"{PRIVILEGES} VM.Snapshot VM.Backup VM.Clone VM.Allocate VM.Config.CPU VM.Config.Memory VM.Config.Disk VM.Config.CDROM "
+          "VM.Config.Network VM.Config.Options VM.Config.HWType Datastore.Audit Datastore.AllocateSpace SDN.Use")
 _DISK = re.compile(r"(ide|sata|scsi|virtio|efidisk|tpmstate|mp)\d+|rootfs")
 _OS = {"l24": "linux", "l26": "linux", "win11": "win11", "win10": "win10", "win8": "win7", "win7": "win7", "wvista": "win7",
        "w2k8": "win7", "w2k3": "winxp", "w2k": "winxp", "wxp": "winxp"}
-# Lo mínimo para ver, encender, apagar y abrir la pantalla. Sys.Audit deja leer los procesadores de cada nodo y las tareas de otros.
-SETUP = f"""pveum role add BoxEmu --privs "{PRIVILEGES}"
+# Sys.Audit deja leer los procesadores de cada nodo y las tareas de otros. Quien solo quiera ver y encender puede dejar PRIVILEGES.
+SETUP = f"""pveum role add BoxEmu --privs "{MANAGE}"
 pveum user add boxemu@pve
 pveum acl modify / --users boxemu@pve --roles BoxEmu
 pveum user token add boxemu@pve app --privsep 0"""
@@ -231,6 +234,8 @@ class Devices:
     usb_slots: int = 0  # puertos USB de tipo SPICE
 
     disks = nics = shares = ()
+    efi = False
+    memory = 0
 
 
 @dataclass(frozen=True)
@@ -295,14 +300,15 @@ def describe(uri, data: dict, config: dict, allowed=("start", "shutdown", "reset
         blocks += [("storage", tr("Storage"), tuple(disks) or (("", tr("No disks")),)),
                    ("network", tr("Network"), tuple(nics) or (("", tr("No adapters")),))]
     known = os_type if box else _OS.get(os_type, "")
-    can = () if template or data.get("status") == "unknown" else allowed
+    can = () if data.get("status") == "unknown" else set(allowed) & {"clone", "delete", "settings", "backups"} if template else allowed
     return Guest(uri, str(data["vmid"]), data.get("name") or str(data["vmid"]), state, SCHEME,
                  "linux" if box else known or guess_os(data.get("name", "")) or "other", frozenset(can), tuple(blocks),
                  node=data["node"], container=box, max_memory=data.get("maxmem", 0),
                  spice=bool(data.get("spice")), config=Devices(sum(1 for k, v in config.items() if re.fullmatch(r"usb\d+", k) and "spice" in str(v))))
 
 
-class ProxmoxHost:
+class ProxmoxHost(Manage):
+    can_make = False  # si el token puede crear máquinas
     can_create = can_import = session = can_network = local = False
     by_ticket = True  # la pantalla se abre con un pase de un solo uso, no con libvirt
     limits = cpus = None
@@ -333,12 +339,13 @@ class ProxmoxHost:
         if not secret:
             raise BackendError(tr("The secret of the token is not in the keyring. Add the connection again to type it."))
         own, body = conn or self._connect(), urlencode(values)
-        where = f"/api2/json{path}" + (f"?{body}" if body and method == "GET" else "")
+        where = f"/api2/json{path}" + (f"?{body}" if body and method in ("GET", "DELETE") else "")
         headers = {"Authorization": f"PVEAPIToken={self.token}={secret}"}
-        if method != "GET":
+        sent = body if method in ("POST", "PUT") else None
+        if sent is not None:
             headers["Content-Type"] = "application/x-www-form-urlencoded"
         try:
-            own.request(method, where, None if method == "GET" else body, headers)
+            own.request(method, where, sent, headers)
             answer = own.getresponse()
             data = answer.read()
         except ssl.SSLCertVerificationError:
@@ -390,6 +397,8 @@ class ProxmoxHost:
             has = {name for privileges in granted.values() for name in privileges}
             # Quien solo puede encender también ve el botón: al usarlo se le explica qué permiso falta.
             allowed = ("start", "shutdown", "reset", "poweroff", "show") if POWER in has else ("show",) if CONSOLE in has else ()
+            allowed += tuple(action for action, needed in NEEDS.items() if needed <= has)
+            self.can_make = CREATE <= has
             self._can = time.monotonic(), allowed
         return allowed
 
@@ -434,7 +443,8 @@ class ProxmoxHost:
                 try:
                     fresh = self._request("GET", f"/nodes/{quote(g['node'], safe='')}/{g['type']}/{g['vmid']}/status/current", conn)
                     g.pop("lock", None)
-                    g.update({k: fresh[k] for k in ("status", "qmpstatus", "lock") if k in fresh})
+                    g.update({k: fresh[k] for k in ("status", "qmpstatus", "lock", "name", "maxmem") if k in fresh})
+                    g["maxcpu"] = fresh.get("cpus", g.get("maxcpu", 0))
                 except BackendError:
                     conn.close()
 
@@ -536,20 +546,10 @@ class ProxmoxHost:
 
     # --- Operaciones ------------------------------------------------------------------
     def _do(self, uuid, action, patience, watch=30, **values):
-        """Proxmox contesta enseguida con el número de una tarea: aquí se espera a saber si salió bien."""
         guest = self.get(uuid)
         task = self._request("POST", self._path(guest, f"/status/{action}"), **values)
         self._watch[uuid] = time.monotonic() + watch
-        end = time.monotonic() + patience
-        while task and time.monotonic() < end:
-            path = f"/nodes/{quote(task.split(':')[1], safe='')}/tasks/{quote(task, safe='')}"
-            now = self._request("GET", f"{path}/status")
-            if now["status"] == "stopped":
-                result = now.get("exitstatus", "OK")
-                if result != "OK" and not result.startswith("WARNINGS"):
-                    raise BackendError("\n".join([result, *self._why(path)]))
-                return
-            time.sleep(0.4)
+        self._follow(task, patience=patience)
 
     def _why(self, path) -> list[str]:
         """«startup for container '101' failed» no dice la causa: está en el registro de la tarea."""

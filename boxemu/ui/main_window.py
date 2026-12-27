@@ -31,6 +31,7 @@ from ..system_check import own_viewer_available, picture_node
 from ..groups import Groups
 from ..trash import Trash, default_path
 from ..usage import History, Meter
+from ..proxmox_manage import host_name, read_setup
 from .. import __version__, autosnap, compose, container_files, exporter, i18n, isos, launcher, proxmox, updates
 from . import frame, theme
 from .about import AboutDialog
@@ -56,6 +57,7 @@ from .usage_view import UsageView
 from .widgets import (ATTENTION, CONTAINERS, MACHINES, ON, ActionBar, Banner, Filter, FilterBar, Gauge,
                       ShortButton, TaskRow, Toast, can_draw, confirm, tool)
 from .incus_dialog import IncusSettingsDialog, NewIncusDialog
+from .proxmox_dialog import BackupsDialog, GuestSettingsDialog, NewGuestDialog, name_edit
 from .image_updates import ImageUpdatesDialog
 from .files_dialog import FilesDialog
 from .iso_dialog import downloads
@@ -204,6 +206,8 @@ class MainWindow(QMainWindow):
         a("new", tr("New"), self.new_item, "new", "Ctrl+N")
         a("new_container", tr("New container…"), self.new_container, "new", "Ctrl+Shift+N")
         a("new_incus", tr("New LXC container…"), self.new_incus, "new")
+        a("new_proxmox", tr("New in Proxmox…"), self.new_proxmox, "new")
+        a("backups", tr("Backups…"), self.show_backups, "export")
         a("new_project", tr("New Compose project…"), self.new_project, "new")
         a("media_manager", tr("Disks and images…"), self.manage_media, "storage", "Ctrl+D")
         a("commands", tr("Search for an action…"), self.search_command, "preview", "Ctrl+K")
@@ -250,7 +254,7 @@ class MainWindow(QMainWindow):
         menu(tr("&File"), ["commands", None, "import", "media_manager", "networks", "trash", None, "connect",
                            "disconnect", None, "quit"])
         self.vm_menu = menu(tr("&Machine"), [
-            "new", "new_container", "new_project", "new_incus", "settings", "clone", "export", "delete", None, "new_group", "group", "ungroup", None, "start", "headless",
+            "new", "new_container", "new_project", "new_incus", "new_proxmox", "settings", "clone", "export", "backups", "delete", None, "new_group", "group", "ungroup", None, "start", "headless",
             "show", "browse", "files", None,
             "pause", "reset", "media", None, "save", "shutdown", "poweroff", "discard"])
         menu(tr("&Containers"), ["new_container", "new_project", "new_incus", None, "hub", "build", "registries", None, "image_updates", "cleanup"])
@@ -476,7 +480,7 @@ class MainWindow(QMainWindow):
         new = tool(tr("New"), slot=lambda: self.new_item(), primary=True, tip="Ctrl+N")
         kinds = QMenu(self)
         kinds.addAction(tr("Virtual machine…"), lambda: self.new_vm())
-        for key in ("new_container", "new_project", "new_incus", "import", "new_group"):
+        for key in ("new_container", "new_project", "new_incus", "new_proxmox", "import", "new_group"):
             kinds.addAction(self.actions_[key])
         new.setMenu(kinds)
         new.setPopupMode(QToolButton.MenuButtonPopup)
@@ -733,7 +737,7 @@ class MainWindow(QMainWindow):
     def search_command(self):
         """Todo lo que se puede hacer ahora, con su nombre."""
         commands = []
-        for key in ("new_container", "new_project", "new_incus", "new_group", "import", "media_manager", "networks", "hub", "image_updates", "cleanup", "build", "registries", "trash", "connect", "check", "quit"):
+        for key in ("new_container", "new_project", "new_incus", "new_proxmox", "new_group", "import", "media_manager", "networks", "hub", "image_updates", "cleanup", "build", "registries", "trash", "connect", "check", "quit"):
             action = self.actions_[key]
             commands.append((action.text().rstrip("…"), action.icon(), action.trigger))
         commands.insert(0, (tr("New virtual machine"), self.actions_["new"].icon(), lambda: self.new_vm()))
@@ -1035,7 +1039,7 @@ class MainWindow(QMainWindow):
         live = state in (RUNNING, PAUSED, STOPPING)
         stopped = state in (OFF, CRASHED)
         enabled = {
-            "settings": stopped or live, "clone": stopped and qemu, "export": stopped and qemu,
+            "settings": stopped or live, "clone": stopped and (qemu or bool(vm.can)), "backups": (stopped or live) and vm.can is not None, "export": stopped and qemu,
             "delete": stopped or state == SAVED, "start": stopped or state in (SAVED, PAUSED), "headless": stopped or state == SAVED,
             "show": state == RUNNING if box else live, "pause": state == RUNNING,
             "reset": live,
@@ -1109,7 +1113,7 @@ class MainWindow(QMainWindow):
         self.head_name.setText(vm.name)
         self.head_state.setText(f"{vm.text}  ·  {kind_label(vm.kind)[0]}")
         self.action_bar.sync(busy)
-        self.tabs.setTabVisible(self.tabs.indexOf(self.snaps), vm.is_qemu)
+        self.tabs.setTabVisible(self.tabs.indexOf(self.snaps), vm.is_qemu or "snapshots" in (vm.can or ()))
         self.tabs.setTabVisible(self.tabs.indexOf(self.diagnosis), is_container_uri(vm.uri))
         self.log.times.setVisible(is_container_uri(vm.uri))
         self.details.show_vm(vm, self.hosts[vm.uri].limits)
@@ -1273,7 +1277,9 @@ class MainWindow(QMainWindow):
         self._run_task(tr("Saving the state of “{name}”", name=vm.name),
                        lambda progress, cancelled: host.save_state(vm.uuid, progress, cancelled), key=vm.key)
 
-    def take_snapshot(self, vm, name, description):
+    def take_snapshot(self, vm, name, description, memory=False):
+        if vm.kind == proxmox.SCHEME:  # sigue funcionando mientras se toma
+            return self._long(tr("Taking a snapshot of “{name}”", name=vm.name), vm, "take_snapshot", name, description, memory)
         title = tr("Taking a snapshot of “{name}”: it stops responding until it finishes", name=vm.name) if vm.active \
             else tr("Taking a snapshot of “{name}”", name=vm.name)
         self._long(title, vm, "take_snapshot", name, description)
@@ -1375,6 +1381,8 @@ class MainWindow(QMainWindow):
         uri = item.data(0, HOST_ROLE) if item else None
         if uri == INCUS:
             return self.new_incus()
+        if uri and proxmox.is_proxmox(uri):
+            return self.new_proxmox(uri)
         return self.new_container(uri) if uri and is_container_uri(uri) else self.new_vm()
 
     def manage_media(self):
@@ -1458,6 +1466,68 @@ class MainWindow(QMainWindow):
             dialog.accepted.connect(create)
             dialog.open()
         self._run(tr("Querying connections"), lambda: (host.list_vms(), host.docker_blocks()), on_done=show)
+
+    def new_proxmox(self, uri=None):
+        title = tr("New in Proxmox")
+        hosts = {host_label(u): h for u, h in self.hosts.items() if proxmox.is_proxmox(u) and uri in (None, u)}
+        if not hosts:
+            return QMessageBox.information(self, title, tr("First add the server in File → Add connection → Proxmox VE."))
+        able = {name: h for name, h in hosts.items() if h.can_make}
+        if not able:
+            return QMessageBox.information(self, title, tr(
+                "The token cannot create machines: it lacks VM.Allocate or Datastore.AllocateSpace. The README explains how to give it more "
+                "permissions."))
+        name = next(iter(able))
+        if len(able) > 1:
+            name, ok = QInputDialog.getItem(self, title, tr("Server:"), list(able), 0, False)
+            if not ok:
+                return
+        host = able[name]
+
+        def show(nodes):
+            if self._dialog_open():
+                return
+            dialog = NewGuestDialog(self, nodes, host.place)
+
+            def create():
+                new = dialog.guest()
+
+                def created(uuid):
+                    self._want = (host.uri, uuid)
+                    self.toast.tell(tr("“{name}” is ready.", name=new.name))
+                    self.refresh()
+                self._run_task(tr("Creating “{name}”", name=new.name), lambda *report: host.create(new, *report), created)
+            dialog.accepted.connect(create)
+            dialog.open()
+        self._run(tr("Querying connections"), host.nodes, on_done=show)
+
+    def _edit_proxmox(self, vm, host, page):
+        def show(found):
+            if self._dialog_open():
+                return
+            config, place = found
+            old = read_setup(config, vm.is_container)
+            dialog = GuestSettingsDialog(self, vm.name, old, place, vm.is_container, vm.active, page)
+            if dialog.exec() and (new := dialog.setup()) != old:
+                self._run_task(tr("Save settings"), lambda *_: host.reconfigure(vm.uuid, config, new), lambda waiting: self.toast.tell(
+                    tr("Saved. Some changes to “{name}” will apply when you shut it down and start it again.", name=new.name) if waiting else
+                    tr("The settings of “{name}” were saved.", name=new.name)), vm.key, can_cancel=False)
+        self._run(tr("Open settings"), lambda: host.configuration(vm.uuid), vm.key, show)
+
+    def show_backups(self):
+        vm, host = self.current_vm(), self.current_host()
+        dialog = BackupsDialog(self, vm, lambda: host.backups(vm.uuid), lambda volume: host.delete_backup(vm.uuid, volume))
+
+        def restored(uuid):
+            self._want = (vm.uri, uuid)
+            self.toast.tell(tr("“{name}” was restored.", name=vm.name))
+        dialog.make.connect(lambda storage, notes, stop: self._run_task(
+            tr("Backing up “{name}”", name=vm.name), lambda *report: host.back_up(vm.uuid, storage, notes, stop, *report),
+            lambda _: self.toast.tell(tr("The backup of “{name}” is ready.", name=vm.name)), vm.key))
+        dialog.restore.connect(lambda backup, fresh: self._run_task(
+            tr("Restoring “{name}”", name=vm.name), lambda *report: host.restore_backup(vm.uuid, backup.volume, fresh, *report), restored,
+            None if fresh else vm.key, can_cancel=fresh))  # a medias, la de siempre quedaría sin discos
+        dialog.open()
 
     @staticmethod
     def _ports_of(containers) -> set[int]:
@@ -1741,6 +1811,8 @@ class MainWindow(QMainWindow):
         vm, host = self.current_vm(), self.current_host()
         if vm.kind == "incus":
             return self._edit_incus(vm, host, page)
+        if vm.kind == proxmox.SCHEME:
+            return self._edit_proxmox(vm, host, page)
         if vm.is_container:
             return self._edit_container(vm, host, page)
 
@@ -1809,6 +1881,9 @@ class MainWindow(QMainWindow):
             if self._dialog_open():
                 return
             dialog = CloneDialog(self, vm.name, problem)
+            if vm.kind == proxmox.SCHEME:
+                dialog.name.setValidator(name_edit().validator())
+                dialog.name.setText(host_name(dialog.name.text()))
             if not dialog.exec():
                 return
             name = dialog.name.text().strip()

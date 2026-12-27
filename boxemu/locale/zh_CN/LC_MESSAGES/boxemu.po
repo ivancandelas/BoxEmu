@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 20:56-0600\n"
+"POT-Creation-Date: 2026-12-26 22:36-0600\n"
 "Language: zh_CN\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1461,6 +1461,31 @@ msgstr "进行中"
 
 msgid "There are no tasks of this machine, or the token cannot see those of others (Sys.Audit)."
 msgstr "此虚拟机没有任务，或者该令牌无法查看他人的任务（Sys.Audit）。"
+
+msgid "The name can only have letters without accents, numbers, hyphens and dots."
+msgstr "名称只能包含不带重音的字母、数字、连字符和句点。"
+
+msgid "Type where the container will see each disk, for example /mnt/data."
+msgstr "请输入容器中每个磁盘的位置，例如 /mnt/data。"
+
+msgid "Two disks cannot use the same folder."
+msgstr "两个磁盘不能使用同一个文件夹。"
+
+msgid "The address looks like 192.168.1.20/24, or dhcp."
+msgstr "地址的格式为 192.168.1.20/24，或 dhcp。"
+
+msgid "There is no room for more disks or adapters."
+msgstr "无法再添加更多磁盘或适配器。"
+
+msgid "The storage of its disks does not allow snapshots. LVM-thin, ZFS, Btrfs and Ceph do and, for machines, also qcow2 disks. You can still make backups."
+msgstr "其磁盘所在的存储不支持快照。LVM-thin、ZFS、Btrfs 和 Ceph 支持，虚拟机的 qcow2 磁盘也支持。您仍可以进行备份。"
+
+msgid "Proxmox only makes linked clones of templates."
+msgstr "Proxmox 只能从模板创建链接克隆。"
+
+#, python-brace-format
+msgid "Number {id} is now another machine, “{name}”. It was not deleted."
+msgstr "编号 {id} 现在是另一台虚拟机“{name}”，未将其删除。"
 
 msgid "Right Ctrl"
 msgstr "右 Ctrl"
@@ -3591,6 +3616,12 @@ msgstr "新建容器…"
 msgid "New LXC container…"
 msgstr "新建 LXC 容器…"
 
+msgid "New in Proxmox…"
+msgstr "在 Proxmox 中新建…"
+
+msgid "Backups…"
+msgstr "备份…"
+
 msgid "New Compose project…"
 msgstr "新建 Compose 项目…"
 
@@ -3979,12 +4010,12 @@ msgid "Saving the state of “{name}”"
 msgstr "正在保存“{name}”的状态"
 
 #, python-brace-format
-msgid "Taking a snapshot of “{name}”: it stops responding until it finishes"
-msgstr "正在生成“{name}”的快照：完成前虚拟机不会响应"
-
-#, python-brace-format
 msgid "Taking a snapshot of “{name}”"
 msgstr "正在生成“{name}”的快照"
+
+#, python-brace-format
+msgid "Taking a snapshot of “{name}”: it stops responding until it finishes"
+msgstr "正在生成“{name}”的快照：完成前虚拟机不会响应"
 
 #, python-brace-format
 msgid "Old automatic snapshots of “{name}” could not be deleted"
@@ -4108,8 +4139,25 @@ msgstr "正在使用 {image} 创建“{name}”"
 msgid "Querying connections"
 msgstr "正在查询连接"
 
+msgid "New in Proxmox"
+msgstr "在 Proxmox 中新建"
+
+msgid "First add the server in File → Add connection → Proxmox VE."
+msgstr "请先在“文件 → 添加连接 → Proxmox VE”中添加服务器。"
+
+msgid "The token cannot create machines: it lacks VM.Allocate or Datastore.AllocateSpace. The README explains how to give it more permissions."
+msgstr "令牌无法创建虚拟机：缺少 VM.Allocate 或 Datastore.AllocateSpace。README 说明了如何授予更多权限。"
+
+#, python-brace-format
+msgid "Creating “{name}”"
+msgstr "正在创建“{name}”"
+
 msgid "Save settings"
 msgstr "保存设置"
+
+#, python-brace-format
+msgid "Saved. Some changes to “{name}” will apply when you shut it down and start it again."
+msgstr "已保存。“{name}”的部分更改将在关机并重新启动后生效。"
 
 #, python-brace-format
 msgid "The settings of “{name}” were saved."
@@ -4117,6 +4165,18 @@ msgstr "“{name}”的设置已保存。"
 
 msgid "Open settings"
 msgstr "打开设置"
+
+#, python-brace-format
+msgid "“{name}” was restored."
+msgstr "“{name}”已恢复。"
+
+#, python-brace-format
+msgid "Backing up “{name}”"
+msgstr "正在备份“{name}”"
+
+#, python-brace-format
+msgid "The backup of “{name}” is ready."
+msgstr "“{name}”的备份已完成。"
 
 msgid "First add Docker or Podman in File → Add connection."
 msgstr "请先在“文件 → 添加连接”中添加 Docker 或 Podman。"
@@ -4127,10 +4187,6 @@ msgstr "私有仓库"
 #, python-brace-format
 msgid "Updating “{name}”"
 msgstr "正在更新“{name}”"
-
-#, python-brace-format
-msgid "Creating “{name}”"
-msgstr "正在创建“{name}”"
 
 #, python-brace-format
 msgid "{title}: done."
@@ -5053,6 +5109,201 @@ msgstr "断开容器"
 msgid "Containers that will leave “{name}”. They will lose contact with the others on this network:"
 msgstr "要离开“{name}”的容器。它们将与此网络上的其他容器失去联系："
 
+msgid "Virtual machine"
+msgstr "虚拟机"
+
+msgid "Container (LXC)"
+msgstr "容器 (LXC)"
+
+msgid "SPICE display: shared clipboard, sound and USB"
+msgstr "SPICE 显示：共享剪贴板、声音和 USB"
+
+msgid "Start when the server starts"
+msgstr "服务器启动时自动启动"
+
+msgid "Node:"
+msgstr "节点："
+
+msgid "System:"
+msgstr "系统："
+
+msgid "Installation disc:"
+msgstr "安装光盘："
+
+msgid "Password of root:"
+msgstr "root 密码："
+
+msgid "Repeat it:"
+msgstr "再次输入："
+
+msgid "Memory:"
+msgstr "内存："
+
+msgid "Disk:"
+msgstr "磁盘："
+
+msgid "Save it in:"
+msgstr "保存到："
+
+msgid "Template:"
+msgstr "模板："
+
+msgid "The token does not see any storage of this node for disks. It needs Datastore.Audit and Datastore.AllocateSpace."
+msgstr "令牌在此节点上看不到可存放磁盘的存储。它需要 Datastore.Audit 和 Datastore.AllocateSpace。"
+
+msgid "There are no container templates on this node. Download one in Proxmox: storage → CT Templates → Templates."
+msgstr "此节点上没有容器模板。请在 Proxmox 中下载：存储 → CT Templates → Templates。"
+
+msgid "Proxmox asks for a password of at least 5 characters."
+msgstr "Proxmox 要求密码至少 5 个字符。"
+
+msgid "The passwords do not match."
+msgstr "两次输入的密码不一致。"
+
+msgid "Querying the server…"
+msgstr "正在查询服务器…"
+
+msgid "There are no ISO images on this node. Upload one in Proxmox: storage → ISO Images."
+msgstr "此节点上没有 ISO 映像。请在 Proxmox 中上传：存储 → ISO Images。"
+
+msgid "The disk and the network use standard devices, which Windows recognizes without additional drivers."
+msgstr "磁盘和网络使用标准设备，Windows 无需额外驱动即可识别。"
+
+msgid "Add disk"
+msgstr "添加磁盘"
+
+#, python-brace-format
+msgid "Change “{name}”"
+msgstr "更改“{name}”"
+
+msgid "Disc:"
+msgstr "光盘："
+
+msgid "Size:"
+msgstr "大小："
+
+msgid "Path in the container:"
+msgstr "容器中的路径："
+
+msgid "A disk can grow, but not shrink. Afterwards, enlarge the partition from inside the system."
+msgstr "磁盘可以扩大，但不能缩小。之后请在系统内扩展分区。"
+
+msgid "Accept"
+msgstr "确定"
+
+msgid "Network adapter"
+msgstr "网络适配器"
+
+msgid "Address:"
+msgstr "地址："
+
+msgid "Model:"
+msgstr "型号："
+
+msgid "Notes:"
+msgstr "备注："
+
+msgid "Volume"
+msgstr "卷"
+
+msgid "Adapter"
+msgstr "适配器"
+
+msgid "Address"
+msgstr "地址"
+
+msgid "Model"
+msgstr "型号"
+
+msgid "Change…"
+msgstr "更改…"
+
+msgid "Add disk…"
+msgstr "添加磁盘…"
+
+msgid "Add adapter…"
+msgstr "添加适配器…"
+
+msgid "It is running: some changes will wait until you shut it down and start it again."
+msgstr "正在运行：部分更改要等到关机并重新启动后才会生效。"
+
+msgid "To be created"
+msgstr "待创建"
+
+#, python-brace-format
+msgid "{name} (not in use)"
+msgstr "{name}（未使用）"
+
+msgid "Delete forever…"
+msgstr "永久删除…"
+
+msgid "A disk you remove is not erased: it stays in the list as not in use, and from there you can connect it again or delete it."
+msgstr "移除的磁盘不会被擦除：它会以“未使用”留在列表中，您可以从那里重新连接或删除它。"
+
+msgid "Delete forever"
+msgstr "永久删除"
+
+#, python-brace-format
+msgid "Delete the disk “{name}” forever?"
+msgstr "要永久删除磁盘“{name}”吗？"
+
+msgid "Everything saved in it is lost when you save these settings."
+msgstr "保存这些设置后，其中的所有内容都会丢失。"
+
+msgid "Type a name."
+msgstr "请输入名称。"
+
+#, python-brace-format
+msgid "Backups of “{name}”"
+msgstr "“{name}”的备份"
+
+msgid "Shut it down while it is copied"
+msgstr "复制期间关机"
+
+msgid "The copy is the most reliable, but the machine stops working in the meantime. Then it starts again."
+msgstr "这是最可靠的副本，但期间虚拟机会停止运行，之后会重新启动。"
+
+msgid "Back up now"
+msgstr "立即备份"
+
+msgid "Date"
+msgstr "日期"
+
+msgid "Notes"
+msgstr "备注"
+
+msgid "Restore…"
+msgstr "恢复…"
+
+msgid "Restore as a new one"
+msgstr "恢复为新的"
+
+msgid "%Y-%m-%d %H:%M"
+msgstr "%Y-%m-%d %H:%M"
+
+msgid "No storage of this node accepts backups, or the token does not see it. Enable them in Proxmox: Datacenter → Storage → Content, and check that the token has Datastore.Audit and Datastore.AllocateSpace."
+msgstr "此节点没有可存放备份的存储，或令牌看不到它。请在 Proxmox 的 Datacenter → Storage → Content 中启用，并检查令牌是否有 Datastore.Audit 和 Datastore.AllocateSpace。"
+
+msgid "There are no backups yet."
+msgstr "还没有备份。"
+
+msgid "Shut it down first."
+msgstr "请先关机。"
+
+msgid "It is protected in Proxmox."
+msgstr "它在 Proxmox 中受保护。"
+
+#, python-brace-format
+msgid "Restore the backup of {when} over “{name}”?"
+msgstr "要将 {when} 的备份恢复到“{name}”吗？"
+
+msgid "Its current disks are erased and replaced by those of the backup. This cannot be undone."
+msgstr "其当前磁盘将被擦除并替换为备份中的磁盘。此操作无法撤销。"
+
+#, python-brace-format
+msgid "Delete the backup of {when}?"
+msgstr "要删除 {when} 的备份吗？"
+
 msgid "With your session started, BoxEmu can download and upload your private images. For Docker Hub, GitHub and GitLab, use an access token instead of your password."
 msgstr "登录后，BoxEmu 可以下载和上传您的私有映像。对于 Docker Hub、GitHub 和 GitLab，请使用访问令牌代替密码。"
 
@@ -5323,6 +5574,9 @@ msgstr "已暂停"
 msgid "powered off"
 msgstr "已关机"
 
+msgid "disks only"
+msgstr "仅磁盘"
+
 msgid "Before each start"
 msgstr "每次启动前"
 
@@ -5340,6 +5594,9 @@ msgstr "每周"
 
 msgid "UEFI machine: the disks are saved, but not the firmware's boot configuration (NVRAM)."
 msgstr "UEFI 虚拟机：会保存磁盘，但不保存固件的启动配置（NVRAM）。"
+
+msgid "Save the memory too: when restored, it continues where it was"
+msgstr "同时保存内存：恢复后从原处继续"
 
 #, python-brace-format
 msgid "Automatic snapshots of “{name}”"
@@ -5383,14 +5640,14 @@ msgstr "生成时间"
 msgid "Automatic: {value}…"
 msgstr "自动：{value}…"
 
-msgid "%Y-%m-%d %H:%M"
-msgstr "%Y-%m-%d %H:%M"
-
 msgid "Current state"
 msgstr "当前状态"
 
 msgid " The UEFI boot configuration (NVRAM) stays as it is now."
 msgstr " UEFI 启动配置（NVRAM）保持现状。"
+
+msgid " It will be left powered off."
+msgstr " 之后将保持关机状态。"
 
 #, python-brace-format
 msgid "Restore “{name}”? The current state of “{name2}” will be lost unless you took another snapshot.{note}"
@@ -5424,9 +5681,6 @@ msgstr "此处的内容保持完好，占用的空间不变。只有永久删除
 msgid "Recover"
 msgstr "恢复"
 
-msgid "Delete forever…"
-msgstr "永久删除…"
-
 msgid "Empty trash…"
 msgstr "清空回收站…"
 
@@ -5436,9 +5690,6 @@ msgstr "正在查询磁盘…"
 #, python-brace-format
 msgid " and {value} more"
 msgstr " 以及另外 {value} 项"
-
-msgid "Delete forever"
-msgstr "永久删除"
 
 #, python-brace-format
 msgid "Delete {names} forever?"
@@ -5452,6 +5703,9 @@ msgstr "同时删除其磁盘"
 
 msgid "LXC containers are deleted with everything saved in them."
 msgstr "LXC 容器会连同其中保存的所有内容一起删除。"
+
+msgid "Those of Proxmox are deleted from the server with their disks. Their backups are kept."
+msgstr "Proxmox 中的项目会连同磁盘一起从服务器删除，其备份会保留。"
 
 msgid "For containers, whatever was saved outside their volumes is lost. Images and named volumes are not deleted."
 msgstr "对于容器，保存在卷之外的内容将丢失。镜像和命名卷不会被删除。"
@@ -5549,9 +5803,6 @@ msgstr "选择安装镜像，或留空"
 msgid "Download…"
 msgstr "下载…"
 
-msgid "Virtual machine"
-msgstr "虚拟机"
-
 msgid "Optical disc images (*.iso);;All files (*)"
 msgstr "光盘镜像 (*.iso);;所有文件 (*)"
 
@@ -5581,18 +5832,12 @@ msgstr "磁盘镜像：qcow2、raw、VDI、VMDK 或 VHD"
 msgid "Work on a copy and leave the original untouched"
 msgstr "使用副本，保持原文件不变"
 
-msgid "System:"
-msgstr "系统："
-
 msgid "Hard disk:"
 msgstr "硬盘："
 
 #, python-brace-format
 msgid "With UEFI, snapshots of a running machine need libvirt {version} or later."
 msgstr "使用 UEFI 时，为运行中的虚拟机生成快照需要 libvirt {version} 或更高版本。"
-
-msgid "Memory:"
-msgstr "内存："
 
 msgid "Disk size:"
 msgstr "磁盘大小："

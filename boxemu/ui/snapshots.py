@@ -2,7 +2,7 @@
 import time
 
 from PySide6.QtCore import Signal
-from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QFormLayout, QHBoxLayout, QLabel, QLineEdit,
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QHBoxLayout, QLabel, QLineEdit,
                                QPlainTextEdit, QPushButton, QSpinBox, QTreeWidget,
                                QTreeWidgetItem, QVBoxLayout, QWidget)
 
@@ -13,14 +13,14 @@ from .icons import icon
 from .widgets import confirm
 
 STATE = {"running": tr("running"), "paused": tr("paused"), "shutoff": tr("powered off"),
-         "disk-snapshot": tr("powered off")}
+         "disk-snapshot": tr("powered off"), "disks": tr("disks only")}
 EVERY = {None: tr("Never"), autosnap.START: tr("Before each start"), autosnap.HOUR: tr("Every hour"),
          4 * autosnap.HOUR: tr("Every 4 hours"), 24 * autosnap.HOUR: tr("Every day"),
          7 * 24 * autosnap.HOUR: tr("Every week")}
 
 
 class TakeDialog(QDialog):
-    def __init__(self, parent, count, efi=False):
+    def __init__(self, parent, count, efi=False, memory=False):
         super().__init__(parent, windowTitle=tr("Take snapshot"))
         form = QFormLayout(self)
         self.name = QLineEdit(tr("Snapshot {value}", value=count + 1))
@@ -31,6 +31,9 @@ class TakeDialog(QDialog):
         if efi:  # la copia la hace BoxEmu, y solo puede en la conexión de usuario
             form.addRow(QLabel(tr("UEFI machine: the disks are saved, but not the firmware's boot configuration "
                                   "(NVRAM)."), wordWrap=True))
+        self.memory = QCheckBox(tr("Save the memory too: when restored, it continues where it was"))
+        if memory:
+            form.addRow(self.memory)
         box = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         box.accepted.connect(self.accept)
         box.rejected.connect(self.reject)
@@ -89,14 +92,14 @@ class AutoDialog(QDialog):
 
 class SnapshotsView(QWidget):
     # La máquina va en la señal: la selección puede cambiar mientras se pregunta.
-    take = Signal(object, str, str)
+    take = Signal(object, str, str, bool)  # máquina, nombre, descripción y si guarda la memoria
     restore = Signal(object, str)
     delete = Signal(object, str)
     automatic = Signal(object, object, int)  # máquina, cada cuánto (None: nunca) y cuántas
 
     def __init__(self):
         super().__init__()
-        self._vm, self._names, self._boot, self._limit = None, [], set(), ""
+        self._vm, self._names, self._boot, self._live, self._limit = None, [], set(), set(), ""
         self._plan, self._running_limit = None, ""
         self.buttons = {}
         bar = QHBoxLayout()
@@ -114,7 +117,7 @@ class SnapshotsView(QWidget):
         self.tree = QTreeWidget()
         self.tree.setHeaderLabels([tr("Name"), tr("Taken"), tr("Description")])
         self.tree.setColumnWidth(0, 300)
-        self.tree.setColumnWidth(1, 210)
+        self.tree.setColumnWidth(1, 240)
         self.tree.currentItemChanged.connect(self._update_buttons)
         layout = QVBoxLayout(self)
         layout.addLayout(bar)
@@ -141,6 +144,8 @@ class SnapshotsView(QWidget):
         self.show_plan(plan)
         self._vm, self._names = vm, [s.name for s in snaps]
         self._boot = {s.name for s in snaps if s.boot}
+        self._live = {s.name for s in snaps if s.state == "running"}
+        self.auto.setVisible(getattr(vm, "can", None) is None)  # las de Proxmox no las toma BoxEmu solo
         previous = self._selected()
         self.tree.clear()
         items, current = {}, None
@@ -172,14 +177,17 @@ class SnapshotsView(QWidget):
 
     def _take(self):
         vm = self._vm
-        dialog = TakeDialog(self, len(self._names), bool(self._limit) and vm.uri != SESSION)
+        dialog = TakeDialog(self, len(self._names), bool(self._limit) and vm.uri != SESSION,
+                            vm.kind == "proxmox" and vm.active and not vm.is_container)
         if dialog.exec():
-            self.take.emit(vm, dialog.name.text().strip(), dialog.description.toPlainText().strip())
+            self.take.emit(vm, dialog.name.text().strip(), dialog.description.toPlainText().strip(), dialog.memory.isChecked())
 
     def _restore(self):
         vm, name = self._vm, self._selected()
         note = (tr(" The UEFI boot configuration (NVRAM) stays as it is now.")
                 if vm.config.efi and name not in self._boot else "")
+        if vm.kind == "proxmox" and vm.active and name not in self._live:
+            note += tr(" It will be left powered off.")
         if confirm(self, tr("Restore"), tr(
                 "Restore “{name}”? The current state of “{name2}” will be lost unless you took another "
                             "snapshot.{note}", name=self._title(), name2=vm.name, note=note)):

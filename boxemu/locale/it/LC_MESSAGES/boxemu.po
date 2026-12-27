@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 20:56-0600\n"
+"POT-Creation-Date: 2026-12-26 22:36-0600\n"
 "Language: it\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1467,6 +1467,31 @@ msgstr "In corso"
 
 msgid "There are no tasks of this machine, or the token cannot see those of others (Sys.Audit)."
 msgstr "Non ci sono attività di questa macchina, oppure il token non può vedere quelle di altri (Sys.Audit)."
+
+msgid "The name can only have letters without accents, numbers, hyphens and dots."
+msgstr "Il nome può contenere solo lettere senza accenti, numeri, trattini e punti."
+
+msgid "Type where the container will see each disk, for example /mnt/data."
+msgstr "Scrivi dove il contenitore vedrà ogni disco, per esempio /mnt/data."
+
+msgid "Two disks cannot use the same folder."
+msgstr "Due dischi non possono usare la stessa cartella."
+
+msgid "The address looks like 192.168.1.20/24, or dhcp."
+msgstr "L’indirizzo è del tipo 192.168.1.20/24, oppure dhcp."
+
+msgid "There is no room for more disks or adapters."
+msgstr "Non c’è posto per altri dischi o schede."
+
+msgid "The storage of its disks does not allow snapshots. LVM-thin, ZFS, Btrfs and Ceph do and, for machines, also qcow2 disks. You can still make backups."
+msgstr "Lo spazio dei suoi dischi non permette istantanee. Le permettono LVM-thin, ZFS, Btrfs e Ceph e, per le macchine, anche i dischi qcow2. Puoi comunque fare backup."
+
+msgid "Proxmox only makes linked clones of templates."
+msgstr "Proxmox crea cloni collegati solo dai modelli."
+
+#, python-brace-format
+msgid "Number {id} is now another machine, “{name}”. It was not deleted."
+msgstr "Il numero {id} ora è un’altra macchina, «{name}». Non è stata eliminata."
 
 msgid "Right Ctrl"
 msgstr "Ctrl destro"
@@ -3599,6 +3624,12 @@ msgstr "Nuovo container…"
 msgid "New LXC container…"
 msgstr "Nuovo container LXC…"
 
+msgid "New in Proxmox…"
+msgstr "Nuova in Proxmox…"
+
+msgid "Backups…"
+msgstr "Backup…"
+
 msgid "New Compose project…"
 msgstr "Nuovo progetto Compose…"
 
@@ -3987,12 +4018,12 @@ msgid "Saving the state of “{name}”"
 msgstr "Salvataggio dello stato di «{name}»"
 
 #, python-brace-format
-msgid "Taking a snapshot of “{name}”: it stops responding until it finishes"
-msgstr "Creazione di un'istantanea di «{name}»: non risponde fino al termine"
-
-#, python-brace-format
 msgid "Taking a snapshot of “{name}”"
 msgstr "Creazione di un'istantanea di «{name}»"
+
+#, python-brace-format
+msgid "Taking a snapshot of “{name}”: it stops responding until it finishes"
+msgstr "Creazione di un'istantanea di «{name}»: non risponde fino al termine"
 
 #, python-brace-format
 msgid "Old automatic snapshots of “{name}” could not be deleted"
@@ -4118,8 +4149,25 @@ msgstr "Creazione di “{name}” con {image}"
 msgid "Querying connections"
 msgstr "Controllo delle connessioni"
 
+msgid "New in Proxmox"
+msgstr "Nuova in Proxmox"
+
+msgid "First add the server in File → Add connection → Proxmox VE."
+msgstr "Prima aggiungi il server in File → Aggiungi connessione → Proxmox VE."
+
+msgid "The token cannot create machines: it lacks VM.Allocate or Datastore.AllocateSpace. The README explains how to give it more permissions."
+msgstr "Il token non può creare macchine: gli manca VM.Allocate o Datastore.AllocateSpace. Il README spiega come dargli più permessi."
+
+#, python-brace-format
+msgid "Creating “{name}”"
+msgstr "Creazione di «{name}»"
+
 msgid "Save settings"
 msgstr "Salva impostazioni"
+
+#, python-brace-format
+msgid "Saved. Some changes to “{name}” will apply when you shut it down and start it again."
+msgstr "Salvato. Alcune modifiche a «{name}» avranno effetto quando la spegni e la riavvii."
 
 #, python-brace-format
 msgid "The settings of “{name}” were saved."
@@ -4127,6 +4175,18 @@ msgstr "Le impostazioni di «{name}» sono state salvate."
 
 msgid "Open settings"
 msgstr "Apri impostazioni"
+
+#, python-brace-format
+msgid "“{name}” was restored."
+msgstr "«{name}» è stata ripristinata."
+
+#, python-brace-format
+msgid "Backing up “{name}”"
+msgstr "Backup di «{name}» in corso"
+
+#, python-brace-format
+msgid "The backup of “{name}” is ready."
+msgstr "Il backup di «{name}» è pronto."
 
 msgid "First add Docker or Podman in File → Add connection."
 msgstr "Prima aggiungi Docker o Podman in File → Aggiungi connessione."
@@ -4137,10 +4197,6 @@ msgstr "Registri privati"
 #, python-brace-format
 msgid "Updating “{name}”"
 msgstr "Aggiornamento di «{name}»"
-
-#, python-brace-format
-msgid "Creating “{name}”"
-msgstr "Creazione di «{name}»"
 
 #, python-brace-format
 msgid "{title}: done."
@@ -5067,6 +5123,201 @@ msgstr "Scollega container"
 msgid "Containers that will leave “{name}”. They will lose contact with the others on this network:"
 msgstr "Container che lasceranno “{name}”. Perderanno il contatto con gli altri di questa rete:"
 
+msgid "Virtual machine"
+msgstr "Macchina virtuale"
+
+msgid "Container (LXC)"
+msgstr "Contenitore (LXC)"
+
+msgid "SPICE display: shared clipboard, sound and USB"
+msgstr "Schermo SPICE: appunti condivisi, audio e USB"
+
+msgid "Start when the server starts"
+msgstr "Avvia all’avvio del server"
+
+msgid "Node:"
+msgstr "Nodo:"
+
+msgid "System:"
+msgstr "Sistema:"
+
+msgid "Installation disc:"
+msgstr "Disco di installazione:"
+
+msgid "Password of root:"
+msgstr "Password di root:"
+
+msgid "Repeat it:"
+msgstr "Ripetila:"
+
+msgid "Memory:"
+msgstr "Memoria:"
+
+msgid "Disk:"
+msgstr "Disco:"
+
+msgid "Save it in:"
+msgstr "Salva in:"
+
+msgid "Template:"
+msgstr "Modello:"
+
+msgid "The token does not see any storage of this node for disks. It needs Datastore.Audit and Datastore.AllocateSpace."
+msgstr "Il token non vede su questo nodo nessuno spazio per dischi. Gli servono Datastore.Audit e Datastore.AllocateSpace."
+
+msgid "There are no container templates on this node. Download one in Proxmox: storage → CT Templates → Templates."
+msgstr "Non ci sono modelli di contenitore su questo nodo. Scaricane uno in Proxmox: spazio → CT Templates → Templates."
+
+msgid "Proxmox asks for a password of at least 5 characters."
+msgstr "Proxmox richiede una password di almeno 5 caratteri."
+
+msgid "The passwords do not match."
+msgstr "Le password non coincidono."
+
+msgid "Querying the server…"
+msgstr "Interrogazione del server…"
+
+msgid "There are no ISO images on this node. Upload one in Proxmox: storage → ISO Images."
+msgstr "Non ci sono immagini ISO su questo nodo. Caricane una in Proxmox: spazio → ISO Images."
+
+msgid "The disk and the network use standard devices, which Windows recognizes without additional drivers."
+msgstr "Il disco e la rete usano dispositivi standard, che Windows riconosce senza driver aggiuntivi."
+
+msgid "Add disk"
+msgstr "Aggiungi disco"
+
+#, python-brace-format
+msgid "Change “{name}”"
+msgstr "Modifica «{name}»"
+
+msgid "Disc:"
+msgstr "Disco:"
+
+msgid "Size:"
+msgstr "Dimensione:"
+
+msgid "Path in the container:"
+msgstr "Percorso nel contenitore:"
+
+msgid "A disk can grow, but not shrink. Afterwards, enlarge the partition from inside the system."
+msgstr "Un disco può crescere, ma non ridursi. Poi ingrandisci la partizione dall’interno del sistema."
+
+msgid "Accept"
+msgstr "Accetta"
+
+msgid "Network adapter"
+msgstr "Scheda di rete"
+
+msgid "Address:"
+msgstr "Indirizzo:"
+
+msgid "Model:"
+msgstr "Modello:"
+
+msgid "Notes:"
+msgstr "Note:"
+
+msgid "Volume"
+msgstr "Volume"
+
+msgid "Adapter"
+msgstr "Scheda"
+
+msgid "Address"
+msgstr "Indirizzo"
+
+msgid "Model"
+msgstr "Modello"
+
+msgid "Change…"
+msgstr "Modifica…"
+
+msgid "Add disk…"
+msgstr "Aggiungi disco…"
+
+msgid "Add adapter…"
+msgstr "Aggiungi scheda…"
+
+msgid "It is running: some changes will wait until you shut it down and start it again."
+msgstr "È accesa: alcune modifiche aspetteranno che tu la spenga e la riavvii."
+
+msgid "To be created"
+msgstr "Da creare"
+
+#, python-brace-format
+msgid "{name} (not in use)"
+msgstr "{name} (non in uso)"
+
+msgid "Delete forever…"
+msgstr "Elimina definitivamente…"
+
+msgid "A disk you remove is not erased: it stays in the list as not in use, and from there you can connect it again or delete it."
+msgstr "Un disco rimosso non viene cancellato: resta nell’elenco come non in uso, e da lì puoi ricollegarlo o eliminarlo."
+
+msgid "Delete forever"
+msgstr "Elimina definitivamente"
+
+#, python-brace-format
+msgid "Delete the disk “{name}” forever?"
+msgstr "Eliminare per sempre il disco «{name}»?"
+
+msgid "Everything saved in it is lost when you save these settings."
+msgstr "Tutto ciò che contiene andrà perso quando salvi queste impostazioni."
+
+msgid "Type a name."
+msgstr "Scrivi un nome."
+
+#, python-brace-format
+msgid "Backups of “{name}”"
+msgstr "Backup di «{name}»"
+
+msgid "Shut it down while it is copied"
+msgstr "Spegnila durante la copia"
+
+msgid "The copy is the most reliable, but the machine stops working in the meantime. Then it starts again."
+msgstr "È la copia più affidabile, ma nel frattempo la macchina non funziona. Poi si riavvia."
+
+msgid "Back up now"
+msgstr "Esegui il backup ora"
+
+msgid "Date"
+msgstr "Data"
+
+msgid "Notes"
+msgstr "Note"
+
+msgid "Restore…"
+msgstr "Ripristina…"
+
+msgid "Restore as a new one"
+msgstr "Ripristina come nuova"
+
+msgid "%Y-%m-%d %H:%M"
+msgstr "%d/%m/%Y %H:%M"
+
+msgid "No storage of this node accepts backups, or the token does not see it. Enable them in Proxmox: Datacenter → Storage → Content, and check that the token has Datastore.Audit and Datastore.AllocateSpace."
+msgstr "Nessuno spazio di questo nodo accetta backup, o il token non lo vede. Attivali in Proxmox: Datacenter → Storage → Content, e controlla che il token abbia Datastore.Audit e Datastore.AllocateSpace."
+
+msgid "There are no backups yet."
+msgstr "Non ci sono ancora backup."
+
+msgid "Shut it down first."
+msgstr "Prima spegnila."
+
+msgid "It is protected in Proxmox."
+msgstr "È protetto in Proxmox."
+
+#, python-brace-format
+msgid "Restore the backup of {when} over “{name}”?"
+msgstr "Ripristinare il backup del {when} su «{name}»?"
+
+msgid "Its current disks are erased and replaced by those of the backup. This cannot be undone."
+msgstr "I suoi dischi attuali vengono cancellati e sostituiti da quelli del backup. Non si può annullare."
+
+#, python-brace-format
+msgid "Delete the backup of {when}?"
+msgstr "Eliminare il backup del {when}?"
+
 msgid "With your session started, BoxEmu can download and upload your private images. For Docker Hub, GitHub and GitLab, use an access token instead of your password."
 msgstr "Dopo l’accesso, BoxEmu può scaricare e caricare le tue immagini private. Per Docker Hub, GitHub e GitLab usa un token di accesso al posto della password."
 
@@ -5337,6 +5588,9 @@ msgstr "in pausa"
 msgid "powered off"
 msgstr "spenta"
 
+msgid "disks only"
+msgstr "solo i dischi"
+
 msgid "Before each start"
 msgstr "Prima di ogni avvio"
 
@@ -5354,6 +5608,9 @@ msgstr "Ogni settimana"
 
 msgid "UEFI machine: the disks are saved, but not the firmware's boot configuration (NVRAM)."
 msgstr "Macchina UEFI: vengono salvati i dischi, ma non la configurazione di avvio del firmware (NVRAM)."
+
+msgid "Save the memory too: when restored, it continues where it was"
+msgstr "Salva anche la memoria: dopo il ripristino continua da dov’era"
 
 #, python-brace-format
 msgid "Automatic snapshots of “{name}”"
@@ -5397,14 +5654,14 @@ msgstr "Creata"
 msgid "Automatic: {value}…"
 msgstr "Automatiche: {value}…"
 
-msgid "%Y-%m-%d %H:%M"
-msgstr "%d/%m/%Y %H:%M"
-
 msgid "Current state"
 msgstr "Stato attuale"
 
 msgid " The UEFI boot configuration (NVRAM) stays as it is now."
 msgstr " La configurazione di avvio UEFI (NVRAM) resta com'è ora."
+
+msgid " It will be left powered off."
+msgstr " Resterà spenta."
 
 #, python-brace-format
 msgid "Restore “{name}”? The current state of “{name2}” will be lost unless you took another snapshot.{note}"
@@ -5438,9 +5695,6 @@ msgstr "Ciò che è qui resta intatto e occupa lo stesso spazio. Viene cancellat
 msgid "Recover"
 msgstr "Recupera"
 
-msgid "Delete forever…"
-msgstr "Elimina definitivamente…"
-
 msgid "Empty trash…"
 msgstr "Svuota cestino…"
 
@@ -5450,9 +5704,6 @@ msgstr "Controllo dei dischi…"
 #, python-brace-format
 msgid " and {value} more"
 msgstr " e altri {value}"
-
-msgid "Delete forever"
-msgstr "Elimina definitivamente"
 
 #, python-brace-format
 msgid "Delete {names} forever?"
@@ -5466,6 +5717,9 @@ msgstr "Elimina anche i loro dischi"
 
 msgid "LXC containers are deleted with everything saved in them."
 msgstr "I container LXC vengono eliminati con tutto ciò che contengono."
+
+msgid "Those of Proxmox are deleted from the server with their disks. Their backups are kept."
+msgstr "Quelle di Proxmox vengono eliminate dal server con i loro dischi. I loro backup restano."
 
 msgid "For containers, whatever was saved outside their volumes is lost. Images and named volumes are not deleted."
 msgstr "Dei container va perso ciò che è stato salvato fuori dai loro volumi. Le immagini e i volumi con nome non vengono eliminati."
@@ -5563,9 +5817,6 @@ msgstr "Scegli un'immagine di installazione, o lascia vuoto"
 msgid "Download…"
 msgstr "Scarica…"
 
-msgid "Virtual machine"
-msgstr "Macchina virtuale"
-
 msgid "Optical disc images (*.iso);;All files (*)"
 msgstr "Immagini di disco ottico (*.iso);;Tutti i file (*)"
 
@@ -5595,18 +5846,12 @@ msgstr "Immagine disco: qcow2, raw, VDI, VMDK o VHD"
 msgid "Work on a copy and leave the original untouched"
 msgstr "Lavora su una copia e lascia intatto l'originale"
 
-msgid "System:"
-msgstr "Sistema:"
-
 msgid "Hard disk:"
 msgstr "Disco rigido:"
 
 #, python-brace-format
 msgid "With UEFI, snapshots of a running machine need libvirt {version} or later."
 msgstr "Con UEFI, le istantanee di una macchina accesa richiedono libvirt {version} o successivo."
-
-msgid "Memory:"
-msgstr "Memoria:"
 
 msgid "Disk size:"
 msgstr "Dimensione del disco:"

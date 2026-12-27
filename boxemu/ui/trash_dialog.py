@@ -109,7 +109,9 @@ class TrashDialog(QDialog):
             checks.append(tr("Also delete their disks"))
         if any(i.kind == "incus" for i in items):
             texts.append(tr("LXC containers are deleted with everything saved in them."))
-        if any(i.is_container and i.kind != "incus" for i in items):
+        if any(i.kind == "proxmox" for i in items):
+            texts.append(tr("Those of Proxmox are deleted from the server with their disks. Their backups are kept."))
+        if any(i.is_container and i.kind not in ("incus", "proxmox") for i in items):
             texts.append(tr("For containers, whatever was saved outside their volumes is lost. Images and named "
                             "volumes are not deleted."))
             checks.append(tr("Also delete the unnamed volumes"))
@@ -131,7 +133,8 @@ class TrashDialog(QDialog):
                 try:
                     if item.uri not in hosts:
                         raise RuntimeError(tr("its connection is not in BoxEmu."))
-                    left = hosts[item.uri].delete(item.uuid, everything)
+                    known = {"name": item.name} if item.kind == "proxmox" else {}
+                    left = hosts[item.uri].delete(item.uuid, everything, **known)
                     gone.append(item.key)
                     problems += [tr("{name}: could not delete {path}", name=item.name,
                                     path=path) for path in left or []]

@@ -65,7 +65,8 @@ def sections(vm: VM, limits=None):
         yield from system_container_sections(vm) if vm.kind == "incus" else container_sections(vm)
         return
     if vm.can is not None:  # VirtualBox, Proxmox y QEMU suelto ya traen su resumen
-        yield from (("", *block) for block in vm.blocks)
+        pages = "settings" in vm.can and vm.kind == "proxmox"  # sus apartados se llaman como los iconos
+        yield from ((block[0] if pages else "", *block) for block in vm.blocks)
         return
     cfg = vm.config
     # LXC y otros controladores no tienen perfiles de sistema de BoxEmu.

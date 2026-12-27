@@ -19,9 +19,11 @@ from unittest import mock
 from urllib.parse import parse_qs, urlsplit
 
 from boxemu import proxmox
+from boxemu import proxmox_manage as manage
 from boxemu.containers import web_url
 from boxemu.backend import OFF, PAUSED, RUNNING, SAVED, BackendError
 from boxemu.hosts import open_host
+from boxemu.importer import Cancelled
 from boxemu.proxmox import ProxmoxHost, describe, make_uri
 from tests import test_vnc as fake
 
@@ -34,6 +36,10 @@ NODE = {"type": "node", "node": "pve", "maxcpu": 8}
 
 TICKET = {"type": "spice", "host": "pvespiceproxy:pase", "tls-port": 61000, "proxy": "http://127.0.0.1:3128", "password": "una vez",
           "ca": "-----BEGIN CERTIFICATE-----\\nabc\\n-----END CERTIFICATE-----\\n", "host-subject": "OU=PVE Cluster Node,CN=pve"}
+
+
+class Queue(list):
+    """Respuestas distintas a la misma petición, en orden."""
 
 
 class FakeKeyring:
@@ -60,11 +66,16 @@ class FakeProxmox(http.server.BaseHTTPRequestHandler):
     def _answer(self):
         s, url = self.server, urlsplit(self.path)
         path = url.path.removeprefix("/api2/json")
-        body = parse_qs(self.rfile.read(int(self.headers.get("Content-Length") or 0)).decode())
+        body = parse_qs(self.rfile.read(int(self.headers.get("Content-Length") or 0)).decode(), keep_blank_values=True)
+        if self.command == "DELETE":
+            body = parse_qs(url.query)
         s.seen.append((self.command, path, body))
         code, data = 200, None
         if self.headers.get("Authorization") != f"PVEAPIToken=ana@pve!app={SECRET}":
             code = 401
+        elif (self.command, path) in s.replies:
+            data = s.replies[self.command, path]
+            data = data.pop(0) if isinstance(data, Queue) else data
         elif path == "/access/permissions":
             data = s.permissions
         elif path == "/cluster/resources":
@@ -85,7 +96,7 @@ class FakeProxmox(http.server.BaseHTTPRequestHandler):
             data = [{"n": 1, "t": "mount.nfs: Connection timed out"}, {"n": 2, "t": "TASK ERROR: start failed"}]
         elif "/tasks/" in path:
             data = {"status": "stopped", "exitstatus": s.result}
-        elif self.command == "POST":
+        elif self.command != "GET":
             if "overrule-shutdown" in body and s.old:
                 code = 400
             data = "UPID:pve2:0001:0002:0003:accion:1:ana@pve!app:"
@@ -106,10 +117,12 @@ class FakeProxmox(http.server.BaseHTTPRequestHandler):
         self.connection.sendall(f"HTTP/1.1 {'101 Switching Protocols' if good else '401 No'}\r\nSec-WebSocket-Accept: {mark}\r\n\r\n".encode())
         self.close_connection = True
         if good:
+            s.entered.append(1)
+            s.gate.wait(20)
             s.screens.append(fake.Server(self.connection, paint=s.paint))
             s.screens[-1].thread.join()
 
-    do_GET = do_POST = _answer
+    do_GET = do_POST = do_PUT = do_DELETE = _answer
 
     def log_message(self, *_):
         pass
@@ -141,7 +154,9 @@ class ProxmoxCase(unittest.TestCase):
         server.seen, server.resources, server.configs, server.tasks = [], [VM, BOX, NODE], {}, []
         server.permissions = {"/": {"VM.Audit": 1, "VM.PowerMgmt": 1}}
         server.current, server.result, server.old, server.console = {}, "OK", False, True
-        server.screens, server.paint = [], None
+        server.screens, server.paint, server.replies = [], None, {}
+        server.entered, server.gate = [], threading.Event()  # gate cerrada: el servidor aún no saluda
+        server.gate.set()
         threading.Thread(target=server.serve_forever, args=(0.02,), daemon=True).start()
         self.addCleanup(server.server_close)
         self.addCleanup(server.shutdown)
@@ -161,6 +176,10 @@ class ProxmoxCase(unittest.TestCase):
     def host(self) -> ProxmoxHost:
         proxmox.remember(self.uri, SECRET, proxmox.certificate(self.uri)[0])
         return open_host(self.uri)
+
+    def sent(self):
+        """[(método, ruta sin el nodo, valores)] de lo que cambia algo."""
+        return [(m, path.partition("/pve")[2].removeprefix("2"), {k: v[0] for k, v in body.items()}) for m, path, body in self.server.seen if m != "GET"]
 
     def posts(self):
         return [(path, body) for method, path, body in self.server.seen if method == "POST"]
@@ -339,6 +358,195 @@ class ActionTest(ProxmoxCase):
 WITH_SPICE = mock.patch.dict(sys.modules, {"gi": mock.Mock()})  # como si la biblioteca estuviera instalada
 
 
+CONFIG = {"name": "web", "cores": 2, "sockets": 2, "memory": "2048", "balloon": 1024, "digest": "abc", "description": "hola\n",
+          "scsi0": "local-lvm:vm-100-disk-0,iothread=1,size=32G", "ide2": "local:iso/viejo.iso,media=cdrom,size=4M",
+          "unused0": "local-lvm:vm-100-disk-1", "net0": "virtio=BC:24:11:00:00:01,bridge=vmbr0,firewall=1,tag=5"}
+BOXED = {"hostname": "correo", "memory": 512, "rootfs": "local-lvm:vm-101-disk-0,size=8G", "mp0": "local-lvm:vm-101-disk-1,mp=/datos,backup=1,size=4G",
+         "net0": "name=eth0,bridge=vmbr0,hwaddr=BC:24:11:00:00:02,ip=dhcp,type=veth"}
+
+
+class SetupTest(unittest.TestCase):
+    """Qué se envía al cambiar la configuración: solo lo que cambió."""
+
+    def test_read(self):
+        s = manage.read_setup(CONFIG, False)
+        self.assertEqual((s.name, s.cpus, s.memory, s.autostart, s.notes), ("web", 4, 2048, False, "hola"))
+        self.assertEqual([(d.key, d.gib, d.cd, d.unused) for d in s.drives],
+                         [("ide2", 4 / 1024, True, False), ("scsi0", 32, False, False), ("unused0", 0, False, True)])
+        self.assertEqual(s.nics, (manage.Nic("net0", "vmbr0", "virtio", ""),))
+        s = manage.read_setup(BOXED, True)
+        self.assertEqual(([(d.key, d.mount) for d in s.drives], s.cpus, s.nics[0].ip), ([("mp0", "/datos"), ("rootfs", "/")], 0, "dhcp"))
+        self.assertEqual(manage.read_setup({"memory": "current=4096", "net0": "model=e1000,macaddr=BC:24:11:00:00:01"}, False).memory, 4096)
+
+    def test_nothing_changed(self):
+        for config, box in ((CONFIG, False), (BOXED, True)):
+            self.assertEqual(manage.changes(config, manage.read_setup(config, box), box), ([], {}, []))
+
+    def test_machine(self):
+        s = manage.read_setup(CONFIG, False)
+        cd, disk, loose = s.drives
+        change = lambda **new: manage.changes(CONFIG, replace(s, **new), False)
+        self.assertEqual(change(cpus=8, memory=512, name="otra", autostart=True, notes="")[1],
+                         {"name": "otra", "cores": 4, "memory": 512, "balloon": 512, "onboot": 1, "description": ""})
+        self.assertEqual(change(cpus=3)[1], {"cores": 3, "sockets": 1})
+        self.assertEqual(change(drives=(cd, replace(disk, gib=40), loose)), ([], {}, [("scsi0", 40)]))
+        self.assertEqual(change(drives=(cd, loose)), ([], {"delete": "scsi0"}, []))
+        self.assertEqual(change(drives=(cd, disk)), (["unused0"], {}, []))
+        self.assertEqual(change(drives=(cd, disk, manage.Drive("", loose.volume))), ([], {"scsi1": loose.volume}, []))  # se conecta: no se borra
+        self.assertEqual(change(drives=(*s.drives, manage.Drive("", "zfs", 10)))[1], {"scsi1": "zfs:10"})
+        self.assertEqual(change(drives=(*s.drives, manage.Drive("", "local", 10, qcow2=True)))[1], {"scsi1": "local:10,format=qcow2"})
+        self.assertEqual(change(drives=(replace(cd, volume=""), disk, loose))[1], {"ide2": "none,media=cdrom"})
+        self.assertEqual(change(nics=(replace(s.nics[0], model="e1000", bridge="vmbr1"), manage.Nic("", "vmbr2")))[1], {
+            "net0": "e1000=BC:24:11:00:00:01,bridge=vmbr1,firewall=1,tag=5", "net1": "virtio,bridge=vmbr2,firewall=1"})
+        self.assertEqual(change(nics=())[1], {"delete": "net0"})
+
+    def test_container(self):
+        s = manage.read_setup(BOXED, True)
+        data, root = s.drives
+        change = lambda **new: manage.changes(BOXED, replace(s, **new), True)
+        self.assertEqual(change(cpus=2, name="mail")[1], {"cores": 2, "hostname": "mail"})
+        self.assertEqual(manage.changes({**BOXED, "cores": 2}, s, True)[1], {"delete": "cores"})
+        self.assertEqual(change(drives=(replace(data, mount="/srv"), root, manage.Drive("", "zfs", 3, mount="/mnt/x")))[1], {
+            "mp0": "local-lvm:vm-101-disk-1,mp=/srv,backup=1,size=4G", "mp1": "zfs:3,mp=/mnt/x"})
+        fixed = replace(s.nics[0], ip="10.0.0.5/24", gateway="10.0.0.1")
+        value = change(nics=(fixed,))[1]["net0"]
+        self.assertEqual(value, "name=eth0,bridge=vmbr0,hwaddr=BC:24:11:00:00:02,ip=10.0.0.5/24,type=veth,gw=10.0.0.1")
+        self.assertEqual(manage.changes({**BOXED, "net0": value}, s, True)[1], {"net0": BOXED["net0"]})
+        self.assertEqual(change(nics=(*s.nics, manage.Nic("", "vmbr1")))[1], {"net1": "name=eth1,bridge=vmbr1,firewall=1,type=veth,ip=dhcp"})
+
+    def test_problems(self):
+        s = manage.read_setup(BOXED, True)
+        self.assertEqual(manage.problem(s, True), "")
+        for wrong in ({"name": "mi correo"}, {"drives": (*s.drives, manage.Drive("", "zfs", 1))}, {"drives": (*s.drives, manage.Drive("", "zfs", 1, mount="/datos"))},
+                      {"nics": (replace(s.nics[0], ip="10.0.0.5"),)}):
+            self.assertTrue(manage.problem(replace(s, **wrong), True), wrong)
+
+    def test_names(self):
+        self.assertEqual([manage.host_name(t) for t in ("Mi máquina ñ", "a..b", "-x-", "日本")], ["Mi-maquina-n", "a.b", "x", ""])
+        self.assertEqual(manage.snapshot_name("Instantánea 1"), "Instantanea_1")
+        self.assertEqual(manage.snapshot_name("Instantánea 1", {"Instantanea_1"}), "Instantanea_1_2")
+        for odd in ("1", "日本", "current", "", "x" * 90):
+            self.assertRegex(manage.snapshot_name(odd), r"^(?!current$)[A-Za-z][A-Za-z0-9_-]{1,39}$")
+
+    def test_creation(self):
+        new = manage.NewGuest("pve", "web", False, 2, 2048, "zfs", 32, "vmbr0", "local:iso/a.iso")
+        values = manage.creation(new, "105")
+        self.assertEqual((values["scsi0"], values["net0"], values["boot"]), ("zfs:32,discard=on,iothread=1", "virtio,bridge=vmbr0,firewall=1", "order=scsi0;ide2;net0"))
+        self.assertFalse({"bios", "tpmstate0", "vga"} & set(values))
+        self.assertEqual(manage.creation(replace(new, qcow2=True), "105")["scsi0"], "zfs:32,format=qcow2,discard=on,iothread=1")
+        everything = frozenset({"images"})
+        self.assertEqual([s.name for s in manage.Place("pve", (manage.Storage("local", everything, 1, "dir"), manage.Storage("rapido", everything, 1, "lvmthin"))).keeping("images")],
+                         ["rapido", "local"])
+        values = manage.creation(replace(new, system="win11", bridge=""), "105")
+        self.assertEqual((values["bios"], values["tpmstate0"], values["sata0"], values["boot"]), ("ovmf", "zfs:1,version=v2.0", "zfs:32,discard=on", "order=sata0;ide2"))
+        values = manage.creation(replace(new, container=True, password="secreta", source="local:vztmpl/a.tar.zst"), "105")
+        self.assertEqual((values["hostname"], values["rootfs"], values["unprivileged"]), ("web", "zfs:32", 1))
+
+
+class ManageTest(ProxmoxCase):
+    ALL = dict.fromkeys(proxmox.MANAGE.split(), 1)
+
+    def test_what_each_token_can_do(self):
+        extra = {"snapshots", "backups", "clone", "delete", "settings"}
+        host = self.host()
+        self.assertFalse(host.list_vms()[0].can & extra or host.can_make)
+        self.server.permissions, host = {"/": self.ALL}, open_host(self.uri)
+        self.server.resources = [VM, {**BOX, "template": 1}]
+        box, vm = host.list_vms()
+        self.assertTrue(vm.can > extra and host.can_make)
+        self.assertEqual(box.can, extra - {"snapshots"})
+        self.assertIn(proxmox.MANAGE, proxmox.SETUP)
+
+    def test_snapshots(self):
+        host, path = self.host(), "/nodes/pve/qemu/100/snapshot"
+        self.server.replies["GET", path] = [
+            {"name": "current", "parent": "dos"}, {"name": "dos", "parent": "uno", "snaptime": 20, "vmstate": 1}, {"name": "uno", "snaptime": 10, "description": "x\n"}]
+        one, two = host.snapshots("100")
+        self.assertEqual((one.name, one.description, one.state, one.current, two.parent, two.state, two.current),
+                         ("uno", "x", "disks", False, "uno", "running", True))
+        host.take_snapshot("100", "uno", "nota", True)
+        host.take_snapshot("100", "Año nuevo", "")
+        host.restore_snapshot("100", "uno")
+        host.delete_snapshot("100", "uno")
+        self.assertEqual(self.sent(), [
+            ("POST", "/qemu/100/snapshot", {"snapname": "uno_2", "description": "uno\nnota", "vmstate": "1"}),
+            ("POST", "/qemu/100/snapshot", {"snapname": "Ano_nuevo", "description": "Año nuevo"}),
+            ("POST", "/qemu/100/snapshot/uno/rollback", {}), ("DELETE", "/qemu/100/snapshot/uno", {})])
+
+    def test_backups(self):
+        host, seen = self.host(), []
+        self.server.replies = {
+            ("GET", "/nodes/pve2/storage"): [{"storage": "nas", "content": "backup,iso", "avail": 5 * 2**30, "active": 1}, {"storage": "roto", "content": "backup", "active": 0}],
+            ("GET", "/nodes/pve2/storage/nas/content"): [{"volid": "nas:backup/a", "ctime": 1, "size": 9}, {"volid": "nas:backup/b", "ctime": 2, "size": 9, "protected": 1}],
+            ("GET", "/cluster/nextid"): "200"}
+        self.server.configs = {101: BOXED}
+        places, found = host.backups("101")
+        self.assertEqual(([p.name for p in places], [(b.volume, b.protected) for b in found]), (["nas"], [("nas:backup/b", True), ("nas:backup/a", False)]))
+        host.back_up("101", "nas", "50 {{a}}\nx", True, seen.append)
+        self.assertEqual(host.restore_backup("101", "nas:backup/a"), "101")
+        self.assertEqual(host.restore_backup("101", "nas:backup/a", True), "200")
+        self.assertEqual(host.restore_backup("100", "nas:backup/c"), "100")
+        host.delete_backup("101", "nas:backup/a")
+        box = {"ostemplate": "nas:backup/a", "restore": "1", "storage": "local-lvm"}
+        self.assertEqual(self.sent(), [
+            ("POST", "/vzdump", {"vmid": "101", "storage": "nas", "mode": "stop", "compress": "zstd", "notes-template": "50 { {a}}\\nx"}),
+            ("POST", "/lxc", {"vmid": "101", "force": "1", **box}), ("POST", "/lxc", {"vmid": "200", "unique": "1", **box}),
+            ("POST", "/qemu", {"vmid": "100", "force": "1", "archive": "nas:backup/c"}), ("DELETE", "/storage/nas/content/nas%3Abackup%2Fa", {})])
+
+    def test_progress_and_cancel(self):
+        host, seen, task = self.host(), [], "/nodes/pve2/tasks/UPID%3Apve2%3A0001%3A0002%3A0003%3Aaccion%3A1%3Aana%40pve%21app%3A"
+        going = {"status": "running"}
+        self.server.replies = {("GET", f"{task}/status"): Queue([going, going, {"status": "stopped", "exitstatus": "unexpected status"}]),
+                               ("GET", f"{task}/log"): Queue([[{"n": 1, "t": "INFO:   7% (1 GiB of 9 GiB)"}, {"n": 2, "t": "fin"}], [{"n": 3, "t": "transferred 4 GiB (52.5%)"}]])}
+        with mock.patch("boxemu.proxmox_manage.time.sleep"), self.assertRaises(Cancelled):
+            host.back_up("100", "nas", progress=seen.append, cancelled=lambda: len(seen) > 0)
+        self.assertEqual(seen, [7, 52.5])
+        self.assertEqual([m for m, *_ in self.sent()], ["POST", "DELETE"])  # se cancela una sola vez
+
+    def test_clone_and_delete(self):
+        host = self.host()
+        self.server.replies["GET", "/cluster/nextid"], self.server.current = "200", {"name": "Servidor web", "status": "stopped"}
+        self.assertTrue(host.linked_clone_problem("100"))
+        self.assertEqual((host.clone("100", "Mi copia"), host.linked_clone("101", "b")), ("200", "200"))
+        with self.assertRaisesRegex(BackendError, "Servidor web"):  # el número es ahora de otra
+            host.delete("100", True, name="la de antes")
+        host.delete("100", True, name="Servidor web")
+        self.assertEqual(self.sent(), [("POST", "/qemu/100/clone", {"newid": "200", "full": "1", "name": "Mi-copia"}),
+                                       ("POST", "/lxc/101/clone", {"newid": "200", "full": "0", "hostname": "b"}), ("DELETE", "/qemu/100", {"purge": "1"})])
+
+    def test_reconfigure(self):
+        host = self.host()
+        self.server.configs, self.server.replies = {100: CONFIG, 101: BOXED}, {("GET", "/nodes/pve/storage"): [], ("GET", "/nodes/pve/network"): [{"iface": "vmbr0"}],
+                                                                              ("GET", "/nodes/pve/qemu/100/pending"): [{"key": "cores", "value": 2, "pending": 4}]}
+        config, place = host.configuration("100")
+        self.assertEqual(place.bridges, ("vmbr0",))
+        old = manage.read_setup(config, False)
+        cd, disk, loose = old.drives
+        self.assertTrue(host.reconfigure("100", config, replace(old, cpus=8, drives=(cd, replace(disk, gib=40)))))
+        self.assertEqual(self.sent(), [("POST", "/qemu/100/config", {"cores": "4", "digest": "abc"}), ("PUT", "/qemu/100/resize", {"disk": "scsi0", "size": "40G"}),
+                                       ("POST", "/qemu/100/config", {"delete": "unused0"})])
+        self.server.seen.clear()
+        self.assertFalse(host.reconfigure("101", BOXED, replace(manage.read_setup(BOXED, True), memory=1024)))
+        self.assertEqual(self.sent(), [("PUT", "/lxc/101/config", {"memory": "1024"})])
+
+    def test_number_taken_meanwhile(self):
+        host, made = self.host(), []
+
+        def make(number):
+            made.append(number)
+            if len(made) == 1:
+                raise BackendError("unable to create CT 101 - VM 101 already exists on node 'pve'")
+        self.server.replies["GET", "/cluster/nextid"] = Queue(["101", "102"])
+        self.assertEqual((host._numbered(make), made), ("102", ["101", "102"]))
+
+    def test_create(self):
+        host = self.host()
+        self.server.replies["GET", "/cluster/nextid"] = "101"
+        self.assertEqual(host.create(manage.NewGuest("pve2", "correo", True, 1, 512, "zfs", 4, "vmbr0", "local:vztmpl/a", password="secreta")), "101")
+        (_, create, values), (_, start, _) = self.sent()
+        self.assertEqual((create, values["vmid"], values["password"], start), ("/lxc", "101", "secreta", "/lxc/101/status/start"))
+
+
 class ScreenTest(ProxmoxCase):
     def setUp(self):
         super().setUp()
@@ -444,6 +652,43 @@ class ScreenTest(ProxmoxCase):
             self.assertTrue(gui.wait_for(lambda: not window._polling))
             window.close()
             self.assertTrue(window._closing)
+
+    def test_slow_reconnection(self):
+        """Mientras se está abriendo, los sondeos no la cortan para empezar otra: con una red lenta no acabaría nunca."""
+        try:
+            from tests import test_qtviewer as gui
+        except unittest.SkipTest as exc:
+            self.skipTest(str(exc))
+        viewer = gui.qtviewer
+        del self.server.current["spice"]
+        settings = gui.QSettings(str(self.folder / "v.ini"), gui.QSettings.IniFormat)
+        with mock.patch.object(viewer, "QSettings", lambda *_: settings), mock.patch.object(viewer.QMessageBox, "warning") as told:
+            window = viewer.VMWindow(self.host(), "100")
+            self.addCleanup(window._quit)
+            self.addCleanup(self.server.gate.set)
+            window.show()
+            self.assertTrue(gui.wait_for(lambda: window._reached and self.server.screens))
+            window.timer.stop()
+            self.server.gate.clear()
+            self.server.screens[0].sock.shutdown(2)
+            self.assertTrue(gui.wait_for(lambda: len(self.server.entered) == 2))
+            for _ in range(3):
+                gui.wait_for(lambda: not window._polling)
+                window._poll()
+            gui.wait_for(lambda: not window._polling)
+            gui.wait_for(lambda: False, 300)
+            self.assertEqual((len(self.server.entered), window._lost), (2, True))
+            window._opening -= window.PATIENCE + 1  # si se queda a medias, sí se prueba con otra
+            window._poll()
+            self.assertTrue(gui.wait_for(lambda: len(self.server.entered) == 3))
+            self.server.gate.set()
+            self.assertTrue(gui.wait_for(lambda: not window._lost))
+            self.server.gate.clear()
+            window.reconnect()  # a mano también, aunque haya una abierta
+            self.assertTrue(gui.wait_for(lambda: len(self.server.entered) == 4 and window.screen.vnc))
+            window.reconnect()  # y aunque la anterior siga a medias
+            self.assertTrue(gui.wait_for(lambda: len(self.server.entered) == 5))
+            told.assert_not_called()
 
     def test_vnc_refused(self):
         host = self.host()
@@ -574,6 +819,76 @@ class DialogTest(ProxmoxCase):
         self.assertTrue(self.gui.wait_for(self.posts))
         self.assertEqual(self.posts()[0][0], "/nodes/pve2/lxc/101/status/start")
         self.assertTrue(self.gui.wait_for(lambda: not window._busy))
+
+    def test_managing_from_the_window(self):
+        from boxemu.ui import main_window, proxmox_dialog
+        s = self.server
+        s.permissions, s.configs = {"/": dict.fromkeys(proxmox.MANAGE.split(), 1)}, {100: CONFIG, 101: BOXED}
+        s.replies = {("GET", "/nodes/pve2/storage"): [{"storage": "nas", "content": "backup,images,rootdir,iso,vztmpl", "avail": 5 * 2**30}],
+                     ("GET", "/nodes/pve2/storage/nas/content"): [{"volid": "nas:vztmpl/debian.tar.zst", "ctime": 5, "size": 2**30}],
+                     ("GET", "/nodes/pve2/network"): [{"iface": "vmbr0"}], ("GET", "/nodes"): [{"node": "pve2", "status": "online"}], ("GET", "/cluster/nextid"): "300",
+                     ("GET", "/nodes/pve2/lxc/101/snapshot"): [{"name": "antes", "snaptime": 5}, {"name": "current", "parent": "antes"}],
+                     ("GET", "/nodes/pve2/lxc/101/pending"): []}
+        self.host()
+        window = self.gui.MainWindow([self.uri])
+        self.addCleanup(window.deleteLater)
+        self.addCleanup(window.close)
+        window.show()
+        key, wait = (self.uri, "101"), self.gui.wait_for
+        self.assertTrue(wait(lambda: key in window.items))
+        window.go_to(key)
+        for name in ("settings", "clone", "backups", "delete", "start"):
+            self.assertTrue(window.actions_[name].isEnabled(), name)
+        self.assertFalse(window.actions_["export"].isEnabled())
+        # Instantáneas
+        window.tabs.setCurrentWidget(window.snaps)
+        self.assertTrue(wait(lambda: window.snaps.tree.topLevelItemCount()))
+        self.assertEqual((window.snaps.tree.topLevelItem(0).text(0), window.snaps.auto.isVisible()), ("antes", False))
+        window.snaps.take.emit(window.current_vm(), "uno", "", False)
+        self.assertTrue(wait(lambda: self.sent() and not window._busy))
+        self.assertEqual(self.sent()[0][1], "/lxc/101/snapshot")
+        # Configurar
+        s.seen.clear()
+
+        def change(dialog):
+            dialog.memory.setValue(1024)
+            dialog._drives.append(manage.Drive("", "nas", 2))
+            dialog._show()
+            self.assertFalse(dialog.box.button(dialog.box.StandardButton.Ok).isEnabled())  # falta la carpeta
+            dialog._drives[-1] = manage.Drive("", "nas", 2, mount="/mnt/x")
+            dialog._show()
+            self.assertTrue(dialog.box.button(dialog.box.StandardButton.Ok).isEnabled())
+            return True
+        with mock.patch.object(main_window.GuestSettingsDialog, "exec", change):
+            window.edit_vm("storage")
+            self.assertTrue(wait(lambda: self.sent() and not window._busy))
+        self.assertEqual(self.sent(), [("PUT", "/lxc/101/config", {"memory": "1024", "mp1": "nas:2,mp=/mnt/x"})])
+        # Respaldos
+        s.seen.clear()
+        window.show_backups()
+        dialog = window.findChild(proxmox_dialog.BackupsDialog)
+        self.assertTrue(wait(lambda: dialog.tree.topLevelItemCount() and dialog.new.isEnabled()))
+        self.assertTrue(dialog.back.isEnabled() and dialog.apart.isEnabled())
+        dialog.new.click()
+        self.assertTrue(wait(lambda: self.sent() and not window._busy))
+        self.assertEqual(self.sent()[0][1:], ("/vzdump", {"vmid": "101", "storage": "nas", "mode": "snapshot", "compress": "zstd"}))
+        # Crear un contenedor
+        s.seen.clear()
+        window.new_proxmox()
+        self.assertTrue(wait(lambda: window.findChild(proxmox_dialog.NewGuestDialog)))
+        dialog = window.findChild(proxmox_dialog.NewGuestDialog)
+        dialog.kind.setCurrentIndex(1)
+        self.assertTrue(wait(lambda: dialog.source.count()))
+        ok = dialog.box.button(dialog.box.StandardButton.Ok)
+        dialog.name.setText("nuevo")
+        dialog.password.setText("secreta")
+        self.assertFalse(ok.isEnabled())
+        dialog.again.setText("secreta")
+        self.assertTrue(ok.isEnabled())
+        ok.click()
+        self.assertTrue(wait(lambda: self.sent()))
+        self.assertEqual((self.sent()[0][1], self.sent()[0][2]["ostemplate"]), ("/lxc", "nas:vztmpl/debian.tar.zst"))
+        self.assertTrue(wait(lambda: not window._tasks))
 
 
 if __name__ == "__main__":

@@ -69,7 +69,8 @@ volumes. “Files…” browses it and copies files in and out; in “Disks and 
 says what it does not apply. Podman pods appear as a group that is started, shut down or deleted as a whole. File → Add connection also reaches Docker on another computer over SSH.
 
 File → Add connection → Proxmox VE shows the virtual machines and LXC containers of all the nodes of a server or cluster, with their
-usage, details and latest tasks, and starts, shuts down and restarts them. It uses an API token, which is kept in the system
+usage, details and latest tasks. It starts, shuts down, creates, configures, clones and deletes them, and makes their snapshots and
+backups, depending on the permissions you give it. It uses an API token, which is kept in the system
 keyring; the window shows how to create one with few permissions, or one that can only look. If the server has its own certificate,
 as Proxmox does by default, you check its fingerprint once and BoxEmu warns you if it changes.
 The display of the machines (VNC or SPICE) and the console of the containers open in BoxEmu's own window, always encrypted; “Open in
@@ -168,7 +169,7 @@ machine in an `.ova` for VirtualBox, VMware or another BoxEmu.
 
 In the shell of the server (node → Shell), as `root`:
 
-    pveum role add BoxEmu --privs "VM.Audit VM.PowerMgmt VM.Console Sys.Audit"
+    pveum role add BoxEmu --privs "VM.Audit VM.PowerMgmt VM.Console Sys.Audit VM.Snapshot VM.Backup VM.Clone VM.Allocate VM.Config.CPU VM.Config.Memory VM.Config.Disk VM.Config.CDROM VM.Config.Network VM.Config.Options VM.Config.HWType Datastore.Audit Datastore.AllocateSpace SDN.Use"
     pveum user add boxemu@pve
     pveum acl modify / --users boxemu@pve --roles BoxEmu
     pveum user token add boxemu@pve app --privsep 0
@@ -183,6 +184,15 @@ its own permissions: otherwise it connects but sees no machines.
 | `VM.PowerMgmt` | Start, shut down, restart and force off |
 | `VM.Console` | Open the display of the machines and the console of the containers |
 | `Sys.Audit` | Measure the processor against the whole node, and see the tasks started by others |
+| `VM.Snapshot` | Take, restore and delete snapshots |
+| `VM.Backup` | Make, see and delete backups. Restoring them also needs `VM.Allocate` |
+| `VM.Clone` and `VM.Allocate` | Clone. `VM.Allocate` alone also creates and deletes |
+| `VM.Config.*` | Change name, notes, processors, memory, disks, optical disc and network |
+| `Datastore.Audit` and `Datastore.AllocateSpace` | See the storages and save disks and backups in them |
+| `SDN.Use` | Connect to a network (Proxmox 8 or later; version 7 does not have it: remove it from the command) |
+
+**Only see and power**, without being able to change or delete anything: create the role with `"VM.Audit VM.PowerMgmt VM.Console Sys.Audit"`.
+BoxEmu only offers what the token can do.
 
 **Only look:** use the built-in `PVEAuditor` role. BoxEmu disables the actions, and the server refuses them anyway.
 
@@ -192,9 +202,9 @@ its own permissions: otherwise it connects but sees no machines.
 
 **Only some machines:** instead of `/`, give the permission on each one, for example `pveum acl modify /vms/100 --users boxemu@pve --roles BoxEmu`.
 
-**If you created the role for BoxEmu 0.29**, add the privilege for the display:
+**If you created the role with BoxEmu 0.31 or earlier**, give it the new permissions and wait a minute; the token stays the same:
 
-    pveum role modify BoxEmu --privs "VM.Audit VM.PowerMgmt VM.Console Sys.Audit"
+    pveum role modify BoxEmu --privs "VM.Audit VM.PowerMgmt VM.Console Sys.Audit VM.Snapshot VM.Backup VM.Clone VM.Allocate VM.Config.CPU VM.Config.Memory VM.Config.Disk VM.Config.CDROM VM.Config.Network VM.Config.Options VM.Config.HWType Datastore.Audit Datastore.AllocateSpace SDN.Use"
 
 ### Add the connection
 
@@ -228,6 +238,20 @@ device of type “Spice port” in Hardware. For the clipboard and the automatic
 
 “Open in browser” goes to the machine in the web page of Proxmox.
 
+### Manage
+
+| What | Where | Details |
+|---|---|---|
+| Create | New → New in Proxmox | Machines with an ISO of the server, or containers with one of its templates. Both are uploaded or downloaded in the web page of Proxmox |
+| Settings | Settings | Name, notes, processors, memory, automatic start, disks, optical disc and network. While running, what cannot be applied at once waits until you shut it down and start it, and BoxEmu says so |
+| Disks | Settings → Storage | Add, enlarge and remove. One you remove stays “not in use”: you can connect it again or delete it forever |
+| Snapshots | “Snapshots” tab | For a running machine you can save the memory too. If you do not, it is left powered off when restored. The storage must allow them: LVM-thin, ZFS, Btrfs, Ceph, or qcow2 disks |
+| Backups | More → Backups | Made with the machine running or shutting it down. Restored over it, while powered off, or as a new one |
+| Clone | More → Clone | Powered off. A linked clone can only be made of a template |
+| Delete | More → Move to trash | In the trash it stays intact on the server. “Delete forever” erases it with its disks and keeps its backups |
+
+Snapshots do not replace backups: they are on the same disk as the machine.
+
 ### If something fails
 
 | What you see | What to check |
@@ -235,7 +259,9 @@ device of type “Spice port” in Hardware. For the clipboard and the automatic
 | It does not answer on port 8006 | The address, the firewall, and that you can open `https://server:8006` in the browser |
 | Proxmox did not accept the token | The ID is complete (`user@pve!name`), the secret is the right one, and the token has not expired |
 | It connects but shows no machines | “Privilege Separation”: the token needs its own permissions, or recreate it with `--privsep 0` |
-| The buttons are disabled | The token can only look: `VM.PowerMgmt` is missing |
+| The buttons are disabled or missing | The token lacks that permission: see the table of privileges. After changing them, BoxEmu takes up to a minute to notice |
+| No storages, ISO images or templates appear | `Datastore.Audit` and `Datastore.AllocateSpace` are missing, or that storage does not accept that content (Datacenter → Storage → Content) |
+| The storage does not allow snapshots | Containers in a folder (`local`) cannot have them: use LVM-thin, ZFS, Btrfs or Ceph, or make backups |
 | The token cannot open displays | `VM.Console` is missing: use the `pveum role modify` command above |
 | The display cannot be opened | With SPICE and containers, port 3128 of the server is closed or blocked |
 | The certificate changed | If you renewed it, remove the connection and add it again. If not, do not continue: someone may be impersonating the server |
@@ -278,6 +304,7 @@ its file, run the program again and add the language to `NAMES` in `boxemu/i18n.
 - `boxemu/incus.py`: LXC containers through the local API of Incus.
 - `boxemu/vnc.py` and `boxemu/ui/vnc_screen.py`: VNC client over websocket and its picture.
 - `boxemu/proxmox.py`: machines and containers of Proxmox VE through its API.
+- `boxemu/proxmox_manage.py` and `boxemu/ui/proxmox_dialog.py`: creating, configuring, backing up, cloning and deleting them.
 - `boxemu/isos.py`: list of official installation ISOs.
 - `boxemu/storage.py`: locations, connecting disks while running, and compacting.
 - `boxemu/media.py`: disks and images of all connections.
@@ -360,8 +387,9 @@ Pushing a `v1.2.3` tag that matches `__version__` builds, tests and publishes th
 - LXC containers: only Incus on this computer. Its virtual machines, snapshots, networks and storage do not appear, and LXD
   is not supported. A user in the “incus” group but not in “incus-admin” cannot forward ports. If Docker is on the same computer, its
   firewall may leave them without Internet: BoxEmu shows the command that allows it, but does not change the firewall itself.
-- Proxmox VE: machines seen by VNC have no clipboard, sound, files or USB. There are no settings, snapshots, backups or
-  creation yet, and a paused machine looks like a running one.
+- Proxmox VE: machines seen by VNC have no clipboard, sound, files or USB. ISO images and templates are not
+  uploaded, disks and machines are not moved between storages or nodes, and backups or snapshots are not scheduled: that is done in its web page.
+  A paused machine looks like a running one.
   Tried with version 9.3 and a single node. Without a keyring (`gir1.2-secret-1`), the token has to be typed again each time.
 - 3D acceleration (Settings → Display) is only for Linux machines on this computer's user connection. With it there is no
   preview, and you cannot save the state or take snapshots while running. The picture is as smooth as your monitor when

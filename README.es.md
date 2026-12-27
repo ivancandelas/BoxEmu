@@ -70,7 +70,8 @@ se respalda en un `.tar.gz` y se restaura en uno nuevo. Al crear un contenedor p
 formulario y dice qué no aplica. Los pods de Podman aparecen como un grupo que se enciende, apaga o elimina entero. Archivo → Añadir conexión también llega al Docker de otro equipo por SSH.
 
 Archivo → Añadir conexión → Proxmox VE muestra las máquinas virtuales y los contenedores LXC de todos los nodos de un servidor o
-clúster, con su consumo, sus detalles y sus últimas tareas, y los enciende, apaga y reinicia. Usa un token de API, que se guarda en el
+clúster, con su consumo, sus detalles y sus últimas tareas. Los enciende, apaga, crea, configura, clona y elimina, y
+hace sus instantáneas y respaldos, según los permisos que le des. Usa un token de API, que se guarda en el
 llavero del sistema; la ventana dice cómo crear uno con pocos permisos, o uno que solo pueda mirar. Si el servidor tiene un
 certificado propio, como hace Proxmox de fábrica, compruebas su huella una vez y BoxEmu te avisa si cambia.
 La pantalla de las máquinas (VNC o SPICE) y la consola de los contenedores se abren en la ventana propia de BoxEmu, siempre con cifrado;
@@ -170,7 +171,7 @@ una máquina apagada en un `.ova` para VirtualBox, VMware u otro BoxEmu.
 
 En la terminal del servidor (nodo → Shell), como `root`:
 
-    pveum role add BoxEmu --privs "VM.Audit VM.PowerMgmt VM.Console Sys.Audit"
+    pveum role add BoxEmu --privs "VM.Audit VM.PowerMgmt VM.Console Sys.Audit VM.Snapshot VM.Backup VM.Clone VM.Allocate VM.Config.CPU VM.Config.Memory VM.Config.Disk VM.Config.CDROM VM.Config.Network VM.Config.Options VM.Config.HWType Datastore.Audit Datastore.AllocateSpace SDN.Use"
     pveum user add boxemu@pve
     pveum acl modify / --users boxemu@pve --roles BoxEmu
     pveum user token add boxemu@pve app --privsep 0
@@ -185,6 +186,15 @@ token: si no, conecta pero no ve ninguna máquina.
 | `VM.PowerMgmt` | Encender, apagar, reiniciar y forzar el apagado |
 | `VM.Console` | Abrir la pantalla de las máquinas y la consola de los contenedores |
 | `Sys.Audit` | Medir el procesador respecto a todo el nodo, y ver las tareas que iniciaron otros |
+| `VM.Snapshot` | Tomar, restaurar y eliminar instantáneas |
+| `VM.Backup` | Hacer, ver y eliminar respaldos. Restaurarlos pide también `VM.Allocate` |
+| `VM.Clone` y `VM.Allocate` | Clonar. `VM.Allocate` solo, además, crear y eliminar |
+| `VM.Config.*` | Cambiar nombre, notas, procesadores, memoria, discos, disco óptico y red |
+| `Datastore.Audit` y `Datastore.AllocateSpace` | Ver los almacenes y guardar en ellos discos y respaldos |
+| `SDN.Use` | Conectar a una red (Proxmox 8 o posterior; en la versión 7 no existe: quítalo de la orden) |
+
+**Solo ver y encender**, sin poder cambiar ni borrar nada: crea el rol con `"VM.Audit VM.PowerMgmt VM.Console Sys.Audit"`.
+BoxEmu solo ofrece lo que el token puede hacer.
 
 **Solo mirar:** usa el rol `PVEAuditor`, que ya viene con Proxmox. BoxEmu desactiva las acciones, y el servidor las rechaza de todos modos.
 
@@ -194,9 +204,9 @@ token: si no, conecta pero no ve ninguna máquina.
 
 **Solo algunas máquinas:** en vez de `/`, da el permiso en cada una, por ejemplo `pveum acl modify /vms/100 --users boxemu@pve --roles BoxEmu`.
 
-**Si creaste el rol para BoxEmu 0.29**, añade el privilegio de la pantalla:
+**Si creaste el rol con BoxEmu 0.31 o anterior**, dale los permisos nuevos y espera un minuto; no hay que cambiar el token:
 
-    pveum role modify BoxEmu --privs "VM.Audit VM.PowerMgmt VM.Console Sys.Audit"
+    pveum role modify BoxEmu --privs "VM.Audit VM.PowerMgmt VM.Console Sys.Audit VM.Snapshot VM.Backup VM.Clone VM.Allocate VM.Config.CPU VM.Config.Memory VM.Config.Disk VM.Config.CDROM VM.Config.Network VM.Config.Options VM.Config.HWType Datastore.Audit Datastore.AllocateSpace SDN.Use"
 
 ### Añadir la conexión
 
@@ -230,6 +240,20 @@ máquina: `spice-vdagent` en Linux, o el disco virtio-win en Windows.
 
 «Abrir en el navegador» va a la máquina en la página de Proxmox.
 
+### Administrar
+
+| Qué | Dónde | Detalles |
+|---|---|---|
+| Crear | Nueva → Nueva en Proxmox | Máquinas con una ISO del servidor, o contenedores con una de sus plantillas. Ambas se suben o descargan en la página de Proxmox |
+| Configurar | Configuración | Nombre, notas, procesadores, memoria, inicio automático, discos, disco óptico y red. Encendida, lo que no se pueda aplicar al momento espera a que la apagues y la enciendas, y BoxEmu lo dice |
+| Discos | Configuración → Almacenamiento | Añadir, agrandar y quitar. El que quitas queda «sin usar»: puedes conectarlo otra vez o eliminarlo para siempre |
+| Instantáneas | Pestaña «Instantáneas» | De una máquina encendida puedes guardar también la memoria. Si no la guardas, al restaurarla queda apagada. El almacén debe admitirlas: LVM-thin, ZFS, Btrfs, Ceph, o discos qcow2 |
+| Respaldos | Más → Respaldos | Se hacen con la máquina encendida o apagándola. Se restauran encima, con la máquina apagada, o en una nueva |
+| Clonar | Más → Clonar | Apagada. El clon enlazado solo se puede hacer de una plantilla |
+| Eliminar | Más → Mover a la papelera | En la papelera sigue intacta en el servidor. «Eliminar para siempre» la borra con sus discos y conserva sus respaldos |
+
+Las instantáneas no sustituyen a los respaldos: están en el mismo disco que la máquina.
+
 ### Si algo falla
 
 | Qué ves | Qué revisar |
@@ -237,7 +261,9 @@ máquina: `spice-vdagent` en Linux, o el disco virtio-win en Windows.
 | No responde en el puerto 8006 | La dirección, el cortafuegos, y que puedas abrir `https://servidor:8006` en el navegador |
 | Proxmox no aceptó el token | Que el ID esté completo (`usuario@pve!nombre`), que el secreto sea el correcto y que el token no haya caducado |
 | Conecta pero no muestra máquinas | «Privilege Separation»: el token necesita permisos propios, o créalo de nuevo con `--privsep 0` |
-| Los botones están desactivados | El token solo puede mirar: falta `VM.PowerMgmt` |
+| Los botones están desactivados o no aparecen | El token no tiene ese permiso: mira la tabla de privilegios. Al cambiarlos, BoxEmu tarda hasta un minuto en verlo |
+| No aparecen almacenes, ISO o plantillas | Faltan `Datastore.Audit` y `Datastore.AllocateSpace`, o ese almacén no admite ese contenido (Datacenter → Storage → Content) |
+| El almacén no admite instantáneas | Los contenedores en una carpeta (`local`) no las admiten: usa LVM-thin, ZFS, Btrfs o Ceph, o haz respaldos |
 | El token no puede abrir pantallas | Falta `VM.Console`: usa la orden `pveum role modify` de arriba |
 | No se puede abrir la pantalla | Con SPICE y contenedores, el puerto 3128 del servidor está cerrado o bloqueado |
 | El certificado cambió | Si lo renovaste, quita la conexión y añádela otra vez. Si no, no sigas: alguien puede estar suplantando al servidor |
@@ -279,6 +305,7 @@ su archivo, vuelve a ejecutar el programa y añade el idioma a `NAMES` en `boxem
 - `boxemu/incus.py`: contenedores LXC por la API local de Incus.
 - `boxemu/vnc.py` y `boxemu/ui/vnc_screen.py`: cliente VNC por websocket y su imagen.
 - `boxemu/proxmox.py`: máquinas y contenedores de Proxmox VE por su API.
+- `boxemu/proxmox_manage.py` y `boxemu/ui/proxmox_dialog.py`: crearlos, configurarlos, respaldarlos, clonarlos y eliminarlos.
 - `boxemu/isos.py`: lista de ISO de instalación oficiales.
 - `boxemu/storage.py`: ubicaciones, conectar discos en caliente y compactar.
 - `boxemu/media.py`: discos e imágenes de todas las conexiones.
@@ -358,8 +385,9 @@ Al subir una etiqueta `v1.2.3` igual a `__version__` se construye, prueba y publ
 - Contenedores LXC: solo los de Incus en este equipo. No aparecen sus máquinas virtuales, instantáneas, redes ni almacenamiento, y no
   se admite LXD. Quien está en el grupo «incus» pero no en «incus-admin» no puede redirigir puertos. Si Docker está en el
   mismo equipo, su cortafuegos puede dejarlos sin Internet: BoxEmu muestra la orden que lo permite, pero no cambia el cortafuegos.
-- Proxmox VE: las máquinas que se ven por VNC no tienen portapapeles, sonido, archivos ni USB. Todavía sin configuración, instantáneas,
-  respaldos ni creación, y una máquina en pausa se ve como encendida. Probado con la versión 9.3 y un solo nodo. Sin llavero (`gir1.2-secret-1`), hay que escribir el token cada vez.
+- Proxmox VE: las máquinas que se ven por VNC no tienen portapapeles, sonido, archivos ni USB. No se suben ISO ni
+  plantillas, no se mueven discos ni máquinas entre almacenes o nodos, ni se programan respaldos o instantáneas: eso se hace en su página.
+  Una máquina en pausa se ve como encendida. Probado con la versión 9.3 y un solo nodo. Sin llavero (`gir1.2-secret-1`), hay que escribir el token cada vez.
 - La aceleración 3D (Configuración → Pantalla) es solo para máquinas Linux en la conexión de usuario de este equipo. Con ella
   no hay vista previa, ni se puede guardar el estado o tomar instantáneas encendida. La imagen es
   tan fluida como el monitor si el controlador gráfico sabe compartirla con la ventana; si no, se queda en unas 33 por segundo.
