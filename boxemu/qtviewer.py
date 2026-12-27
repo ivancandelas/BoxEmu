@@ -40,6 +40,7 @@ from .ui.frame import Frame, remember, wanted
 from .ui.icons import app_icon
 from .ui.spice_screen import Spice, SpiceScreen, on_signal
 from .ui.tasks import on_ui, run_async
+from .ui.vnc_screen import VncScreen
 from .ui.wayland import ShortcutInhibitor
 from .ui.widgets import confirm
 from .usb import UsbDevices, identify, question, role_question
@@ -65,15 +66,20 @@ class VMWindow(QMainWindow):
         self.remote = getattr(host, "by_ticket", False) is True  # Proxmox: sin libvirt; varias cosas se hacen en su página
         self.vm = first.vm if first else self._ask()
         self.own = own_name(host.uri, uuid) if self.remote else uuid
+        self.vnc = self.remote and not self.vm.is_container and not self.vm.spice
         self._authority = None
         self._reached = bool(first)
+        self._opening = self._again = False  # conectando; y si es un reintento que nadie pidió
         self._closing = self._busy = self._polling = self._lost = False
         self._note, self._note_end = "", 0.0
         self.usb = None
         self.inhibitor, self._captured = None, False
         self.settings = QSettings("boxemu", "boxemu")
         gl = not self.remote and host.direct_picture(uuid)
-        if first:
+        if self.vnc:  # no trae portapapeles, sonido, archivos ni USB
+            self.session = self.clipboard = self.transfers = self.microphone = None
+            self.screen = VncScreen()
+        elif first:
             self.session, self.clipboard, self.transfers = first.session, first.clipboard, first.transfers
             self.microphone = first.microphone
             used = {w.screen.monitor for w in self.group if w is not self}
@@ -95,9 +101,11 @@ class VMWindow(QMainWindow):
             self.microphone = Microphone(self.session, self._microphone_asked)
             self.microphone.allowed = self.settings.value(f"microphone/{self.own}", False, bool)
             self.audio = Spice.Audio.get(self.session, None)
-        self.transfers.progress.connect(self._sending)
-        self.transfers.finished.connect(self._sent)
-        self.transfers.cancelled.connect(lambda: self._sent(None))
+        if self.transfers:
+            self.transfers.progress.connect(self._sending)
+            self.transfers.finished.connect(self._sent)
+            self.transfers.cancelled.connect(lambda: self._sent(None))
+            self.screen.dropped.connect(self.send_files)
         self.screen.lost.connect(self._disconnected)
         self.screen.opened.connect(self._connected)
         self.screen.host_key.connect(self._host_key)
@@ -105,7 +113,6 @@ class VMWindow(QMainWindow):
         self.screen.hovered.connect(self._hovered)
         self._mouse_hint = QTimer(self, singleShot=True, interval=1500, timeout=self._explain_mouse)
         self.screen.mouse_mode.connect(self._mouse_mode)
-        self.screen.dropped.connect(self.send_files)
         self.screen.gl_failed.connect(self._gl_failed)
 
         self.area = QScrollArea(widget=self.screen, widgetResizable=True, frameShape=QFrame.NoFrame)
@@ -131,7 +138,7 @@ class VMWindow(QMainWindow):
         self.screen.setFocus()
         if not first:
             self._open()
-            if self._usb_slots():
+            if self._usb_slots() and not self.vnc:
                 try:
                     self._usb_devices()  # desde ya, por si hay dispositivos que se pasan solos
                 except GLib.Error:
@@ -148,11 +155,18 @@ class VMWindow(QMainWindow):
             return
         if not self.remote:
             return self.session.open_fd(-1)  # sin puerto de red: libvirt entrega un descriptor por canal
+        if self._opening:
+            return
+        self._opening = True
         self._say(tr("Connecting…"), 30000)
-        run_async(lambda: self.host.ticket(self.vm), self._enter, self._no_ticket)
+        run_async(lambda: (self.host.vnc if self.vnc else self.host.ticket)(self.vm), self._enter, self._no_ticket)
 
     def _enter(self, ticket):
         """Todo va cifrado y pasa por el puerto 3128 del servidor; solo se acepta el certificado que él mismo indicó."""
+        self._opening = False
+        if self.vnc:
+            sock, password, extra = ticket
+            return sock.close() if self._closing else self.screen.open(sock, password, extra)
         if self._closing:
             return
         owner = self.first or self  # la sesión es de la primera ventana
@@ -169,12 +183,15 @@ class VMWindow(QMainWindow):
         self.session.connect()
 
     def _no_ticket(self, exc):
+        self._opening = False
         if not self._closing:
+            again, self._again = self._again, False
             self._say("", 0)
             self._lost = True
             self.notice_text.setText(tr("Could not open the display: {exc}", exc=explain(exc).partition("\n")[0]))
             self._refresh()
-            QMessageBox.warning(self, tr("View display"), explain(exc))
+            if not again:
+                QMessageBox.warning(self, tr("View display"), explain(exc))
 
     def _channel(self, _session, channel):
         on_signal(channel, "open-fd", self._open_fd)
@@ -190,6 +207,7 @@ class VMWindow(QMainWindow):
     def _connected(self):
         for window in self.group:
             window._lost, window._reached = False, True
+        self._again = False
         if self.remote:  # una consola no repite lo que ya escribió: hasta pulsar algo se ve vacía
             self._say(tr("If the console looks empty, press Enter."), 15000) if self.vm.is_container else self._say("", 0)
         self._refresh()
@@ -202,7 +220,10 @@ class VMWindow(QMainWindow):
     def _disconnected(self):
         if not self._closing:
             self._lost = True
-            if self.remote:
+            if self.vnc:
+                self.notice_text.setText(tr("The picture was lost. The machine restarted, or the connection was cut.") if self._reached else
+                                         tr("Could not open the display: {exc}", exc=self.screen.reason))
+            elif self.remote:
                 self.notice_text.setText(tr(
                     "The picture was lost. The machine restarted, or it was opened in another window: it can only be viewed in one at a "
                     "time.") if self._reached else tr(
@@ -212,7 +233,7 @@ class VMWindow(QMainWindow):
 
     def reconnect(self):
         """SPICE admite un solo visor: recuperar la imagen aquí la quita de la otra ventana."""
-        self.session.disconnect()
+        self.screen.stop() if self.vnc else self.session.disconnect()
         QTimer.singleShot(500, lambda: self._open())
 
     # --- Partes de la ventana ----------------------------------------------------------
@@ -269,8 +290,8 @@ class VMWindow(QMainWindow):
                             self.screen.fit_guest)
         self.integrated = item(view, tr("Integrated title bar"), self.set_integrated, check=False)
         view.addSeparator()
-        item(view, tr("New window"), self.new_window, Qt.Key_N, "N")
-        sub = view.addMenu(tr("Monitor of the machine"))
+        window = item(view, tr("New window"), self.new_window, Qt.Key_N, "N")
+        monitors = sub = view.addMenu(tr("Monitor of the machine"))
         sub.aboutToShow.connect(partial(self._refill, sub, self._fill_monitors))
         item(view, tr("Fit the window to the machine's size"), self.fit_window, Qt.Key_A, "A")
         item(view, tr("Take screenshot…"), self.screenshot, Qt.Key_E, "E")
@@ -289,22 +310,25 @@ class VMWindow(QMainWindow):
             sub = devices.addMenu(title)
             own.append(sub.menuAction())
             sub.aboutToShow.connect(partial(self._refill, sub, fill))
-        item(devices, tr("USB…"), self.usb_dialog)
+        usb = item(devices, tr("USB…"), self.usb_dialog)
         own.append(item(devices, tr("Shared folders…"), self.shares_dialog))
         devices.addSeparator()
-        sub = devices.addMenu(tr("Shared clipboard"))
+        clipboard = sub = devices.addMenu(tr("Shared clipboard"))
         sub.aboutToShow.connect(partial(self._refill, sub, self._fill_clipboard))
-        item(devices, tr("Send files…"), self.choose_files)
-        item(devices, tr("Send folder…"), self.choose_folder)
+        files = item(devices, tr("Send files…"), self.choose_files)
+        folder = item(devices, tr("Send folder…"), self.choose_folder)
         devices.addSeparator()
         self.microphone_act = item(devices, tr("Let the machine use the microphone"), self.set_microphone,
-                                   check=self.microphone.allowed)
+                                   check=bool(self.microphone and self.microphone.allowed))
         devices.addSeparator()
         tools = item(devices, tr("Insert guest tools…"), self.tools_dialog)
         about = menu(tr("Help"))
         item(about, tr("Host key…"), self.help)
         item(about, tr("About BoxEmu"), self.about)
-        for act in (snapshots, self.pause_act, save, *own, tools) if self.remote else ():
+        away = [snapshots, self.pause_act, save, *own, tools] if self.remote else []
+        if self.vnc:
+            away += [monitors.menuAction(), window, usb, clipboard.menuAction(), files, folder, self.microphone_act, devices.menuAction()]
+        for act in away:
             act.setVisible(False)
             act.setEnabled(False)  # así tampoco responde su atajo
 
@@ -465,7 +489,7 @@ class VMWindow(QMainWindow):
         self.screen.set_dim(vm.state == PAUSED or self._lost)
         if self.remote:
             for key, button in self.buttons.items():
-                button.setVisible(key == "usb" and bool(self._usb_slots()))
+                button.setVisible(key == "usb" and not self.vnc and bool(self._usb_slots()))
             self.buttons["usb"].setToolTip(tr("Pass USB devices to the machine"))
             return
         limit = accel3d_limit(cfg) or self.host.snapshot_limit(cfg)
@@ -493,6 +517,9 @@ class VMWindow(QMainWindow):
         if self._closing:
             return
         self._refresh() if vm.active else self._quit()
+        if self.vnc and self._lost and self._reached and not self._closing and not self._opening:
+            self._again = True  # VNC no le quita la imagen a nadie: se vuelve a entrar solo, por ejemplo tras un reinicio
+            self._open()
 
     def _poll_failed(self, exc):
         self._polling = False
@@ -517,7 +544,9 @@ class VMWindow(QMainWindow):
             else:
                 for window in list(self.group):
                     window._quit()
-                if self.usb:
+                if self.vnc:
+                    self.screen.stop()
+                elif self.usb:
                     self.usb.close(self.session.disconnect, lambda: GLib.MainContext.default().iteration(False))
                 else:
                     self.session.disconnect()

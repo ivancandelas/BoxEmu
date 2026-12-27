@@ -1,4 +1,6 @@
 """Proxmox VE con un servidor HTTPS simulado y un llavero de mentira: nunca se toca el del usuario."""
+import base64
+import hashlib
 import http.server
 import json
 import os
@@ -21,6 +23,7 @@ from boxemu.containers import web_url
 from boxemu.backend import OFF, PAUSED, RUNNING, SAVED, BackendError
 from boxemu.hosts import open_host
 from boxemu.proxmox import ProxmoxHost, describe, make_uri
+from tests import test_vnc as fake
 
 SECRET = "12345678-aaaa-bbbb-cccc-1234567890ab"
 VM = {"type": "qemu", "vmid": 100, "node": "pve", "name": "Servidor web", "status": "running", "maxmem": 4 * 2**30, "mem": 2**30,
@@ -70,6 +73,10 @@ class FakeProxmox(http.server.BaseHTTPRequestHandler):
             data = s.configs.get(int(path.split("/")[4]), {})
         elif path.endswith("/status/current"):
             code, data = (200, s.current) if "/pve-ida/" not in path else (500, None)
+        elif path.endswith("/vncproxy"):
+            code, data = (200, {"port": "5900", "ticket": fake.PASSWORD, "cert": ""}) if s.console else (403, None)
+        elif path.endswith("/vncwebsocket"):
+            return self._screen(parse_qs(url.query))
         elif path.endswith("/spiceproxy"):
             code, data = (200, TICKET) if s.console else (403, None)
         elif path.endswith("/tasks"):
@@ -91,6 +98,16 @@ class FakeProxmox(http.server.BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(raw)))
         self.end_headers()
         self.wfile.write(raw)
+
+    def _screen(self, query):
+        s, key = self.server, self.headers["Sec-WebSocket-Key"]
+        good = query == {"port": ["5900"], "vncticket": [fake.PASSWORD]}
+        mark = base64.b64encode(hashlib.sha1((key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").encode()).digest()).decode()
+        self.connection.sendall(f"HTTP/1.1 {'101 Switching Protocols' if good else '401 No'}\r\nSec-WebSocket-Accept: {mark}\r\n\r\n".encode())
+        self.close_connection = True
+        if good:
+            s.screens.append(fake.Server(self.connection, paint=s.paint))
+            s.screens[-1].thread.join()
 
     do_GET = do_POST = _answer
 
@@ -124,6 +141,7 @@ class ProxmoxCase(unittest.TestCase):
         server.seen, server.resources, server.configs, server.tasks = [], [VM, BOX, NODE], {}, []
         server.permissions = {"/": {"VM.Audit": 1, "VM.PowerMgmt": 1}}
         server.current, server.result, server.old, server.console = {}, "OK", False, True
+        server.screens, server.paint = [], None
         threading.Thread(target=server.serve_forever, args=(0.02,), daemon=True).start()
         self.addCleanup(server.server_close)
         self.addCleanup(server.shutdown)
@@ -333,10 +351,7 @@ class ScreenTest(ProxmoxCase):
         command = host.window_command("100")
         self.assertEqual(command[-3:], ["-c", self.uri, "100"])
         self.assertNotIn(SECRET, " ".join(command))
-        del self.server.current["spice"]
-        with self.assertRaisesRegex(BackendError, "Abrir en el navegador"):
-            host.window_command("100")
-        self.assertEqual(host.window_command("101")[-1], "101")  # la consola de un contenedor siempre se puede
+        self.assertEqual(host.window_command("101")[-1], "101")
 
     @WITH_SPICE
     def test_secret_without_keyring_reaches_the_window(self):
@@ -379,6 +394,63 @@ class ScreenTest(ProxmoxCase):
 
     def test_page(self):
         self.assertEqual(web_url(describe(make_uri("pve.lan", "a@pve!b"), BOX, {})), "https://pve.lan:8006/#v1:0:=lxc%2F101")
+
+    def test_vnc_window(self):
+        try:
+            from tests import test_qtviewer as gui
+        except unittest.SkipTest as exc:
+            self.skipTest(str(exc))
+        viewer, vnc = gui.qtviewer, fake.vnc
+        del self.server.current["spice"]
+        red, blue = (0, 0, 255), (255, 0, 0)
+        self.server.paint = lambda s: s.update(
+            (0, 0, 64, 48, vnc.ZLIB, s.packed(fake.pixels(red, 64 * 48))), (0, 0, 8, 8, vnc.RAW, fake.pixels(blue, 64)),
+            (32, 32, 8, 8, vnc.COPY, bytes(4)), (1, 1, 8, 1, vnc.CURSOR, fake.pixels((255, 255, 255), 8) + b"\xf0"))
+        settings = gui.QSettings(str(self.folder / "v.ini"), gui.QSettings.IniFormat)
+        with mock.patch.object(viewer, "QSettings", lambda *_: settings), mock.patch.object(viewer.QMessageBox, "warning") as told:
+            window = viewer.VMWindow(self.host(), "100")
+            self.addCleanup(window._quit)
+            window.show()
+            screen, color = window.screen, lambda x, y: screen.image.pixelColor(x, y).getRgb()
+            self.assertTrue(gui.wait_for(lambda: screen._cursor and color(20, 20) == (255, 0, 0, 255)))  # el puntero llega antes que la imagen
+            self.assertTrue(window._reached and not window._lost)
+            self.assertEqual([color(20, 20), color(2, 2), color(34, 34)], [(255, 0, 0, 255), (0, 0, 255, 255), (0, 0, 255, 255)])
+            cursor, x, y = screen._cursor
+            self.assertEqual((x, y, cursor.pixelColor(0, 0).alpha(), cursor.pixelColor(7, 0).alpha()), (1, 0, 255, 0))
+            server = self.server.screens[0]
+            screen.send([0x1D, 0x38, 0x153])
+            screen.inputs.position(5, 6, 0, 1)
+            screen.inputs.button_press(4, 1)
+            self.assertTrue(gui.wait_for(lambda: len(server.of("pointer")) == 2))
+            self.assertEqual(server.of("key"), [(d, *k) for d, keys in ((1, range(3)), (0, range(2, -1, -1))) for k in
+                                                [((0xFFE3, 0x1D), (0xFFE9, 0x38), (0xFFFF, 0xD3))[n] for n in keys]])
+            self.assertEqual(server.of("pointer"), [(1, 5, 6), (9, 5, 6)])
+            self.assertTrue(gui.wait_for(lambda: server.of("resize")))  # la resolución de la ventana
+            self.assertFalse(any(a.isVisible() for a in (window.snapshot_act, window.microphone_act)))
+            self.assertTrue(window.buttons["usb"].isHidden())
+            server.sock.shutdown(2)  # como al reiniciarse la máquina: vuelve a entrar sola
+            self.assertTrue(gui.wait_for(lambda: window._lost))
+            self.assertIn("se cortó la conexión", window.notice_text.text())
+            window._poll()
+            self.assertTrue(gui.wait_for(lambda: len(self.server.screens) == 2 and not window._lost))
+            self.server.console = False
+            self.server.screens[1].sock.shutdown(2)
+            self.assertTrue(gui.wait_for(lambda: window._lost))
+            window._poll()
+            self.assertTrue(gui.wait_for(lambda: "VM.Console" in window.notice_text.text()))
+            told.assert_not_called()  # nadie lo pidió: solo se dice en la barra
+            window.reconnect()
+            self.assertTrue(gui.wait_for(lambda: told.called))
+            self.assertTrue(gui.wait_for(lambda: not window._polling))
+            window.close()
+            self.assertTrue(window._closing)
+
+    def test_vnc_refused(self):
+        host = self.host()
+        with mock.patch.object(fake, "PASSWORD", "caducado"), mock.patch.object(FakeProxmox, "_screen", lambda s, q: s.connection.sendall(
+                b"HTTP/1.1 401 permiso caducado\r\n\r\n") or setattr(s, "close_connection", True)):
+            with self.assertRaisesRegex(BackendError, "401 permiso caducado"):
+                host.vnc(host.look("100"))
 
     def test_window(self):
         try:

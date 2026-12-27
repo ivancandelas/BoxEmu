@@ -72,8 +72,8 @@ File → Add connection → Proxmox VE shows the virtual machines and LXC contai
 usage, details and latest tasks, and starts, shuts down and restarts them. It uses an API token, which is kept in the system
 keyring; the window shows how to create one with few permissions, or one that can only look. If the server has its own certificate,
 as Proxmox does by default, you check its fingerprint once and BoxEmu warns you if it changes.
-The machines whose display is SPICE and the console of the containers open in BoxEmu's own window, encrypted and through port 3128
-of the server; “Open in browser” takes you to any machine in the web page of Proxmox.
+The display of the machines (VNC or SPICE) and the console of the containers open in BoxEmu's own window, always encrypted; “Open in
+browser” takes you to any machine in the web page of Proxmox.
 The steps are in [Proxmox VE](#proxmox-ve).
 
 VirtualBox machines are started, paused, saved and shut down from BoxEmu; their settings are changed
@@ -158,8 +158,8 @@ machine in an `.ova` for VirtualBox, VMware or another BoxEmu.
 
 ### What you need
 
-- The address of the server or of any node of the cluster. From this computer you must reach port **8006** (API) and, for the display,
-  port **3128** (SPICE proxy).
+- The address of the server or of any node of the cluster. From this computer you must reach port **8006** and, only for SPICE
+  displays and the console of containers, port **3128**.
 - An API token of Proxmox. BoxEmu does not use your password.
 - A system keyring (GNOME Keyring, KWallet or KeePassXC) and `gir1.2-secret-1` to remember the token. Without them it works, but the
   token is only remembered until you close BoxEmu.
@@ -212,14 +212,21 @@ To change the address or the token, select the server in the list, choose “Rem
 
 ### See the display
 
-Proxmox creates machines with a display that is not SPICE. To see one in BoxEmu, in Proxmox go to the machine → Hardware → Display → SPICE
-(or run `qm set 100 --vga qxl`), then **shut it down and start it again**; a restart from inside is not enough. “SPICE dual monitor” and
-the following ones give it several monitors. To pass USB devices, add a USB device of type “Spice port” in Hardware.
+“View display” opens any machine that is on, and “Open terminal” the console of a container; if a console looks empty, press Enter. BoxEmu
+uses what the machine has in Hardware → Display:
 
-For the shared clipboard and the automatic resolution, install the guest tools inside the machine: `spice-vdagent` on Linux, or the
-virtio-win disc on Windows. The console of the LXC containers needs no changes; if it looks empty, press Enter.
+| Display in Proxmox | How it is seen | Port | What it offers |
+|---|---|---|---|
+| Default, Standard VGA, VMware… | VNC | 8006 | Picture, keyboard and mouse. Nothing to change. Several people can watch at once |
+| Serial terminal | VNC | 8006 | A text console |
+| SPICE, and VirtIO-GPU in recent versions | SPICE | 3128 | Also shared clipboard, sound, sending files, USB and several monitors |
 
-“Open in browser” goes to the machine in the web page of Proxmox, whatever its display is.
+To change to SPICE, choose it in Hardware → Display (or run `qm set 100 --vga qxl`), then **shut the machine down and start it again**; a
+restart from inside is not enough. “SPICE dual monitor” and the following ones give it several monitors. To pass USB devices, add a USB
+device of type “Spice port” in Hardware. For the clipboard and the automatic resolution, install the guest tools inside the machine:
+`spice-vdagent` on Linux, or the virtio-win disc on Windows.
+
+“Open in browser” goes to the machine in the web page of Proxmox.
 
 ### If something fails
 
@@ -230,7 +237,7 @@ virtio-win disc on Windows. The console of the LXC containers needs no changes; 
 | It connects but shows no machines | “Privilege Separation”: the token needs its own permissions, or recreate it with `--privsep 0` |
 | The buttons are disabled | The token can only look: `VM.PowerMgmt` is missing |
 | The token cannot open displays | `VM.Console` is missing: use the `pveum role modify` command above |
-| The display cannot be opened | Port 3128 of the server is closed or blocked |
+| The display cannot be opened | With SPICE and containers, port 3128 of the server is closed or blocked |
 | The certificate changed | If you renewed it, remove the connection and add it again. If not, do not continue: someone may be impersonating the server |
 | The picture was lost | The machine restarted or was opened elsewhere: choose “View it here” |
 
@@ -269,6 +276,7 @@ its file, run the program again and add the language to `NAMES` in `boxemu/i18n.
 - `boxemu/disks.py`: recognizes a disk that already exists.
 - `boxemu/cloudimages.py` and `download.py`: official cloud images, and checked downloads.
 - `boxemu/incus.py`: LXC containers through the local API of Incus.
+- `boxemu/vnc.py` and `boxemu/ui/vnc_screen.py`: VNC client over websocket and its picture.
 - `boxemu/proxmox.py`: machines and containers of Proxmox VE through its API.
 - `boxemu/isos.py`: list of official installation ISOs.
 - `boxemu/storage.py`: locations, connecting disks while running, and compacting.
@@ -352,7 +360,7 @@ Pushing a `v1.2.3` tag that matches `__version__` builds, tests and publishes th
 - LXC containers: only Incus on this computer. Its virtual machines, snapshots, networks and storage do not appear, and LXD
   is not supported. A user in the “incus” group but not in “incus-admin” cannot forward ports. If Docker is on the same computer, its
   firewall may leave them without Internet: BoxEmu shows the command that allows it, but does not change the firewall itself.
-- Proxmox VE: only SPICE displays are shown (Hardware → Display → SPICE), not the default one. There are no settings, snapshots, backups or
+- Proxmox VE: machines seen by VNC have no clipboard, sound, files or USB. There are no settings, snapshots, backups or
   creation yet, and a paused machine looks like a running one.
   Tried with version 9.3 and a single node. Without a keyring (`gir1.2-secret-1`), the token has to be typed again each time.
 - 3D acceleration (Settings → Display) is only for Linux machines on this computer's user connection. With it there is no

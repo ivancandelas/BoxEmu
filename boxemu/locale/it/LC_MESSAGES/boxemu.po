@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 20:11-0600\n"
+"POT-Creation-Date: 2026-12-26 20:56-0600\n"
 "Language: it\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1455,14 +1455,9 @@ msgstr "Il token funziona, ma non ha il permesso di vedere le macchine. Se è st
 msgid "To view the display, install {package}."
 msgstr "Per vedere lo schermo, installa {package}."
 
-msgid ""
-"BoxEmu only shows SPICE displays, and this machine uses another kind. To change it, in Proxmox go to Hardware → Display and choose SPICE; then shut the machine down and start it again.\n"
-"\n"
-"Meanwhile, use “Open in browser”."
-msgstr "BoxEmu mostra solo schermi SPICE e questa macchina ne usa un altro. Per cambiarlo, in Proxmox vai in Hardware → Display e scegli SPICE; poi spegni la macchina e riavviala.\n\nNel frattempo usa “Apri nel browser”."
-"BoxEmu mostra solo schermi SPICE e questa macchina ne usa un altro. Per cambiarlo, in Proxmox vai in Hardware → Display e scegli SPICE; poi spegni la macchina e riavviala.\n"
-"\n"
-"Nel frattempo usa “Apri nel browser”."
+#, python-brace-format
+msgid "Could not open the display: {exc}"
+msgstr "Impossibile aprire lo schermo: {exc}"
 
 msgid "The token cannot open displays: it lacks the VM.Console privilege. If you created the BoxEmu role, run this on the server:"
 msgstr "Il token non può aprire schermi: gli manca il privilegio VM.Console. Se hai creato il ruolo BoxEmu, esegui questo sul server:"
@@ -1479,10 +1474,6 @@ msgstr "Ctrl destro"
 msgid "Connecting…"
 msgstr "Collegamento…"
 
-#, python-brace-format
-msgid "Could not open the display: {exc}"
-msgstr "Impossibile aprire lo schermo: {exc}"
-
 msgid "View display"
 msgstr "Visualizza schermo"
 
@@ -1494,6 +1485,9 @@ msgstr "Accelerazione 3D"
 
 msgid "The graphics driver of this computer cannot show the picture of this machine. Shut it down and turn off 3D acceleration in Settings → Display."
 msgstr "Il driver grafico di questo computer non può mostrare l'immagine di questa macchina. Spegnila e disattiva l'accelerazione 3D in Impostazioni → Schermo."
+
+msgid "The picture was lost. The machine restarted, or the connection was cut."
+msgstr "L’immagine è andata persa. La macchina è stata riavviata o la connessione si è interrotta."
 
 msgid "The picture was lost. The machine restarted, or it was opened in another window: it can only be viewed in one at a time."
 msgstr "L’immagine è andata persa. La macchina è stata riavviata o aperta in un’altra finestra: si può vedere solo in una alla volta."
@@ -5977,6 +5971,15 @@ msgstr ""
 "Premilo da solo per rilasciare tastiera e mouse.\n"
 "\n"
 "Con un altro tasto: F schermo intero, C modalità in scala, G adattamento automatico, A adatta finestra, E schermata, P pausa, T istantanea, S salva stato, H spegni, R riavvia, Canc Ctrl+Alt+Canc, Q chiudi."
+
+msgid "The server closed the connection."
+msgstr "Il server ha chiuso la connessione."
+
+msgid "The answer of the server was not understood."
+msgstr "La risposta del server non è stata compresa."
+
+msgid "The server asks for a kind of access that BoxEmu does not know."
+msgstr "Il server chiede un tipo di accesso che BoxEmu non conosce."
 
 #, python-brace-format
 #~ msgid ""

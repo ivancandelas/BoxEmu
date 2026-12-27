@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 20:11-0600\n"
+"POT-Creation-Date: 2026-12-26 20:56-0600\n"
 "Language: zh_CN\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1449,14 +1449,9 @@ msgstr "令牌有效，但没有查看虚拟机的权限。如果创建时启用
 msgid "To view the display, install {package}."
 msgstr "要查看屏幕，请安装 {package}。"
 
-msgid ""
-"BoxEmu only shows SPICE displays, and this machine uses another kind. To change it, in Proxmox go to Hardware → Display and choose SPICE; then shut the machine down and start it again.\n"
-"\n"
-"Meanwhile, use “Open in browser”."
-msgstr "BoxEmu 只能显示 SPICE 屏幕，而此虚拟机使用的是另一种。要更改，请在 Proxmox 中进入 Hardware → Display 并选择 SPICE，然后关闭虚拟机并重新启动。\n\n在此期间，请使用“在浏览器中打开”。"
-"BoxEmu 只能显示 SPICE 屏幕，而此虚拟机使用的是另一种。要更改，请在 Proxmox 中进入 Hardware → Display 并选择 SPICE，然后关闭虚拟机并重新启动。\n"
-"\n"
-"在此期间，请使用“在浏览器中打开”。"
+#, python-brace-format
+msgid "Could not open the display: {exc}"
+msgstr "无法打开显示画面：{exc}"
 
 msgid "The token cannot open displays: it lacks the VM.Console privilege. If you created the BoxEmu role, run this on the server:"
 msgstr "该令牌无法打开屏幕：缺少 VM.Console 权限。如果您创建了 BoxEmu 角色，请在服务器上运行："
@@ -1473,10 +1468,6 @@ msgstr "右 Ctrl"
 msgid "Connecting…"
 msgstr "正在连接…"
 
-#, python-brace-format
-msgid "Could not open the display: {exc}"
-msgstr "无法打开显示画面：{exc}"
-
 msgid "View display"
 msgstr "查看显示画面"
 
@@ -1488,6 +1479,9 @@ msgstr "3D 加速"
 
 msgid "The graphics driver of this computer cannot show the picture of this machine. Shut it down and turn off 3D acceleration in Settings → Display."
 msgstr "此计算机的显卡驱动无法显示该虚拟机的画面。请将其关机，并在“设置 → 显示”中关闭 3D 加速。"
+
+msgid "The picture was lost. The machine restarted, or the connection was cut."
+msgstr "画面已丢失。虚拟机已重启，或连接已中断。"
 
 msgid "The picture was lost. The machine restarted, or it was opened in another window: it can only be viewed in one at a time."
 msgstr "画面已丢失。虚拟机已重启，或已在另一个窗口中打开：一次只能在一个窗口中查看。"
@@ -5963,6 +5957,15 @@ msgstr ""
 "单独按下可释放键盘和鼠标。\n"
 "\n"
 "与其他键组合：F 全屏，C 缩放模式，G 自动适应，A 适应窗口，E 截屏，P 暂停，T 快照，S 保存状态，H 关机，R 重启，Del Ctrl+Alt+Del，Q 关闭。"
+
+msgid "The server closed the connection."
+msgstr "服务器关闭了连接。"
+
+msgid "The answer of the server was not understood."
+msgstr "无法识别服务器的响应。"
+
+msgid "The server asks for a kind of access that BoxEmu does not know."
+msgstr "服务器要求的访问方式 BoxEmu 不支持。"
 
 #, python-brace-format
 #~ msgid ""

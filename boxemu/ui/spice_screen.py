@@ -90,7 +90,8 @@ class SpiceScreen(QWidget):
         self.main = self.inputs = self.display = self.cursor_channel = None
         self._resize = QTimer(self, singleShot=True, interval=400, timeout=self.resize_guest)
         self._session, self._signals = session, []
-        self._on(session, "channel-new", self._channel)
+        if session:
+            self._on(session, "channel-new", self._channel)
 
     # --- Canales ---------------------------------------------------------------
     def _on(self, obj, name, callback):

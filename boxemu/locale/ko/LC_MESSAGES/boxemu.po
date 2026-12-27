@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 20:11-0600\n"
+"POT-Creation-Date: 2026-12-26 20:56-0600\n"
 "Language: ko\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1449,14 +1449,9 @@ msgstr "토큰은 작동하지만 머신을 볼 권한이 없습니다. “Privi
 msgid "To view the display, install {package}."
 msgstr "화면을 보려면 {package}을(를) 설치하세요."
 
-msgid ""
-"BoxEmu only shows SPICE displays, and this machine uses another kind. To change it, in Proxmox go to Hardware → Display and choose SPICE; then shut the machine down and start it again.\n"
-"\n"
-"Meanwhile, use “Open in browser”."
-msgstr "BoxEmu는 SPICE 화면만 표시하며 이 머신은 다른 종류를 사용합니다. 바꾸려면 Proxmox의 Hardware → Display에서 SPICE를 선택한 뒤 머신을 종료했다가 다시 시작하세요.\n\n그동안은 “브라우저에서 열기”를 사용하세요."
-"BoxEmu는 SPICE 화면만 표시하며 이 머신은 다른 종류를 사용합니다. 바꾸려면 Proxmox의 Hardware → Display에서 SPICE를 선택한 뒤 머신을 종료했다가 다시 시작하세요.\n"
-"\n"
-"그동안은 “브라우저에서 열기”를 사용하세요."
+#, python-brace-format
+msgid "Could not open the display: {exc}"
+msgstr "디스플레이를 열 수 없습니다: {exc}"
 
 msgid "The token cannot open displays: it lacks the VM.Console privilege. If you created the BoxEmu role, run this on the server:"
 msgstr "이 토큰으로는 화면을 열 수 없습니다. VM.Console 권한이 없습니다. BoxEmu 역할을 만들었다면 서버에서 다음을 실행하세요:"
@@ -1473,10 +1468,6 @@ msgstr "오른쪽 Ctrl"
 msgid "Connecting…"
 msgstr "연결 중…"
 
-#, python-brace-format
-msgid "Could not open the display: {exc}"
-msgstr "디스플레이를 열 수 없습니다: {exc}"
-
 msgid "View display"
 msgstr "디스플레이 보기"
 
@@ -1488,6 +1479,9 @@ msgstr "3D 가속"
 
 msgid "The graphics driver of this computer cannot show the picture of this machine. Shut it down and turn off 3D acceleration in Settings → Display."
 msgstr "이 컴퓨터의 그래픽 드라이버로는 이 머신의 화면을 표시할 수 없습니다. 머신을 종료하고 설정 → 디스플레이에서 3D 가속을 끄세요."
+
+msgid "The picture was lost. The machine restarted, or the connection was cut."
+msgstr "화면이 끊겼습니다. 머신이 다시 시작되었거나 연결이 끊어졌습니다."
 
 msgid "The picture was lost. The machine restarted, or it was opened in another window: it can only be viewed in one at a time."
 msgstr "화면이 끊겼습니다. 머신이 다시 시작되었거나 다른 창에서 열렸습니다. 한 번에 한 창에서만 볼 수 있습니다."
@@ -5963,6 +5957,15 @@ msgstr ""
 "이 키만 누르면 키보드와 마우스가 해제됩니다.\n"
 "\n"
 "다른 키와 함께 누르면: F 전체 화면, C 크기 조정 모드, G 자동 맞춤, A 창 맞추기, E 스크린샷, P 일시 중지, T 스냅샷, S 상태 저장, H 종료, R 다시 시작, Del Ctrl+Alt+Del, Q 닫기."
+
+msgid "The server closed the connection."
+msgstr "서버가 연결을 닫았습니다."
+
+msgid "The answer of the server was not understood."
+msgstr "서버의 응답을 이해할 수 없습니다."
+
+msgid "The server asks for a kind of access that BoxEmu does not know."
+msgstr "서버가 BoxEmu가 모르는 접근 방식을 요구합니다."
 
 #, python-brace-format
 #~ msgid ""

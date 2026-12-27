@@ -18,7 +18,7 @@ import time
 from dataclasses import dataclass
 from urllib.parse import quote, urlencode, urlsplit
 
-from . import launcher
+from . import launcher, vnc
 from .backend import OFF, PAUSED, RUNNING, SAVED, BackendError
 from .domxml import guess_os
 from .external import External
@@ -239,6 +239,7 @@ class Guest(External):
     container: bool = False
     max_memory: int = 0  # bytes
     config: Devices = Devices()
+    spice: bool = False  # solo se sabe encendida
 
     ports = networks = mounts = ()
     previews = False  # Proxmox no da la imagen de la pantalla ni el texto de la consola
@@ -298,7 +299,7 @@ def describe(uri, data: dict, config: dict, allowed=("start", "shutdown", "reset
     return Guest(uri, str(data["vmid"]), data.get("name") or str(data["vmid"]), state, SCHEME,
                  "linux" if box else known or guess_os(data.get("name", "")) or "other", frozenset(can), tuple(blocks),
                  node=data["node"], container=box, max_memory=data.get("maxmem", 0),
-                 config=Devices(sum(1 for k, v in config.items() if re.fullmatch(r"usb\d+", k) and "spice" in str(v))))
+                 spice=bool(data.get("spice")), config=Devices(sum(1 for k, v in config.items() if re.fullmatch(r"usb\d+", k) and "spice" in str(v))))
 
 
 class ProxmoxHost:
@@ -466,18 +467,31 @@ class ProxmoxHost:
             gi.require_version("SpiceClientGLib", "2.0")
         except (ImportError, ValueError):
             raise BackendError(tr("To view the display, install {package}.", package="gir1.2-spiceclientgtk-3.0")) from None
-        guest = self.get(uuid)
-        if not guest.container and not self._request("GET", self._path(guest, "/status/current")).get("spice"):
-            raise BackendError(tr("BoxEmu only shows SPICE displays, and this machine uses another kind. To change it, in Proxmox go to "
-                                  "Hardware → Display and choose SPICE; then shut the machine down and start it again.\n\nMeanwhile, use "
-                                  "“Open in browser”."))
         lent = lend_secret(self.uri)
         return launcher.command("qtviewer", "-c", self.uri, *(("--secret-file", lent) if lent else ()), uuid, detached=True)
 
     def ticket(self, guest: Guest) -> dict:
-        """Pase para conectarse a la pantalla: vale unos segundos. Se entra por el mismo servidor de la conexión."""
+        """Pase para conectarse a la pantalla SPICE: vale unos segundos. Se entra por el mismo servidor de la conexión."""
+        return self._pass(guest, "/spiceproxy", proxy=self.host)
+
+    def vnc(self, guest: Guest) -> tuple:
+        """La pantalla de las que no usan SPICE, por el mismo puerto que lo demás: (conexión abierta, contraseña, lo ya recibido)."""
+        given = self._pass(guest, "/vncproxy", websocket=1)
+        conn = self._connect()
         try:
-            return self._request("POST", self._path(guest, "/spiceproxy"), proxy=self.host)
+            conn.connect()  # aquí se comprueba el certificado
+            query = urlencode({"port": given["port"], "vncticket": given["ticket"]})
+            extra = vnc.upgrade(conn.sock, f"{self.host}:{self.port}", f"/api2/json{self._path(guest, '/vncwebsocket')}?{query}",
+                                {"Authorization": f"PVEAPIToken={self.token}={self._secret or secret_of(self.uri)}"})
+            return conn.sock, given.get("password") or given["ticket"], extra
+        except (OSError, vnc.VncError) as exc:
+            conn.close()
+            raise BackendError(_unreachable(self.uri, exc) if isinstance(exc, OSError) else
+                               tr("Could not open the display: {exc}", exc=exc)) from None
+
+    def _pass(self, guest, what, **values) -> dict:
+        try:
+            return self._request("POST", self._path(guest, what), **values)
         except BackendError as exc:
             if CONSOLE not in str(exc):
                 raise

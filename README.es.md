@@ -73,8 +73,8 @@ Archivo → Añadir conexión → Proxmox VE muestra las máquinas virtuales y l
 clúster, con su consumo, sus detalles y sus últimas tareas, y los enciende, apaga y reinicia. Usa un token de API, que se guarda en el
 llavero del sistema; la ventana dice cómo crear uno con pocos permisos, o uno que solo pueda mirar. Si el servidor tiene un
 certificado propio, como hace Proxmox de fábrica, compruebas su huella una vez y BoxEmu te avisa si cambia.
-Las máquinas con pantalla SPICE y la consola de los contenedores se abren en la ventana propia de BoxEmu, con cifrado y por el puerto
-3128 del servidor; «Abrir en el navegador» te lleva a cualquier máquina en la página de Proxmox.
+La pantalla de las máquinas (VNC o SPICE) y la consola de los contenedores se abren en la ventana propia de BoxEmu, siempre con cifrado;
+«Abrir en el navegador» te lleva a cualquier máquina en la página de Proxmox.
 Los pasos están en [Proxmox VE](#proxmox-ve).
 
 Las máquinas de VirtualBox se inician, pausan, guardan y apagan desde BoxEmu; su configuración
@@ -160,8 +160,8 @@ una máquina apagada en un `.ova` para VirtualBox, VMware u otro BoxEmu.
 
 ### Qué necesitas
 
-- La dirección del servidor o de cualquier nodo del clúster. Desde este equipo hay que llegar al puerto **8006** (API) y, para la
-  pantalla, al **3128** (proxy de SPICE).
+- La dirección del servidor o de cualquier nodo del clúster. Desde este equipo hay que llegar al puerto **8006** y, solo para las
+  pantallas SPICE y la consola de los contenedores, al **3128**.
 - Un token de API de Proxmox. BoxEmu no usa tu contraseña.
 - Un llavero del sistema (GNOME Keyring, KWallet o KeePassXC) y `gir1.2-secret-1` para recordar el token. Sin ellos funciona, pero el
   token solo se recuerda hasta cerrar BoxEmu.
@@ -214,14 +214,21 @@ Para cambiar la dirección o el token, elige el servidor en la lista, pulsa «Qu
 
 ### Ver la pantalla
 
-Proxmox crea las máquinas con una pantalla que no es SPICE. Para ver una en BoxEmu, en Proxmox entra en la máquina → Hardware → Display →
-SPICE (o ejecuta `qm set 100 --vga qxl`), y después **apágala y vuelve a encenderla**; reiniciarla desde dentro no basta. «SPICE dual
-monitor» y las siguientes le dan varios monitores. Para pasar dispositivos USB, añade en Hardware un USB de tipo «Spice port».
+«Ver pantalla» abre cualquier máquina encendida, y «Abrir terminal», la consola de un contenedor; si una consola se ve vacía, pulsa Intro.
+BoxEmu usa lo que la máquina tenga en Hardware → Display:
 
-Para el portapapeles compartido y la resolución automática, instala las herramientas dentro de la máquina: `spice-vdagent` en Linux, o el
-disco virtio-win en Windows. La consola de los contenedores LXC no necesita cambios; si se ve vacía, pulsa Intro.
+| Pantalla en Proxmox | Cómo se ve | Puerto | Qué ofrece |
+|---|---|---|---|
+| Default, Standard VGA, VMware… | VNC | 8006 | Imagen, teclado y ratón. No hay que cambiar nada. Varias personas pueden verla a la vez |
+| Serial terminal | VNC | 8006 | Una consola de texto |
+| SPICE, y VirtIO-GPU en versiones recientes | SPICE | 3128 | Además, portapapeles compartido, sonido, envío de archivos, USB y varios monitores |
 
-«Abrir en el navegador» va a la máquina en la página de Proxmox, sea cual sea su pantalla.
+Para cambiar a SPICE, elígelo en Hardware → Display (o ejecuta `qm set 100 --vga qxl`), y después **apaga la máquina y vuelve a
+encenderla**; reiniciarla desde dentro no basta. «SPICE dual monitor» y las siguientes le dan varios monitores. Para pasar dispositivos
+USB, añade en Hardware un USB de tipo «Spice port». Para el portapapeles y la resolución automática, instala las herramientas dentro de la
+máquina: `spice-vdagent` en Linux, o el disco virtio-win en Windows.
+
+«Abrir en el navegador» va a la máquina en la página de Proxmox.
 
 ### Si algo falla
 
@@ -232,7 +239,7 @@ disco virtio-win en Windows. La consola de los contenedores LXC no necesita camb
 | Conecta pero no muestra máquinas | «Privilege Separation»: el token necesita permisos propios, o créalo de nuevo con `--privsep 0` |
 | Los botones están desactivados | El token solo puede mirar: falta `VM.PowerMgmt` |
 | El token no puede abrir pantallas | Falta `VM.Console`: usa la orden `pveum role modify` de arriba |
-| No se puede abrir la pantalla | El puerto 3128 del servidor está cerrado o bloqueado |
+| No se puede abrir la pantalla | Con SPICE y contenedores, el puerto 3128 del servidor está cerrado o bloqueado |
 | El certificado cambió | Si lo renovaste, quita la conexión y añádela otra vez. Si no, no sigas: alguien puede estar suplantando al servidor |
 | Se perdió la imagen | La máquina se reinició o se abrió en otro sitio: pulsa «Verla aquí» |
 
@@ -270,6 +277,7 @@ su archivo, vuelve a ejecutar el programa y añade el idioma a `NAMES` en `boxem
 - `boxemu/disks.py`: reconoce un disco que ya existe.
 - `boxemu/cloudimages.py` y `download.py`: imágenes de nube oficiales y descargas comprobadas.
 - `boxemu/incus.py`: contenedores LXC por la API local de Incus.
+- `boxemu/vnc.py` y `boxemu/ui/vnc_screen.py`: cliente VNC por websocket y su imagen.
 - `boxemu/proxmox.py`: máquinas y contenedores de Proxmox VE por su API.
 - `boxemu/isos.py`: lista de ISO de instalación oficiales.
 - `boxemu/storage.py`: ubicaciones, conectar discos en caliente y compactar.
@@ -350,7 +358,7 @@ Al subir una etiqueta `v1.2.3` igual a `__version__` se construye, prueba y publ
 - Contenedores LXC: solo los de Incus en este equipo. No aparecen sus máquinas virtuales, instantáneas, redes ni almacenamiento, y no
   se admite LXD. Quien está en el grupo «incus» pero no en «incus-admin» no puede redirigir puertos. Si Docker está en el
   mismo equipo, su cortafuegos puede dejarlos sin Internet: BoxEmu muestra la orden que lo permite, pero no cambia el cortafuegos.
-- Proxmox VE: solo se ven las pantallas SPICE (Hardware → Display → SPICE), no la de fábrica. Todavía sin configuración, instantáneas,
+- Proxmox VE: las máquinas que se ven por VNC no tienen portapapeles, sonido, archivos ni USB. Todavía sin configuración, instantáneas,
   respaldos ni creación, y una máquina en pausa se ve como encendida. Probado con la versión 9.3 y un solo nodo. Sin llavero (`gir1.2-secret-1`), hay que escribir el token cada vez.
 - La aceleración 3D (Configuración → Pantalla) es solo para máquinas Linux en la conexión de usuario de este equipo. Con ella
   no hay vista previa, ni se puede guardar el estado o tomar instantáneas encendida. La imagen es
