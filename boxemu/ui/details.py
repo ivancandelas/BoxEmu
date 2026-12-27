@@ -144,7 +144,7 @@ class Preview(QLabel):
         restyle(self, "mono", False)
         accel3d = not vm.is_container and vm.can is None and vm.config.accel3d
         self.setText(tr("There is no preview with 3D acceleration") if vm.state == RUNNING and accel3d
-                     else tr("Loading…") if vm.state == RUNNING and (vm.can is None or "show" in vm.can)
+                     else tr("Loading…") if vm.state == RUNNING and (vm.can is None or "show" in vm.can) and getattr(vm, "previews", True)
                      else tr("No picture: {state}", state=vm.text.lower()))
 
     def _current(self, key):

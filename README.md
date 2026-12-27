@@ -72,6 +72,9 @@ File → Add connection → Proxmox VE shows the virtual machines and LXC contai
 usage, details and latest tasks, and starts, shuts down and restarts them. It uses an API token, which is kept in the system
 keyring; the window shows how to create one with few permissions, or one that can only look. If the server has its own certificate,
 as Proxmox does by default, you check its fingerprint once and BoxEmu warns you if it changes.
+The machines whose display is SPICE and the console of the containers open in BoxEmu's own window, encrypted and through port 3128
+of the server; “Open in browser” takes you to any machine in the web page of Proxmox.
+The steps are in [Proxmox VE](#proxmox-ve).
 
 VirtualBox machines are started, paused, saved and shut down from BoxEmu; their settings are changed
 in VirtualBox. A QEMU started by hand also appears: it can always be terminated and, with
@@ -150,6 +153,95 @@ provide.
 File → “Import machine” copies machines from VirtualBox (`.ova`, `.ovf`, `.vbox`) and VMware (`.vmx`,
 `.ova`, `.ovf`). The original is not modified. Machine → “Export” does the opposite: it saves a powered-off
 machine in an `.ova` for VirtualBox, VMware or another BoxEmu.
+
+## Proxmox VE
+
+### What you need
+
+- The address of the server or of any node of the cluster. From this computer you must reach port **8006** (API) and, for the display,
+  port **3128** (SPICE proxy).
+- An API token of Proxmox. BoxEmu does not use your password.
+- A system keyring (GNOME Keyring, KWallet or KeePassXC) and `gir1.2-secret-1` to remember the token. Without them it works, but the
+  token is only remembered until you close BoxEmu.
+
+### Create the token
+
+In the shell of the server (node → Shell), as `root`:
+
+    pveum role add BoxEmu --privs "VM.Audit VM.PowerMgmt VM.Console Sys.Audit"
+    pveum user add boxemu@pve
+    pveum acl modify / --users boxemu@pve --roles BoxEmu
+    pveum user token add boxemu@pve app --privsep 0
+
+The last one shows the token ID (`boxemu@pve!app`) and its secret (`value`), which Proxmox does not show again. In the web page it is
+done in Datacenter → Permissions: Roles, Users, Permissions → Add and API Tokens. There, clear “Privilege Separation”, or give the token
+its own permissions: otherwise it connects but sees no machines.
+
+| Privilege | What it is for |
+|---|---|
+| `VM.Audit` | See the machines, their configuration and their usage. The only one required |
+| `VM.PowerMgmt` | Start, shut down, restart and force off |
+| `VM.Console` | Open the display of the machines and the console of the containers |
+| `Sys.Audit` | Measure the processor against the whole node, and see the tasks started by others |
+
+**Only look:** use the built-in `PVEAuditor` role. BoxEmu disables the actions, and the server refuses them anyway.
+
+    pveum user add viewer@pve
+    pveum acl modify / --users viewer@pve --roles PVEAuditor
+    pveum user token add viewer@pve app --privsep 0
+
+**Only some machines:** instead of `/`, give the permission on each one, for example `pveum acl modify /vms/100 --users boxemu@pve --roles BoxEmu`.
+
+**If you created the role for BoxEmu 0.29**, add the privilege for the display:
+
+    pveum role modify BoxEmu --privs "VM.Audit VM.PowerMgmt VM.Console Sys.Audit"
+
+### Add the connection
+
+1. File → Add connection → Proxmox VE. Type the server (`192.168.1.10`, `pve.example.com` or the address copied from the browser), the
+   token ID and the secret.
+2. If your computer does not know who signed the certificate, BoxEmu shows its SHA-256 fingerprint. Compare it with the one in node →
+   System → Certificates, or with this command, and accept it only if it is the same. The token is not sent before that:
+
+        openssl x509 -in /etc/pve/local/pve-ssl.pem -noout -fingerprint -sha256
+
+   If you uploaded your own certificate, the file is `/etc/pve/local/pveproxy-ssl.pem`.
+3. The server appears in the list on the left. One node is enough: the machines of the whole cluster are shown.
+
+To change the address or the token, select the server in the list, choose “Remove connection” and add it again. The machines are not touched.
+
+### See the display
+
+Proxmox creates machines with a display that is not SPICE. To see one in BoxEmu, in Proxmox go to the machine → Hardware → Display → SPICE
+(or run `qm set 100 --vga qxl`), then **shut it down and start it again**; a restart from inside is not enough. “SPICE dual monitor” and
+the following ones give it several monitors. To pass USB devices, add a USB device of type “Spice port” in Hardware.
+
+For the shared clipboard and the automatic resolution, install the guest tools inside the machine: `spice-vdagent` on Linux, or the
+virtio-win disc on Windows. The console of the LXC containers needs no changes; if it looks empty, press Enter.
+
+“Open in browser” goes to the machine in the web page of Proxmox, whatever its display is.
+
+### If something fails
+
+| What you see | What to check |
+|---|---|
+| It does not answer on port 8006 | The address, the firewall, and that you can open `https://server:8006` in the browser |
+| Proxmox did not accept the token | The ID is complete (`user@pve!name`), the secret is the right one, and the token has not expired |
+| It connects but shows no machines | “Privilege Separation”: the token needs its own permissions, or recreate it with `--privsep 0` |
+| The buttons are disabled | The token can only look: `VM.PowerMgmt` is missing |
+| The token cannot open displays | `VM.Console` is missing: use the `pveum role modify` command above |
+| The display cannot be opened | Port 3128 of the server is closed or blocked |
+| The certificate changed | If you renewed it, remove the connection and add it again. If not, do not continue: someone may be impersonating the server |
+| The picture was lost | The machine restarted or was opened elsewhere: choose “View it here” |
+
+### What is stored and how to revoke it
+
+The secret is in the system keyring, and the approved fingerprint in `~/.local/share/boxemu/proxmox.json`. The connection itself, without
+the secret, is in BoxEmu's settings. “Remove connection” deletes all three. To revoke the access on the server:
+
+    pveum user token remove boxemu@pve app
+    pveum user delete boxemu@pve
+    pveum role delete BoxEmu
 
 ## Languages
 
@@ -260,7 +352,8 @@ Pushing a `v1.2.3` tag that matches `__version__` builds, tests and publishes th
 - LXC containers: only Incus on this computer. Its virtual machines, snapshots, networks and storage do not appear, and LXD
   is not supported. A user in the “incus” group but not in “incus-admin” cannot forward ports. If Docker is on the same computer, its
   firewall may leave them without Internet: BoxEmu shows the command that allows it, but does not change the firewall itself.
-- Proxmox VE: there is no display, console, settings, snapshots, backups or creation yet, and a paused machine looks like a running one.
+- Proxmox VE: only SPICE displays are shown (Hardware → Display → SPICE), not the default one. There are no settings, snapshots, backups or
+  creation yet, and a paused machine looks like a running one.
   Tried with version 9.3 and a single node. Without a keyring (`gir1.2-secret-1`), the token has to be typed again each time.
 - 3D acceleration (Settings → Display) is only for Linux machines on this computer's user connection. With it there is no
   preview, and you cannot save the state or take snapshots while running. The picture is as smooth as your monitor when

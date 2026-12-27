@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 18:29-0600\n"
+"POT-Creation-Date: 2026-12-26 20:11-0600\n"
 "Language: ja\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1445,6 +1445,22 @@ msgstr "トークンにこの操作の権限がありません。{detail}"
 msgid "The token works, but it has no permission to see machines. If it was created with “Privilege separation”, give the token its own permissions."
 msgstr "トークンは有効ですが、マシンを表示する権限がありません。「Privilege separation」を有効にして作成した場合は、トークン自体に権限を付与してください。"
 
+#, python-brace-format
+msgid "To view the display, install {package}."
+msgstr "画面を表示するには {package} をインストールしてください。"
+
+msgid ""
+"BoxEmu only shows SPICE displays, and this machine uses another kind. To change it, in Proxmox go to Hardware → Display and choose SPICE; then shut the machine down and start it again.\n"
+"\n"
+"Meanwhile, use “Open in browser”."
+msgstr "BoxEmu が表示できるのは SPICE の画面だけで、このマシンは別の種類を使っています。変更するには、Proxmox の Hardware → Display で SPICE を選び、マシンをシャットダウンしてから起動し直してください。\n\nそれまでは「ブラウザーで開く」を使ってください。"
+"BoxEmu が表示できるのは SPICE の画面だけで、このマシンは別の種類を使っています。変更するには、Proxmox の Hardware → Display で SPICE を選び、マシンをシャットダウンしてから起動し直してください。\n"
+"\n"
+"それまでは「ブラウザーで開く」を使ってください。"
+
+msgid "The token cannot open displays: it lacks the VM.Console privilege. If you created the BoxEmu role, run this on the server:"
+msgstr "このトークンでは画面を開けません。VM.Console 権限がありません。BoxEmu ロールを作成した場合は、サーバーで次を実行してください:"
+
 msgid "In progress"
 msgstr "実行中"
 
@@ -1454,15 +1470,31 @@ msgstr "このマシンのタスクがないか、トークンにほかのユー
 msgid "Right Ctrl"
 msgstr "右 Ctrl"
 
+msgid "Connecting…"
+msgstr "接続中…"
+
 #, python-brace-format
 msgid "Could not open the display: {exc}"
 msgstr "画面を開けませんでした: {exc}"
+
+msgid "View display"
+msgstr "画面を表示"
+
+msgid "If the console looks empty, press Enter."
+msgstr "コンソールが空に見える場合は Enter を押してください。"
 
 msgid "3D acceleration"
 msgstr "3D アクセラレーション"
 
 msgid "The graphics driver of this computer cannot show the picture of this machine. Shut it down and turn off 3D acceleration in Settings → Display."
 msgstr "このコンピューターのグラフィックドライバーでは、このマシンの画面を表示できません。マシンをシャットダウンし、設定 → ディスプレイで 3D アクセラレーションをオフにしてください。"
+
+msgid "The picture was lost. The machine restarted, or it was opened in another window: it can only be viewed in one at a time."
+msgstr "画面が失われました。マシンが再起動したか、別のウィンドウで開かれました。一度に表示できるウィンドウは 1 つだけです。"
+
+#, python-brace-format
+msgid "Could not open the display. Check that this computer can reach port 3128 of {server}."
+msgstr "画面を開けませんでした。このコンピューターから {server} のポート 3128 に接続できるか確認してください。"
 
 msgid "The picture was lost. Most likely the machine was opened in another window: it can only be viewed in one at a time."
 msgstr "画面の表示が途切れました。別のウィンドウでマシンが開かれた可能性があります。表示できるのは一度に 1 つのウィンドウだけです。"
@@ -1652,6 +1684,9 @@ msgstr "全画面表示を終了"
 msgid "{name}, monitor {n}"
 msgstr "{name}、モニター {n}"
 
+msgid "Pass USB devices to the machine"
+msgstr "USB デバイスをマシンに接続"
+
 msgid "Empty drive"
 msgstr "空のドライブ"
 
@@ -1664,9 +1699,6 @@ msgstr "未接続"
 #, python-brace-format
 msgid "Adapter {i}: {value}"
 msgstr "アダプター {i}: {value}"
-
-msgid "Pass USB devices to the machine"
-msgstr "USB デバイスをマシンに接続"
 
 msgid "No folders"
 msgstr "フォルダーなし"
@@ -3613,9 +3645,6 @@ msgstr "起動"
 msgid "Start without display"
 msgstr "画面なしで起動"
 
-msgid "View display"
-msgstr "画面を表示"
-
 msgid "Open in browser"
 msgstr "ブラウザーで開く"
 
@@ -5019,9 +5048,6 @@ msgstr "「{name}」に接続するコンテナー:"
 
 msgid "Connect"
 msgstr "接続"
-
-msgid "Connecting…"
-msgstr "接続中…"
 
 msgid "Querying containers…"
 msgstr "コンテナーの情報を取得中…"

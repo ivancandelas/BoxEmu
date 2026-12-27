@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 18:29-0600\n"
+"POT-Creation-Date: 2026-12-26 20:11-0600\n"
 "Language: zh_CN\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1445,6 +1445,22 @@ msgstr "该令牌没有执行此操作的权限。{detail}"
 msgid "The token works, but it has no permission to see machines. If it was created with “Privilege separation”, give the token its own permissions."
 msgstr "令牌有效，但没有查看虚拟机的权限。如果创建时启用了“Privilege separation”，请为该令牌单独授予权限。"
 
+#, python-brace-format
+msgid "To view the display, install {package}."
+msgstr "要查看屏幕，请安装 {package}。"
+
+msgid ""
+"BoxEmu only shows SPICE displays, and this machine uses another kind. To change it, in Proxmox go to Hardware → Display and choose SPICE; then shut the machine down and start it again.\n"
+"\n"
+"Meanwhile, use “Open in browser”."
+msgstr "BoxEmu 只能显示 SPICE 屏幕，而此虚拟机使用的是另一种。要更改，请在 Proxmox 中进入 Hardware → Display 并选择 SPICE，然后关闭虚拟机并重新启动。\n\n在此期间，请使用“在浏览器中打开”。"
+"BoxEmu 只能显示 SPICE 屏幕，而此虚拟机使用的是另一种。要更改，请在 Proxmox 中进入 Hardware → Display 并选择 SPICE，然后关闭虚拟机并重新启动。\n"
+"\n"
+"在此期间，请使用“在浏览器中打开”。"
+
+msgid "The token cannot open displays: it lacks the VM.Console privilege. If you created the BoxEmu role, run this on the server:"
+msgstr "该令牌无法打开屏幕：缺少 VM.Console 权限。如果您创建了 BoxEmu 角色，请在服务器上运行："
+
 msgid "In progress"
 msgstr "进行中"
 
@@ -1454,15 +1470,31 @@ msgstr "此虚拟机没有任务，或者该令牌无法查看他人的任务（
 msgid "Right Ctrl"
 msgstr "右 Ctrl"
 
+msgid "Connecting…"
+msgstr "正在连接…"
+
 #, python-brace-format
 msgid "Could not open the display: {exc}"
 msgstr "无法打开显示画面：{exc}"
+
+msgid "View display"
+msgstr "查看显示画面"
+
+msgid "If the console looks empty, press Enter."
+msgstr "如果控制台看起来是空的，请按 Enter。"
 
 msgid "3D acceleration"
 msgstr "3D 加速"
 
 msgid "The graphics driver of this computer cannot show the picture of this machine. Shut it down and turn off 3D acceleration in Settings → Display."
 msgstr "此计算机的显卡驱动无法显示该虚拟机的画面。请将其关机，并在“设置 → 显示”中关闭 3D 加速。"
+
+msgid "The picture was lost. The machine restarted, or it was opened in another window: it can only be viewed in one at a time."
+msgstr "画面已丢失。虚拟机已重启，或已在另一个窗口中打开：一次只能在一个窗口中查看。"
+
+#, python-brace-format
+msgid "Could not open the display. Check that this computer can reach port 3128 of {server}."
+msgstr "无法打开屏幕。请检查此计算机能否连接 {server} 的 3128 端口。"
 
 msgid "The picture was lost. Most likely the machine was opened in another window: it can only be viewed in one at a time."
 msgstr "画面已丢失。很可能该虚拟机在另一个窗口中打开了：同一时间只能在一个窗口中查看。"
@@ -1652,6 +1684,9 @@ msgstr "退出全屏"
 msgid "{name}, monitor {n}"
 msgstr "{name}，显示器 {n}"
 
+msgid "Pass USB devices to the machine"
+msgstr "将 USB 设备传给虚拟机"
+
 msgid "Empty drive"
 msgstr "空光驱"
 
@@ -1664,9 +1699,6 @@ msgstr "已断开"
 #, python-brace-format
 msgid "Adapter {i}: {value}"
 msgstr "网卡 {i}：{value}"
-
-msgid "Pass USB devices to the machine"
-msgstr "将 USB 设备传给虚拟机"
 
 msgid "No folders"
 msgstr "无文件夹"
@@ -3613,9 +3645,6 @@ msgstr "启动"
 msgid "Start without display"
 msgstr "无界面启动"
 
-msgid "View display"
-msgstr "查看显示画面"
-
 msgid "Open in browser"
 msgstr "在浏览器中打开"
 
@@ -5019,9 +5048,6 @@ msgstr "要加入“{name}”的容器："
 
 msgid "Connect"
 msgstr "连接"
-
-msgid "Connecting…"
-msgstr "正在连接…"
 
 msgid "Querying containers…"
 msgstr "正在查询容器…"

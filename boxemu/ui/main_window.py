@@ -1120,7 +1120,7 @@ class MainWindow(QMainWindow):
 
     def _take_preview(self, vm):
         table = self.pages.currentIndex() == TABLE
-        if vm.state != RUNNING or self._shot_busy or not (table or self.tabs.currentWidget() is self.details) \
+        if vm.state != RUNNING or self._shot_busy or not getattr(vm, "previews", True) or not (table or self.tabs.currentWidget() is self.details) \
                 or not ("show" in vm.can if vm.can is not None else vm.is_container or vm.config.video):
             return
         self._shot_busy = True
@@ -2109,7 +2109,7 @@ class MainWindow(QMainWindow):
     def open_console(self, vm=None):
         vm = vm or self.current_vm()
         folder = ""
-        if vm.is_container:
+        if vm.is_container and hasattr(self.hosts[vm.uri], "terminal_command"):
             try:
                 args = ["-e", *self.hosts[vm.uri].terminal_command(vm.uuid)]
             except Exception as exc:
@@ -2117,7 +2117,7 @@ class MainWindow(QMainWindow):
             program = "x-terminal-emulator"
         elif vm.can is not None:
             command = lambda: self.hosts[vm.uri].window_command(vm.uuid)
-            return self._run(tr("View display"), command, vm.key, lambda c: QProcess.startDetached(c[0], c[1:]))
+            return self._run(tr("View display"), command, vm.key, lambda c: QProcess.startDetached(c[0], c[1:], str(launcher.ROOT)))
         elif vm.config.graphics == "spice" and self.hosts[vm.uri].local and own_viewer_available():
             program, *args = launcher.command("qtviewer" if self.new_viewer.isChecked() else "viewer",
                                               "-c", vm.uri, vm.uuid, detached=True)

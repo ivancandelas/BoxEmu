@@ -73,6 +73,9 @@ Archivo → Añadir conexión → Proxmox VE muestra las máquinas virtuales y l
 clúster, con su consumo, sus detalles y sus últimas tareas, y los enciende, apaga y reinicia. Usa un token de API, que se guarda en el
 llavero del sistema; la ventana dice cómo crear uno con pocos permisos, o uno que solo pueda mirar. Si el servidor tiene un
 certificado propio, como hace Proxmox de fábrica, compruebas su huella una vez y BoxEmu te avisa si cambia.
+Las máquinas con pantalla SPICE y la consola de los contenedores se abren en la ventana propia de BoxEmu, con cifrado y por el puerto
+3128 del servidor; «Abrir en el navegador» te lleva a cualquier máquina en la página de Proxmox.
+Los pasos están en [Proxmox VE](#proxmox-ve).
 
 Las máquinas de VirtualBox se inician, pausan, guardan y apagan desde BoxEmu; su configuración
 se cambia en VirtualBox. Un QEMU iniciado a mano también aparece: siempre se puede terminar, y
@@ -152,6 +155,95 @@ ofrecen completo.
 En Archivo → «Importar máquina» se copian máquinas de VirtualBox (`.ova`, `.ovf`, `.vbox`) y
 VMware (`.vmx`, `.ova`, `.ovf`). La original no se modifica. Máquina → «Exportar» hace lo contrario: guarda
 una máquina apagada en un `.ova` para VirtualBox, VMware u otro BoxEmu.
+
+## Proxmox VE
+
+### Qué necesitas
+
+- La dirección del servidor o de cualquier nodo del clúster. Desde este equipo hay que llegar al puerto **8006** (API) y, para la
+  pantalla, al **3128** (proxy de SPICE).
+- Un token de API de Proxmox. BoxEmu no usa tu contraseña.
+- Un llavero del sistema (GNOME Keyring, KWallet o KeePassXC) y `gir1.2-secret-1` para recordar el token. Sin ellos funciona, pero el
+  token solo se recuerda hasta cerrar BoxEmu.
+
+### Crear el token
+
+En la terminal del servidor (nodo → Shell), como `root`:
+
+    pveum role add BoxEmu --privs "VM.Audit VM.PowerMgmt VM.Console Sys.Audit"
+    pveum user add boxemu@pve
+    pveum acl modify / --users boxemu@pve --roles BoxEmu
+    pveum user token add boxemu@pve app --privsep 0
+
+La última muestra el ID del token (`boxemu@pve!app`) y su secreto (`value`), que Proxmox no vuelve a enseñar. En la página web se hace en
+Datacenter → Permissions: Roles, Users, Permissions → Add y API Tokens. Ahí desmarca «Privilege Separation» o dale permisos propios al
+token: si no, conecta pero no ve ninguna máquina.
+
+| Privilegio | Para qué sirve |
+|---|---|
+| `VM.Audit` | Ver las máquinas, su configuración y su consumo. El único obligatorio |
+| `VM.PowerMgmt` | Encender, apagar, reiniciar y forzar el apagado |
+| `VM.Console` | Abrir la pantalla de las máquinas y la consola de los contenedores |
+| `Sys.Audit` | Medir el procesador respecto a todo el nodo, y ver las tareas que iniciaron otros |
+
+**Solo mirar:** usa el rol `PVEAuditor`, que ya viene con Proxmox. BoxEmu desactiva las acciones, y el servidor las rechaza de todos modos.
+
+    pveum user add mira@pve
+    pveum acl modify / --users mira@pve --roles PVEAuditor
+    pveum user token add mira@pve app --privsep 0
+
+**Solo algunas máquinas:** en vez de `/`, da el permiso en cada una, por ejemplo `pveum acl modify /vms/100 --users boxemu@pve --roles BoxEmu`.
+
+**Si creaste el rol para BoxEmu 0.29**, añade el privilegio de la pantalla:
+
+    pveum role modify BoxEmu --privs "VM.Audit VM.PowerMgmt VM.Console Sys.Audit"
+
+### Añadir la conexión
+
+1. Archivo → Añadir conexión → Proxmox VE. Escribe el servidor (`192.168.1.10`, `pve.ejemplo.com` o la dirección copiada del navegador), el
+   ID del token y el secreto.
+2. Si tu equipo no conoce a quien firmó el certificado, BoxEmu muestra su huella SHA-256. Compárala con la de nodo → System → Certificates,
+   o con esta orden, y acéptala solo si es la misma. El token no se envía antes:
+
+        openssl x509 -in /etc/pve/local/pve-ssl.pem -noout -fingerprint -sha256
+
+   Si subiste un certificado propio, el archivo es `/etc/pve/local/pveproxy-ssl.pem`.
+3. El servidor aparece en la lista de la izquierda. Con un nodo basta: se muestran las máquinas de todo el clúster.
+
+Para cambiar la dirección o el token, elige el servidor en la lista, pulsa «Quitar conexión» y añádelo otra vez. Las máquinas no se tocan.
+
+### Ver la pantalla
+
+Proxmox crea las máquinas con una pantalla que no es SPICE. Para ver una en BoxEmu, en Proxmox entra en la máquina → Hardware → Display →
+SPICE (o ejecuta `qm set 100 --vga qxl`), y después **apágala y vuelve a encenderla**; reiniciarla desde dentro no basta. «SPICE dual
+monitor» y las siguientes le dan varios monitores. Para pasar dispositivos USB, añade en Hardware un USB de tipo «Spice port».
+
+Para el portapapeles compartido y la resolución automática, instala las herramientas dentro de la máquina: `spice-vdagent` en Linux, o el
+disco virtio-win en Windows. La consola de los contenedores LXC no necesita cambios; si se ve vacía, pulsa Intro.
+
+«Abrir en el navegador» va a la máquina en la página de Proxmox, sea cual sea su pantalla.
+
+### Si algo falla
+
+| Qué ves | Qué revisar |
+|---|---|
+| No responde en el puerto 8006 | La dirección, el cortafuegos, y que puedas abrir `https://servidor:8006` en el navegador |
+| Proxmox no aceptó el token | Que el ID esté completo (`usuario@pve!nombre`), que el secreto sea el correcto y que el token no haya caducado |
+| Conecta pero no muestra máquinas | «Privilege Separation»: el token necesita permisos propios, o créalo de nuevo con `--privsep 0` |
+| Los botones están desactivados | El token solo puede mirar: falta `VM.PowerMgmt` |
+| El token no puede abrir pantallas | Falta `VM.Console`: usa la orden `pveum role modify` de arriba |
+| No se puede abrir la pantalla | El puerto 3128 del servidor está cerrado o bloqueado |
+| El certificado cambió | Si lo renovaste, quita la conexión y añádela otra vez. Si no, no sigas: alguien puede estar suplantando al servidor |
+| Se perdió la imagen | La máquina se reinició o se abrió en otro sitio: pulsa «Verla aquí» |
+
+### Qué se guarda y cómo retirarle el acceso
+
+El secreto está en el llavero del sistema, y la huella aprobada en `~/.local/share/boxemu/proxmox.json`. La conexión, sin el secreto, está en
+la configuración de BoxEmu. «Quitar conexión» borra las tres cosas. Para retirar el acceso en el servidor:
+
+    pveum user token remove boxemu@pve app
+    pveum user delete boxemu@pve
+    pveum role delete BoxEmu
 
 ## Idiomas
 
@@ -258,8 +350,8 @@ Al subir una etiqueta `v1.2.3` igual a `__version__` se construye, prueba y publ
 - Contenedores LXC: solo los de Incus en este equipo. No aparecen sus máquinas virtuales, instantáneas, redes ni almacenamiento, y no
   se admite LXD. Quien está en el grupo «incus» pero no en «incus-admin» no puede redirigir puertos. Si Docker está en el
   mismo equipo, su cortafuegos puede dejarlos sin Internet: BoxEmu muestra la orden que lo permite, pero no cambia el cortafuegos.
-- Proxmox VE: todavía sin pantalla, consola, configuración, instantáneas, respaldos ni creación, y una máquina en pausa se ve como
-  encendida. Probado con la versión 9.3 y un solo nodo. Sin llavero (`gir1.2-secret-1`), hay que escribir el token cada vez.
+- Proxmox VE: solo se ven las pantallas SPICE (Hardware → Display → SPICE), no la de fábrica. Todavía sin configuración, instantáneas,
+  respaldos ni creación, y una máquina en pausa se ve como encendida. Probado con la versión 9.3 y un solo nodo. Sin llavero (`gir1.2-secret-1`), hay que escribir el token cada vez.
 - La aceleración 3D (Configuración → Pantalla) es solo para máquinas Linux en la conexión de usuario de este equipo. Con ella
   no hay vista previa, ni se puede guardar el estado o tomar instantáneas encendida. La imagen es
   tan fluida como el monitor si el controlador gráfico sabe compartirla con la ventana; si no, se queda en unas 33 por segundo.

@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 18:29-0600\n"
+"POT-Creation-Date: 2026-12-26 20:11-0600\n"
 "Language: ru\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1457,6 +1457,22 @@ msgstr "У токена нет прав на это действие. {detail}"
 msgid "The token works, but it has no permission to see machines. If it was created with “Privilege separation”, give the token its own permissions."
 msgstr "Токен работает, но у него нет прав на просмотр машин. Если он создан с «Privilege separation», выдайте права самому токену."
 
+#, python-brace-format
+msgid "To view the display, install {package}."
+msgstr "Чтобы видеть экран, установите {package}."
+
+msgid ""
+"BoxEmu only shows SPICE displays, and this machine uses another kind. To change it, in Proxmox go to Hardware → Display and choose SPICE; then shut the machine down and start it again.\n"
+"\n"
+"Meanwhile, use “Open in browser”."
+msgstr "BoxEmu показывает только экраны SPICE, а у этой машины другой. Чтобы изменить его, в Proxmox откройте Hardware → Display и выберите SPICE, затем выключите машину и запустите её снова.\n\nА пока используйте «Открыть в браузере»."
+"BoxEmu показывает только экраны SPICE, а у этой машины другой. Чтобы изменить его, в Proxmox откройте Hardware → Display и выберите SPICE, затем выключите машину и запустите её снова.\n"
+"\n"
+"А пока используйте «Открыть в браузере»."
+
+msgid "The token cannot open displays: it lacks the VM.Console privilege. If you created the BoxEmu role, run this on the server:"
+msgstr "Токен не может открывать экраны: у него нет привилегии VM.Console. Если вы создали роль BoxEmu, выполните на сервере:"
+
 msgid "In progress"
 msgstr "Выполняется"
 
@@ -1466,15 +1482,31 @@ msgstr "Задач этой машины нет, или токен не може
 msgid "Right Ctrl"
 msgstr "Правый Ctrl"
 
+msgid "Connecting…"
+msgstr "Подключение…"
+
 #, python-brace-format
 msgid "Could not open the display: {exc}"
 msgstr "Не удалось открыть дисплей: {exc}"
+
+msgid "View display"
+msgstr "Показать дисплей"
+
+msgid "If the console looks empty, press Enter."
+msgstr "Если консоль выглядит пустой, нажмите Enter."
 
 msgid "3D acceleration"
 msgstr "3D-ускорение"
 
 msgid "The graphics driver of this computer cannot show the picture of this machine. Shut it down and turn off 3D acceleration in Settings → Display."
 msgstr "Графический драйвер этого компьютера не может показать изображение этой машины. Выключите её и отключите 3D-ускорение в разделе «Настройки → Экран»."
+
+msgid "The picture was lost. The machine restarted, or it was opened in another window: it can only be viewed in one at a time."
+msgstr "Изображение потеряно. Машина перезапустилась или открыта в другом окне: её можно видеть только в одном."
+
+#, python-brace-format
+msgid "Could not open the display. Check that this computer can reach port 3128 of {server}."
+msgstr "Не удалось открыть экран. Проверьте, доступен ли с этого компьютера порт 3128 сервера {server}."
 
 msgid "The picture was lost. Most likely the machine was opened in another window: it can only be viewed in one at a time."
 msgstr "Изображение потеряно. Скорее всего, машину открыли в другом окне: просматривать её можно только в одном."
@@ -1664,6 +1696,9 @@ msgstr "Выйти из полноэкранного режима"
 msgid "{name}, monitor {n}"
 msgstr "{name}, монитор {n}"
 
+msgid "Pass USB devices to the machine"
+msgstr "Передавать USB-устройства в машину"
+
 msgid "Empty drive"
 msgstr "Пустой привод"
 
@@ -1676,9 +1711,6 @@ msgstr "отключено"
 #, python-brace-format
 msgid "Adapter {i}: {value}"
 msgstr "Адаптер {i}: {value}"
-
-msgid "Pass USB devices to the machine"
-msgstr "Передавать USB-устройства в машину"
 
 msgid "No folders"
 msgstr "Нет папок"
@@ -3629,9 +3661,6 @@ msgstr "Запустить"
 msgid "Start without display"
 msgstr "Запустить без дисплея"
 
-msgid "View display"
-msgstr "Показать дисплей"
-
 msgid "Open in browser"
 msgstr "Открыть в браузере"
 
@@ -5047,9 +5076,6 @@ msgstr "Контейнеры, которые войдут в «{name}»:"
 
 msgid "Connect"
 msgstr "Подключиться"
-
-msgid "Connecting…"
-msgstr "Подключение…"
 
 msgid "Querying containers…"
 msgstr "Опрос контейнеров…"

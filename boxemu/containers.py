@@ -115,6 +115,8 @@ WEB_PORTS = {"80", "443", "3000", "5000", "5173", "8000", "8069", "8080", "8081"
 
 def web_url(vm) -> str:
     """Dirección para abrir en el navegador, o vacío si no parece publicar una página."""
+    if hasattr(vm, "page"):  # Proxmox: la suya en el servidor
+        return vm.page
     for port in vm.ports if vm.is_container and vm.state == RUNNING else ():
         found = re.match(r"(\d+) → (\d+)/tcp", port)
         if found and found[2] in WEB_PORTS:

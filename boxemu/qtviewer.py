@@ -1,13 +1,16 @@
 """Ventana de la máquina virtual en Qt, en su propio proceso y sin GTK.
 
     python3 -m boxemu.qtviewer -c qemu:///session UUID
+    python3 -m boxemu.qtviewer -c proxmox://ana@pve!app@servidor:8006 100
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
 import os
 import signal
 import sys
+import tempfile
 import time
 from functools import partial
 from pathlib import Path
@@ -21,8 +24,9 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QDialog, QDialogButtonBo
                                QInputDialog, QLabel, QLineEdit, QMainWindow, QMenu, QMessageBox, QProgressBar, QPushButton,
                                QRadioButton, QScrollArea, QToolButton, QVBoxLayout, QWidget)
 
-from . import keycodes as K
-from .backend import PAUSED, STATE_TEXT, TOOLS_COMMANDS, VIRTIO_WIN_URL, Host, accel3d_limit, explain
+from . import keycodes as K, proxmox
+from .backend import (PAUSED, STATE_TEXT, TOOLS_COMMANDS, VIRTIO_WIN_URL, BackendError, Host, accel3d_limit,
+                      explain)
 from .clipboard import BOTH, OFF, TO_GUEST, TO_HOST, Clipboard
 from .disks import FLOPPY_FILTER
 from .domxml import PRESETS, WINDOWS_SHARE_COMMAND, SharedFolder, automount_text, drive_text, suggest_share_name
@@ -44,6 +48,11 @@ HOST_NAME = tr("Right Ctrl")
 CTRL_ALT = [K.CTRL, K.ALT]
 
 
+def own_name(uri, uuid) -> str:
+    """Nombre de la máquina para sus preferencias y su ventana. En Proxmox su número se repite en cada servidor."""
+    return f"{hashlib.sha256(uri.encode()).hexdigest()[:16]}-{uuid}" if proxmox.is_proxmox(uri) else uuid
+
+
 class VMWindow(QMainWindow):
     def __init__(self, host: Host, uuid: str, first: VMWindow | None = None):
         """first: ventana ya abierta de la misma máquina; comparten la conexión, que solo puede ser una."""
@@ -52,13 +61,18 @@ class VMWindow(QMainWindow):
         self.group = first.group if first else []  # todas las ventanas de la máquina
         self.number = max((w.number for w in self.group), default=0) + 1
         self.group.append(self)
-        self.host, self.uuid, self.vm = host, uuid, host.get(uuid)
+        self.host, self.uuid = host, uuid
+        self.remote = getattr(host, "by_ticket", False) is True  # Proxmox: sin libvirt; varias cosas se hacen en su página
+        self.vm = first.vm if first else self._ask()
+        self.own = own_name(host.uri, uuid) if self.remote else uuid
+        self._authority = None
+        self._reached = bool(first)
         self._closing = self._busy = self._polling = self._lost = False
         self._note, self._note_end = "", 0.0
         self.usb = None
         self.inhibitor, self._captured = None, False
         self.settings = QSettings("boxemu", "boxemu")
-        gl = host.direct_picture(uuid)
+        gl = not self.remote and host.direct_picture(uuid)
         if first:
             self.session, self.clipboard, self.transfers = first.session, first.clipboard, first.transfers
             self.microphone = first.microphone
@@ -70,15 +84,16 @@ class VMWindow(QMainWindow):
         else:
             self.session = Spice.Session()
             # Antes que la pantalla: cada canal pide su descriptor en cuanto se conecta.
-            on_signal(self.session, "channel-new", self._channel)
+            if not self.remote:
+                on_signal(self.session, "channel-new", self._channel)
             self.screen = SpiceScreen(self.session, gl=gl)
             self.clipboard = Clipboard(self.session, QApplication.clipboard())
-            mode = self.settings.value(f"clipboard/{uuid}", BOTH)
+            mode = self.settings.value(f"clipboard/{self.own}", BOTH)
             # La versión 0.2.0 guardaba solo encendido o apagado.
             self.clipboard.mode = mode if mode in (TO_GUEST, TO_HOST, BOTH) else BOTH if str(mode).lower() == "true" else OFF
             self.transfers = FileTransfers(self.session)
             self.microphone = Microphone(self.session, self._microphone_asked)
-            self.microphone.allowed = self.settings.value(f"microphone/{uuid}", False, bool)
+            self.microphone.allowed = self.settings.value(f"microphone/{self.own}", False, bool)
             self.audio = Spice.Audio.get(self.session, None)
         self.transfers.progress.connect(self._sending)
         self.transfers.finished.connect(self._sent)
@@ -115,16 +130,52 @@ class VMWindow(QMainWindow):
         self._refresh()
         self.screen.setFocus()
         if not first:
-            self.session.open_fd(-1)  # sin puerto de red: libvirt entrega un descriptor por canal
+            self._open()
             if self._usb_slots():
                 try:
                     self._usb_devices()  # desde ya, por si hay dispositivos que se pasan solos
                 except GLib.Error:
                     pass  # se explica al abrir la lista
-        self.timer = QTimer(self, interval=1000, timeout=self._poll)
+        self.timer = QTimer(self, interval=2000 if self.remote else 1000, timeout=self._poll)
         self.timer.start()
 
     # --- Conexión ------------------------------------------------------------------
+    def _ask(self, known=None):
+        return self.host.look(self.uuid, known) if self.remote else self.host.get(self.uuid)
+
+    def _open(self):
+        if self._closing:
+            return
+        if not self.remote:
+            return self.session.open_fd(-1)  # sin puerto de red: libvirt entrega un descriptor por canal
+        self._say(tr("Connecting…"), 30000)
+        run_async(lambda: self.host.ticket(self.vm), self._enter, self._no_ticket)
+
+    def _enter(self, ticket):
+        """Todo va cifrado y pasa por el puerto 3128 del servidor; solo se acepta el certificado que él mismo indicó."""
+        if self._closing:
+            return
+        owner = self.first or self  # la sesión es de la primera ventana
+        if owner._authority is None:  # como archivo: PyGObject no sabe pasar los bytes a la sesión
+            owner._authority = tempfile.NamedTemporaryFile("w", prefix="boxemu-", suffix=".pem")
+        owner._authority.seek(0)
+        owner._authority.truncate()
+        owner._authority.write(ticket["ca"].replace("\\n", "\n"))
+        owner._authority.flush()
+        for name, value in (("host", ticket["host"]), ("tls-port", str(ticket["tls-port"])), ("proxy", ticket["proxy"]),
+                            ("password", ticket["password"]), ("ca-file", owner._authority.name),
+                            ("cert-subject", ticket["host-subject"]), ("verify", Spice.SessionVerify.SUBJECT)):
+            self.session.set_property(name, value)
+        self.session.connect()
+
+    def _no_ticket(self, exc):
+        if not self._closing:
+            self._say("", 0)
+            self._lost = True
+            self.notice_text.setText(tr("Could not open the display: {exc}", exc=explain(exc).partition("\n")[0]))
+            self._refresh()
+            QMessageBox.warning(self, tr("View display"), explain(exc))
+
     def _channel(self, _session, channel):
         on_signal(channel, "open-fd", self._open_fd)
 
@@ -137,7 +188,10 @@ class VMWindow(QMainWindow):
                 self._say(tr("Could not open the display: {exc}", exc=exc), 15000)
 
     def _connected(self):
-        self._lost = False
+        for window in self.group:
+            window._lost, window._reached = False, True
+        if self.remote:  # una consola no repite lo que ya escribió: hasta pulsar algo se ve vacía
+            self._say(tr("If the console looks empty, press Enter."), 15000) if self.vm.is_container else self._say("", 0)
         self._refresh()
 
     def _gl_failed(self):
@@ -148,19 +202,24 @@ class VMWindow(QMainWindow):
     def _disconnected(self):
         if not self._closing:
             self._lost = True
+            if self.remote:
+                self.notice_text.setText(tr(
+                    "The picture was lost. The machine restarted, or it was opened in another window: it can only be viewed in one at a "
+                    "time.") if self._reached else tr(
+                    "Could not open the display. Check that this computer can reach port 3128 of {server}.", server=self.host.host))
             self._release()
             self._poll()  # al apagarse también se corta: el aviso espera a saber el estado
 
     def reconnect(self):
         """SPICE admite un solo visor: recuperar la imagen aquí la quita de la otra ventana."""
         self.session.disconnect()
-        QTimer.singleShot(500, lambda: self._closing or self.session.open_fd(-1))
+        QTimer.singleShot(500, lambda: self._open())
 
     # --- Partes de la ventana ----------------------------------------------------------
     def _build_notice(self):
         bar = QFrame(objectName="banner")
         row = QHBoxLayout(bar)
-        text = QLabel(tr("The picture was lost. Most likely the machine was opened in another window: it can only be "
+        text = self.notice_text = QLabel(tr("The picture was lost. Most likely the machine was opened in another window: it can only be "
                          "viewed in one at a time."), wordWrap=True)
         row.addWidget(text, 1)
         self.recover = QPushButton(tr("View it here"), clicked=self.reconnect)
@@ -195,12 +254,12 @@ class VMWindow(QMainWindow):
         item(file, tr("Close…"), self.close, Qt.Key_Q, "Q")
         machine = menu(tr("Machine"))
         self.machine_menu = machine
-        self.snapshot_act = item(machine, tr("Take snapshot…"), self.take_snapshot, Qt.Key_T, "T")
+        self.snapshot_act = snapshots = item(machine, tr("Take snapshot…"), self.take_snapshot, Qt.Key_T, "T")
         machine.addSeparator()
         self.pause_act = item(machine, tr("Pause"), self.set_paused, Qt.Key_P, "P", False)
         item(machine, tr("Restart"), self.reset, Qt.Key_R, "R")
         machine.addSeparator()
-        item(machine, tr("Save state"), partial(self._do, tr("Saving state"), "save_state"), Qt.Key_S, "S")
+        save = item(machine, tr("Save state"), partial(self._do, tr("Saving state"), "save_state"), Qt.Key_S, "S")
         item(machine, tr("Shut down"), self.shut_down, Qt.Key_H, "H")
         item(machine, tr("Force off"), self.power_off)
         view = menu(tr("View"))
@@ -225,11 +284,13 @@ class VMWindow(QMainWindow):
         for n in range(1, 8):
             item(inp, tr("Send Ctrl+Alt+F{n}", n=n), partial(self.screen.send, [*CTRL_ALT, K.F1 + n - 1]))
         devices = menu(tr("Devices"))
+        own = []
         for title, fill in ((tr("Optical drives"), self._fill_optical), (tr("Network"), self._fill_network)):
             sub = devices.addMenu(title)
+            own.append(sub.menuAction())
             sub.aboutToShow.connect(partial(self._refill, sub, fill))
         item(devices, tr("USB…"), self.usb_dialog)
-        item(devices, tr("Shared folders…"), self.shares_dialog)
+        own.append(item(devices, tr("Shared folders…"), self.shares_dialog))
         devices.addSeparator()
         sub = devices.addMenu(tr("Shared clipboard"))
         sub.aboutToShow.connect(partial(self._refill, sub, self._fill_clipboard))
@@ -239,10 +300,13 @@ class VMWindow(QMainWindow):
         self.microphone_act = item(devices, tr("Let the machine use the microphone"), self.set_microphone,
                                    check=self.microphone.allowed)
         devices.addSeparator()
-        item(devices, tr("Insert guest tools…"), self.tools_dialog)
+        tools = item(devices, tr("Insert guest tools…"), self.tools_dialog)
         about = menu(tr("Help"))
         item(about, tr("Host key…"), self.help)
         item(about, tr("About BoxEmu"), self.about)
+        for act in (snapshots, self.pause_act, save, *own, tools) if self.remote else ():
+            act.setVisible(False)
+            act.setEnabled(False)  # así tampoco responde su atajo
 
     @staticmethod
     def _refill(menu, fill):
@@ -287,7 +351,7 @@ class VMWindow(QMainWindow):
             act.setChecked(n == self.screen.monitor)
             act.triggered.connect(partial(self.show_monitor, n))
             menu.addAction(act)
-        if count == 1:
+        if count == 1 and not self.remote:
             menu.addAction(tr("To add more, turn it off and go to Settings → Display")).setEnabled(False)
 
     def _build_status(self):
@@ -399,6 +463,11 @@ class VMWindow(QMainWindow):
         self.pause_act.setChecked(vm.state == PAUSED)
         self.pause_act.blockSignals(False)
         self.screen.set_dim(vm.state == PAUSED or self._lost)
+        if self.remote:
+            for key, button in self.buttons.items():
+                button.setVisible(key == "usb" and bool(self._usb_slots()))
+            self.buttons["usb"].setToolTip(tr("Pass USB devices to the machine"))
+            return
         limit = accel3d_limit(cfg) or self.host.snapshot_limit(cfg)
         self.snapshot_act.setEnabled(not limit)
         self.snapshot_act.setToolTip(limit)
@@ -417,7 +486,7 @@ class VMWindow(QMainWindow):
     def _poll(self):
         if not self._polling and not self._closing:
             self._polling = True
-            run_async(lambda: self.host.get(self.uuid), self._polled, self._poll_failed)
+            run_async(lambda: self._ask(self.vm), self._polled, self._poll_failed)
 
     def _polled(self, vm):
         self._polling, self.vm = False, vm
@@ -427,8 +496,11 @@ class VMWindow(QMainWindow):
 
     def _poll_failed(self, exc):
         self._polling = False
-        if isinstance(exc, libvirt.libvirtError) and exc.get_error_code() == libvirt.VIR_ERR_NO_DOMAIN:
+        if isinstance(exc, proxmox.Gone) or \
+                isinstance(exc, libvirt.libvirtError) and exc.get_error_code() == libvirt.VIR_ERR_NO_DOMAIN:
             self._quit()
+        elif self.remote:
+            self.status.setText(str(exc))
         else:
             self.status.setText(tr("No connection to libvirt: {exc}", exc=exc))
 
@@ -449,6 +521,8 @@ class VMWindow(QMainWindow):
                     self.usb.close(self.session.disconnect, lambda: GLib.MainContext.default().iteration(False))
                 else:
                     self.session.disconnect()
+                if self._authority:
+                    self._authority.close()
             self.close()
 
     # --- Teclado --------------------------------------------------------------------------
@@ -618,7 +692,7 @@ class VMWindow(QMainWindow):
     # --- Archivos y portapapeles ------------------------------------------------------------
     def set_clipboard(self, mode, _checked=False):
         self.clipboard.mode = mode
-        self.settings.setValue(f"clipboard/{self.uuid}", mode)
+        self.settings.setValue(f"clipboard/{self.own}", mode)
         self.clipboard.offer()
 
     def choose_files(self):
@@ -673,7 +747,7 @@ class VMWindow(QMainWindow):
 
     # --- Micrófono -----------------------------------------------------------------------------
     def set_microphone(self, on):
-        self.settings.setValue(f"microphone/{self.uuid}", on)
+        self.settings.setValue(f"microphone/{self.own}", on)
         self.microphone.allow(on)
         for window in self.group:
             window.microphone_act.setChecked(on)
@@ -730,9 +804,9 @@ class VMWindow(QMainWindow):
                 box.setChecked(usb.manager.is_device_connected(device))
                 box.toggled.connect(partial(self._toggle_usb, usb, device, name, box))
                 known = identify(usb.address(device))
-                always.setVisible(bool(known))
+                always.setVisible(bool(known) and not self.remote)
                 always.setToolTip(tr("Whenever this window is open and the device is plugged in"))
-                if known:
+                if known and not self.remote:
                     always.setChecked(known.id in usb.filters)
                     always.toggled.connect(partial(self._always_usb, usb, known, always))
                 row = QHBoxLayout(holder)
@@ -752,6 +826,8 @@ class VMWindow(QMainWindow):
         owner = self.first or self
         if owner.usb is None:
             owner.usb = UsbDevices(Spice.UsbDeviceManager.get(self.session), on_signal)
+            if self.remote:  # no hay dónde guardar cuáles se pasan siempre
+                return owner.usb
             owner.usb.automate(lambda: self.host.editable_config(self.uuid).usb_filters, run_async,
                                lambda ms, slot: QTimer.singleShot(ms, owner, slot), lambda text: owner._say(text, 15000))
         return owner.usb
@@ -889,7 +965,7 @@ class VMWindow(QMainWindow):
     def closeEvent(self, event):
         if self._closing:
             return event.accept()
-        if self.first:  # la máquina sigue en la primera ventana
+        if self.first or self.remote:  # la máquina sigue: en la primera ventana, o en su servidor
             self._quit()
             return event.accept()
         event.ignore()
@@ -932,8 +1008,10 @@ def _already_open(name) -> bool:
 def main():
     parser = argparse.ArgumentParser(prog="boxemu.qtviewer")
     parser.add_argument("-c", "--connect", required=True, metavar="URI")
+    parser.add_argument("--secret-file", default="", metavar="FILE")
     parser.add_argument("uuid")
     args = parser.parse_args()
+    secret = proxmox.borrow_secret(args.secret_file) if args.secret_file else ""
     signal.signal(signal.SIGINT, signal.SIG_DFL)
     os.environ.setdefault("QT_XCB_GL_INTEGRATION", "xcb_egl")  # en X11, Qt usaría GLX, que no sabe mostrar el 3D completo
     # La ventana se vuelve a crear al cambiar la barra integrada: sin esto, la imagen por la gráfica se perdería.
@@ -946,7 +1024,7 @@ def main():
     translator = QTranslator(app)
     if translator.load("qtbase_" + LANGUAGE, QLibraryInfo.path(QLibraryInfo.TranslationsPath)):
         app.installTranslator(translator)
-    name = "boxemu-vm-" + args.uuid
+    name = "boxemu-vm-" + own_name(args.connect, args.uuid)
     if _already_open(name):
         return
     QLocalServer.removeServer(name)
@@ -955,8 +1033,11 @@ def main():
     server.listen(name)
     theme.setup(QSettings("boxemu", "boxemu").value("theme", theme.SYSTEM))
     try:
-        window = VMWindow(Host(args.connect), args.uuid)
-    except libvirt.libvirtError as exc:
+        host = proxmox.ProxmoxHost(args.connect, secret) if proxmox.is_proxmox(args.connect) else Host(args.connect)
+        window = VMWindow(host, args.uuid)
+    except (libvirt.libvirtError, BackendError) as exc:
+        if proxmox.is_proxmox(args.connect):  # se abre sin terminal: si no se dice en una ventana, nadie lo ve
+            QMessageBox.critical(None, tr("View display"), str(exc))
         sys.exit(tr("Could not open the machine: {exc}", exc=exc))
 
     def show():

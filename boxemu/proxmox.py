@@ -8,14 +8,17 @@ from __future__ import annotations
 import hashlib
 import http.client
 import json
+import os
 import re
 import socket
 import ssl
+import tempfile
 import threading
 import time
 from dataclasses import dataclass
 from urllib.parse import quote, urlencode, urlsplit
 
+from . import launcher
 from .backend import OFF, PAUSED, RUNNING, SAVED, BackendError
 from .domxml import guess_os
 from .external import External
@@ -25,15 +28,20 @@ from .usage import Load
 
 SCHEME, PORT = "proxmox", 8006
 TOKEN = re.compile(r"[^\s:/@!]+@[A-Za-z][\w.-]*![A-Za-z][\w.-]*")
-POWER = "VM.PowerMgmt"
+POWER, CONSOLE = "VM.PowerMgmt", "VM.Console"
+PRIVILEGES = "VM.Audit VM.PowerMgmt VM.Console Sys.Audit"
 _DISK = re.compile(r"(ide|sata|scsi|virtio|efidisk|tpmstate|mp)\d+|rootfs")
 _OS = {"l24": "linux", "l26": "linux", "win11": "win11", "win10": "win10", "win8": "win7", "win7": "win7", "wvista": "win7",
        "w2k8": "win7", "w2k3": "winxp", "w2k": "winxp", "wxp": "winxp"}
-# Lo mínimo para ver, encender y apagar. Sys.Audit deja leer los procesadores de cada nodo y las tareas de otros.
-SETUP = """pveum role add BoxEmu --privs "VM.Audit VM.PowerMgmt Sys.Audit"
+# Lo mínimo para ver, encender, apagar y abrir la pantalla. Sys.Audit deja leer los procesadores de cada nodo y las tareas de otros.
+SETUP = f"""pveum role add BoxEmu --privs "{PRIVILEGES}"
 pveum user add boxemu@pve
 pveum acl modify / --users boxemu@pve --roles BoxEmu
 pveum user token add boxemu@pve app --privsep 0"""
+
+
+class Gone(BackendError):
+    """La máquina se borró."""
 
 
 def is_proxmox(uri: str) -> bool:
@@ -135,6 +143,7 @@ class _Pinned(http.client.HTTPSConnection):
 # --- Secreto del token --------------------------------------------------------------------
 _secrets: dict[str, tuple[float, str]] = {}  # uri → (hasta cuándo vale, secreto)
 _secrets_lock = threading.Lock()
+_loose: set[str] = set()  # los que no se pudieron guardar en el llavero
 
 
 def _keyring():
@@ -151,9 +160,35 @@ def save_secret(uri, secret) -> bool:
         _secrets[uri] = (float("inf"), secret)
     try:
         library, schema = _keyring()
-        return library.password_store_sync(schema, {"uri": uri}, library.COLLECTION_DEFAULT, f"BoxEmu — {label(uri)}", secret, None)
+        kept = library.password_store_sync(schema, {"uri": uri}, library.COLLECTION_DEFAULT, f"BoxEmu — {label(uri)}", secret, None)
     except Exception:  # sin la biblioteca, sin servicio o el usuario no lo desbloqueó
-        return False
+        kept = False
+    (_loose.discard if kept else _loose.add)(uri)
+    return kept
+
+
+def lend_secret(uri) -> str:
+    """La ventana de la máquina es otro proceso. Si el secreto no está en el llavero, se le deja en un archivo que solo lee este
+    usuario y que ella borra al leerlo; vacío si no hace falta."""
+    if uri not in _loose:
+        return ""
+    handle, path = tempfile.mkstemp(prefix="boxemu-", dir=os.environ.get("XDG_RUNTIME_DIR") or None)
+    with os.fdopen(handle, "w") as file:
+        file.write(secret_of(uri))
+    return path
+
+
+def borrow_secret(path) -> str:
+    try:
+        with open(path) as file:
+            return file.read()
+    except OSError:
+        return ""
+    finally:
+        try:
+            os.unlink(path)
+        except OSError:
+            pass
 
 
 def secret_of(uri) -> str:
@@ -181,6 +216,7 @@ def forget(uri):
     _save_pin(uri, "")
     with _secrets_lock:
         _secrets.pop(uri, None)
+        _loose.discard(uri)
     try:
         library, schema = _keyring()
         library.password_clear_sync(schema, {"uri": uri}, None)
@@ -190,17 +226,33 @@ def forget(uri):
 
 # --- Máquinas -----------------------------------------------------------------------------
 @dataclass(frozen=True)
+class Devices:
+    """Lo que la ventana de la máquina pregunta de su configuración."""
+    usb_slots: int = 0  # puertos USB de tipo SPICE
+
+    disks = nics = shares = ()
+
+
+@dataclass(frozen=True)
 class Guest(External):
     node: str = ""
     container: bool = False
     max_memory: int = 0  # bytes
+    config: Devices = Devices()
 
     ports = networks = mounts = ()
+    previews = False  # Proxmox no da la imagen de la pantalla ni el texto de la consola
     image = service = ""
 
     @property
     def is_container(self):
         return self.container
+
+    @property
+    def page(self) -> str:
+        """Su sitio en la página de Proxmox, que pide iniciar sesión."""
+        host, port = address(self.uri)
+        return f"https://{f'[{host}]' if ':' in host else host}:{port}/#v1:0:={'lxc' if self.container else 'qemu'}%2F{self.uuid}"
 
 
 def _size(number) -> str:
@@ -212,7 +264,7 @@ def _options(text) -> dict[str, str]:
     return {k if eq else "": v if eq else k for k, eq, v in (p.partition("=") for p in str(text).split(","))}
 
 
-def describe(uri, data: dict, config: dict, allowed=True) -> Guest:
+def describe(uri, data: dict, config: dict, allowed=("start", "shutdown", "reset", "poweroff", "show")) -> Guest:
     """data: una entrada de /cluster/resources. config: su configuración, o vacío si no se pudo leer."""
     box, template = data["type"] == "lxc", bool(data.get("template"))
     state = RUNNING if data.get("status") == "running" else SAVED if data.get("lock") == "suspended" else OFF
@@ -242,14 +294,16 @@ def describe(uri, data: dict, config: dict, allowed=True) -> Guest:
         blocks += [("storage", tr("Storage"), tuple(disks) or (("", tr("No disks")),)),
                    ("network", tr("Network"), tuple(nics) or (("", tr("No adapters")),))]
     known = os_type if box else _OS.get(os_type, "")
-    can = () if template or not allowed or data.get("status") == "unknown" else ("start", "shutdown", "reset", "poweroff")
+    can = () if template or data.get("status") == "unknown" else allowed
     return Guest(uri, str(data["vmid"]), data.get("name") or str(data["vmid"]), state, SCHEME,
                  "linux" if box else known or guess_os(data.get("name", "")) or "other", frozenset(can), tuple(blocks),
-                 node=data["node"], container=box, max_memory=data.get("maxmem", 0))
+                 node=data["node"], container=box, max_memory=data.get("maxmem", 0),
+                 config=Devices(sum(1 for k, v in config.items() if re.fullmatch(r"usb\d+", k) and "spice" in str(v))))
 
 
 class ProxmoxHost:
     can_create = can_import = session = can_network = local = False
+    by_ticket = True  # la pantalla se abre con un pase de un solo uso, no con libvirt
     limits = cpus = None
     interval = 3  # sondeos de la ventana entre consultas: el servidor renueva sus datos cada 10 s
     AGE = 60  # segundos antes de volver a leer una configuración
@@ -264,7 +318,7 @@ class ProxmoxHost:
         self._configs: dict[str, tuple[float, dict]] = {}
         self._watch: dict[str, float] = {}  # lo que se acaba de encender o apagar → hasta cuándo preguntar por ello
         self._totals: dict[str, tuple] = {}  # uuid → (cuándo cambió, totales, velocidades)
-        self._power: tuple[float, bool] = (0, True)
+        self._can: tuple[float, tuple] = (0, ())
 
     # --- API --------------------------------------------------------------------------
     def _connect(self, patience=20):
@@ -327,13 +381,15 @@ class ProxmoxHost:
                       "the token its own permissions.")
         return ""
 
-    def _may_power(self, conn) -> bool:
+    def _allowed(self, conn) -> tuple:
         """Con un token de solo lectura no se ofrecen las acciones. Los permisos por máquina los decide el servidor."""
-        when, allowed = self._power
+        when, allowed = self._can
         if not when or time.monotonic() - when > self.AGE:
             granted = self._request("GET", "/access/permissions", conn) or {}
-            allowed = any(POWER in privileges for privileges in granted.values())
-            self._power = time.monotonic(), allowed
+            has = {name for privileges in granted.values() for name in privileges}
+            # Quien solo puede encender también ve el botón: al usarlo se le explica qué permiso falta.
+            allowed = ("start", "shutdown", "reset", "poweroff", "show") if POWER in has else ("show",) if CONSOLE in has else ()
+            self._can = time.monotonic(), allowed
         return allowed
 
     def _load_configs(self, conn, guests):
@@ -361,7 +417,7 @@ class ProxmoxHost:
                 guests = [r for r in found if r["type"] in ("qemu", "lxc")]
                 self._refresh_watched(conn, guests)
                 self._load_configs(conn, guests)
-                allowed = self._may_power(conn)
+                allowed = self._allowed(conn)
             finally:
                 conn.close()
             self._resources = time.monotonic(), found
@@ -385,8 +441,48 @@ class ProxmoxHost:
         """Siempre se vuelve a consultar: pudo pasar a otro nodo."""
         found = next((g for g in self._request("GET", "/cluster/resources", type="vm") if str(g.get("vmid")) == uuid), None)
         if not found:
-            raise BackendError(tr("The machine no longer exists."))
+            raise Gone(tr("The machine no longer exists."))
         return describe(self.uri, found, {})
+
+    # --- Pantalla ---------------------------------------------------------------------
+    def look(self, uuid, known: Guest | None = None) -> Guest:
+        """Estado al momento, para la ventana de la máquina: el resumen del clúster va atrasado. known: lo último que se supo."""
+        guest = known or self.get(uuid)
+        try:
+            now = self._request("GET", self._path(guest, "/status/current"))
+        except BackendError:
+            if not known:
+                raise
+            return self.look(uuid)  # se borró o pasó a otro nodo
+        if uuid not in self._configs:
+            self._configs[uuid] = time.monotonic(), self._request("GET", self._path(guest, "/config"))
+        return describe(self.uri, {**now, "type": "lxc" if guest.container else "qemu", "vmid": int(uuid), "node": guest.node,
+                                   "maxcpu": now.get("cpus", 0)}, self._configs[uuid][1])
+
+    def window_command(self, uuid) -> list[str]:
+        """Orden que abre la pantalla, o la consola de un contenedor."""
+        try:
+            import gi
+            gi.require_version("SpiceClientGLib", "2.0")
+        except (ImportError, ValueError):
+            raise BackendError(tr("To view the display, install {package}.", package="gir1.2-spiceclientgtk-3.0")) from None
+        guest = self.get(uuid)
+        if not guest.container and not self._request("GET", self._path(guest, "/status/current")).get("spice"):
+            raise BackendError(tr("BoxEmu only shows SPICE displays, and this machine uses another kind. To change it, in Proxmox go to "
+                                  "Hardware → Display and choose SPICE; then shut the machine down and start it again.\n\nMeanwhile, use "
+                                  "“Open in browser”."))
+        lent = lend_secret(self.uri)
+        return launcher.command("qtviewer", "-c", self.uri, *(("--secret-file", lent) if lent else ()), uuid, detached=True)
+
+    def ticket(self, guest: Guest) -> dict:
+        """Pase para conectarse a la pantalla: vale unos segundos. Se entra por el mismo servidor de la conexión."""
+        try:
+            return self._request("POST", self._path(guest, "/spiceproxy"), proxy=self.host)
+        except BackendError as exc:
+            if CONSOLE not in str(exc):
+                raise
+            raise BackendError(tr("The token cannot open displays: it lacks the VM.Console privilege. If you created the BoxEmu role, run "
+                                  "this on the server:") + f'\n\npveum role modify BoxEmu --privs "{PRIVILEGES}"') from None
 
     def processors(self) -> int:
         return 1

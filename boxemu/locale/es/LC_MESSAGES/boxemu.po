@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 18:29-0600\n"
+"POT-Creation-Date: 2026-12-26 20:11-0600\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
 "Language: es\n"
@@ -1458,6 +1458,22 @@ msgstr "El token no tiene permiso para esto. {detail}"
 msgid "The token works, but it has no permission to see machines. If it was created with “Privilege separation”, give the token its own permissions."
 msgstr "El token funciona, pero no tiene permiso para ver máquinas. Si se creó con «Privilege separation», dale permisos propios al token."
 
+#, python-brace-format
+msgid "To view the display, install {package}."
+msgstr "Para ver la pantalla, instala {package}."
+
+msgid ""
+"BoxEmu only shows SPICE displays, and this machine uses another kind. To change it, in Proxmox go to Hardware → Display and choose SPICE; then shut the machine down and start it again.\n"
+"\n"
+"Meanwhile, use “Open in browser”."
+msgstr "BoxEmu solo muestra pantallas SPICE, y esta máquina usa otra. Para cambiarla, en Proxmox entra en Hardware → Display y elige SPICE; después apaga la máquina y vuelve a encenderla.\n\nMientras tanto, usa «Abrir en el navegador»."
+"BoxEmu solo muestra pantallas SPICE, y esta máquina usa otra. Para cambiarla, en Proxmox entra en Hardware → Display y elige SPICE; después apaga la máquina y vuelve a encenderla.\n"
+"\n"
+"Mientras tanto, usa «Abrir en el navegador»."
+
+msgid "The token cannot open displays: it lacks the VM.Console privilege. If you created the BoxEmu role, run this on the server:"
+msgstr "El token no puede abrir pantallas: le falta el privilegio VM.Console. Si creaste el rol BoxEmu, ejecuta esto en el servidor:"
+
 msgid "In progress"
 msgstr "En curso"
 
@@ -1467,15 +1483,31 @@ msgstr "No hay tareas de esta máquina, o el token no puede ver las de otros (Sy
 msgid "Right Ctrl"
 msgstr "Ctrl derecho"
 
+msgid "Connecting…"
+msgstr "Conectando…"
+
 #, python-brace-format
 msgid "Could not open the display: {exc}"
 msgstr "No se pudo abrir la pantalla: {exc}"
+
+msgid "View display"
+msgstr "Ver pantalla"
+
+msgid "If the console looks empty, press Enter."
+msgstr "Si la consola se ve vacía, pulsa Intro."
 
 msgid "3D acceleration"
 msgstr "Aceleración 3D"
 
 msgid "The graphics driver of this computer cannot show the picture of this machine. Shut it down and turn off 3D acceleration in Settings → Display."
 msgstr "El controlador gráfico de este equipo no puede mostrar la imagen de esta máquina. Apágala y quita la aceleración 3D en Configuración → Pantalla."
+
+msgid "The picture was lost. The machine restarted, or it was opened in another window: it can only be viewed in one at a time."
+msgstr "Se perdió la imagen. La máquina se reinició, o se abrió en otra ventana: solo se puede ver en una a la vez."
+
+#, python-brace-format
+msgid "Could not open the display. Check that this computer can reach port 3128 of {server}."
+msgstr "No se pudo abrir la pantalla. Comprueba que este equipo llegue al puerto 3128 de {server}."
 
 msgid "The picture was lost. Most likely the machine was opened in another window: it can only be viewed in one at a time."
 msgstr "Se perdió la imagen. Lo más probable es que la máquina se haya abierto en otra ventana: solo se puede ver en una a la vez."
@@ -1665,6 +1697,9 @@ msgstr "Salir de pantalla completa"
 msgid "{name}, monitor {n}"
 msgstr "{name}, monitor {n}"
 
+msgid "Pass USB devices to the machine"
+msgstr "Pasar dispositivos USB a la máquina"
+
 msgid "Empty drive"
 msgstr "Unidad vacía"
 
@@ -1677,9 +1712,6 @@ msgstr "desconectado"
 #, python-brace-format
 msgid "Adapter {i}: {value}"
 msgstr "Adaptador {i}: {value}"
-
-msgid "Pass USB devices to the machine"
-msgstr "Pasar dispositivos USB a la máquina"
 
 msgid "No folders"
 msgstr "Sin carpetas"
@@ -3628,9 +3660,6 @@ msgstr "Iniciar"
 msgid "Start without display"
 msgstr "Iniciar sin pantalla"
 
-msgid "View display"
-msgstr "Ver pantalla"
-
 msgid "Open in browser"
 msgstr "Abrir en el navegador"
 
@@ -5040,9 +5069,6 @@ msgstr "Contenedores que se unirán a «{name}»:"
 
 msgid "Connect"
 msgstr "Conectar"
-
-msgid "Connecting…"
-msgstr "Conectando…"
 
 msgid "Querying containers…"
 msgstr "Consultando contenedores…"

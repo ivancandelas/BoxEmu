@@ -16,6 +16,7 @@ from unittest import mock
 from urllib.parse import parse_qs, urlsplit
 
 from boxemu import proxmox
+from boxemu.containers import web_url
 from boxemu.backend import OFF, PAUSED, RUNNING, SAVED, BackendError
 from boxemu.hosts import open_host
 from boxemu.proxmox import ProxmoxHost, describe, make_uri
@@ -25,6 +26,10 @@ VM = {"type": "qemu", "vmid": 100, "node": "pve", "name": "Servidor web", "statu
       "maxcpu": 2, "cpu": 0.5, "netin": 1000, "netout": 500, "diskread": 0, "diskwrite": 0, "template": 0}
 BOX = {**VM, "type": "lxc", "vmid": 101, "name": "correo", "status": "stopped", "node": "pve2"}
 NODE = {"type": "node", "node": "pve", "maxcpu": 8}
+
+
+TICKET = {"type": "spice", "host": "pvespiceproxy:pase", "tls-port": 61000, "proxy": "http://127.0.0.1:3128", "password": "una vez",
+          "ca": "-----BEGIN CERTIFICATE-----\\nabc\\n-----END CERTIFICATE-----\\n", "host-subject": "OU=PVE Cluster Node,CN=pve"}
 
 
 class FakeKeyring:
@@ -63,7 +68,9 @@ class FakeProxmox(http.server.BaseHTTPRequestHandler):
         elif path.endswith("/config"):
             data = s.configs.get(int(path.split("/")[4]), {})
         elif path.endswith("/status/current"):
-            data = s.current
+            code, data = (200, s.current) if "/pve-ida/" not in path else (500, None)
+        elif path.endswith("/spiceproxy"):
+            code, data = (200, TICKET) if s.console else (403, None)
         elif path.endswith("/tasks"):
             data = s.tasks
         elif path.endswith("/log"):
@@ -77,6 +84,7 @@ class FakeProxmox(http.server.BaseHTTPRequestHandler):
         elif path == "/version":
             data = {"version": "9.3"}
         raw = json.dumps({"data": data} if code == 200 else {
+            "data": None, "message": "Permission check failed (/vms/100, VM.Console)"} if code == 403 else {
             "data": None, "message": "Parameter verification failed.", "errors": {"overrule-shutdown": "not defined"}}).encode()
         self.send_response(code)
         self.send_header("Content-Length", str(len(raw)))
@@ -114,7 +122,7 @@ class ProxmoxCase(unittest.TestCase):
         server.socket = context.wrap_socket(server.socket, server_side=True, do_handshake_on_connect=False)
         server.seen, server.resources, server.configs, server.tasks = [], [VM, BOX, NODE], {}, []
         server.permissions = {"/": {"VM.Audit": 1, "VM.PowerMgmt": 1}}
-        server.current, server.result, server.old = {}, "OK", False
+        server.current, server.result, server.old, server.console = {}, "OK", False, True
         threading.Thread(target=server.serve_forever, args=(0.02,), daemon=True).start()
         self.addCleanup(server.server_close)
         self.addCleanup(server.shutdown)
@@ -213,7 +221,7 @@ class GuestTest(ProxmoxCase):
         box, vm = self.host().list_vms()
         self.assertEqual((vm.uuid, vm.name, vm.state, vm.os_id, vm.is_container, vm.node), ("100", "Servidor web", RUNNING, "win11", False, "pve"))
         self.assertEqual((box.state, box.os_id, box.is_container, box.max_memory), (OFF, "linux", True, 4 * 2**30))
-        self.assertEqual(vm.can, {"start", "shutdown", "reset", "poweroff"})
+        self.assertEqual(vm.can, {"start", "shutdown", "reset", "poweroff", "show"})
         text = {title: rows for _, title, rows in vm.blocks}
         self.assertEqual(text["Almacenamiento"], (("scsi0", "local-lvm:vm-100-disk-0 (32G)"),))
         self.assertEqual(text["Red"], (("net0", "vmbr0"),))
@@ -309,6 +317,101 @@ class ActionTest(ProxmoxCase):
             self.host().start("999")
 
 
+class ScreenTest(ProxmoxCase):
+    def setUp(self):
+        super().setUp()
+        self.server.current = {"status": "running", "qmpstatus": "running", "name": "Servidor web", "maxmem": 2**30, "cpus": 2, "spice": 1}
+        self.server.configs = {100: {"usb0": "spice", "usb1": "host=1:2", "usb2": "spice,usb3=1"}}
+
+    def test_command(self):
+        host = self.host()
+        command = host.window_command("100")
+        self.assertEqual(command[-3:], ["-c", self.uri, "100"])
+        self.assertNotIn(SECRET, " ".join(command))
+        del self.server.current["spice"]
+        with self.assertRaisesRegex(BackendError, "Abrir en el navegador"):
+            host.window_command("100")
+        self.assertEqual(host.window_command("101")[-1], "101")  # la consola de un contenedor siempre se puede
+
+    def test_secret_without_keyring_reaches_the_window(self):
+        with mock.patch.object(proxmox, "_keyring", side_effect=ImportError), mock.patch.dict(os.environ, {"XDG_RUNTIME_DIR": str(self.folder)}):
+            command = self.host().window_command("100")
+        path = Path(command[command.index("--secret-file") + 1])
+        self.assertEqual((path.parent, path.stat().st_mode & 0o777), (self.folder, 0o600))
+        self.assertNotIn(SECRET, " ".join(command))
+        self.assertEqual((proxmox.borrow_secret(path), path.exists(), proxmox.borrow_secret(path)), (SECRET, False, ""))
+        self.host()  # ahora sí hay llavero
+        self.assertEqual(proxmox.lend_secret(self.uri), "")
+
+    def test_ticket(self):
+        host = self.host()
+        vm = host.look("100")
+        self.assertEqual((vm.state, vm.name, vm.config.usb_slots), (RUNNING, "Servidor web", 2))
+        self.assertEqual(host.ticket(vm)["password"], "una vez")
+        self.assertEqual(self.server.seen[-1], ("POST", "/nodes/pve/qemu/100/spiceproxy", {"proxy": ["127.0.0.1"]}))
+        self.server.console = False
+        with self.assertRaisesRegex(BackendError, "pveum role modify BoxEmu .*VM.Console"):
+            host.ticket(vm)
+
+    def test_look_follows_the_machine(self):
+        host = self.host()
+        vm = host.look("100")
+        self.assertEqual(host.look("100", replace(vm, node="pve-ida")).node, "pve")
+        self.server.resources = [NODE]
+        with self.assertRaises(proxmox.Gone):
+            host.look("100", replace(vm, node="pve-ida"))
+
+    def test_who_may_open_it(self):
+        host = self.host()
+        for has, can in ((("VM.Audit",), set()), (("VM.Audit", "VM.Console"), {"show"})):
+            self.server.permissions, host._can = {"/": dict.fromkeys(has, 1)}, (0, ())
+            self.assertEqual(host.list_vms()[0].can, can)
+
+    def test_page(self):
+        self.assertEqual(web_url(describe(make_uri("pve.lan", "a@pve!b"), BOX, {})), "https://pve.lan:8006/#v1:0:=lxc%2F101")
+
+    def test_window(self):
+        try:
+            from tests import test_qtviewer as gui
+        except unittest.SkipTest as exc:
+            self.skipTest(str(exc))
+        viewer = gui.qtviewer
+        settings = gui.QSettings(str(self.folder / "v.ini"), gui.QSettings.IniFormat)
+        joined = []
+        with mock.patch.object(viewer, "QSettings", lambda *_: settings), \
+                mock.patch.object(viewer.Spice.Session, "connect", lambda s: joined.append(s)), \
+                mock.patch.object(viewer.QMessageBox, "warning") as told:
+            window = viewer.VMWindow(self.host(), "100")
+            self.addCleanup(window._quit)
+            self.assertTrue(gui.wait_for(lambda: joined))
+            session = window.session
+            self.assertEqual([session.get_property(p) for p in ("host", "tls-port", "proxy", "password", "cert-subject")],
+                             [str(TICKET[p]) for p in ("host", "tls-port", "proxy", "password", "host-subject")])
+            self.assertEqual(session.get_property("verify"), viewer.Spice.SessionVerify.SUBJECT)
+            authority = Path(session.get_property("ca-file"))
+            self.assertEqual(authority.read_text(), "-----BEGIN CERTIFICATE-----\nabc\n-----END CERTIFICATE-----\n")
+            self.assertFalse(window.snapshot_act.isEnabled() or window.pause_act.isVisible())
+            self.assertFalse(window.buttons["usb"].isHidden())
+            self.assertTrue(window.buttons["cd"].isHidden())
+            window._disconnected()
+            self.assertIn("3128", window.notice_text.text())  # nunca llegó a verse
+            window._connected()
+            window._disconnected()
+            self.assertNotIn("3128", window.notice_text.text())
+            window.set_clipboard(gui.OFF)
+            self.assertEqual([k for k in settings.allKeys() if k.startswith("clipboard/")], [f"clipboard/{viewer.own_name(self.uri, '100')}"])
+            self.server.console = False
+            window.reconnect()
+            self.assertTrue(gui.wait_for(lambda: told.called))
+            self.assertIn("VM.Console", window.notice_text.text())
+            self.assertTrue(gui.wait_for(lambda: not window._polling))
+            window.show()
+            window.close()  # la máquina sigue en su servidor: no se pregunta qué hacer con ella
+            self.assertTrue(window._closing)
+            self.assertFalse(authority.exists())
+            self.assertEqual({path.rpartition("/")[2] for path, _ in self.posts()}, {"spiceproxy"})  # nada de apagarla
+
+
 class DialogTest(ProxmoxCase):
     """La ventana «Añadir conexión» y la principal, sin pantalla."""
 
@@ -379,8 +482,8 @@ class DialogTest(ProxmoxCase):
         enabled = lambda: {k for k in ("start", "show", "settings", "delete", "pause", "shutdown", "reset", "poweroff", "clone")
                            if window.actions_[k].isEnabled()}
         window.go_to(keys[0])
-        self.assertEqual(enabled(), {"shutdown", "reset", "poweroff"})
-        for key in keys:  # sin pantalla ni consola no hay nada que cargar
+        self.assertEqual(enabled(), {"show", "shutdown", "reset", "poweroff"})
+        for key in keys:  # el servidor no da la imagen: no hay nada que cargar
             window.details.preview.show_vm(replace(window.items[key].data(0, self.gui.VM_ROLE), state=RUNNING))
             self.assertIn("Sin imagen", window.details.preview.text())
         window.go_to(keys[1])

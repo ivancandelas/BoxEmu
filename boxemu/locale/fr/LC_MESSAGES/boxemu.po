@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 18:29-0600\n"
+"POT-Creation-Date: 2026-12-26 20:11-0600\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1451,6 +1451,22 @@ msgstr "Le jeton n’a pas l’autorisation pour cela. {detail}"
 msgid "The token works, but it has no permission to see machines. If it was created with “Privilege separation”, give the token its own permissions."
 msgstr "Le jeton fonctionne, mais il n’a pas l’autorisation de voir les machines. S’il a été créé avec « Privilege separation », donnez-lui ses propres autorisations."
 
+#, python-brace-format
+msgid "To view the display, install {package}."
+msgstr "Pour voir l’écran, installez {package}."
+
+msgid ""
+"BoxEmu only shows SPICE displays, and this machine uses another kind. To change it, in Proxmox go to Hardware → Display and choose SPICE; then shut the machine down and start it again.\n"
+"\n"
+"Meanwhile, use “Open in browser”."
+msgstr "BoxEmu n’affiche que les écrans SPICE, et cette machine en utilise un autre. Pour le changer, dans Proxmox, allez dans Hardware → Display et choisissez SPICE ; puis arrêtez la machine et redémarrez-la.\n\nEn attendant, utilisez « Ouvrir dans le navigateur »."
+"BoxEmu n’affiche que les écrans SPICE, et cette machine en utilise un autre. Pour le changer, dans Proxmox, allez dans Hardware → Display et choisissez SPICE ; puis arrêtez la machine et redémarrez-la.\n"
+"\n"
+"En attendant, utilisez « Ouvrir dans le navigateur »."
+
+msgid "The token cannot open displays: it lacks the VM.Console privilege. If you created the BoxEmu role, run this on the server:"
+msgstr "Le jeton ne peut pas ouvrir d’écrans : il lui manque le privilège VM.Console. Si vous avez créé le rôle BoxEmu, exécutez ceci sur le serveur :"
+
 msgid "In progress"
 msgstr "En cours"
 
@@ -1460,15 +1476,31 @@ msgstr "Il n’y a pas de tâches pour cette machine, ou le jeton ne peut pas vo
 msgid "Right Ctrl"
 msgstr "Ctrl droite"
 
+msgid "Connecting…"
+msgstr "Connexion…"
+
 #, python-brace-format
 msgid "Could not open the display: {exc}"
 msgstr "Impossible d’ouvrir l’affichage : {exc}"
+
+msgid "View display"
+msgstr "Voir l’affichage"
+
+msgid "If the console looks empty, press Enter."
+msgstr "Si la console semble vide, appuyez sur Entrée."
 
 msgid "3D acceleration"
 msgstr "Accélération 3D"
 
 msgid "The graphics driver of this computer cannot show the picture of this machine. Shut it down and turn off 3D acceleration in Settings → Display."
 msgstr "Le pilote graphique de cet ordinateur ne peut pas afficher l’image de cette machine. Éteignez-la et désactivez l’accélération 3D dans Configuration → Affichage."
+
+msgid "The picture was lost. The machine restarted, or it was opened in another window: it can only be viewed in one at a time."
+msgstr "L’image a été perdue. La machine a redémarré, ou elle a été ouverte dans une autre fenêtre : elle ne peut être vue que dans une seule à la fois."
+
+#, python-brace-format
+msgid "Could not open the display. Check that this computer can reach port 3128 of {server}."
+msgstr "Impossible d’ouvrir l’écran. Vérifiez que cet ordinateur peut joindre le port 3128 de {server}."
 
 msgid "The picture was lost. Most likely the machine was opened in another window: it can only be viewed in one at a time."
 msgstr "L’image a été perdue. La machine a probablement été ouverte dans une autre fenêtre : elle ne peut être affichée que dans une seule à la fois."
@@ -1658,6 +1690,9 @@ msgstr "Quitter le plein écran"
 msgid "{name}, monitor {n}"
 msgstr "{name}, écran {n}"
 
+msgid "Pass USB devices to the machine"
+msgstr "Rediriger des périphériques USB vers la machine"
+
 msgid "Empty drive"
 msgstr "Lecteur vide"
 
@@ -1670,9 +1705,6 @@ msgstr "déconnectée"
 #, python-brace-format
 msgid "Adapter {i}: {value}"
 msgstr "Carte {i} : {value}"
-
-msgid "Pass USB devices to the machine"
-msgstr "Rediriger des périphériques USB vers la machine"
 
 msgid "No folders"
 msgstr "Aucun dossier"
@@ -3621,9 +3653,6 @@ msgstr "Démarrer"
 msgid "Start without display"
 msgstr "Démarrer sans affichage"
 
-msgid "View display"
-msgstr "Voir l’affichage"
-
 msgid "Open in browser"
 msgstr "Ouvrir dans le navigateur"
 
@@ -5033,9 +5062,6 @@ msgstr "Conteneurs qui rejoindront « {name} » :"
 
 msgid "Connect"
 msgstr "Se connecter"
-
-msgid "Connecting…"
-msgstr "Connexion…"
 
 msgid "Querying containers…"
 msgstr "Interrogation des conteneurs…"
