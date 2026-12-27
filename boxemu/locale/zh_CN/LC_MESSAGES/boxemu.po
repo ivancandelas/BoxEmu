@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 20:33-0600\n"
+"POT-Creation-Date: 2026-12-26 18:29-0600\n"
 "Language: zh_CN\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1387,6 +1387,69 @@ msgstr "它属于 Compose 项目：请在其文件中更改。"
 
 msgid "BoxEmu can only change bridge networks."
 msgstr "BoxEmu 只能更改桥接网络。"
+
+msgid "Type the address of the server, for example 192.168.1.10 or pve.example.com."
+msgstr "请输入服务器地址，例如 192.168.1.10 或 pve.example.com。"
+
+msgid "The token ID looks like user@pve!name."
+msgstr "令牌 ID 的格式为 user@pve!name。"
+
+msgid "The certificate of the server could not be read."
+msgstr "无法读取服务器的证书。"
+
+#, python-brace-format
+msgid "{server} is not answering on port {port}."
+msgstr "{server} 在端口 {port} 上没有响应。"
+
+#, python-brace-format
+msgid "Could not reach {server} on port {port}: {error}"
+msgstr "无法连接到 {server} 的端口 {port}：{error}"
+
+msgid "The certificate of the server changed. If you renewed it, add the connection again to accept the new one; if not, someone may be impersonating the server."
+msgstr "服务器的证书已更改。如果是您更新的，请重新添加连接以接受新证书；否则，可能有人在冒充该服务器。"
+
+msgid "Proxmox container (LXC)"
+msgstr "Proxmox 容器（LXC）"
+
+msgid "Proxmox machine"
+msgstr "Proxmox 虚拟机"
+
+msgid "Node"
+msgstr "节点"
+
+msgid "Template"
+msgstr "模板"
+
+msgid "It is used to create others; it cannot be started."
+msgstr "用于创建其他虚拟机，无法启动。"
+
+msgid "Unknown: its node is not responding."
+msgstr "未知：其节点没有响应。"
+
+msgid "The secret of the token is not in the keyring. Add the connection again to type it."
+msgstr "密钥环中没有该令牌的密钥。请重新添加连接并输入。"
+
+msgid "The certificate of the server is not trusted. Add the connection again to review it."
+msgstr "服务器的证书不受信任。请重新添加连接以进行检查。"
+
+msgid "The answer is not from a Proxmox VE server."
+msgstr "该响应不是来自 Proxmox VE 服务器。"
+
+msgid "Proxmox did not accept the token: check its ID and its secret, and that it has not expired."
+msgstr "Proxmox 未接受该令牌：请检查其 ID 和密钥，以及是否已过期。"
+
+#, python-brace-format
+msgid "The token does not have permission for this. {detail}"
+msgstr "该令牌没有执行此操作的权限。{detail}"
+
+msgid "The token works, but it has no permission to see machines. If it was created with “Privilege separation”, give the token its own permissions."
+msgstr "令牌有效，但没有查看虚拟机的权限。如果创建时启用了“Privilege separation”，请为该令牌单独授予权限。"
+
+msgid "In progress"
+msgstr "进行中"
+
+msgid "There are no tasks of this machine, or the token cannot see those of others (Sys.Audit)."
+msgstr "此虚拟机没有任务，或者该令牌无法查看他人的任务（Sys.Audit）。"
 
 msgid "Right Ctrl"
 msgstr "右 Ctrl"
@@ -3800,6 +3863,9 @@ msgstr "配置"
 msgid "Go to {name}"
 msgstr "转到 {name}"
 
+msgid "The connection was added, with a warning"
+msgstr "已添加连接，但有一条警告"
+
 #, python-brace-format
 msgid "Remove the connection “{name}”?"
 msgstr "要移除连接“{name}”吗？"
@@ -4610,8 +4676,7 @@ msgid ""
 msgstr ""
 "将磁盘占用但不再使用的空间归还给本机。其最大容量和文件不变。\n"
 "\n"
-"如果虚拟机已关机，会制作压缩副本并在最后替换磁盘：可能需要一些时间和可用空间。如果正在运行，则请求其系统执行，需要来宾代理。"
-"将磁盘占用但不再使用的空间归还给本机。其最大容量和文件不变。\n"
+"如果虚拟机已关机，会制作压缩副本并在最后替换磁盘：可能需要一些时间和可用空间。如果正在运行，则请求其系统执行，需要来宾代理。将磁盘占用但不再使用的空间归还给本机。其最大容量和文件不变。\n"
 "\n"
 "如果虚拟机已关机，会制作压缩副本并在最后替换磁盘：可能需要一些时间和可用空间。如果正在运行，则请求其系统执行，需要来宾代理。"
 
@@ -5676,15 +5741,45 @@ msgstr "其他 libvirt URI"
 msgid "Add connection"
 msgstr "添加连接"
 
-msgid "SSH connections need key access, without a password."
-msgstr "SSH 连接需要使用密钥访问，不使用密码。"
+msgid "192.168.1.10 or pve.example.com"
+msgstr "192.168.1.10 或 pve.example.com"
+
+msgid "Create the token in Proxmox, in Datacenter → Permissions → API Tokens, or with these commands in the server's shell. To only look, without turning anything on or off, use the PVEAuditor role."
+msgstr "在 Proxmox 的 Datacenter → Permissions → API Tokens 中创建令牌，或在服务器终端中运行以下命令。如果只想查看而不开关任何虚拟机，请使用 PVEAuditor 角色。"
+
+msgid "Copy commands"
+msgstr "复制命令"
 
 msgid "Hypervisor:"
 msgstr "虚拟机管理程序："
 
+msgid "Token ID:"
+msgstr "令牌 ID："
+
+msgid "Secret:"
+msgstr "密钥："
+
+msgid "The secret is kept in the system keyring."
+msgstr "密钥保存在系统密钥环中。"
+
+msgid "SSH connections need key access, without a password."
+msgstr "SSH 连接需要使用密钥访问，不使用密码。"
+
 #, python-brace-format
 msgid "Could not connect: {exc}"
 msgstr "无法连接：{exc}"
+
+msgid "Type the secret that Proxmox showed when the token was created."
+msgstr "请输入创建令牌时 Proxmox 显示的密钥。"
+
+msgid "The system keyring could not be used, so the secret is only remembered until you close BoxEmu. Installing gir1.2-secret-1 may fix it."
+msgstr "无法使用系统密钥环，因此密钥只会保留到您关闭 BoxEmu 为止。安装 gir1.2-secret-1 可能会解决此问题。"
+
+msgid "Your computer does not know who signed the certificate of this server, which is normal in Proxmox. Check that its SHA-256 fingerprint is the one shown in Proxmox, in the node → System → Certificates (pve-ssl.pem or pveproxy-ssl.pem):"
+msgstr "您的计算机不认识此服务器证书的签发者，这在 Proxmox 中很正常。请确认其 SHA-256 指纹与 Proxmox 的节点 → System → Certificates 中显示的一致（pve-ssl.pem 或 pveproxy-ssl.pem）："
+
+msgid "It is the same: connect"
+msgstr "一致：连接"
 
 #, python-format
 msgid "The user name allows up to 20 characters, without signs such as / \\ : ; @ % or quotes."
@@ -5843,22 +5938,6 @@ msgstr ""
 "\n"
 "与其他键组合：F 全屏，C 缩放模式，G 自动适应，A 适应窗口，E 截屏，P 暂停，T 快照，S 保存状态，H 关机，R 重启，Del Ctrl+Alt+Del，Q 关闭。"
 
-#~ msgid "Disks can only be imported on this computer's user connection."
-#~ msgstr "只能在本机的用户连接中导入磁盘。"
-
-#~ msgid "⚠ The machine is running: changes will apply after you shut it down and start it again, except port forwarding and shared folders, which are immediate."
-#~ msgstr "⚠ 虚拟机正在运行：更改将在关机并重新启动后生效，但端口转发和共享文件夹会立即生效。"
-
-#~ msgctxt "attach"
-#~ msgid "New disk"
-#~ msgstr "新磁盘"
-
-#~ msgid "Enlarge…"
-#~ msgstr "扩容…"
-
-#~ msgid "Enlarge disk"
-#~ msgstr "扩容磁盘"
-
 #, python-brace-format
 #~ msgid ""
 #~ "New maximum size of “{name}” in GB.\n"
@@ -5866,9 +5945,6 @@ msgstr ""
 #~ msgstr ""
 #~ "“{name}”的新最大容量（GB）。\n"
 #~ "之后请在客户机系统内扩展分区。"
-
-#~ msgid "Enlarging…"
-#~ msgstr "正在扩容…"
 
 #, python-brace-format
 #~ msgid "Container that will join “{name}”:"
@@ -5882,18 +5958,9 @@ msgstr ""
 #~ "要离开“{name}”的容器。\n"
 #~ "它将与此网络中的其他容器失去联系："
 
-#~ msgid "Choose…"
-#~ msgstr "选择…"
-
-#~ msgid "Maximum size in GB (it grows as it is used):"
-#~ msgstr "最大容量（GB，随使用逐渐增长）："
-
 #, python-brace-format
 #~ msgid "No longer in the file, but their containers are still there: {names}. If you do not need them, shut them down and delete them in the list."
 #~ msgstr "文件中已没有，但其容器仍在：{names}。如果不需要，请将其关闭并在列表中删除。"
-
-#~ msgid "Docker does not allow changing a network: create another one and connect the containers."
-#~ msgstr "Docker 不允许更改网络：请另建一个网络并将容器连接过去。"
 
 #, python-brace-format
 #~ msgid "The image “{image}” does not exist, or it is private."

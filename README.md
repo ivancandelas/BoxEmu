@@ -4,8 +4,8 @@
 
 A desktop app in the style of VirtualBox / VMware Player to control what runs on your computer:
 QEMU/KVM machines through **libvirt**, **Docker** and **Podman** containers, **VirtualBox** machines
-LXC containers with **Incus**, and standalone QEMU processes. It also manages Xen, bhyve or LXC through libvirt if you already use them.
-Not affiliated with Oracle, VMware or Docker.
+LXC containers with **Incus**, the machines of a **Proxmox VE** server, and standalone QEMU processes. It also manages Xen, bhyve or LXC through libvirt if you already use them.
+Not affiliated with Oracle, VMware, Docker or Proxmox.
 
 Author: Ivan Candelas. Sponsored by Nexus Core.
 
@@ -67,6 +67,11 @@ A container's “Diagnosis” tab says in plain words why it stopped, whether it
 volumes. “Files…” browses it and copies files in and out; in “Disks and images”, the same for a volume, which can also be backed up to a
 `.tar.gz` and restored into a new one. When creating a container you can paste a `docker run` command: BoxEmu fills in the form and
 says what it does not apply. Podman pods appear as a group that is started, shut down or deleted as a whole. File → Add connection also reaches Docker on another computer over SSH.
+
+File → Add connection → Proxmox VE shows the virtual machines and LXC containers of all the nodes of a server or cluster, with their
+usage, details and latest tasks, and starts, shuts down and restarts them. It uses an API token, which is kept in the system
+keyring; the window shows how to create one with few permissions, or one that can only look. If the server has its own certificate,
+as Proxmox does by default, you check its fingerprint once and BoxEmu warns you if it changes.
 
 VirtualBox machines are started, paused, saved and shut down from BoxEmu; their settings are changed
 in VirtualBox. A QEMU started by hand also appears: it can always be terminated and, with
@@ -172,6 +177,7 @@ its file, run the program again and add the language to `NAMES` in `boxemu/i18n.
 - `boxemu/disks.py`: recognizes a disk that already exists.
 - `boxemu/cloudimages.py` and `download.py`: official cloud images, and checked downloads.
 - `boxemu/incus.py`: LXC containers through the local API of Incus.
+- `boxemu/proxmox.py`: machines and containers of Proxmox VE through its API.
 - `boxemu/isos.py`: list of official installation ISOs.
 - `boxemu/storage.py`: locations, connecting disks while running, and compacting.
 - `boxemu/media.py`: disks and images of all connections.
@@ -251,9 +257,11 @@ Pushing a `v1.2.3` tag that matches `__version__` builds, tests and publishes th
   work with the engine of this computer.
 - Listing files needs the container running and a shell in its image. Copying files needs Python 3.10.12, 3.11.4 or 3.12.
 - Graphics cards in containers (NVIDIA, Intel or AMD) have not been tried.
-- LXC containers: only Incus on this computer. Its virtual machines, snapshots, networks and storage do not appear, and LXD and Proxmox
-  are not supported. A user in the “incus” group but not in “incus-admin” cannot forward ports. If Docker is on the same computer, its
+- LXC containers: only Incus on this computer. Its virtual machines, snapshots, networks and storage do not appear, and LXD
+  is not supported. A user in the “incus” group but not in “incus-admin” cannot forward ports. If Docker is on the same computer, its
   firewall may leave them without Internet: BoxEmu shows the command that allows it, but does not change the firewall itself.
+- Proxmox VE: there is no display, console, settings, snapshots, backups or creation yet, and a paused machine looks like a running one.
+  Tried with version 9.3 and a single node. Without a keyring (`gir1.2-secret-1`), the token has to be typed again each time.
 - 3D acceleration (Settings → Display) is only for Linux machines on this computer's user connection. With it there is no
   preview, and you cannot save the state or take snapshots while running. The picture is as smooth as your monitor when
   the graphics driver can share it with the window; if it cannot, it stays at about 33 images per second. Tried with Fedora

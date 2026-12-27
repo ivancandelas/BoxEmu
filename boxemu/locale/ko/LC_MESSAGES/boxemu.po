@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 20:33-0600\n"
+"POT-Creation-Date: 2026-12-26 18:29-0600\n"
 "Language: ko\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1387,6 +1387,69 @@ msgstr "Compose 프로젝트에 속합니다. 해당 파일에서 변경하세�
 
 msgid "BoxEmu can only change bridge networks."
 msgstr "BoxEmu는 브리지 네트워크만 변경할 수 있습니다."
+
+msgid "Type the address of the server, for example 192.168.1.10 or pve.example.com."
+msgstr "서버 주소를 입력하세요. 예: 192.168.1.10 또는 pve.example.com."
+
+msgid "The token ID looks like user@pve!name."
+msgstr "토큰 ID는 user@pve!name 형식입니다."
+
+msgid "The certificate of the server could not be read."
+msgstr "서버의 인증서를 읽을 수 없습니다."
+
+#, python-brace-format
+msgid "{server} is not answering on port {port}."
+msgstr "{server}이(가) 포트 {port}에서 응답하지 않습니다."
+
+#, python-brace-format
+msgid "Could not reach {server} on port {port}: {error}"
+msgstr "{server}의 포트 {port}에 연결할 수 없습니다: {error}"
+
+msgid "The certificate of the server changed. If you renewed it, add the connection again to accept the new one; if not, someone may be impersonating the server."
+msgstr "서버의 인증서가 바뀌었습니다. 직접 갱신했다면 연결을 다시 추가하여 새 인증서를 승인하세요. 그렇지 않다면 누군가 서버를 사칭하고 있을 수 있습니다."
+
+msgid "Proxmox container (LXC)"
+msgstr "Proxmox 컨테이너(LXC)"
+
+msgid "Proxmox machine"
+msgstr "Proxmox 머신"
+
+msgid "Node"
+msgstr "노드"
+
+msgid "Template"
+msgstr "템플릿"
+
+msgid "It is used to create others; it cannot be started."
+msgstr "다른 머신을 만드는 데 쓰이며 시작할 수 없습니다."
+
+msgid "Unknown: its node is not responding."
+msgstr "알 수 없음: 노드가 응답하지 않습니다."
+
+msgid "The secret of the token is not in the keyring. Add the connection again to type it."
+msgstr "토큰의 비밀 값이 키링에 없습니다. 연결을 다시 추가하여 입력하세요."
+
+msgid "The certificate of the server is not trusted. Add the connection again to review it."
+msgstr "서버의 인증서를 신뢰할 수 없습니다. 연결을 다시 추가하여 확인하세요."
+
+msgid "The answer is not from a Proxmox VE server."
+msgstr "Proxmox VE 서버의 응답이 아닙니다."
+
+msgid "Proxmox did not accept the token: check its ID and its secret, and that it has not expired."
+msgstr "Proxmox가 토큰을 받아들이지 않았습니다. ID와 비밀 값, 만료 여부를 확인하세요."
+
+#, python-brace-format
+msgid "The token does not have permission for this. {detail}"
+msgstr "토큰에 이 작업을 할 권한이 없습니다. {detail}"
+
+msgid "The token works, but it has no permission to see machines. If it was created with “Privilege separation”, give the token its own permissions."
+msgstr "토큰은 작동하지만 머신을 볼 권한이 없습니다. “Privilege separation”으로 만들었다면 토큰에 별도의 권한을 부여하세요."
+
+msgid "In progress"
+msgstr "진행 중"
+
+msgid "There are no tasks of this machine, or the token cannot see those of others (Sys.Audit)."
+msgstr "이 머신의 작업이 없거나, 토큰이 다른 사용자의 작업을 볼 수 없습니다(Sys.Audit)."
 
 msgid "Right Ctrl"
 msgstr "오른쪽 Ctrl"
@@ -3800,6 +3863,9 @@ msgstr "설정:"
 msgid "Go to {name}"
 msgstr "{name}(으)로 이동"
 
+msgid "The connection was added, with a warning"
+msgstr "연결을 추가했지만 알림이 있습니다"
+
 #, python-brace-format
 msgid "Remove the connection “{name}”?"
 msgstr "“{name}” 연결을 제거하시겠습니까?"
@@ -4610,8 +4676,7 @@ msgid ""
 msgstr ""
 "디스크가 차지하지만 더 이상 쓰지 않는 공간을 이 컴퓨터에 돌려줍니다. 최대 크기와 파일은 바뀌지 않습니다.\n"
 "\n"
-"머신이 꺼져 있으면 압축된 사본을 만들어 마지막에 디스크를 교체합니다. 시간이 걸릴 수 있고 여유 공간이 필요합니다. 실행 중이면 시스템에 요청하며, 게스트 에이전트가 필요합니다."
-"디스크가 차지하지만 더 이상 쓰지 않는 공간을 이 컴퓨터에 돌려줍니다. 최대 크기와 파일은 바뀌지 않습니다.\n"
+"머신이 꺼져 있으면 압축된 사본을 만들어 마지막에 디스크를 교체합니다. 시간이 걸릴 수 있고 여유 공간이 필요합니다. 실행 중이면 시스템에 요청하며, 게스트 에이전트가 필요합니다.디스크가 차지하지만 더 이상 쓰지 않는 공간을 이 컴퓨터에 돌려줍니다. 최대 크기와 파일은 바뀌지 않습니다.\n"
 "\n"
 "머신이 꺼져 있으면 압축된 사본을 만들어 마지막에 디스크를 교체합니다. 시간이 걸릴 수 있고 여유 공간이 필요합니다. 실행 중이면 시스템에 요청하며, 게스트 에이전트가 필요합니다."
 
@@ -5676,15 +5741,45 @@ msgstr "기타 libvirt URI"
 msgid "Add connection"
 msgstr "연결 추가"
 
-msgid "SSH connections need key access, without a password."
-msgstr "SSH 연결에는 암호 없는 키 접속이 필요합니다."
+msgid "192.168.1.10 or pve.example.com"
+msgstr "192.168.1.10 또는 pve.example.com"
+
+msgid "Create the token in Proxmox, in Datacenter → Permissions → API Tokens, or with these commands in the server's shell. To only look, without turning anything on or off, use the PVEAuditor role."
+msgstr "Proxmox의 Datacenter → Permissions → API Tokens에서 토큰을 만들거나 서버 셸에서 다음 명령을 실행하세요. 켜거나 끄지 않고 보기만 하려면 PVEAuditor 역할을 사용하세요."
+
+msgid "Copy commands"
+msgstr "명령 복사"
 
 msgid "Hypervisor:"
 msgstr "하이퍼바이저:"
 
+msgid "Token ID:"
+msgstr "토큰 ID:"
+
+msgid "Secret:"
+msgstr "비밀 값:"
+
+msgid "The secret is kept in the system keyring."
+msgstr "비밀 값은 시스템 키링에 저장됩니다."
+
+msgid "SSH connections need key access, without a password."
+msgstr "SSH 연결에는 암호 없는 키 접속이 필요합니다."
+
 #, python-brace-format
 msgid "Could not connect: {exc}"
 msgstr "연결할 수 없습니다: {exc}"
+
+msgid "Type the secret that Proxmox showed when the token was created."
+msgstr "토큰을 만들 때 Proxmox가 보여 준 비밀 값을 입력하세요."
+
+msgid "The system keyring could not be used, so the secret is only remembered until you close BoxEmu. Installing gir1.2-secret-1 may fix it."
+msgstr "시스템 키링을 사용할 수 없어 비밀 값은 BoxEmu를 닫을 때까지만 기억됩니다. gir1.2-secret-1을 설치하면 해결될 수 있습니다."
+
+msgid "Your computer does not know who signed the certificate of this server, which is normal in Proxmox. Check that its SHA-256 fingerprint is the one shown in Proxmox, in the node → System → Certificates (pve-ssl.pem or pveproxy-ssl.pem):"
+msgstr "이 서버의 인증서에 서명한 기관을 이 컴퓨터가 알지 못합니다. Proxmox에서는 정상입니다. SHA-256 지문이 Proxmox의 노드 → System → Certificates에 표시된 것(pve-ssl.pem 또는 pveproxy-ssl.pem)과 같은지 확인하세요:"
+
+msgid "It is the same: connect"
+msgstr "같습니다: 연결"
 
 #, python-format
 msgid "The user name allows up to 20 characters, without signs such as / \\ : ; @ % or quotes."
@@ -5843,22 +5938,6 @@ msgstr ""
 "\n"
 "다른 키와 함께 누르면: F 전체 화면, C 크기 조정 모드, G 자동 맞춤, A 창 맞추기, E 스크린샷, P 일시 중지, T 스냅샷, S 상태 저장, H 종료, R 다시 시작, Del Ctrl+Alt+Del, Q 닫기."
 
-#~ msgid "Disks can only be imported on this computer's user connection."
-#~ msgstr "디스크는 이 컴퓨터의 사용자 연결에서만 가져올 수 있습니다."
-
-#~ msgid "⚠ The machine is running: changes will apply after you shut it down and start it again, except port forwarding and shared folders, which are immediate."
-#~ msgstr "⚠ 머신이 실행 중입니다. 변경 사항은 종료 후 다시 시작하면 적용됩니다. 단, 포트 포워딩과 공유 폴더는 즉시 적용됩니다."
-
-#~ msgctxt "attach"
-#~ msgid "New disk"
-#~ msgstr "새 디스크"
-
-#~ msgid "Enlarge…"
-#~ msgstr "확장…"
-
-#~ msgid "Enlarge disk"
-#~ msgstr "디스크 확장"
-
 #, python-brace-format
 #~ msgid ""
 #~ "New maximum size of “{name}” in GB.\n"
@@ -5866,9 +5945,6 @@ msgstr ""
 #~ msgstr ""
 #~ "“{name}”의 새 최대 크기(GB).\n"
 #~ "확장한 후 게스트 시스템 안에서 파티션을 늘리십시오."
-
-#~ msgid "Enlarging…"
-#~ msgstr "확장 중…"
 
 #, python-brace-format
 #~ msgid "Container that will join “{name}”:"
@@ -5882,18 +5958,9 @@ msgstr ""
 #~ "“{name}”에서 연결을 해제할 컨테이너.\n"
 #~ "이 네트워크의 다른 컨테이너와 통신할 수 없게 됩니다:"
 
-#~ msgid "Choose…"
-#~ msgstr "선택…"
-
-#~ msgid "Maximum size in GB (it grows as it is used):"
-#~ msgstr "최대 크기(GB, 사용하는 만큼 늘어남):"
-
 #, python-brace-format
 #~ msgid "No longer in the file, but their containers are still there: {names}. If you do not need them, shut them down and delete them in the list."
 #~ msgstr "파일에는 더 이상 없지만 컨테이너가 남아 있습니다: {names}. 필요 없으면 중지한 뒤 목록에서 삭제하세요."
-
-#~ msgid "Docker does not allow changing a network: create another one and connect the containers."
-#~ msgstr "Docker에서는 네트워크를 변경할 수 없습니다. 새 네트워크를 만들고 컨테이너를 연결하십시오."
 
 #, python-brace-format
 #~ msgid "The image “{image}” does not exist, or it is private."

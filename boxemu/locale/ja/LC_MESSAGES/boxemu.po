@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 20:33-0600\n"
+"POT-Creation-Date: 2026-12-26 18:29-0600\n"
 "Language: ja\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1387,6 +1387,69 @@ msgstr "Compose プロジェクトのものです。そのファイルで変更�
 
 msgid "BoxEmu can only change bridge networks."
 msgstr "BoxEmu で変更できるのはブリッジネットワークだけです。"
+
+msgid "Type the address of the server, for example 192.168.1.10 or pve.example.com."
+msgstr "サーバーのアドレスを入力してください (例: 192.168.1.10、pve.example.com)。"
+
+msgid "The token ID looks like user@pve!name."
+msgstr "トークン ID は user@pve!name の形式です。"
+
+msgid "The certificate of the server could not be read."
+msgstr "サーバーの証明書を読み取れませんでした。"
+
+#, python-brace-format
+msgid "{server} is not answering on port {port}."
+msgstr "{server} がポート {port} で応答しません。"
+
+#, python-brace-format
+msgid "Could not reach {server} on port {port}: {error}"
+msgstr "{server} のポート {port} に接続できませんでした: {error}"
+
+msgid "The certificate of the server changed. If you renewed it, add the connection again to accept the new one; if not, someone may be impersonating the server."
+msgstr "サーバーの証明書が変わりました。更新した場合は、接続をもう一度追加して新しい証明書を承認してください。そうでない場合は、誰かがサーバーになりすましている可能性があります。"
+
+msgid "Proxmox container (LXC)"
+msgstr "Proxmox コンテナー (LXC)"
+
+msgid "Proxmox machine"
+msgstr "Proxmox マシン"
+
+msgid "Node"
+msgstr "ノード"
+
+msgid "Template"
+msgstr "テンプレート"
+
+msgid "It is used to create others; it cannot be started."
+msgstr "ほかのマシンを作成するためのもので、起動できません。"
+
+msgid "Unknown: its node is not responding."
+msgstr "不明: ノードが応答していません。"
+
+msgid "The secret of the token is not in the keyring. Add the connection again to type it."
+msgstr "トークンのシークレットがキーリングにありません。接続をもう一度追加して入力してください。"
+
+msgid "The certificate of the server is not trusted. Add the connection again to review it."
+msgstr "サーバーの証明書は信頼されていません。接続をもう一度追加して確認してください。"
+
+msgid "The answer is not from a Proxmox VE server."
+msgstr "Proxmox VE サーバーからの応答ではありません。"
+
+msgid "Proxmox did not accept the token: check its ID and its secret, and that it has not expired."
+msgstr "Proxmox がトークンを受け付けませんでした。ID とシークレット、有効期限を確認してください。"
+
+#, python-brace-format
+msgid "The token does not have permission for this. {detail}"
+msgstr "トークンにこの操作の権限がありません。{detail}"
+
+msgid "The token works, but it has no permission to see machines. If it was created with “Privilege separation”, give the token its own permissions."
+msgstr "トークンは有効ですが、マシンを表示する権限がありません。「Privilege separation」を有効にして作成した場合は、トークン自体に権限を付与してください。"
+
+msgid "In progress"
+msgstr "実行中"
+
+msgid "There are no tasks of this machine, or the token cannot see those of others (Sys.Audit)."
+msgstr "このマシンのタスクがないか、トークンにほかのユーザーのタスクを表示する権限 (Sys.Audit) がありません。"
 
 msgid "Right Ctrl"
 msgstr "右 Ctrl"
@@ -3800,6 +3863,9 @@ msgstr "設定する"
 msgid "Go to {name}"
 msgstr "{name} へ移動"
 
+msgid "The connection was added, with a warning"
+msgstr "接続を追加しましたが、注意があります"
+
 #, python-brace-format
 msgid "Remove the connection “{name}”?"
 msgstr "接続「{name}」を削除しますか?"
@@ -4610,8 +4676,7 @@ msgid ""
 msgstr ""
 "ディスクが占有していて使われなくなった容量を、このコンピューターに戻します。最大サイズとファイルは変わりません。\n"
 "\n"
-"マシンが停止中なら、圧縮したコピーを作り、最後にディスクと置き換えます。時間がかかることがあり、空き容量が必要です。実行中なら中のシステムに依頼します。ゲストエージェントが必要です。"
-"ディスクが占有していて使われなくなった容量を、このコンピューターに戻します。最大サイズとファイルは変わりません。\n"
+"マシンが停止中なら、圧縮したコピーを作り、最後にディスクと置き換えます。時間がかかることがあり、空き容量が必要です。実行中なら中のシステムに依頼します。ゲストエージェントが必要です。ディスクが占有していて使われなくなった容量を、このコンピューターに戻します。最大サイズとファイルは変わりません。\n"
 "\n"
 "マシンが停止中なら、圧縮したコピーを作り、最後にディスクと置き換えます。時間がかかることがあり、空き容量が必要です。実行中なら中のシステムに依頼します。ゲストエージェントが必要です。"
 
@@ -5676,15 +5741,45 @@ msgstr "その他の libvirt URI"
 msgid "Add connection"
 msgstr "接続を追加"
 
-msgid "SSH connections need key access, without a password."
-msgstr "SSH 接続には、パスワードなしの鍵認証が必要です。"
+msgid "192.168.1.10 or pve.example.com"
+msgstr "192.168.1.10 または pve.example.com"
+
+msgid "Create the token in Proxmox, in Datacenter → Permissions → API Tokens, or with these commands in the server's shell. To only look, without turning anything on or off, use the PVEAuditor role."
+msgstr "トークンは Proxmox の Datacenter → Permissions → API Tokens で作成するか、サーバーのシェルで次のコマンドを実行して作成します。起動や停止をせずに表示だけ行う場合は、PVEAuditor ロールを使用してください。"
+
+msgid "Copy commands"
+msgstr "コマンドをコピー"
 
 msgid "Hypervisor:"
 msgstr "ハイパーバイザー:"
 
+msgid "Token ID:"
+msgstr "トークン ID:"
+
+msgid "Secret:"
+msgstr "シークレット:"
+
+msgid "The secret is kept in the system keyring."
+msgstr "シークレットはシステムのキーリングに保存されます。"
+
+msgid "SSH connections need key access, without a password."
+msgstr "SSH 接続には、パスワードなしの鍵認証が必要です。"
+
 #, python-brace-format
 msgid "Could not connect: {exc}"
 msgstr "接続できませんでした: {exc}"
+
+msgid "Type the secret that Proxmox showed when the token was created."
+msgstr "トークンの作成時に Proxmox が表示したシークレットを入力してください。"
+
+msgid "The system keyring could not be used, so the secret is only remembered until you close BoxEmu. Installing gir1.2-secret-1 may fix it."
+msgstr "システムのキーリングを使用できなかったため、シークレットは BoxEmu を閉じるまでしか記憶されません。gir1.2-secret-1 をインストールすると解決する場合があります。"
+
+msgid "Your computer does not know who signed the certificate of this server, which is normal in Proxmox. Check that its SHA-256 fingerprint is the one shown in Proxmox, in the node → System → Certificates (pve-ssl.pem or pveproxy-ssl.pem):"
+msgstr "このサーバーの証明書の署名者は、このコンピューターでは確認できません。Proxmox では通常のことです。SHA-256 フィンガープリントが、Proxmox のノード → System → Certificates に表示されるもの (pve-ssl.pem または pveproxy-ssl.pem) と同じか確認してください:"
+
+msgid "It is the same: connect"
+msgstr "一致しています: 接続"
 
 #, python-format
 msgid "The user name allows up to 20 characters, without signs such as / \\ : ; @ % or quotes."
@@ -5843,22 +5938,6 @@ msgstr ""
 "\n"
 "他のキーとの組み合わせ: F 全画面表示、C スケーリングモード、G 自動調整、A ウィンドウを合わせる、E スクリーンショット、P 一時停止、T スナップショット、S 状態を保存、H シャットダウン、R 再起動、Del Ctrl+Alt+Del、Q 閉じる。"
 
-#~ msgid "Disks can only be imported on this computer's user connection."
-#~ msgstr "ディスクを取り込めるのは、このコンピューターのユーザー接続だけです。"
-
-#~ msgid "⚠ The machine is running: changes will apply after you shut it down and start it again, except port forwarding and shared folders, which are immediate."
-#~ msgstr "⚠ マシンは実行中です。変更はシャットダウンして起動し直した後に適用されます。ただし、ポートフォワーディングと共有フォルダーはすぐに反映されます。"
-
-#~ msgctxt "attach"
-#~ msgid "New disk"
-#~ msgstr "新しいディスク"
-
-#~ msgid "Enlarge…"
-#~ msgstr "拡張…"
-
-#~ msgid "Enlarge disk"
-#~ msgstr "ディスクの拡張"
-
 #, python-brace-format
 #~ msgid ""
 #~ "New maximum size of “{name}” in GB.\n"
@@ -5866,9 +5945,6 @@ msgstr ""
 #~ msgstr ""
 #~ "「{name}」の新しい最大サイズ (GB)。\n"
 #~ "拡張後は、ゲストシステム内でパーティションを拡張してください。"
-
-#~ msgid "Enlarging…"
-#~ msgstr "拡張中…"
 
 #, python-brace-format
 #~ msgid "Container that will join “{name}”:"
@@ -5882,18 +5958,9 @@ msgstr ""
 #~ "「{name}」から切断するコンテナー。\n"
 #~ "このネットワーク上の他のコンテナーと通信できなくなります:"
 
-#~ msgid "Choose…"
-#~ msgstr "選択…"
-
-#~ msgid "Maximum size in GB (it grows as it is used):"
-#~ msgstr "最大サイズ (GB、使用に応じて増加します):"
-
 #, python-brace-format
 #~ msgid "No longer in the file, but their containers are still there: {names}. If you do not need them, shut them down and delete them in the list."
 #~ msgstr "ファイルからなくなりましたが、コンテナーは残っています: {names}。不要なら、停止して一覧で削除してください。"
-
-#~ msgid "Docker does not allow changing a network: create another one and connect the containers."
-#~ msgstr "Docker ではネットワークを変更できません。別のネットワークを作成して、コンテナーを接続してください。"
 
 #, python-brace-format
 #~ msgid "The image “{image}” does not exist, or it is private."

@@ -1,16 +1,18 @@
 """Diálogos «Nueva máquina virtual» y «Añadir conexión»."""
 from dataclasses import replace
 from functools import partial
+from html import escape
 from pathlib import Path
 
 from PySide6.QtCore import QStandardPaths, Qt, QTimer, Signal
+from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog,
                                QFormLayout, QFrame, QHBoxLayout, QLabel, QLineEdit, QPushButton, QScrollArea,
                                QSizePolicy, QSlider, QSpinBox, QVBoxLayout, QWidget)
 
-from .. import autoinstall, cloudimages, disks
+from .. import autoinstall, cloudimages, disks, proxmox
 from ..advice import Machine, recommend, size, warnings
-from ..backend import Host, NewVM
+from ..backend import BackendError, Host, NewVM
 from ..containers import DOCKER, PODMAN
 from ..domxml import PRESETS, guess_os
 from ..external import LOOSE, VBOX
@@ -741,6 +743,7 @@ class NewVMDialog(QDialog):
             copy_disk=self.copy_disk.isChecked() or bool(image), grow_gib=self.disk.value() if self._grows() else 0)
 
 
+PROXMOX = "proxmox"
 CONNECTIONS = [
     (tr("QEMU/KVM — user"), "qemu:///session"),
     (tr("QEMU/KVM — system"), "qemu:///system"),
@@ -749,6 +752,7 @@ CONNECTIONS = [
     (tr("Docker on another computer, over SSH"), tr("docker+ssh://user@server")),
     (tr("Podman (user containers)"), PODMAN),
     ("VirtualBox", VBOX),
+    ("Proxmox VE", PROXMOX),
     (tr("QEMU started outside BoxEmu"), LOOSE),
     (tr("Incus (LXC containers)"), INCUS),
     (tr("LXC with libvirt (containers)"), "lxc:///system"),
@@ -761,33 +765,112 @@ CONNECTIONS = [
 class ConnectionDialog(QDialog):
     def __init__(self, parent):
         super().__init__(parent, windowTitle=tr("Add connection"))
-        self.setMinimumWidth(520)
-        form = QFormLayout(self)
+        self.setMinimumWidth(560)
+        self.form = form = QFormLayout(self)
         self.kind, self.uri = QComboBox(), QLineEdit()
         for label, uri in CONNECTIONS:
             self.kind.addItem(label, uri)
-        self.kind.currentIndexChanged.connect(lambda: self.uri.setText(self.kind.currentData()))
-        self.kind.setCurrentIndex(2)
-        self.status = QLabel(tr("SSH connections need key access, without a password."),
-                             wordWrap=True)
+        self.server = QLineEdit(placeholderText=tr("192.168.1.10 or pve.example.com"))
+        self.token = QLineEdit(placeholderText="boxemu@pve!app")
+        self.secret = QLineEdit(echoMode=QLineEdit.Password, placeholderText="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx")
+        self.setup = QLabel(wordWrap=True, textFormat=Qt.RichText, textInteractionFlags=Qt.TextSelectableByMouse)
+        self.setup.setText(tr("Create the token in Proxmox, in Datacenter → Permissions → API Tokens, or with these commands in the "
+                              "server's shell. To only look, without turning anything on or off, use the PVEAuditor role.")
+                           + f"<pre>{escape(proxmox.SETUP)}</pre>")
+        copy = QPushButton(tr("Copy commands"), autoDefault=False)
+        copy.clicked.connect(lambda: QGuiApplication.clipboard().setText(proxmox.SETUP))
+        self.status = QLabel(wordWrap=True, textFormat=Qt.PlainText, textInteractionFlags=Qt.TextSelectableByMouse)
         form.addRow(tr("Hypervisor:"), self.kind)
         form.addRow("URI:", self.uri)
+        form.addRow(tr("Server:"), self.server)
+        form.addRow(tr("Token ID:"), self.token)
+        form.addRow(tr("Secret:"), self.secret)
+        form.addRow(self.setup)
+        form.addRow("", copy)
         form.addRow(self.status)
+        self._own = (self.server, self.token, self.secret, self.setup, copy)
         self.box = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
-        self.box.button(QDialogButtonBox.Ok).setText(tr("Connect"))
         self.box.accepted.connect(self._try)
         self.box.rejected.connect(self.reject)
         form.addRow(self.box)
+        self._pin = ""  # huella del certificado que se acaba de mostrar
+        self.warning = ""  # lo que conviene decir después de añadirla
+        self._cancelled = False
+        self.rejected.connect(lambda: setattr(self, "_cancelled", True))
+        self.kind.currentIndexChanged.connect(self._chosen)
+        self.kind.setCurrentIndex(2)
+        for edit in (self.server, self.token, self.secret):
+            edit.textEdited.connect(self._reset)
+
+    def _is_proxmox(self) -> bool:
+        return self.kind.currentData() == PROXMOX
+
+    def _chosen(self):
+        own = self._is_proxmox()
+        self.uri.setText("" if own else self.kind.currentData())
+        self.form.setRowVisible(self.uri, not own)
+        for widget in self._own:
+            self.form.setRowVisible(widget, own)
+        self._reset()
+        self.adjustSize()
+
+    def _reset(self):
+        self._pin = ""
+        self.box.button(QDialogButtonBox.Ok).setText(tr("Connect"))
+        self.status.setText(tr("The secret is kept in the system keyring.") if self._is_proxmox()
+                            else tr("SSH connections need key access, without a password."))
+
+    def _busy(self, busy, text):
+        self.box.button(QDialogButtonBox.Ok).setEnabled(not busy)
+        for widget in (self.kind, self.uri, self.server, self.token, self.secret):
+            widget.setEnabled(not busy)
+        self.status.setText(text)
+
+    def _failed(self, exc):
+        self._busy(False, tr("Could not connect: {exc}", exc=exc))
 
     def _try(self):
+        if self._is_proxmox():
+            return self._try_proxmox()
         uri = self.uri.text().strip()
         if not uri:
             return
-        ok = self.box.button(QDialogButtonBox.Ok)
-        ok.setEnabled(False)
-        self.status.setText(tr("Connecting…"))
+        self._busy(True, tr("Connecting…"))
+        run_async(lambda: open_host(uri).list_vms(), lambda _: self.accept(), self._failed)
 
-        def failed(exc):
-            ok.setEnabled(True)
-            self.status.setText(tr("Could not connect: {exc}", exc=exc))
-        run_async(lambda: open_host(uri).list_vms(), lambda _: self.accept(), failed)
+    def _try_proxmox(self):
+        secret, pin = self.secret.text().strip(), self._pin
+        try:
+            uri = proxmox.make_uri(self.server.text(), self.token.text())
+        except BackendError as exc:
+            return self.status.setText(str(exc))
+        if not secret:
+            return self.status.setText(tr("Type the secret that Proxmox showed when the token was created."))
+        self._busy(True, tr("Connecting…"))
+
+        def work():
+            """(huella por aprobar, aviso). El token no se envía hasta saber con quién se habla."""
+            found, trusted = proxmox.certificate(uri)
+            if not trusted and found != pin:
+                return found, ""
+            pinned = "" if trusted else found
+            warning = proxmox.ProxmoxHost(uri, secret, pinned).check()
+            if self._cancelled:
+                return "", ""  # no se guarda nada de una conexión que no se añadió
+            if not proxmox.remember(uri, secret, pinned):
+                warning = "\n\n".join(filter(None, (warning, tr("The system keyring could not be used, so the secret is only remembered "
+                                                               "until you close BoxEmu. Installing gir1.2-secret-1 may fix it."))))
+            return "", warning
+
+        def done(result):
+            unknown, self.warning = result
+            if not unknown:
+                self.uri.setText(uri)
+                return self.accept()
+            self._busy(False, tr("Your computer does not know who signed the certificate of this server, which is normal in Proxmox. "
+                                 "Check that its SHA-256 fingerprint is the one shown in Proxmox, in the node → System → "
+                                 "Certificates (pve-ssl.pem or pveproxy-ssl.pem):") + f"\n\n{unknown}")
+            self._pin = unknown
+            self.box.button(QDialogButtonBox.Ok).setText(tr("It is the same: connect"))
+            self.adjustSize()
+        run_async(work, done, self._failed)

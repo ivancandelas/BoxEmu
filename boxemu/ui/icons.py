@@ -58,7 +58,8 @@ STATE_COLORS = {"running": GREEN, "paused": ORANGE, "saved": BLUE, "stopping": O
 # Tipo -> (etiqueta, color). Colores bien separados y con contraste sobre texto blanco.
 KINDS = {"kvm": ("KVM", "#c2540a"), "qemu": ("QEMU", "#8a5a00"), "docker": ("Docker", "#1766c2"),
          "podman": ("Podman", "#7d3aa8"), "lxc": ("LXC", "#1f7a43"), "incus": ("Incus", "#a8430f"), "xen": ("Xen", "#0f7680"),
-         "bhyve": ("bhyve", "#b02a37"), "vbox": ("VirtualBox", "#34499e")}
+         "bhyve": ("bhyve", "#b02a37"), "vbox": ("VirtualBox", "#34499e"),
+         "proxmox": ("Proxmox", "#6b4a2f")}
 
 
 def kind_label(kind) -> tuple[str, str]:

@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 20:33-0600\n"
+"POT-Creation-Date: 2026-12-26 18:29-0600\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1393,6 +1393,69 @@ msgstr "Il appartient à un projet Compose : modifiez-le dans son fichier."
 
 msgid "BoxEmu can only change bridge networks."
 msgstr "BoxEmu ne peut modifier que les réseaux de type pont."
+
+msgid "Type the address of the server, for example 192.168.1.10 or pve.example.com."
+msgstr "Saisissez l’adresse du serveur, par exemple 192.168.1.10 ou pve.example.com."
+
+msgid "The token ID looks like user@pve!name."
+msgstr "L’ID du jeton a la forme utilisateur@pve!nom."
+
+msgid "The certificate of the server could not be read."
+msgstr "Le certificat du serveur n’a pas pu être lu."
+
+#, python-brace-format
+msgid "{server} is not answering on port {port}."
+msgstr "{server} ne répond pas sur le port {port}."
+
+#, python-brace-format
+msgid "Could not reach {server} on port {port}: {error}"
+msgstr "Impossible de joindre {server} sur le port {port} : {error}"
+
+msgid "The certificate of the server changed. If you renewed it, add the connection again to accept the new one; if not, someone may be impersonating the server."
+msgstr "Le certificat du serveur a changé. Si vous l’avez renouvelé, ajoutez de nouveau la connexion pour accepter le nouveau ; sinon, quelqu’un se fait peut-être passer pour le serveur."
+
+msgid "Proxmox container (LXC)"
+msgstr "Conteneur Proxmox (LXC)"
+
+msgid "Proxmox machine"
+msgstr "Machine Proxmox"
+
+msgid "Node"
+msgstr "Nœud"
+
+msgid "Template"
+msgstr "Modèle"
+
+msgid "It is used to create others; it cannot be started."
+msgstr "Il sert à en créer d’autres ; il ne peut pas être démarré."
+
+msgid "Unknown: its node is not responding."
+msgstr "Inconnu : son nœud ne répond pas."
+
+msgid "The secret of the token is not in the keyring. Add the connection again to type it."
+msgstr "Le secret du jeton n’est pas dans le trousseau. Ajoutez de nouveau la connexion pour le saisir."
+
+msgid "The certificate of the server is not trusted. Add the connection again to review it."
+msgstr "Le certificat du serveur n’est pas fiable. Ajoutez de nouveau la connexion pour le vérifier."
+
+msgid "The answer is not from a Proxmox VE server."
+msgstr "La réponse ne vient pas d’un serveur Proxmox VE."
+
+msgid "Proxmox did not accept the token: check its ID and its secret, and that it has not expired."
+msgstr "Proxmox n’a pas accepté le jeton : vérifiez son ID et son secret, et qu’il n’a pas expiré."
+
+#, python-brace-format
+msgid "The token does not have permission for this. {detail}"
+msgstr "Le jeton n’a pas l’autorisation pour cela. {detail}"
+
+msgid "The token works, but it has no permission to see machines. If it was created with “Privilege separation”, give the token its own permissions."
+msgstr "Le jeton fonctionne, mais il n’a pas l’autorisation de voir les machines. S’il a été créé avec « Privilege separation », donnez-lui ses propres autorisations."
+
+msgid "In progress"
+msgstr "En cours"
+
+msgid "There are no tasks of this machine, or the token cannot see those of others (Sys.Audit)."
+msgstr "Il n’y a pas de tâches pour cette machine, ou le jeton ne peut pas voir celles des autres (Sys.Audit)."
 
 msgid "Right Ctrl"
 msgstr "Ctrl droite"
@@ -3808,6 +3871,9 @@ msgstr "Configurer"
 msgid "Go to {name}"
 msgstr "Aller à {name}"
 
+msgid "The connection was added, with a warning"
+msgstr "La connexion a été ajoutée, avec un avertissement"
+
 #, python-brace-format
 msgid "Remove the connection “{name}”?"
 msgstr "Retirer la connexion « {name} » ?"
@@ -4624,8 +4690,7 @@ msgid ""
 msgstr ""
 "Rend à cet ordinateur l’espace que le disque occupe et n’utilise plus. Sa taille maximale et ses fichiers ne changent pas.\n"
 "\n"
-"Si sa machine est arrêtée, une copie compacte est faite et remplace le disque à la fin : cela peut être long et demande de l’espace libre. Si elle est en marche, on le demande à son système, ce qui nécessite l’agent invité."
-"Rend à cet ordinateur l’espace que le disque occupe et n’utilise plus. Sa taille maximale et ses fichiers ne changent pas.\n"
+"Si sa machine est arrêtée, une copie compacte est faite et remplace le disque à la fin : cela peut être long et demande de l’espace libre. Si elle est en marche, on le demande à son système, ce qui nécessite l’agent invité.Rend à cet ordinateur l’espace que le disque occupe et n’utilise plus. Sa taille maximale et ses fichiers ne changent pas.\n"
 "\n"
 "Si sa machine est arrêtée, une copie compacte est faite et remplace le disque à la fin : cela peut être long et demande de l’espace libre. Si elle est en marche, on le demande à son système, ce qui nécessite l’agent invité."
 
@@ -5690,15 +5755,45 @@ msgstr "Autre URI libvirt"
 msgid "Add connection"
 msgstr "Ajouter une connexion"
 
-msgid "SSH connections need key access, without a password."
-msgstr "Les connexions SSH nécessitent un accès par clé, sans mot de passe."
+msgid "192.168.1.10 or pve.example.com"
+msgstr "192.168.1.10 ou pve.example.com"
+
+msgid "Create the token in Proxmox, in Datacenter → Permissions → API Tokens, or with these commands in the server's shell. To only look, without turning anything on or off, use the PVEAuditor role."
+msgstr "Créez le jeton dans Proxmox, dans Datacenter → Permissions → API Tokens, ou avec ces commandes dans le terminal du serveur. Pour seulement consulter, sans rien allumer ni éteindre, utilisez le rôle PVEAuditor."
+
+msgid "Copy commands"
+msgstr "Copier les commandes"
 
 msgid "Hypervisor:"
 msgstr "Hyperviseur :"
 
+msgid "Token ID:"
+msgstr "ID du jeton :"
+
+msgid "Secret:"
+msgstr "Secret :"
+
+msgid "The secret is kept in the system keyring."
+msgstr "Le secret est conservé dans le trousseau du système."
+
+msgid "SSH connections need key access, without a password."
+msgstr "Les connexions SSH nécessitent un accès par clé, sans mot de passe."
+
 #, python-brace-format
 msgid "Could not connect: {exc}"
 msgstr "Échec de la connexion : {exc}"
+
+msgid "Type the secret that Proxmox showed when the token was created."
+msgstr "Saisissez le secret que Proxmox a affiché à la création du jeton."
+
+msgid "The system keyring could not be used, so the secret is only remembered until you close BoxEmu. Installing gir1.2-secret-1 may fix it."
+msgstr "Le trousseau du système n’a pas pu être utilisé : le secret n’est retenu que jusqu’à la fermeture de BoxEmu. Installer gir1.2-secret-1 peut résoudre le problème."
+
+msgid "Your computer does not know who signed the certificate of this server, which is normal in Proxmox. Check that its SHA-256 fingerprint is the one shown in Proxmox, in the node → System → Certificates (pve-ssl.pem or pveproxy-ssl.pem):"
+msgstr "Votre ordinateur ne connaît pas le signataire du certificat de ce serveur, ce qui est normal avec Proxmox. Vérifiez que son empreinte SHA-256 est celle affichée dans Proxmox, dans le nœud → System → Certificates (pve-ssl.pem ou pveproxy-ssl.pem) :"
+
+msgid "It is the same: connect"
+msgstr "C’est la même : se connecter"
 
 #, python-format
 msgid "The user name allows up to 20 characters, without signs such as / \\ : ; @ % or quotes."
@@ -5857,22 +5952,6 @@ msgstr ""
 "\n"
 "Avec une autre touche : F plein écran, C mode mis à l’échelle, G adaptation automatique, A adapter la fenêtre, E capture, P pause, T instantané, S enregistrer l’état, H éteindre, R redémarrer, Suppr Ctrl+Alt+Suppr, Q fermer."
 
-#~ msgid "Disks can only be imported on this computer's user connection."
-#~ msgstr "Les disques ne peuvent être importés que dans la connexion utilisateur de cet ordinateur."
-
-#~ msgid "⚠ The machine is running: changes will apply after you shut it down and start it again, except port forwarding and shared folders, which are immediate."
-#~ msgstr "⚠ La machine est en marche : les modifications s’appliqueront après son extinction et son redémarrage, sauf la redirection de ports et les dossiers partagés, qui sont immédiats."
-
-#~ msgctxt "attach"
-#~ msgid "New disk"
-#~ msgstr "Nouveau disque"
-
-#~ msgid "Enlarge…"
-#~ msgstr "Agrandir…"
-
-#~ msgid "Enlarge disk"
-#~ msgstr "Agrandir le disque"
-
 #, python-brace-format
 #~ msgid ""
 #~ "New maximum size of “{name}” in GB.\n"
@@ -5880,9 +5959,6 @@ msgstr ""
 #~ msgstr ""
 #~ "Nouvelle taille maximale de « {name} » en Go.\n"
 #~ "Ensuite, agrandissez la partition dans le système invité."
-
-#~ msgid "Enlarging…"
-#~ msgstr "Agrandissement…"
 
 #, python-brace-format
 #~ msgid "Container that will join “{name}”:"
@@ -5896,18 +5972,9 @@ msgstr ""
 #~ "Conteneur qui quittera « {name} ».\n"
 #~ "Il perdra le contact avec les autres sur ce réseau :"
 
-#~ msgid "Choose…"
-#~ msgstr "Choisir…"
-
-#~ msgid "Maximum size in GB (it grows as it is used):"
-#~ msgstr "Taille maximale en Go (il grossit à l’usage) :"
-
 #, python-brace-format
 #~ msgid "No longer in the file, but their containers are still there: {names}. If you do not need them, shut them down and delete them in the list."
 #~ msgstr "Ils ne sont plus dans le fichier, mais leurs conteneurs sont toujours là : {names}. S’ils sont inutiles, arrêtez-les et supprimez-les dans la liste."
-
-#~ msgid "Docker does not allow changing a network: create another one and connect the containers."
-#~ msgstr "Docker ne permet pas de modifier un réseau : créez-en un autre et connectez les conteneurs."
 
 #, python-brace-format
 #~ msgid "The image “{image}” does not exist, or it is private."

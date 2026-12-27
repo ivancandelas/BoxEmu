@@ -38,7 +38,7 @@ DEPENDS = ("python3 (>= 3.10)", "python3-libvirt", "libc6 (>= 2.34)", "libdbus-1
            "libxcb-randr0", "libxcb-render-util0", "libxcb-shape0", "libxcb-shm0", "libxcb-sync1", "libxcb-xfixes0",
            "libxcb-xkb1", "libxkbcommon0", "libxkbcommon-x11-0")
 RECOMMENDS = ("libvirt-daemon-system", "qemu-system-x86", "qemu-utils", "swtpm", "ovmf", "python3-gi",
-              "gir1.2-spiceclientgtk-3.0", "gir1.2-libosinfo-1.0", "virt-viewer", "xorriso")
+              "gir1.2-spiceclientgtk-3.0", "gir1.2-libosinfo-1.0", "gir1.2-secret-1", "virt-viewer", "xorriso")
 
 
 def run(*args, **options):

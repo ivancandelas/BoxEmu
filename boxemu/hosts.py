@@ -1,5 +1,5 @@
-"""Elige el adaptador de cada conexión: libvirt, contenedores, VirtualBox o QEMU suelto."""
-from . import containers, external, incus
+"""Elige el adaptador de cada conexión: libvirt, contenedores, VirtualBox, Proxmox o QEMU suelto."""
+from . import containers, external, incus, proxmox
 from .backend import Host
 
 
@@ -12,6 +12,8 @@ def open_host(uri: str):
         return external.VirtualBoxHost()
     if uri == external.LOOSE:
         return external.LooseQemuHost()
+    if proxmox.is_proxmox(uri):
+        return proxmox.ProxmoxHost(uri)
     return Host(uri)
 
 

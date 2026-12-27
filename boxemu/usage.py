@@ -74,6 +74,8 @@ class Meter:
         return tuple((a - b) / (now - old[0]) for a, b in zip(total, old[1]))
 
     def read(self, host) -> dict[tuple, Load]:
+        if hasattr(host, "loads"):  # ya da porcentajes
+            return {(host.uri, uuid): load for uuid, load in host.loads().items()}
         cpus, found = max(1, host.processors()), {}
         for uuid, c in host.counters().items():
             key = host.uri, uuid

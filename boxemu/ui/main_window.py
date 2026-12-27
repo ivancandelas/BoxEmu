@@ -31,7 +31,7 @@ from ..system_check import own_viewer_available, picture_node
 from ..groups import Groups
 from ..trash import Trash, default_path
 from ..usage import History, Meter
-from .. import __version__, autosnap, compose, container_files, exporter, i18n, isos, launcher, updates
+from .. import __version__, autosnap, compose, container_files, exporter, i18n, isos, launcher, proxmox, updates
 from . import frame, theme
 from .about import AboutDialog
 from .check_dialog import CheckDialog
@@ -84,6 +84,8 @@ def _network_names(host) -> list[str]:
 def host_label(uri):
     if uri.startswith("docker+ssh://"):
         return f"Docker — {uri.partition('://')[2]}"
+    if proxmox.is_proxmox(uri):
+        return proxmox.label(uri)
     return HOST_LABELS.get(uri, uri.partition("?")[0])
 
 
@@ -795,6 +797,8 @@ class MainWindow(QMainWindow):
             self._add_host(dialog.uri.text().strip())
             self._save_hosts()
             self.refresh()
+            if dialog.warning:
+                self.banner.tell(tr("The connection was added, with a warning"), dialog.warning)
 
     def remove_connection(self):
         item = self.tree.only()
@@ -810,6 +814,8 @@ class MainWindow(QMainWindow):
         self._arrange()
         self.tree.takeTopLevelItem(self.tree.indexOfTopLevelItem(self.groups.pop(uri)))
         self._save_hosts()
+        if proxmox.is_proxmox(uri):
+            run_async(lambda: proxmox.forget(uri), lambda _: None, lambda _: None)
         self._sync()
 
     def showEvent(self, event):
@@ -833,7 +839,7 @@ class MainWindow(QMainWindow):
             if uri in self._polling or self._ticks % getattr(host, "interval", 1) and not now:
                 continue
             self._polling.add(uri)
-            if self._ticks % 2 == 1:
+            if self._ticks % 2 == 1 or getattr(host, "interval", 1) % 2 == 0:  # con intervalo par nunca coincidiría
                 self._measure(uri, host)
             run_async(host.list_vms, partial(self._polled, uri), partial(self._poll_failed, uri))
 
@@ -854,7 +860,8 @@ class MainWindow(QMainWindow):
         vm = self.current_vm()
         load = self.loads.get(vm.key) if vm else None
         limits = self.hosts[vm.uri].limits if vm else None
-        total = limits.memory * 2**20 if limits else self._equipment.memory_total if self._equipment else 0
+        total = getattr(vm, "max_memory", 0) or (
+            limits.memory * 2**20 if limits else self._equipment.memory_total if self._equipment else 0)
         show_load(self.cpu, self.memory, vm, load, total)
         self.table.show_load(vm, load, total)
         if vm and self.tabs.currentWidget() is self.usage:
@@ -1114,7 +1121,7 @@ class MainWindow(QMainWindow):
     def _take_preview(self, vm):
         table = self.pages.currentIndex() == TABLE
         if vm.state != RUNNING or self._shot_busy or not (table or self.tabs.currentWidget() is self.details) \
-                or not (vm.is_container or (vm.config.video if vm.can is None else "show" in vm.can)):
+                or not ("show" in vm.can if vm.can is not None else vm.is_container or vm.config.video):
             return
         self._shot_busy = True
         view, host = self.table.preview if table else self.details.preview, self.hosts[vm.uri]
@@ -2079,6 +2086,7 @@ class MainWindow(QMainWindow):
     def _bulk(self, what, vms):
         """Acción sobre varias: las marcadas en la tabla o las elegidas en la lista."""
         if what == "start":
+            vms = [v for v in vms if self._can(v, "start")]
             self._guard([v for v in vms if not v.active],
                         lambda: self._each(tr("Start"), vms, (OFF, SAVED, CRASHED), "start"))
         elif what == "shutdown":

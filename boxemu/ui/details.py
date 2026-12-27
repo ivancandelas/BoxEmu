@@ -61,10 +61,10 @@ def system_container_sections(vm):
 
 def sections(vm: VM, limits=None):
     """(página de configuración, icono, título, filas) de cada bloque."""
-    if vm.is_container:
+    if vm.is_container and not hasattr(vm, "blocks"):
         yield from system_container_sections(vm) if vm.kind == "incus" else container_sections(vm)
         return
-    if vm.can is not None:  # VirtualBox y QEMU suelto ya traen su resumen
+    if vm.can is not None:  # VirtualBox, Proxmox y QEMU suelto ya traen su resumen
         yield from (("", *block) for block in vm.blocks)
         return
     cfg = vm.config
@@ -144,7 +144,7 @@ class Preview(QLabel):
         restyle(self, "mono", False)
         accel3d = not vm.is_container and vm.can is None and vm.config.accel3d
         self.setText(tr("There is no preview with 3D acceleration") if vm.state == RUNNING and accel3d
-                     else tr("Loading…") if vm.state == RUNNING and (vm.is_container or vm.can is None or "show" in vm.can)
+                     else tr("Loading…") if vm.state == RUNNING and (vm.can is None or "show" in vm.can)
                      else tr("No picture: {state}", state=vm.text.lower()))
 
     def _current(self, key):

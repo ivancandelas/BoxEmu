@@ -4,9 +4,9 @@
 
 Interfaz de escritorio al estilo VirtualBox / VMware Player para controlar lo que corre en tu
 equipo: máquinas QEMU/KVM con **libvirt**, contenedores de **Docker** y **Podman**, máquinas de
-**VirtualBox**, contenedores LXC con **Incus** y procesos de QEMU sueltos. También administra Xen, bhyve o LXC con libvirt si ya
+**VirtualBox**, contenedores LXC con **Incus**, las máquinas de un servidor **Proxmox VE** y procesos de QEMU sueltos. También administra Xen, bhyve o LXC con libvirt si ya
 los usas.
-No está afiliada a Oracle, VMware ni Docker.
+No está afiliada a Oracle, VMware, Docker ni Proxmox.
 
 Autor: Ivan Candelas. Sponsored by Nexus Core.
 
@@ -68,6 +68,11 @@ La pestaña «Diagnóstico» de un contenedor dice con palabras claras por qué 
 sus volúmenes. «Archivos…» lo recorre y copia archivos en los dos sentidos; en «Discos e imágenes», lo mismo con un volumen, que además
 se respalda en un `.tar.gz` y se restaura en uno nuevo. Al crear un contenedor puedes pegar una orden `docker run`: BoxEmu llena el
 formulario y dice qué no aplica. Los pods de Podman aparecen como un grupo que se enciende, apaga o elimina entero. Archivo → Añadir conexión también llega al Docker de otro equipo por SSH.
+
+Archivo → Añadir conexión → Proxmox VE muestra las máquinas virtuales y los contenedores LXC de todos los nodos de un servidor o
+clúster, con su consumo, sus detalles y sus últimas tareas, y los enciende, apaga y reinicia. Usa un token de API, que se guarda en el
+llavero del sistema; la ventana dice cómo crear uno con pocos permisos, o uno que solo pueda mirar. Si el servidor tiene un
+certificado propio, como hace Proxmox de fábrica, compruebas su huella una vez y BoxEmu te avisa si cambia.
 
 Las máquinas de VirtualBox se inician, pausan, guardan y apagan desde BoxEmu; su configuración
 se cambia en VirtualBox. Un QEMU iniciado a mano también aparece: siempre se puede terminar, y
@@ -173,6 +178,7 @@ su archivo, vuelve a ejecutar el programa y añade el idioma a `NAMES` en `boxem
 - `boxemu/disks.py`: reconoce un disco que ya existe.
 - `boxemu/cloudimages.py` y `download.py`: imágenes de nube oficiales y descargas comprobadas.
 - `boxemu/incus.py`: contenedores LXC por la API local de Incus.
+- `boxemu/proxmox.py`: máquinas y contenedores de Proxmox VE por su API.
 - `boxemu/isos.py`: lista de ISO de instalación oficiales.
 - `boxemu/storage.py`: ubicaciones, conectar discos en caliente y compactar.
 - `boxemu/media.py`: discos e imágenes de todas las conexiones.
@@ -250,8 +256,10 @@ Al subir una etiqueta `v1.2.3` igual a `__version__` se construye, prueba y publ
 - Ver los archivos exige el contenedor encendido y un intérprete de órdenes en su imagen. Copiarlos, Python 3.10.12, 3.11.4 o 3.12.
 - Las tarjetas gráficas en contenedores (NVIDIA, Intel o AMD) no se han probado.
 - Contenedores LXC: solo los de Incus en este equipo. No aparecen sus máquinas virtuales, instantáneas, redes ni almacenamiento, y no
-  se admiten LXD ni Proxmox. Quien está en el grupo «incus» pero no en «incus-admin» no puede redirigir puertos. Si Docker está en el
+  se admite LXD. Quien está en el grupo «incus» pero no en «incus-admin» no puede redirigir puertos. Si Docker está en el
   mismo equipo, su cortafuegos puede dejarlos sin Internet: BoxEmu muestra la orden que lo permite, pero no cambia el cortafuegos.
+- Proxmox VE: todavía sin pantalla, consola, configuración, instantáneas, respaldos ni creación, y una máquina en pausa se ve como
+  encendida. Probado con la versión 9.3 y un solo nodo. Sin llavero (`gir1.2-secret-1`), hay que escribir el token cada vez.
 - La aceleración 3D (Configuración → Pantalla) es solo para máquinas Linux en la conexión de usuario de este equipo. Con ella
   no hay vista previa, ni se puede guardar el estado o tomar instantáneas encendida. La imagen es
   tan fluida como el monitor si el controlador gráfico sabe compartirla con la ventana; si no, se queda en unas 33 por segundo.
