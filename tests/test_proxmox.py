@@ -6,6 +6,7 @@ import shutil
 import socketserver
 import ssl
 import subprocess
+import sys
 import tempfile
 import threading
 import unittest
@@ -317,12 +318,16 @@ class ActionTest(ProxmoxCase):
             self.host().start("999")
 
 
+WITH_SPICE = mock.patch.dict(sys.modules, {"gi": mock.Mock()})  # como si la biblioteca estuviera instalada
+
+
 class ScreenTest(ProxmoxCase):
     def setUp(self):
         super().setUp()
         self.server.current = {"status": "running", "qmpstatus": "running", "name": "Servidor web", "maxmem": 2**30, "cpus": 2, "spice": 1}
         self.server.configs = {100: {"usb0": "spice", "usb1": "host=1:2", "usb2": "spice,usb3=1"}}
 
+    @WITH_SPICE
     def test_command(self):
         host = self.host()
         command = host.window_command("100")
@@ -333,6 +338,7 @@ class ScreenTest(ProxmoxCase):
             host.window_command("100")
         self.assertEqual(host.window_command("101")[-1], "101")  # la consola de un contenedor siempre se puede
 
+    @WITH_SPICE
     def test_secret_without_keyring_reaches_the_window(self):
         with mock.patch.object(proxmox, "_keyring", side_effect=ImportError), mock.patch.dict(os.environ, {"XDG_RUNTIME_DIR": str(self.folder)}):
             command = self.host().window_command("100")
@@ -342,6 +348,10 @@ class ScreenTest(ProxmoxCase):
         self.assertEqual((proxmox.borrow_secret(path), path.exists(), proxmox.borrow_secret(path)), (SECRET, False, ""))
         self.host()  # ahora sí hay llavero
         self.assertEqual(proxmox.lend_secret(self.uri), "")
+
+    def test_without_the_library(self):
+        with mock.patch.dict(sys.modules, {"gi": None}), self.assertRaisesRegex(BackendError, "gir1.2-spiceclientgtk-3.0"):
+            self.host().window_command("100")
 
     def test_ticket(self):
         host = self.host()
