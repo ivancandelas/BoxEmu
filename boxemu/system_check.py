@@ -156,7 +156,7 @@ class Probe:
         return windows.pipe_exists(path)
 
     def user_id(self) -> int:
-        return os.getuid()
+        return os.getuid() if hasattr(os, "getuid") else 0
 
     def machine(self) -> str:
         return {"AMD64": "x86_64", "arm64": "aarch64"}.get(platform.machine(), platform.machine())

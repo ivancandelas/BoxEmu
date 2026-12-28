@@ -11,7 +11,8 @@ import sys
 ROOT = os.path.dirname(os.path.abspath(__file__))
 if sys.version_info < (3, 10):
     sys.exit("BoxEmu needs Python 3.10 or later.")
-sys.path[:1] = [ROOT, os.path.join(ROOT, "vendor")]
+if not getattr(sys, "frozen", False):  # BoxEmu.exe ya trae todo, y lo primero de su ruta es la biblioteca de Python
+    sys.path[:1] = [ROOT, os.path.join(ROOT, "vendor")]
 if not os.access(ROOT, os.W_OK):
     sys.dont_write_bytecode = True
 spare = os.path.join(ROOT, "spare")  # bibliotecas de X11 que no todos los sistemas traen: solo si faltan

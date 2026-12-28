@@ -567,7 +567,9 @@ class ScreenTest(ProxmoxCase):
         with mock.patch.object(proxmox, "_keyring", side_effect=ImportError), mock.patch.dict(os.environ, {"XDG_RUNTIME_DIR": str(self.folder)}):
             command = self.host().window_command("100")
         path = Path(command[command.index("--secret-file") + 1])
-        self.assertEqual((path.parent, path.stat().st_mode & 0o777), (self.folder, 0o600))
+        self.assertEqual(path.parent, self.folder)
+        if sys.platform != "win32":  # ahí los permisos no son estos: vale el de la carpeta temporal, que es de cada usuario
+            self.assertEqual(path.stat().st_mode & 0o777, 0o600)
         self.assertNotIn(SECRET, " ".join(command))
         self.assertEqual((proxmox.borrow_secret(path), path.exists(), proxmox.borrow_secret(path)), (SECRET, False, ""))
         self.host()  # ahora sí hay llavero
