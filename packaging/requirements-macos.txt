@@ -1,0 +1,4 @@
+# Lo que lleva BoxEmu para macOS y con qué se construye
+PySide6-Essentials==6.11.1
+shiboken6==6.11.1
+pyinstaller>=6.11,<7

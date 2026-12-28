@@ -1,10 +1,10 @@
-"""Comprueba en Windows que BoxEmu.exe arranca: python packaging/smoke_windows.py dist/BoxEmu/BoxEmu.exe"""
+"""Comprueba en Windows o macOS que el programa empaquetado arranca: python packaging/smoke_windows.py dist/BoxEmu/BoxEmu.exe"""
 import subprocess
 import sys
 from pathlib import Path
 
 program = sys.argv[1]
-if not list(Path(program).parent.rglob("qtbase_es.qm")):
+if not list(Path(program).parent.parent.rglob("qtbase_es.qm")):
     sys.exit("Faltan las traducciones de Qt: «Cancelar» saldría en inglés")
 
 

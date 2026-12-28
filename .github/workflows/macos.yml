@@ -41,3 +41,32 @@ jobs:
           path: |
             shots/
             logs/
+  build:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -r packaging/requirements-macos.txt
+      - run: python3 packaging/build_macos.py
+      - name: Se copia desde el .dmg y se abre, como haría una persona
+        run: |
+          hdiutil attach -nobrowse -mountpoint "$RUNNER_TEMP/dmg" dist/*.dmg
+          ditto "$RUNNER_TEMP/dmg/BoxEmu.app" /Applications/BoxEmu.app
+          hdiutil detach "$RUNNER_TEMP/dmg"
+          python3 packaging/smoke_windows.py /Applications/BoxEmu.app/Contents/MacOS/BoxEmu
+          open -a BoxEmu; sleep 8; mkdir shots; screencapture -x shots/app.png; pgrep -fl BoxEmu.app
+      - uses: actions/upload-artifact@v7
+        with:
+          name: BoxEmu-macos
+          path: dist/*.dmg
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: app
+          path: shots/
+          if-no-files-found: ignore
