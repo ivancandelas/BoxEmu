@@ -1,5 +1,5 @@
 """BoxEmu: interfaz al estilo VirtualBox para QEMU/KVM mediante libvirt."""
-__version__ = "0.32.0"
+__version__ = "0.33.0"
 AUTHOR = "Ivan Candelas"
 SPONSOR = "Nexus Core"
 
