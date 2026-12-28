@@ -9,6 +9,7 @@ import time
 import unittest
 import uuid
 from pathlib import Path
+from types import SimpleNamespace
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 if sys.platform != "win32":
@@ -130,6 +131,7 @@ class WindowTest(unittest.TestCase):
 
         from PySide6.QtWidgets import QLineEdit, QMainWindow
 
+        from boxemu.qtviewer import VMWindow
         from boxemu.ui.vnc_screen import VncScreen
         from boxemu.ui.winkeys import ShortcutGrabber
         user, seen = ctypes.WinDLL("user32"), []
@@ -170,7 +172,8 @@ class WindowTest(unittest.TestCase):
         press(0x87, False)
         self.assertTrue(window.isActiveWindow() and screen.hasFocus(), "la ventana no tomó el foco")
         screen.inputs = Inputs()
-        keys = ShortcutGrabber(screen)
+        keys = VMWindow._new_inhibitor(SimpleNamespace(screen=screen))  # como lo pide la ventana de la máquina
+        self.assertIsInstance(keys, ShortcutGrabber)
         self.addCleanup(keys.release)
         self.assertTrue(keys._keys.grab())
         for first, second in ((windows.LEFT_WIN, ord("E")), (alt, windows.TAB), (alt, windows.ESCAPE), (ctrl, windows.ESCAPE),
