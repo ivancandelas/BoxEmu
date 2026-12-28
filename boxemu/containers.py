@@ -47,7 +47,8 @@ RELEASE = 2  # segundos
 REST = 7  # el servicio de Podman se cierra tras 5 sin consultas
 BUSY_PORT = "address already in use"
 PODS = "/v4.0.0/libpod/pods"  # la API propia de Podman; la de Docker no conoce los pods
-SHARES = not windows  # el ssh de Windows no acepta un socket como entrada ni reparte una conexión entre consultas
+# El ssh de Windows no acepta un socket como entrada ni reparte una conexión; en macOS no hay una carpeta de ruta corta y privada para compartirla
+SHARES = not (windows or macos)
 IDLE = 60  # segundos que espera abierta una conexión por ssh que no se puede repartir
 SETTLE = 3  # segundos que debe aguantar un contenedor recién creado de nuevo
 
@@ -931,7 +932,7 @@ class ContainerHost:
 
     def terminal_command(self, uuid) -> list[str]:
         shell = ["exec", "-it", uuid, "sh", "-c", "command -v bash >/dev/null && exec bash || exec sh"]
-        if windows and not self.local:  # así no hace falta tener Docker también aquí
+        if (windows or macos) and not self.local:  # así no hace falta tener Docker también aquí
             return ["ssh", "-t", *self.ssh, shlex.join([self.scheme, *shell])]
         if not shutil.which(self.scheme):
             raise BackendError(tr("The program “{scheme}” is missing.", scheme=self.scheme))

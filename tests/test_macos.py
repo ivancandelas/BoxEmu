@@ -77,6 +77,54 @@ class SystemTest(unittest.TestCase):
         self.assertEqual(len(set(macos.CODES.values())), len(macos.CODES))
 
 
+class WindowTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from PySide6.QtWidgets import QApplication
+        cls.app = QApplication.instance() or QApplication([])
+
+    def spin(self, seconds, until=lambda: False):
+        end = time.monotonic() + seconds
+        while time.monotonic() < end and not until():
+            self.app.processEvents()
+            time.sleep(.02)
+
+    def test_main_window(self):
+        from boxemu.ui.main_window import MainWindow
+        from boxemu.ui.wizard import PROXMOX, WITHOUT_LIBVIRT, ConnectionDialog
+        window = MainWindow([external.VBOX] if shutil.which("VBoxManage") else [])
+        self.addCleanup(window.close)
+        window.show()
+        dialog = ConnectionDialog(window)
+        kinds = [dialog.kind.itemData(n) for n in range(dialog.kind.count())]
+        self.assertEqual((sorted(kinds), dialog.kind.currentData()), (sorted(WITHOUT_LIBVIRT), PROXMOX))
+        self.spin(5)
+        if folder := os.environ.get("BOXEMU_SHOTS"):
+            window.grab().save(folder + "/principal.png")
+            dialog.grab().save(folder + "/conexion.png")
+            window.activateWindow()
+            self.spin(1)
+            subprocess.run(["screencapture", "-x", folder + "/pantalla.png"])
+            window.integrated.setChecked(True)
+            self.spin(1)
+            subprocess.run(["screencapture", "-x", folder + "/integrada.png"])
+            window.integrated.setChecked(False)
+
+    @unittest.skipUnless(os.environ["QT_QPA_PLATFORM"] == "cocoa", "necesita el escritorio")
+    def test_command_does_not_leave_keys_down(self):
+        """macOS no avisa de que se soltó una tecla si ⌘ seguía pulsada."""
+        from PySide6.QtCore import QEvent, Qt
+        from PySide6.QtGui import QKeyEvent
+        from boxemu.ui.vnc_screen import VncScreen
+        seen, screen = [], VncScreen()
+        self.addCleanup(screen.deleteLater)
+        screen.inputs = mock.Mock(keysyms={}, key_press=lambda c: seen.append(c), key_release=lambda c: seen.append(-c))
+        for kind, key, mac in ((QEvent.KeyPress, Qt.Key_Control, 0x37), (QEvent.KeyPress, Qt.Key_C, 0x08), (QEvent.KeyRelease, Qt.Key_Control, 0x37)):
+            self.app.sendEvent(screen, QKeyEvent(kind, key, Qt.NoModifier, 1, mac, 0, ""))
+        self.assertEqual(seen, [0x15B, 0x2E, -0x15B, -0x2E])
+        screen.inputs = None
+
+
 @unittest.skipUnless(shutil.which("VBoxManage"), "sin VirtualBox")
 class VirtualBoxTest(unittest.TestCase):
     def test_disks(self):

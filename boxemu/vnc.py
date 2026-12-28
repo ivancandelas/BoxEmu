@@ -4,6 +4,7 @@ Todo el tráfico va por un solo hilo: OpenSSL no admite leer y escribir a la vez
 """
 from __future__ import annotations
 
+KEEPIDLE = socket.TCP_KEEPIDLE if hasattr(socket, "TCP_KEEPIDLE") else socket.TCP_KEEPALIVE  # así la llama macOS
 import base64
 import hashlib
 import os
@@ -173,7 +174,7 @@ class Vnc:
         reason = ""
         try:
             self._sock.setblocking(False)
-            for option, value in ((socket.TCP_KEEPIDLE, 20), (socket.TCP_KEEPINTVL, 5), (socket.TCP_KEEPCNT, 4)) if \
+            for option, value in ((KEEPIDLE, 20), (socket.TCP_KEEPINTVL, 5), (socket.TCP_KEEPCNT, 4)) if \
                     self._sock.family in (socket.AF_INET, socket.AF_INET6) else ():  # para enterarse si se corta la red
                 self._sock.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
                 self._sock.setsockopt(socket.IPPROTO_TCP, option, value)

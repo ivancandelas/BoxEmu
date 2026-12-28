@@ -913,7 +913,7 @@ class DialogTest(ProxmoxCase):
         from boxemu.ui.wizard import PROXMOX, ConnectionDialog
         dialog = ConnectionDialog(None)
         self.addCleanup(dialog.deleteLater)
-        if sys.platform == "win32":  # ahí empieza en Proxmox
+        if not sys.platform.startswith("linux"):  # ahí empieza en Proxmox
             dialog.kind.setCurrentIndex(0)
         self.assertTrue(dialog.form.isRowVisible(dialog.uri))
         self.assertFalse(dialog.form.isRowVisible(dialog.server))

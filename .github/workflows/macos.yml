@@ -1,4 +1,5 @@
 name: macOS
+# Prueba BoxEmu en Apple Silicon, sin libvirt: Proxmox, contenedores y VirtualBox.
 on:
   push:
     branches: ["**"]
@@ -8,12 +9,8 @@ permissions:
   contents: read
 jobs:
   tests:
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-15, macos-26]
+    runs-on: macos-15
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v6
@@ -21,16 +18,26 @@ jobs:
           python-version: "3.12"
       - run: pip install PySide6-Essentials==6.11.1
       - run: brew install --cask virtualbox
-        continue-on-error: true
-      - name: Sondeo
+      - run: mkdir shots logs
+      - name: En el escritorio
+        run: python3 -m unittest -v tests.test_macos
+        env:
+          BOXEMU_SHOTS: shots
+          QT_QPA_PLATFORM: cocoa
+      - name: Las demás
+        if: always()
+        # Faltan las que piden libvirt, SPICE o cosas de Linux
         run: |
-          sw_vers; uname -m; which docker podman VBoxManage openssl qemu-img brew || true
-          VBoxManage --version || true
-          export QT_QPA_PLATFORM=offscreen
-          ls tests/test_*.py | sed 's/\.py//; s,/,.,' | xargs -P 4 -I{} sh -c 'perl -e "alarm 300; exec @ARGV" python3 -m unittest -v {} > {}.log 2>&1; echo "{} $? $(tail -1 {}.log)"'
-          grep -h '^FAIL\|^ERROR\|^[A-Za-z.]*Error' tests.*.log | sort | uniq -c | sort -rn | head -80
+          skip='autoinstall|coexist|gui|hosts|importer|macos|networks|proxmox|qemu|spice_screen|usage|windows'
+          { ls tests/test_*.py | sed 's/\.py//; s,/,.,' | grep -vE "test_($skip)$"
+            for c in Connection Guest Action Setup Manage Disk Screen Dialog; do echo tests.test_proxmox.${c}Test; done
+          } | xargs -P 4 -I{} sh -c 'python3 -m unittest -v {} > logs/{}.log 2>&1 && echo "bien {}" || { echo "MAL {}"; tail -60 logs/{}.log; exit 1; }'
+        env:
+          QT_QPA_PLATFORM: offscreen
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: logs-${{ matrix.os }}
-          path: tests.*.log
+          name: macos
+          path: |
+            shots/
+            logs/
