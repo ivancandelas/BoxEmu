@@ -4,7 +4,6 @@ Todo el tráfico va por un solo hilo: OpenSSL no admite leer y escribir a la vez
 """
 from __future__ import annotations
 
-KEEPIDLE = socket.TCP_KEEPIDLE if hasattr(socket, "TCP_KEEPIDLE") else socket.TCP_KEEPALIVE  # así la llama macOS
 import base64
 import hashlib
 import os
@@ -16,6 +15,8 @@ import threading
 import zlib
 
 from .i18n import tr
+
+KEEPIDLE = socket.TCP_KEEPIDLE if hasattr(socket, "TCP_KEEPIDLE") else socket.TCP_KEEPALIVE  # así la llama macOS
 
 RAW, COPY, ZLIB = 0, 1, 6
 CURSOR, SIZE, POINTER_MODE, KEYCODES, LEDS, SCREENS = -239, -223, -257, -258, -261, -308
