@@ -573,11 +573,17 @@ class VMWindow(QMainWindow):
         self._captured = True
         if self.isActiveWindow():
             if self.inhibitor is None:
-                self.inhibitor = ShortcutInhibitor()
+                self.inhibitor = self._new_inhibitor()
             self.inhibitor.grab(self.windowHandle())
             if QApplication.platformName() == "xcb":
                 self.windowHandle().setKeyboardGrabEnabled(True)
             self.capture.setText(f"<b>{HOST_NAME}</b>")
+
+    def _new_inhibitor(self):
+        if QApplication.platformName() == "windows":
+            from .ui.winkeys import ShortcutGrabber
+            return ShortcutGrabber(self.screen)
+        return ShortcutInhibitor()
 
     def _clicked(self):
         self._capture()

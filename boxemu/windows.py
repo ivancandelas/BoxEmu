@@ -172,3 +172,74 @@ def forget_secret(name):
 def pc_code(scan: int) -> int:
     """Windows ya da el código de PC con 0x100 en las extendidas, salvo en tres teclas."""
     return {0x145: 0x45, 0x45: 0x146, 0x136: 0x36}.get(scan, scan if scan & 0xFF else 0)
+
+
+LEFT_WIN, RIGHT_WIN, TAB, ESCAPE, SPACE, F4, CONTROL = 0x5B, 0x5C, 0x09, 0x1B, 0x20, 0x73, 0x11
+CODES = {LEFT_WIN: 0x15B, RIGHT_WIN: 0x15C, TAB: 0x0F, ESCAPE: 0x01, SPACE: 0x39, F4: 0x3E}  # tecla de Windows → código de PC
+
+
+class _Key(ctypes.Structure):
+    _fields_ = [("vk", wintypes.DWORD), ("scan", wintypes.DWORD), ("flags", wintypes.DWORD), ("time", wintypes.DWORD), ("extra", ctypes.c_size_t)]
+
+
+class KeyGrab:
+    """Quita a Windows la tecla Windows, Alt+Tab, Alt+Esc, Ctrl+Esc, Alt+F4 y Alt+Espacio, y las entrega: deliver(tecla, bajó, repetida).
+
+    Se usa desde el hilo de la ventana, que es donde Windows llama; las demás teclas siguen su camino normal.
+    Ctrl+Alt+Supr no se puede quitar.
+    """
+    LOW_LEVEL, ALT_DOWN, UP = 13, 0x20, 0x80
+
+    def __init__(self, deliver, wanted=lambda: True):
+        self._deliver, self._wanted = deliver, wanted
+        self._held, self._hook = set(), None
+        self._user = user = ctypes.WinDLL("user32", use_last_error=True)
+        kind = ctypes.WINFUNCTYPE(ctypes.c_ssize_t, ctypes.c_int, wintypes.WPARAM, wintypes.LPARAM)
+        user.SetWindowsHookExW.argtypes = [ctypes.c_int, kind, wintypes.HINSTANCE, wintypes.DWORD]
+        user.SetWindowsHookExW.restype = ctypes.c_void_p
+        user.UnhookWindowsHookEx.argtypes = [ctypes.c_void_p]
+        user.CallNextHookEx.argtypes = [ctypes.c_void_p, ctypes.c_int, wintypes.WPARAM, wintypes.LPARAM]
+        user.CallNextHookEx.restype = ctypes.c_ssize_t
+        user.GetAsyncKeyState.argtypes, user.GetAsyncKeyState.restype = [ctypes.c_int], ctypes.c_short
+        self._call = kind(self._called)  # hay que conservarla mientras Windows pueda llamarla
+
+    def grab(self):
+        self.release()  # Windows lo retira sin avisar si alguna vez tardó en contestar: se pone de nuevo
+        kernel = ctypes.WinDLL("kernel32")
+        kernel.GetModuleHandleW.argtypes, kernel.GetModuleHandleW.restype = [wintypes.LPCWSTR], wintypes.HMODULE
+        self._hook = self._user.SetWindowsHookExW(self.LOW_LEVEL, self._call, kernel.GetModuleHandleW(None), 0)
+        return bool(self._hook)
+
+    def release(self):
+        if self._hook:
+            self._user.UnhookWindowsHookEx(self._hook)
+        self._hook = None
+        self._held.clear()
+
+    def _pressed(self, vk) -> bool:
+        return self._user.GetAsyncKeyState(vk) < 0
+
+    def _called(self, code, message, address):
+        if code == 0:
+            key = _Key.from_address(address)
+            if self.take(key.vk, not key.flags & self.UP, bool(key.flags & self.ALT_DOWN)):
+                return 1
+        return self._user.CallNextHookEx(None, code, message, address)
+
+    def take(self, vk, down, alt) -> bool:
+        """¿Es para la máquina? Entonces ya se le entregó."""
+        if vk not in CODES:
+            return False
+        again = vk in self._held
+        if not down:
+            if again:  # si Windows vio que bajó, también tiene que ver que sube
+                self._held.discard(vk)
+                self._deliver(vk, False, False)
+            return again
+        if not again:
+            system = vk in (LEFT_WIN, RIGHT_WIN) or alt or vk == ESCAPE and self._pressed(CONTROL)
+            if not system or not self._wanted() or self._pressed(vk):  # ya pulsada: venía de antes de capturar
+                return False
+            self._held.add(vk)
+        self._deliver(vk, True, again)
+        return True

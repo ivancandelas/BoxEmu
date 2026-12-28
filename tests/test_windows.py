@@ -123,6 +123,92 @@ class WindowTest(unittest.TestCase):
                                        (Qt.Key_F5, Qt.NoModifier, "", 0xFFC2), (Qt.Key_Ntilde, Qt.NoModifier, "ñ", 0xF1)):
             self.assertEqual(keysym(QKeyEvent(QEvent.KeyPress, key, mods, text)), found, text)
 
+    @unittest.skipUnless(os.environ["QT_QPA_PLATFORM"] == "windows", "necesita el escritorio")
+    def test_system_keys_reach_the_machine(self):
+        """Pulsaciones de verdad: la máquina las recibe en orden y Windows no se entera."""
+        import ctypes
+
+        from PySide6.QtWidgets import QLineEdit, QMainWindow
+
+        from boxemu.ui.vnc_screen import VncScreen
+        from boxemu.ui.winkeys import ShortcutGrabber
+        user, seen = ctypes.WinDLL("user32"), []
+
+        class Inputs:
+            keysyms = {}
+
+            def get_property(self, _name):
+                return 0
+
+            def set_key_locks(self, _locks):
+                pass
+
+            def key_press(self, code):
+                seen.append((code, True))
+
+            def key_release(self, code):
+                seen.append((code, False))
+
+        def press(vk, down):
+            user.keybd_event(vk, user.MapVirtualKeyW(vk, 0), (0 if down else 2) | (vk in (windows.LEFT_WIN, windows.RIGHT_WIN)), 0)
+            until = time.monotonic() + 0.15
+            while time.monotonic() < until:
+                self.app.processEvents()
+                time.sleep(0.005)
+
+        def held(vk):
+            return bool(user.GetAsyncKeyState(vk) & 0x8000)
+        alt, ctrl = 0x12, 0x11
+        window, screen = QMainWindow(), VncScreen()
+        window.setCentralWidget(screen)
+        self.addCleanup(window.close)
+        window.show()
+        window.activateWindow()
+        user.SetForegroundWindow(int(window.winId()))
+        screen.setFocus()
+        press(0x87, True)  # F24, solo para dar tiempo a que tome el foco
+        press(0x87, False)
+        self.assertTrue(window.isActiveWindow() and screen.hasFocus(), "la ventana no tomó el foco")
+        screen.inputs = Inputs()
+        keys = ShortcutGrabber(screen)
+        self.addCleanup(keys.release)
+        self.assertTrue(keys._keys.grab())
+        for first, second in ((windows.LEFT_WIN, ord("E")), (alt, windows.TAB), (alt, windows.ESCAPE), (ctrl, windows.ESCAPE),
+                              (alt, windows.F4), (alt, windows.SPACE)):
+            seen.clear()
+            press(first, True)
+            press(second, True)
+            swallowed = first if first == windows.LEFT_WIN else second
+            self.assertFalse(held(swallowed), hex(swallowed))
+            press(second, False)
+            press(first, False)
+            a, b = (windows.CODES.get(vk) or {alt: keycodes.ALT, ctrl: keycodes.CTRL, ord("E"): 0x12}[vk] for vk in (first, second))
+            self.assertEqual(seen, [(a, True), (b, True), (b, False), (a, False)], (hex(first), hex(second)))
+            self.assertTrue(window.isActiveWindow() and window.isVisible(), (hex(first), hex(second)))
+        # Sin otra tecla, Tab y Esc van por el camino de siempre.
+        seen.clear()
+        press(windows.TAB, True)
+        self.assertTrue(held(windows.TAB))
+        press(windows.TAB, False)
+        self.assertEqual(seen, [(0x0F, True), (0x0F, False)])
+        # Lo que Windows ya vio pulsado, también lo ve subir.
+        keys.release()
+        press(windows.LEFT_WIN, True)
+        self.assertTrue(held(windows.LEFT_WIN))
+        keys._keys.grab()
+        seen.clear()
+        press(windows.LEFT_WIN, True)
+        press(windows.LEFT_WIN, False)
+        self.assertFalse(held(windows.LEFT_WIN))
+        self.assertEqual([k for k in seen if k[1]], [])
+        press(windows.ESCAPE, True)  # cierra el menú Inicio si se abrió
+        press(windows.ESCAPE, False)
+        # Con el teclado en otra parte de la ventana, las teclas siguen siendo de Windows.
+        other = QLineEdit(window)
+        other.show()
+        other.setFocus()
+        self.assertFalse(keys._keys.take(windows.LEFT_WIN, True, False))
+
     def test_connections(self):
         from boxemu.ui.main_window import MainWindow
         from boxemu.ui.wizard import ON_WINDOWS, PROXMOX, ConnectionDialog
