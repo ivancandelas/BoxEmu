@@ -72,6 +72,7 @@ class VMWindow(QMainWindow):
         self._authority = None
         self._reached = bool(first)
         self._opening = 0.0  # desde cuándo se está conectando; 0 si no
+        self._asked = False  # lo pidió la persona, quizá con un reintento ya en marcha
         self._closing = self._busy = self._polling = self._lost = False
         self._note, self._note_end = "", 0.0
         self.usb = None
@@ -158,11 +159,12 @@ class VMWindow(QMainWindow):
             return
         if not self.remote:
             return self.session.open_fd(-1)  # sin puerto de red: libvirt entrega un descriptor por canal
+        self._asked |= not quiet
         if self._opening:
             return
         self._opening = time.monotonic()
         self._say(tr("Connecting…"), 30000)
-        run_async(lambda: (self.host.vnc if self.vnc else self.host.ticket)(self.vm), self._enter, partial(self._no_ticket, quiet))
+        run_async(lambda: (self.host.vnc if self.vnc else self.host.ticket)(self.vm), self._enter, self._no_ticket)
 
     def _enter(self, ticket):
         """Todo va cifrado y pasa por el puerto 3128 del servidor; solo se acepta el certificado que él mismo indicó."""
@@ -185,14 +187,14 @@ class VMWindow(QMainWindow):
             self.session.set_property(name, value)
         self.session.connect()
 
-    def _no_ticket(self, quiet, exc):
-        self._opening = 0.0
+    def _no_ticket(self, exc):
+        asked, self._asked, self._opening = self._asked, False, 0.0
         if not self._closing:
             self._say("", 0)
             self._lost = True
             self.notice_text.setText(tr("Could not open the display: {exc}", exc=explain(exc).partition("\n")[0]))
             self._refresh()
-            if not quiet:
+            if asked:
                 QMessageBox.warning(self, tr("View display"), explain(exc))
 
     def _channel(self, _session, channel):
@@ -209,7 +211,7 @@ class VMWindow(QMainWindow):
     def _connected(self):
         for window in self.group:
             window._lost, window._reached = False, True
-        self._opening = 0.0
+        self._opening, self._asked = 0.0, False
         if self.remote:  # una consola no repite lo que ya escribió: hasta pulsar algo se ve vacía
             self._say(tr("If the console looks empty, press Enter."), 15000) if self.vm.is_container else self._say("", 0)
         self._refresh()
@@ -221,7 +223,7 @@ class VMWindow(QMainWindow):
 
     def _disconnected(self):
         if self.vnc:
-            self._opening = 0.0
+            self._opening, self._asked = 0.0, False
         if not self._closing:
             self._lost = True
             if self.vnc:
@@ -529,7 +531,7 @@ class VMWindow(QMainWindow):
         if self.vnc and self._lost and self._reached and not self._closing:
             if self._opening and time.monotonic() - self._opening > self.PATIENCE and self.screen.vnc:
                 self.screen.stop()  # se quedó a medias
-                self._opening = 0.0
+                self._opening, self._asked = 0.0, False
             # VNC no le quita la imagen a nadie: se vuelve a entrar solo, por ejemplo tras un reinicio
             self._open(quiet=True)
 

@@ -658,6 +658,36 @@ class ScreenTest(ProxmoxCase):
             window.close()
             self.assertTrue(window._closing)
 
+    def test_asked_while_retrying(self):
+        """Si la persona lo pide durante un reintento automático, el fallo se le dice."""
+        try:
+            from tests import test_qtviewer as gui
+        except unittest.SkipTest as exc:
+            self.skipTest(str(exc))
+        viewer, gate = gui.qtviewer, threading.Event()
+        del self.server.current["spice"]
+        settings = gui.QSettings(str(self.folder / "v.ini"), gui.QSettings.IniFormat)
+
+        def refused(_vm):
+            gate.wait(10)
+            raise BackendError("no se puede")
+        with mock.patch.object(viewer, "QSettings", lambda *_: settings), mock.patch.object(viewer.QMessageBox, "warning") as told:
+            window = viewer.VMWindow(self.host(), "100")
+            self.addCleanup(window._quit)
+            self.addCleanup(gate.set)
+            window.timer.stop()
+            self.assertTrue(gui.wait_for(lambda: window._reached and not window._opening))
+            window.host.vnc = refused
+            for asked in (True, False):  # y solo esa vez
+                told.reset_mock()
+                gate.clear()
+                window._open(quiet=True)
+                if asked:
+                    window._open()
+                gate.set()
+                self.assertTrue(gui.wait_for(lambda: not window._opening))
+                self.assertEqual(told.called, asked)
+
     def test_spice_machine_without_the_library(self):
         try:
             from tests import test_qtviewer as gui
