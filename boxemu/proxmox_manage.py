@@ -604,7 +604,12 @@ class Manage:
                 now = self._request("GET", path)
                 if dict(_parts(now.get(option, ""))).get("") != volume:
                     raise BackendError(tr("It changed in the meantime. It was not deleted."))
-                self._follow(self._slow("PUT" if g["type"] == "lxc" else "POST", path, delete=option, digest=now["digest"]))
+                try:
+                    self._follow(self._slow("PUT" if g["type"] == "lxc" else "POST", path, delete=option, digest=now["digest"]))
+                except BackendError as exc:
+                    if "still in use" not in str(exc):
+                        raise
+                    raise BackendError(tr("A snapshot of “{name}” needs it. Delete the snapshot first.", name=g.get("name") or g["vmid"])) from None
                 self._touched(str(g["vmid"]))
             return
         number = v.get("number")

@@ -143,7 +143,8 @@ Un volumen se puede vaciar, y al copiarlo sus contenedores pueden pasar a la cop
 encendida (VirtIO, SCSI o USB) y se compacta para recuperar el espacio que ya no usa. Las «Ubicaciones» son las carpetas donde se guardan
 discos e ISO: añade una de otra unidad, renómbrala o quítala de la lista sin borrar sus archivos.
 También están los discos de VirtualBox y de Proxmox, con la máquina que usa cada uno: se crean, se agrandan y se borran los que no usa nadie.
-VirtualBox solo agranda discos VDI y VHD de máquinas apagadas y sin instantáneas; en Proxmox, cada disco se crea para una máquina.
+VirtualBox solo agranda discos VDI y VHD de máquinas apagadas y sin instantáneas; en Proxmox, cada disco se crea para una máquina,
+y borrar el que dejó una que ya no existe pide además el permiso `Datastore.Allocate`.
 
 En «Redes» se ven, crean, editan y eliminan las redes de libvirt y Docker, con su puerta de enlace, rango de direcciones, dirección fija por máquina,
 IPv6 y dominio, y se conectan contenedores, con otro nombre o dirección fija si hace falta.

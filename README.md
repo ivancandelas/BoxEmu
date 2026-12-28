@@ -139,7 +139,8 @@ A volume can be emptied, and when copying it its containers can move to the copy
 running machine (VirtIO, SCSI or USB) and compacted, to get back the space it no longer uses. “Locations” are the folders where disks
 and ISO images are kept: add one from another drive, rename it, or remove it from the list without deleting its files.
 The disks of VirtualBox and Proxmox are there too, with the machine that uses each one: create them, enlarge them, and delete those nobody uses.
-VirtualBox only enlarges VDI and VHD disks of machines that are off and have no snapshots; in Proxmox, a disk is created for a machine.
+VirtualBox only enlarges VDI and VHD disks of machines that are off and have no snapshots; in Proxmox, a disk is created for a machine,
+and deleting one left behind by a machine that no longer exists also needs the `Datastore.Allocate` permission.
 
 “Networks” shows, creates, edits and deletes libvirt and Docker networks, with their gateway, address range, fixed address per machine, IPv6 and
 domain, and connects containers, with another name or a fixed address if needed.

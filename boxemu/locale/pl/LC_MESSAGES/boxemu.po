@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 13:16-0600\n"
+"POT-Creation-Date: 2026-12-28 13:25-0600\n"
 "Language: pl\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1520,6 +1520,10 @@ msgstr "Numer {id} to teraz inna maszyna, „{name}”. Nie została usunięta."
 
 msgid "It changed in the meantime. It was not deleted."
 msgstr "W międzyczasie się zmienił. Nie został usunięty."
+
+#, python-brace-format
+msgid "A snapshot of “{name}” needs it. Delete the snapshot first."
+msgstr "Potrzebuje go migawka „{name}”. Najpierw usuń migawkę."
 
 msgid "It is on a shared storage, and a machine of another cluster could be using it. Delete it from Proxmox."
 msgstr "Jest w magazynie współdzielonym i może go używać maszyna z innego klastra. Usuń go w Proxmox."
