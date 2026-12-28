@@ -179,7 +179,7 @@ comparing the result of `Get-FileHash BoxEmu-*-windows-x64*` in PowerShell with 
   Ctrl+Alt+Del always stays on your computer: send it from the menu.
 - Docker on another computer through SSH uses the `ssh` program that comes with Windows. Connect once from a terminal first, to accept the
   server, and use a key without a password or loaded in the SSH agent.
-- To update, open the installer of the new version, or replace the folder if you use the `.zip`. Your connections and settings are kept,
+- To update, use “Update now” in the notice of a new version, or Help → Check for new versions. If you use the `.zip`, replace the folder. Your connections and settings are kept,
   also when you uninstall BoxEmu.
 
 ## Proxmox VE

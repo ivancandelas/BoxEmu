@@ -1,4 +1,4 @@
-"""Saber si hay una versión nueva y, si BoxEmu es un AppImage, reemplazarlo cuando la persona lo pide. Sin Qt."""
+"""Saber si hay una versión nueva y ponerla cuando la persona lo pide: en un AppImage o, en Windows, con el instalador. Sin Qt."""
 from __future__ import annotations
 
 import http.client
@@ -21,6 +21,8 @@ REPO = "ivancandelas/BoxEmu"
 API = f"https://api.github.com/repos/{REPO}/releases"
 LATEST = API + "/latest"  # sin borradores ni versiones de prueba
 EVERY = 24 * 3600
+# A la vista el avance y los errores. Los visores usan los mismos archivos: hay que cerrarlos.
+SETUP_OPTIONS = "/SILENT", "/NORESTART", "/FORCECLOSEAPPLICATIONS", "/reopen=1"
 
 
 def parse(version: str) -> tuple[int, ...]:
@@ -58,14 +60,19 @@ def page(version: str) -> str:
     return f"https://github.com/{REPO}/releases/tag/v{version}"
 
 
+def installed() -> bool:
+    """En Windows, con el instalador y no con el .zip."""
+    return bool(getattr(sys, "frozen", False)) and Path(sys.executable).with_name("unins000.exe").exists()
+
+
 def how_to(version: str) -> str:
     """Qué hacer con ella, según cómo se instaló este BoxEmu."""
+    if installed():
+        return tr("BoxEmu can download it and install it. Your settings are kept.")
     if can_install():
         return tr("BoxEmu can download it and replace this file: {path}", path=launcher.appimage())
     if image := launcher.appimage():
         return tr("Download the AppImage and replace this file with it: {path}", path=image)
-    if getattr(sys, "frozen", False) and Path(sys.executable).with_name("unins000.exe").exists():
-        return tr("Download the installer from its page and open it: it replaces this version and keeps your settings.")
     if getattr(sys, "frozen", False):
         return tr("Download it from its page and replace the BoxEmu folder with the new one.")
     if launcher.packaged():
@@ -75,14 +82,15 @@ def how_to(version: str) -> str:
 
 
 def can_install() -> bool:
-    """Solo un AppImage en una carpeta donde se pueda escribir; un paquete lo actualiza el sistema."""
+    """Lo instalado en Windows, o un AppImage en una carpeta donde se pueda escribir; un paquete lo actualiza el sistema."""
+    if installed():
+        return True
     image = launcher.appimage()
     return bool(image) and platform.machine() == "x86_64" and os.access(Path(image).resolve().parent, os.W_OK)
 
 
-def _asset(version) -> tuple[str, int, str]:
-    """Dirección, tamaño y suma SHA-256 del AppImage de esa versión."""
-    name = f"BoxEmu-{version}-x86_64.AppImage"
+def _asset(version, name) -> tuple[str, int, str]:
+    """Dirección, tamaño y suma SHA-256 de un archivo de esa versión."""
     try:
         with _open(f"{API}/tags/v{version}") as answer:
             asset = next(a for a in json.loads(answer.read(2**20))["assets"] if a["name"] == name)
@@ -94,18 +102,43 @@ def _asset(version) -> tuple[str, int, str]:
         raise BackendError(tr("The new version could not be downloaded: {exc}", exc=exc or name)) from None
 
 
+def _setup() -> Path:
+    return Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "boxemu/BoxEmu-setup.exe"
+
+
+def open_installer():
+    """Lo ya descargado. Cierra lo que quede de BoxEmu, instala y lo abre de nuevo."""
+    if sys.platform == "win32":  # si no, buscaría sus bibliotecas en la carpeta que va a reemplazar
+        import ctypes
+        ctypes.WinDLL("kernel32").SetDllDirectoryW(None)
+    subprocess.Popen([str(_setup()), *SETUP_OPTIONS], cwd=_setup().parent, env={**os.environ, "PYINSTALLER_RESET_ENVIRONMENT": "1"})
+
+
+def ready() -> bool:
+    """Otra ventana de BoxEmu pudo borrarlo al abrirse."""
+    return _setup().exists()
+
+
+def tidy():
+    """Al abrir BoxEmu: el instalador ya se usó, o se descargará otra vez."""
+    try:
+        _setup().unlink(missing_ok=True)
+    except OSError:
+        pass  # aún está terminando; la próxima vez
+
+
 def install(version, progress=lambda percent: None, cancelled=lambda: False):
-    """Descarga el AppImage, comprueba la suma y que arranque, y solo entonces reemplaza el actual, de una vez."""
+    """Descarga el AppImage, comprueba la suma y que arranque, y solo entonces reemplaza el actual, de una vez.
+
+    En Windows solo descarga y comprueba el instalador: después, open_installer().
+    """
+    if installed():
+        _setup().parent.mkdir(parents=True, exist_ok=True)
+        return _download(version, f"BoxEmu-{version}-windows-x64-setup.exe", _setup(), progress, cancelled)
     image = Path(launcher.appimage()).resolve()
-    url, size, digest = _asset(version)
     new = image.with_name(f".{image.name}.new")
     try:
-        try:
-            to_file(url, new, size, digest, "sha256", progress, cancelled)
-        except (OSError, http.client.HTTPException) as exc:
-            raise BackendError(tr("The new version could not be downloaded: {exc}", exc=exc)) from None
-        except Damaged:
-            raise BackendError(tr("The download is damaged, so nothing was changed. Try again.")) from None
+        _download(version, f"BoxEmu-{version}-x86_64.AppImage", new, progress, cancelled)
         shutil.copymode(image, new)
         _try(new)
         if cancelled():
@@ -113,6 +146,16 @@ def install(version, progress=lambda percent: None, cancelled=lambda: False):
         os.replace(new, image)
     finally:
         new.unlink(missing_ok=True)
+
+
+def _download(version, name, path, progress, cancelled):
+    url, size, digest = _asset(version, name)
+    try:
+        to_file(url, path, size, digest, "sha256", progress, cancelled)
+    except (OSError, http.client.HTTPException) as exc:
+        raise BackendError(tr("The new version could not be downloaded: {exc}", exc=exc)) from None
+    except Damaged:
+        raise BackendError(tr("The download is damaged, so nothing was changed. Try again.")) from None
 
 
 def _try(image):

@@ -183,7 +183,7 @@ la descarga: compara el resultado de `Get-FileHash BoxEmu-*-windows-x64*` en Pow
   Ctrl+Alt+Supr siempre se queda en tu equipo: envíalo desde el menú.
 - Docker en otro equipo por SSH usa el programa `ssh` que trae Windows. Conéctate antes una vez desde una terminal, para aceptar el
   servidor, y usa una clave sin contraseña o cargada en el agente de SSH.
-- Para actualizar, abre el instalador de la versión nueva, o reemplaza la carpeta si usas el `.zip`. Tus conexiones y ajustes se conservan,
+- Para actualizar, usa «Actualizar ahora» en el aviso de versión nueva, o Ayuda → Buscar versiones nuevas. Con el `.zip`, reemplaza la carpeta. Tus conexiones y ajustes se conservan,
   también al desinstalar BoxEmu.
 
 ## Proxmox VE

@@ -66,7 +66,8 @@ class UpdatesTest(unittest.TestCase):
                     mock.patch.object(updates.sys, "executable", str(Path(folder) / "BoxEmu.exe")):
                 self.assertIn("carpeta", updates.how_to("0.11.0"))  # el .zip
                 Path(folder, "unins000.exe").touch()
-                self.assertIn("instalador", updates.how_to("0.11.0"))
+                self.assertTrue(updates.can_install())
+                self.assertIn("instalarla", updates.how_to("0.11.0"))
 
 
 @mock.patch("platform.machine", return_value="x86_64")
@@ -123,6 +124,34 @@ class InstallTest(unittest.TestCase):
         with mock.patch("boxemu.download._opener.open", side_effect=urllib.error.URLError("sin red")), \
                 self.assertRaises(BackendError):
             updates.install("9.0")
+
+    def test_windows_installer(self, _machine):
+        """Se descarga y se comprueba; abrirlo es otro paso, ya con BoxEmu cerrado."""
+        folder, body = self.image.parent, b"MZ instalador"
+        setup = folder / "boxemu/BoxEmu-setup.exe"
+        info = lambda digest: {"assets": [{"name": "BoxEmu-9.0-windows-x64-setup.exe", "size": len(body), "digest": "sha256:" + digest}]}
+        with mock.patch.object(updates, "installed", return_value=True), mock.patch.dict(os.environ, {"XDG_CACHE_HOME": str(folder)}):
+            for digest, right in ((hashlib.sha256(body).hexdigest(), True), ("0" * 64, False)):
+                urls = []
+
+                def answer(request, timeout):
+                    urls.append(request.full_url)
+                    return io.BytesIO(json.dumps(info(digest)).encode() if len(urls) == 1 else body)
+                with mock.patch("boxemu.download._opener.open", answer):
+                    if right:
+                        updates.install("9.0")
+                        self.assertEqual(setup.read_bytes(), body)
+                        with mock.patch.object(updates.subprocess, "Popen") as opened:
+                            updates.open_installer()
+                        self.assertEqual(opened.call_args[0][0], [str(setup), *updates.SETUP_OPTIONS])
+                    else:
+                        self.assertRaises(BackendError, updates.install, "9.0")
+                        self.assertFalse(setup.exists())
+                self.assertTrue(urls[1].endswith("/releases/download/v9.0/BoxEmu-9.0-windows-x64-setup.exe"))
+            setup.write_bytes(b"x")
+            updates.tidy()
+            updates.tidy()
+            self.assertFalse(setup.exists())
 
 
 if __name__ == "__main__":

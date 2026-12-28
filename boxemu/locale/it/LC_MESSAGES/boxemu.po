@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 10:59-0600\n"
+"POT-Creation-Date: 2026-12-28 12:03-0600\n"
 "Language: it\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -3827,6 +3827,12 @@ msgstr "Download di BoxEmu {version}"
 msgid "BoxEmu {version} is ready"
 msgstr "BoxEmu {version} è pronto"
 
+msgid "BoxEmu will close to install it and open again, which takes a few seconds. The displays you have open will close too; your machines stay on."
+msgstr "BoxEmu si chiuderà per installarla e si riaprirà; ci vogliono pochi secondi. Si chiuderanno anche gli schermi aperti; le tue macchine restano accese."
+
+msgid "Close and install"
+msgstr "Chiudi e installa"
+
 msgid "Restart BoxEmu to use it. Your machines and their windows stay open."
 msgstr "Riavvia BoxEmu per usarla. Le tue macchine e le loro finestre restano aperte."
 
@@ -6091,6 +6097,9 @@ msgstr "Impossibile verificare l'ultima versione: {exc}"
 msgid "The answer about the latest version was not understood."
 msgstr "La risposta sull'ultima versione non è stata compresa."
 
+msgid "BoxEmu can download it and install it. Your settings are kept."
+msgstr "BoxEmu può scaricarla e installarla. Le tue impostazioni vengono conservate."
+
 #, python-brace-format
 msgid "BoxEmu can download it and replace this file: {path}"
 msgstr "BoxEmu può scaricarla e sostituire questo file: {path}"
@@ -6098,9 +6107,6 @@ msgstr "BoxEmu può scaricarla e sostituire questo file: {path}"
 #, python-brace-format
 msgid "Download the AppImage and replace this file with it: {path}"
 msgstr "Scarica l'AppImage e usala per sostituire questo file: {path}"
-
-msgid "Download the installer from its page and open it: it replaces this version and keeps your settings."
-msgstr "Scarica il programma di installazione dalla sua pagina e aprilo: sostituisce questa versione e conserva le tue impostazioni."
 
 msgid "Download it from its page and replace the BoxEmu folder with the new one."
 msgstr "Scaricala dalla sua pagina e sostituisci la cartella di BoxEmu con quella nuova."

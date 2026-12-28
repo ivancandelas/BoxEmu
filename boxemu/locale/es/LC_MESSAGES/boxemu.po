@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 10:59-0600\n"
+"POT-Creation-Date: 2026-12-28 12:03-0600\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
 "Language: es\n"
@@ -3834,6 +3834,12 @@ msgstr "Descargando BoxEmu {version}"
 msgid "BoxEmu {version} is ready"
 msgstr "BoxEmu {version} está listo"
 
+msgid "BoxEmu will close to install it and open again, which takes a few seconds. The displays you have open will close too; your machines stay on."
+msgstr "BoxEmu se cerrará para instalarla y se abrirá de nuevo; tarda unos segundos. También se cerrarán las pantallas que tengas abiertas; tus máquinas siguen encendidas."
+
+msgid "Close and install"
+msgstr "Cerrar e instalar"
+
 msgid "Restart BoxEmu to use it. Your machines and their windows stay open."
 msgstr "Reinicia BoxEmu para usarla. Tus máquinas y sus ventanas siguen abiertas."
 
@@ -6098,6 +6104,9 @@ msgstr "No se pudo consultar la última versión: {exc}"
 msgid "The answer about the latest version was not understood."
 msgstr "No se entendió la respuesta sobre la última versión."
 
+msgid "BoxEmu can download it and install it. Your settings are kept."
+msgstr "BoxEmu puede descargarla e instalarla. Tus ajustes se conservan."
+
 #, python-brace-format
 msgid "BoxEmu can download it and replace this file: {path}"
 msgstr "BoxEmu puede descargarla y reemplazar este archivo: {path}"
@@ -6105,9 +6114,6 @@ msgstr "BoxEmu puede descargarla y reemplazar este archivo: {path}"
 #, python-brace-format
 msgid "Download the AppImage and replace this file with it: {path}"
 msgstr "Descarga el AppImage y reemplaza con él este archivo: {path}"
-
-msgid "Download the installer from its page and open it: it replaces this version and keeps your settings."
-msgstr "Descarga el instalador de su página y ábrelo: reemplaza esta versión y conserva tus ajustes."
 
 msgid "Download it from its page and replace the BoxEmu folder with the new one."
 msgstr "Descárgala de su página y reemplaza la carpeta de BoxEmu por la nueva."

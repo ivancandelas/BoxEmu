@@ -193,6 +193,8 @@ class MainWindow(QMainWindow):
             self.update_timer.timeout.connect(self._watch_updates)
             self.update_timer.start()
             QTimer.singleShot(4000, self, self._watch_updates)
+            if updates.installed():
+                QTimer.singleShot(10000, self, updates.tidy)
 
     # --- Construcción ----------------------------------------------------------
     def _action(self, key, text, slot, icon_name=None, shortcut=None):
@@ -331,7 +333,13 @@ class MainWindow(QMainWindow):
 
     def restart(self):
         """Solo esta ventana: las máquinas y sus visores siguen abiertos."""
+        setup = self._updated and updates.installed()
+        if setup and not updates.ready():
+            version, self._updated = self._updated, ""
+            return self._tell_version(version)  # hay que descargarla otra vez
         if self.close():
+            if setup:
+                return updates.open_installer()
             program, *args = launcher.command("", *self._arguments, detached=True)
             QProcess.startDetached(program, args, str(launcher.ROOT))
 
@@ -411,6 +419,11 @@ class MainWindow(QMainWindow):
                        lambda *report: updates.install(version, *report), done)
 
     def _tell_updated(self):
+        if updates.installed():  # descargada; los archivos en uso no se pueden reemplazar
+            return self.banner.tell(tr("BoxEmu {version} is ready", version=self._updated),
+                                    tr("BoxEmu will close to install it and open again, which takes a few seconds. The displays "
+                                       "you have open will close too; your machines stay on."),
+                                    (tr("Close and install"), self.restart))
         self.banner.tell(tr("BoxEmu {version} is ready", version=self._updated),
                          tr("Restart BoxEmu to use it. Your machines and their windows stay open."),
                          (tr("Restart BoxEmu"), self.restart))

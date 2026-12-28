@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 10:59-0600\n"
+"POT-Creation-Date: 2026-12-28 12:03-0600\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -3827,6 +3827,12 @@ msgstr "Téléchargement de BoxEmu {version}"
 msgid "BoxEmu {version} is ready"
 msgstr "BoxEmu {version} est prêt"
 
+msgid "BoxEmu will close to install it and open again, which takes a few seconds. The displays you have open will close too; your machines stay on."
+msgstr "BoxEmu se fermera pour l’installer puis se rouvrira ; cela prend quelques secondes. Les écrans ouverts se fermeront aussi ; vos machines restent allumées."
+
+msgid "Close and install"
+msgstr "Fermer et installer"
+
 msgid "Restart BoxEmu to use it. Your machines and their windows stay open."
 msgstr "Redémarrez BoxEmu pour l’utiliser. Vos machines et leurs fenêtres restent ouvertes."
 
@@ -6091,6 +6097,9 @@ msgstr "Impossible de consulter la dernière version : {exc}"
 msgid "The answer about the latest version was not understood."
 msgstr "La réponse sur la dernière version n’a pas été comprise."
 
+msgid "BoxEmu can download it and install it. Your settings are kept."
+msgstr "BoxEmu peut la télécharger et l’installer. Vos réglages sont conservés."
+
 #, python-brace-format
 msgid "BoxEmu can download it and replace this file: {path}"
 msgstr "BoxEmu peut la télécharger et remplacer ce fichier : {path}"
@@ -6098,9 +6107,6 @@ msgstr "BoxEmu peut la télécharger et remplacer ce fichier : {path}"
 #, python-brace-format
 msgid "Download the AppImage and replace this file with it: {path}"
 msgstr "Téléchargez l’AppImage et remplacez ce fichier par celui-ci : {path}"
-
-msgid "Download the installer from its page and open it: it replaces this version and keeps your settings."
-msgstr "Téléchargez le programme d’installation depuis sa page et ouvrez-le : il remplace cette version et conserve vos réglages."
 
 msgid "Download it from its page and replace the BoxEmu folder with the new one."
 msgstr "Téléchargez-la depuis sa page et remplacez le dossier de BoxEmu par le nouveau."

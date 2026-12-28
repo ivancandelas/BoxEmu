@@ -983,6 +983,17 @@ class GuiTest(unittest.TestCase):
                 window._tell_version("99.0.0")  # no vuelve a ofrecer lo que ya instaló
                 banner.buttons[0].click()
                 restart.assert_called_once()
+            with mock.patch("boxemu.updates.installed", return_value=True), mock.patch("boxemu.updates.open_installer") as opened, \
+                    mock.patch("boxemu.updates.ready", side_effect=(True, True, False)), \
+                    mock.patch.object(window, "close", side_effect=(False, True)):
+                window._tell_version("99.0.0")  # en Windows avisa de que se cerrarán las pantallas
+                self.assertIn("pantallas", banner.text.text())
+                window.restart()  # con trabajo en curso no se cierra, así que tampoco se instala
+                opened.assert_not_called()
+                window.restart()
+                opened.assert_called_once()
+                window.restart()  # el descargado ya no está: se ofrece de nuevo, sin cerrar
+                self.assertEqual((window._updated, banner.buttons[0].text()), ("", "Actualizar ahora"))
             banner.tell("Otro aviso", "")
             saved.remove("updates_checked")
             window._watch_updates()

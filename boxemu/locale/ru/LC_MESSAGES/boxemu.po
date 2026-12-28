@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 10:59-0600\n"
+"POT-Creation-Date: 2026-12-28 12:03-0600\n"
 "Language: ru\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -3835,6 +3835,12 @@ msgstr "Загрузка BoxEmu {version}"
 msgid "BoxEmu {version} is ready"
 msgstr "BoxEmu {version} готов"
 
+msgid "BoxEmu will close to install it and open again, which takes a few seconds. The displays you have open will close too; your machines stay on."
+msgstr "BoxEmu закроется для установки и откроется снова; это займёт несколько секунд. Открытые экраны тоже закроются; ваши машины останутся включёнными."
+
+msgid "Close and install"
+msgstr "Закрыть и установить"
+
 msgid "Restart BoxEmu to use it. Your machines and their windows stay open."
 msgstr "Перезапустите BoxEmu, чтобы использовать её. Ваши машины и их окна останутся открытыми."
 
@@ -6105,6 +6111,9 @@ msgstr "Не удалось узнать последнюю версию: {exc}"
 msgid "The answer about the latest version was not understood."
 msgstr "Не удалось разобрать ответ о последней версии."
 
+msgid "BoxEmu can download it and install it. Your settings are kept."
+msgstr "BoxEmu может скачать и установить её. Ваши настройки сохранятся."
+
 #, python-brace-format
 msgid "BoxEmu can download it and replace this file: {path}"
 msgstr "BoxEmu может скачать её и заменить этот файл: {path}"
@@ -6112,9 +6121,6 @@ msgstr "BoxEmu может скачать её и заменить этот фа�
 #, python-brace-format
 msgid "Download the AppImage and replace this file with it: {path}"
 msgstr "Скачайте AppImage и замените им этот файл: {path}"
-
-msgid "Download the installer from its page and open it: it replaces this version and keeps your settings."
-msgstr "Скачайте установщик со страницы и откройте его: он заменит эту версию и сохранит ваши настройки."
 
 msgid "Download it from its page and replace the BoxEmu folder with the new one."
 msgstr "Скачайте её со страницы и замените папку BoxEmu новой."

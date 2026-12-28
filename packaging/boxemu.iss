@@ -61,3 +61,11 @@ Name: "{autodesktop}\BoxEmu"; Filename: "{app}\BoxEmu.exe"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\BoxEmu.exe"; Description: "{cm:LaunchProgram,BoxEmu}"; Flags: nowait postinstall skipifsilent
+; Cuando lo abre BoxEmu para actualizarse.
+Filename: "{app}\BoxEmu.exe"; Flags: nowait; Check: Reopen
+
+[Code]
+function Reopen: Boolean;
+begin
+  Result := ExpandConstant('{param:reopen|0}') = '1';
+end;
