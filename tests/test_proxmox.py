@@ -167,7 +167,7 @@ class ProxmoxCase(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.folder, self.keyring = Path(folder.name), FakeKeyring()
         for patch in (mock.patch.dict(os.environ, {"XDG_DATA_HOME": folder.name}), mock.patch.dict(proxmox._secrets, clear=True),
-                      mock.patch.object(proxmox, "windows", None),  # el llavero simulado, también en Windows
+                      mock.patch.object(proxmox, "keychain", None),  # el llavero simulado, también en Windows
                       mock.patch.object(proxmox, "_keyring", lambda: (self.keyring, None))):
             patch.start()
             self.addCleanup(patch.stop)

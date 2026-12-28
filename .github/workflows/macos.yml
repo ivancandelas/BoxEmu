@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, macos-15-intel]
+        os: [macos-15, macos-26]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v6
@@ -24,7 +24,8 @@ jobs:
         continue-on-error: true
       - name: Sondeo
         run: |
-          sw_vers; uname -m; which docker podman VBoxManage openssl qemu-img brew
+          sw_vers; uname -m; which docker podman VBoxManage openssl qemu-img brew || true
+          VBoxManage --version || true
           export QT_QPA_PLATFORM=offscreen
           ls tests/test_*.py | sed 's/\.py//; s,/,.,' | xargs -P 4 -I{} sh -c 'perl -e "alarm 300; exec @ARGV" python3 -m unittest -v {} > {}.log 2>&1; echo "{} $? $(tail -1 {}.log)"'
           grep -h '^FAIL\|^ERROR\|^[A-Za-z.]*Error' tests.*.log | sort | uniq -c | sort -rn | head -80
