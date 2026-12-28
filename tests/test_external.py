@@ -128,6 +128,19 @@ class ExternalTest(unittest.TestCase):
                 (folder / "state").write_text("saved")
                 self.assertEqual(host.get(uuid).state, SAVED)
 
+    def test_window_already_open(self):
+        """Se pone delante; si no se puede, se dice."""
+        host = VirtualBoxHost()
+        with mock.patch.object(host, "get", return_value=mock.Mock(window=True)), mock.patch.object(host, "_window_pids", return_value=[7]), \
+                mock.patch("boxemu.external.present") as present:
+            self.assertEqual(host.window_command("u"), [])
+            present.assert_called_once_with([7])
+            present.return_value = False
+            with self.assertRaisesRegex(BackendError, "ya tiene"):
+                host.window_command("u")
+            host.get.return_value.window = False
+            self.assertEqual(host.window_command("u")[0], "VirtualBoxVM")
+
     def test_vbox_disks(self):
         self.assertEqual(len(parse_mediums(HDDS)), 4)
         host, ran = VirtualBoxHost(), []

@@ -174,6 +174,25 @@ class VirtualBoxTest(unittest.TestCase):
                 run("closemedium", "disk", str(disk))
 
 
+class FocusTest(unittest.TestCase):
+    def test_other_window(self):
+        """La de otro proceso, minimizada, vuelve a verse."""
+        import ctypes
+        from boxemu.focus import present
+        code = "import tkinter as t\nw=t.Tk()\nw.title('boxemu-test')\nw.update()\nw.iconify()\nw.update()\nprint('ya',flush=True)\nw.mainloop()"
+        run = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE, text=True)
+        try:
+            self.assertEqual(run.stdout.readline().strip(), "ya")
+            window = ctypes.WinDLL("user32").FindWindowW(None, "boxemu-test")
+            self.assertTrue(ctypes.WinDLL("user32").IsIconic(window))
+            print("\ndelante:", present([run.pid]))  # quién puede tomar el foco lo decide Windows
+            self.assertFalse(ctypes.WinDLL("user32").IsIconic(window))
+            self.assertFalse(present([0]))
+        finally:
+            run.kill()
+            run.communicate()
+
+
 class UsageTest(unittest.TestCase):
     def test_equipment(self):
         import ctypes

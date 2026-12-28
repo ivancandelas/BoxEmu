@@ -2214,7 +2214,7 @@ class MainWindow(QMainWindow):
                 return QMessageBox.warning(self, tr("Terminal"), explain(exc))
         elif vm.can is not None:
             command = lambda: self.hosts[vm.uri].window_command(vm.uuid)
-            return self._run(tr("View display"), command, vm.key, lambda c: QProcess.startDetached(c[0], c[1:], str(launcher.ROOT)))
+            return self._run(tr("View display"), command, vm.key, lambda c: c and QProcess.startDetached(c[0], c[1:], str(launcher.ROOT)))
         elif vm.config.graphics == "spice" and self.hosts[vm.uri].local and own_viewer_available():
             program, *args = launcher.command("qtviewer" if self.new_viewer.isChecked() else "viewer",
                                               "-c", vm.uri, vm.uuid, detached=True)

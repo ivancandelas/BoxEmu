@@ -21,6 +21,7 @@ from pathlib import Path
 from .backend import CRASHED, OFF, PAUSED, RUNNING, SAVED, STATE_TEXT, STOPPING, BackendError, read_tail
 from .coexist import pin_process
 from .domxml import guess_os
+from .focus import present
 from .i18n import tr
 from .usage import Counters, process_load
 
@@ -469,9 +470,17 @@ class VirtualBoxHost(ExternalHost):
     def discard_state(self, uuid):
         self._run("discardstate", uuid)
 
+    def _window_pids(self, uuid) -> list[int]:
+        if sys.platform != "win32":
+            return [pid for pid, args in self._processes("VirtualBoxVM") if uuid in args]
+        from . import windows
+        return [p.pid for p in windows.processes("VirtualBoxVM.exe") if uuid in windows.command_line(p.pid).lower()]
+
     def window_command(self, uuid) -> list[str]:
-        """Ventana de VirtualBox para una máquina que corre sin pantalla."""
+        """Ventana de VirtualBox para una máquina que corre sin pantalla. Vacío si ya la tenía: se pone delante."""
         if self.get(uuid).window:
+            if present(self._window_pids(uuid)):
+                return []
             raise BackendError(tr("This machine already has its VirtualBox window open."))
         return ["VirtualBoxVM", "--startvm", uuid, "--separate"]
 
