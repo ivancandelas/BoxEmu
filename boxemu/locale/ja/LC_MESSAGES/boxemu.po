@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 14:11-0600\n"
+"POT-Creation-Date: 2026-12-28 15:35-0600\n"
 "Language: ja\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1000,6 +1000,12 @@ msgstr "マシンにスナップショットがあります。ディスクを拡
 msgid "“{name}” has to be shut down first."
 msgstr "先に「{name}」をシャットダウンする必要があります。"
 
+msgid "Its machine has snapshots: delete them before disconnecting the disk."
+msgstr "マシンにスナップショットがあります。ディスクを切断する前に削除してください。"
+
+msgid "It is only used by snapshots, so it is not known which of its versions to copy."
+msgstr "スナップショットだけが使用しているため、どの版をコピーするか判断できません。"
+
 msgid "There is already a disk with that name."
 msgstr "その名前のディスクは既にあります。"
 
@@ -1522,6 +1528,26 @@ msgstr "このトークンでは見えないマシン {id} のものです。削
 
 msgid "Only disks connected to a machine can be enlarged."
 msgstr "拡張できるのは、マシンに接続されたディスクだけです。"
+
+msgid "It is not connected to a machine."
+msgstr "どのマシンにも接続されていません。"
+
+#, python-brace-format
+msgid "It is the main disk of the container “{name}”, which cannot be without it."
+msgstr "コンテナー「{name}」のメインディスクなので、外せません。"
+
+msgid "It changed in the meantime. It was not disconnected."
+msgstr "その間に変更されました。切断していません。"
+
+#, python-brace-format
+msgid "“{name}” is running: the disk will be disconnected when you shut it down."
+msgstr "「{name}」は実行中です。シャットダウンするとディスクが切断されます。"
+
+msgid "Proxmox does not copy the disks of containers. Clone the whole container."
+msgstr "Proxmox はコンテナーのディスクをコピーできません。コンテナー全体をクローンしてください。"
+
+msgid "The disk is on another node of the cluster."
+msgstr "ディスクはクラスターの別のノードにあります。"
 
 msgid "Right Ctrl"
 msgstr "右 Ctrl"
@@ -3351,11 +3377,22 @@ msgstr "中のファイルはそのままです。既にあるディスクと IS
 msgid "The machines of this connection may not be able to enter {folder}: other users have no access to it. With a folder of yours, the user connection is better."
 msgstr "この接続のマシンは {folder} に入れない可能性があります。他のユーザーにアクセス権がありません。自分のフォルダーにはユーザー接続が適しています。"
 
+#, python-brace-format
+msgid "Duplicate “{name}”"
+msgstr "「{name}」を複製"
+
+msgid "Duplicate"
+msgstr "複製"
+
 msgid "Save it in:"
 msgstr "保存先:"
 
 msgid "Path in the container:"
 msgstr "コンテナー内のパス:"
+
+#, python-brace-format
+msgid "{name}-copy"
+msgstr "{name}-copy"
 
 msgid "In Proxmox each disk belongs to a machine, and there is none this token can change."
 msgstr "Proxmox ではディスクは必ずマシンに属しますが、このトークンで変更できるマシンがありません。"
@@ -4797,17 +4834,6 @@ msgstr "開けるか確認しています…"
 msgid "Importing “{name}”"
 msgstr "「{name}」を取り込み中"
 
-#, python-brace-format
-msgid "Duplicate “{name}”"
-msgstr "「{name}」を複製"
-
-#, python-brace-format
-msgid "{name}-copy"
-msgstr "{name}-copy"
-
-msgid "Duplicate"
-msgstr "複製"
-
 msgid "The copy is not connected to any machine."
 msgstr "コピーはどのマシンにも接続されません。"
 
@@ -4815,28 +4841,35 @@ msgstr "コピーはどのマシンにも接続されません。"
 msgid "Copying “{name}”"
 msgstr "「{name}」をコピー中"
 
+#, python-brace-format
+msgid "The copy of “{name}” is in Disks and images."
+msgstr "「{name}」のコピーは「ディスクとイメージ」にあります。"
+
 msgid "Disconnect disk"
 msgstr "ディスクを切断"
-
-#, python-brace-format
-msgid "It is used by {names}, but not as a connected disk."
-msgstr "{names} が使用していますが、接続されたディスクとしてではありません。"
 
 #, python-brace-format
 msgid "Disconnect “{disk}” from “{name}”?"
 msgstr "「{disk}」を「{name}」から切断しますか?"
 
-msgid "It is running: unmount the disk inside it first, or unsaved data will be lost. The file is not deleted."
-msgstr "実行中です。先に中でディスクをアンマウントしないと、未保存のデータが失われます。ファイルは削除されません。"
-
-msgid "The file is not deleted. If its system is on this disk, it will not start."
-msgstr "ファイルは削除されません。システムがこのディスクにある場合、起動しなくなります。"
+msgid "The disk is not deleted. If the system of the machine is on it, it will not start."
+msgstr "ディスクは削除されません。マシンのシステムがこのディスクにある場合は起動しなくなります。"
 
 msgid "Disconnect"
 msgstr "切断"
 
 msgid "Disconnecting…"
 msgstr "切断中…"
+
+#, python-brace-format
+msgid "It is used by {names}, but not as a connected disk."
+msgstr "{names} が使用していますが、接続されたディスクとしてではありません。"
+
+msgid "It is running: unmount the disk inside it first, or unsaved data will be lost. The file is not deleted."
+msgstr "実行中です。先に中でディスクをアンマウントしないと、未保存のデータが失われます。ファイルは削除されません。"
+
+msgid "The file is not deleted. If its system is on this disk, it will not start."
+msgstr "ファイルは削除されません。システムがこのディスクにある場合、起動しなくなります。"
 
 msgid "Compact disk"
 msgstr "ディスクを圧縮"

@@ -15,6 +15,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -23,6 +24,7 @@ from .coexist import pin_process
 from .domxml import guess_os
 from .focus import present
 from .i18n import tr
+from .importer import Cancelled
 from .usage import Counters, process_load
 
 VBOX, LOOSE = "vbox:///user", "process:///qemu"
@@ -317,6 +319,83 @@ class VirtualBoxHost(ExternalHost):
             raise BackendError(tr("“{name}” has to be shut down first.", name=", ".join(sorted(on))))
         self._run("modifymedium", "disk", medium["UUID"][0], "--resize", str(gib * 1024), timeout=3600)
 
+    def _users(self, medium) -> list:
+        """Las máquinas que lo tienen, también si solo es en una instantánea."""
+        found = {m[1] for line in medium.get("In use by VMs", ()) if (m := re.search(r"\(UUID: ([0-9a-f-]{36})\)", line))}
+        return [v for v in self.list_vms() if v.uuid in found]
+
+    def _must_be_off(self, vms):
+        if on := sorted(v.name for v in vms if v.state not in (OFF, CRASHED)):
+            raise BackendError(tr("“{name}” has to be shut down first.", name=", ".join(on)))
+
+    def unplug_disk(self, path) -> str:
+        """Lo quita de su máquina; el archivo se queda."""
+        medium, derived = self._disk(path)
+        if derived:  # quedarían sueltos los cambios hechos desde la instantánea
+            raise BackendError(tr("Its machine has snapshots: delete them before disconnecting the disk."))
+        vms = self._users(medium)
+        self._must_be_off(vms)
+        for vm in vms:
+            for key, value in parse_vbox(self._run("showvminfo", vm.uuid, "--machinereadable")).items():
+                if (place := re.fullmatch(r"(.+)-ImageUUID-(\d+)-(\d+)", key)) and value == medium["UUID"][0]:
+                    self._run("storageattach", vm.uuid, "--storagectl", place[1], "--port", place[2], "--device", place[3], "--medium", "none")
+        return ""
+
+    def duplicate_disk(self, path, folder, name, progress=None, cancelled=None) -> str:
+        """Una copia suelta. De un disco con instantáneas se copia lo que tiene ahora, no lo que tenía en la primera."""
+        medium, derived = self._disk(path)
+        now = [m for m in (medium, *derived) if any(line.endswith(")") for line in m.get("In use by VMs", ()))]  # acaba en «]» si es de una instantánea
+        if derived and len(now) != 1:
+            raise BackendError(tr("It is only used by snapshots, so it is not known which of its versions to copy."))
+        self._must_be_off([v for m in (medium, *derived) for v in self._users(m)])
+        target = self._new_path(folder, name)
+        self._copy((now or [medium])[0]["UUID"][0], target, progress, cancelled)
+        return str(target)
+
+    @staticmethod
+    def _new_path(folder, name) -> Path:
+        path = Path(folder, re.sub(r'[\\/:*?"<>|\s]+', "-", name.strip()) + ".vdi")
+        if path.exists():
+            raise BackendError(tr("There is already a disk with that name."))
+        return path
+
+    def _copy(self, uuid, target, progress, cancelled):
+        """VBoxManage escribe «0%...10%...» en su salida de errores; si se le interrumpe, borra lo que llevaba."""
+        env = {**os.environ, "LC_ALL": "C.UTF-8", "LANGUAGE": "C"}
+        run = subprocess.Popen(["VBoxManage", "clonemedium", "disk", uuid, str(target), "--format", "VDI"], stdin=subprocess.DEVNULL,
+                               stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, errors="replace", env=env)
+        said = []
+
+        def listen():
+            for letter in iter(lambda: run.stderr.read(1), ""):
+                said.append(letter)
+                if letter == "%" and progress and (now := re.search(r"(\d+)%$", "".join(said[-4:]))):
+                    progress(int(now[1]))
+        reader = threading.Thread(target=listen, daemon=True)
+        reader.start()
+        asked = False
+        while run.poll() is None:
+            if cancelled and cancelled() and not asked:
+                asked = True
+                run.terminate()
+            time.sleep(0.1)
+        reader.join(5)
+        run.stderr.close()
+        if asked:
+            self._clear(target)
+            raise Cancelled
+        if run.returncode:
+            raise BackendError(self._explain("".join(said)))
+
+    def _clear(self, target):
+        """En Windows, el servicio de VirtualBox sigue copiando un rato aunque se cierre quien lo pidió."""
+        end = time.monotonic() + 3600
+        while target.exists() and time.monotonic() < end:
+            try:
+                self._run("closemedium", "disk", str(target), "--delete")
+            except BackendError:
+                time.sleep(1)
+
     def disk_targets(self) -> tuple[list, str]:
         """(máquinas apagadas, carpeta donde VirtualBox guarda las suyas)"""
         return [v for v in self.list_vms() if v.state in (OFF, CRASHED)], self.disk_folder()
@@ -327,9 +406,7 @@ class VirtualBoxHost(ExternalHost):
 
     def new_disk(self, folder, name, gib, full=False, uuid="") -> str:
         """uuid: la máquina apagada a la que se conecta. Si no se puede, no queda un disco suelto."""
-        path = Path(folder, re.sub(r'[\\/:*?"<>|\s]+', "-", name.strip()) + ".vdi")
-        if path.exists():
-            raise BackendError(tr("There is already a disk with that name."))
+        path = self._new_path(folder, name)
         self._run("createmedium", "disk", "--filename", str(path), "--size", str(gib * 1024), "--format", "VDI", "--variant",
                   "Fixed" if full else "Standard", timeout=6 * 3600)
         if uuid:

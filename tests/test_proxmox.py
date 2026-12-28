@@ -505,6 +505,33 @@ class DiskTest(ProxmoxCase):
         host.delete_medium("disk", "pve|lvm:vm-100-disk-2")
         self.assertEqual(self.sent(), [("POST", "/qemu/100/config", {"delete": "unused0", "digest": "abc"})])
 
+    def test_unplug(self):
+        host = self.host()
+        for key in ("pve2|lvm:vm-101-disk-0", "pve|lvm:vm-900-disk-0", "pve|lvm:vm-100-disk-7"):  # principal de un contenedor, sin máquina, de una instantánea
+            with self.assertRaises(BackendError):
+                host.unplug_disk(key)
+        self.server.configs = {100: {"scsi0": "lvm:otro,size=8G", "digest": "abc"}}
+        with self.assertRaises(BackendError):
+            host.unplug_disk("pve|lvm:vm-100-disk-0")
+        self.assertEqual(self.sent(), [])
+        self.server.configs = {100: {"scsi0": "lvm:vm-100-disk-0,size=8G", "digest": "abc"}, 101: {"mp0": "volume=lvm:vm-100-disk-2,mp=/x", "digest": "def"}}
+        self.assertEqual(host.unplug_disk("pve|lvm:vm-100-disk-0"), "")
+        self.server.replies["GET", "/nodes/pve2/lxc/101/pending"].append({"key": "mp0", "value": "volume=lvm:vm-100-disk-2,mp=/x", "delete": 1})
+        self.assertIn("correo", host.unplug_disk("pve2|lvm:vm-100-disk-2"))
+        self.assertEqual(self.sent(), [("POST", "/qemu/100/config", {"delete": "scsi0", "digest": "abc"}), ("PUT", "/lxc/101/config", {"delete": "mp0", "digest": "def"})])
+
+    def test_duplicate(self):
+        host = self.host()
+        self.server.configs = {100: {"scsi0": "lvm:vm-100-disk-0,size=8G", "digest": "abc"}}
+        for key, target, said in (("pve|lvm:vm-100-disk-0", "100", "apagar"), ("pve2|lvm:vm-101-disk-0", "100", "contenedores"), ("pve|lvm:base-102-disk-0", "101", "contenedores")):
+            with self.assertRaisesRegex(BackendError, said):
+                host.duplicate_disk(key, target, "lvm")
+        self.assertEqual(self.sent(), [])
+        self.server.resources[0] = {**VM, "status": "stopped"}
+        host = open_host(self.uri)
+        host.duplicate_disk("pve|lvm:vm-100-disk-0", "100", "nas", True)
+        self.assertEqual(self.sent(), [("POST", "/qemu/100/config", {"scsi1": "nas:0,import-from=lvm:vm-100-disk-0,format=qcow2", "digest": "abc"})])
+
     def test_grow_and_create(self):
         host = self.host()
         with self.assertRaises(BackendError):

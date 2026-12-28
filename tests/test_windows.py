@@ -17,6 +17,7 @@ if sys.platform != "win32":
 
 from boxemu import autosnap, containers, external, keycodes, media, windows
 from boxemu.backend import BackendError
+from boxemu.importer import Cancelled
 from boxemu.usage import Meter
 
 
@@ -131,6 +132,16 @@ class VirtualBoxTest(unittest.TestCase):
                     host.delete_medium("disk", used)
                 host.resize_disk(used, 2)
                 self.assertEqual(found()[used].capacity, 2 * 2**30)
+                seen = []
+                copy = host.duplicate_disk(used, folder, "copia ñ", progress=seen.append)
+                self.assertEqual((found()[copy].used_by, seen[-1]), ((), 100))
+                self.assertEqual(media.delete([host], [found()[copy]]), [])
+                with self.assertRaises(Cancelled):
+                    host.duplicate_disk(used, folder, "a medias", cancelled=lambda: True)
+                self.assertFalse(Path(folder, "a-medias.vdi").exists())
+                host.unplug_disk(used)
+                self.assertEqual(found()[used].used_by, ())
+                host._plug(next(v.uuid for v in vms if v.name == name), used)
                 self.assertEqual(media.delete([host], [found()[loose]]), [])
                 self.assertFalse(Path(loose).exists())
                 self.assertTrue(Path(used).exists())

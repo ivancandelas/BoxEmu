@@ -628,11 +628,55 @@ class Manage:
         v = self._volume(key)
         if gib * 2**30 <= v["size"]:
             raise BackendError(tr("A disk can only be enlarged."))
-        g, option = next(((g, k) for g, k in v["held"] if not k.startswith(("unused", "efidisk", "tpmstate", "vmstate"))), (None, ""))
+        g, option = next(iter(self._connected(v)), (None, ""))
         if not g:
             raise BackendError(tr("Only disks connected to a machine can be enlarged."))
         self._follow(self._slow("PUT", f"/nodes/{quote(g['node'], safe='')}/{g['type']}/{g['vmid']}/resize", disk=option, size=f"{gib}G"))
         self._touched(str(g["vmid"]))
+
+    def _connected(self, v) -> list[tuple[dict, str]]:
+        """Una vez cada una, aunque tenga cambios pendientes y salga dos."""
+        return list({(g["vmid"], k): (g, k) for g, k in v["held"] if not k.startswith(("unused", "efidisk", "tpmstate", "vmstate"))}.values())
+
+    def unplug_disk(self, key) -> str:
+        """Lo quita de su máquina, que lo conserva sin usar. Devuelve un aviso si no será hasta apagarla."""
+        using = self._connected(self._volume(key))
+        if not using:
+            raise BackendError(tr("It is not connected to a machine."))
+        waiting = ""
+        for g, option in using:
+            if option == "rootfs":
+                raise BackendError(tr("It is the main disk of the container “{name}”, which cannot be without it.", name=g.get("name") or g["vmid"]))
+            path = f"/nodes/{quote(g['node'], safe='')}/{g['type']}/{g['vmid']}"
+            now = self._request("GET", f"{path}/config")
+            if key.partition("|")[2] not in dict(_parts(now.get(option, ""))).values():
+                raise BackendError(tr("It changed in the meantime. It was not disconnected."))
+            self._follow(self._slow("PUT" if g["type"] == "lxc" else "POST", f"{path}/config", delete=option, digest=now["digest"]))
+            self._touched(str(g["vmid"]))
+            if any(p["key"] == option and p.get("delete") for p in self._request("GET", f"{path}/pending")):
+                waiting = tr("“{name}” is running: the disk will be disconnected when you shut it down.", name=g.get("name") or g["vmid"])
+        return waiting
+
+    def duplicate_disk(self, key, uuid, storage, qcow2=False, progress=None, cancelled=None) -> str:
+        """La copia queda conectada a la máquina uuid: en Proxmox no hay discos sueltos."""
+        v, (node, _, volume) = self._volume(key), key.partition("|")
+        owners, target = [g for g, _ in v["held"]] or [g for g in (v.get("owner"),) if g], self.get(uuid)
+        if target.container or any(g["type"] == "lxc" for g in owners):
+            raise BackendError(tr("Proxmox does not copy the disks of containers. Clone the whole container."))
+        if on := [g.get("name") or str(g["vmid"]) for g in owners if g.get("status") == "running"]:
+            raise BackendError(tr("“{name}” has to be shut down first.", name=", ".join(sorted(set(on)))))
+        if target.node != node and not v["shared"]:
+            raise BackendError(tr("The disk is on another node of the cluster."))
+        path = self._path(target, "/config")
+        config = self._request("GET", path)
+        setup, before = read_setup(config, False), set(self._volumes())
+        source = Drive("", f"{storage}:0,import-from={volume}", 0, qcow2=qcow2)
+        _, values, _ = changes(config, replace(setup, drives=(*setup.drives, source)), False)
+        try:
+            self._follow(self._slow("POST", path, digest=config["digest"], **values), progress, cancelled)
+        finally:
+            self._touched(uuid)
+        return next(iter(set(self._volumes()) - before), "")
 
     def new_disk(self, uuid, storage, gib, mount="", qcow2=False) -> str:
         """En Proxmox cada disco es de una máquina: se crea ya conectado."""

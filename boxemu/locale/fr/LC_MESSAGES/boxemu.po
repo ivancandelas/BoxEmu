@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 14:11-0600\n"
+"POT-Creation-Date: 2026-12-28 15:35-0600\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1005,6 +1005,12 @@ msgstr "Sa machine a des instantanés : supprimez-les avant d’agrandir le disq
 msgid "“{name}” has to be shut down first."
 msgstr "Il faut d’abord éteindre « {name} »."
 
+msgid "Its machine has snapshots: delete them before disconnecting the disk."
+msgstr "Sa machine a des instantanés : supprimez-les avant de déconnecter le disque."
+
+msgid "It is only used by snapshots, so it is not known which of its versions to copy."
+msgstr "Il n’est utilisé que par des instantanés : impossible de savoir quelle version copier."
+
 msgid "There is already a disk with that name."
 msgstr "Il existe déjà un disque portant ce nom."
 
@@ -1528,6 +1534,26 @@ msgstr "Il appartient à la machine {id}, que ce jeton ne peut pas voir. Il n’
 
 msgid "Only disks connected to a machine can be enlarged."
 msgstr "Seuls les disques connectés à une machine peuvent être agrandis."
+
+msgid "It is not connected to a machine."
+msgstr "Il n’est connecté à aucune machine."
+
+#, python-brace-format
+msgid "It is the main disk of the container “{name}”, which cannot be without it."
+msgstr "C’est le disque principal du conteneur « {name} », qui ne peut pas s’en passer."
+
+msgid "It changed in the meantime. It was not disconnected."
+msgstr "Il a changé entre-temps. Il n’a pas été déconnecté."
+
+#, python-brace-format
+msgid "“{name}” is running: the disk will be disconnected when you shut it down."
+msgstr "« {name} » est allumée : le disque sera déconnecté quand vous l’éteindrez."
+
+msgid "Proxmox does not copy the disks of containers. Clone the whole container."
+msgstr "Proxmox ne copie pas les disques des conteneurs. Clonez le conteneur entier."
+
+msgid "The disk is on another node of the cluster."
+msgstr "Le disque est sur un autre nœud du cluster."
 
 msgid "Right Ctrl"
 msgstr "Ctrl droite"
@@ -3357,11 +3383,22 @@ msgstr "Ses fichiers restent tels quels : BoxEmu affiche les disques et ISO qu�
 msgid "The machines of this connection may not be able to enter {folder}: other users have no access to it. With a folder of yours, the user connection is better."
 msgstr "Les machines de cette connexion ne pourront peut-être pas entrer dans {folder} : les autres utilisateurs n’y ont pas accès. Pour un dossier à vous, préférez la connexion utilisateur."
 
+#, python-brace-format
+msgid "Duplicate “{name}”"
+msgstr "Dupliquer « {name} »"
+
+msgid "Duplicate"
+msgstr "Dupliquer"
+
 msgid "Save it in:"
 msgstr "Enregistrer dans :"
 
 msgid "Path in the container:"
 msgstr "Chemin dans le conteneur :"
+
+#, python-brace-format
+msgid "{name}-copy"
+msgstr "{name}-copie"
 
 msgid "In Proxmox each disk belongs to a machine, and there is none this token can change."
 msgstr "Dans Proxmox, chaque disque appartient à une machine, et ce jeton ne peut en modifier aucune."
@@ -4811,17 +4848,6 @@ msgstr "Vérification de l’accès…"
 msgid "Importing “{name}”"
 msgstr "Importation de « {name} »"
 
-#, python-brace-format
-msgid "Duplicate “{name}”"
-msgstr "Dupliquer « {name} »"
-
-#, python-brace-format
-msgid "{name}-copy"
-msgstr "{name}-copie"
-
-msgid "Duplicate"
-msgstr "Dupliquer"
-
 msgid "The copy is not connected to any machine."
 msgstr "La copie n’est connectée à aucune machine."
 
@@ -4829,28 +4855,35 @@ msgstr "La copie n’est connectée à aucune machine."
 msgid "Copying “{name}”"
 msgstr "Copie de « {name} »"
 
+#, python-brace-format
+msgid "The copy of “{name}” is in Disks and images."
+msgstr "La copie de « {name} » est dans Disques et images."
+
 msgid "Disconnect disk"
 msgstr "Déconnecter le disque"
-
-#, python-brace-format
-msgid "It is used by {names}, but not as a connected disk."
-msgstr "Utilisé par {names}, mais pas comme disque connecté."
 
 #, python-brace-format
 msgid "Disconnect “{disk}” from “{name}”?"
 msgstr "Déconnecter « {disk} » de « {name} » ?"
 
-msgid "It is running: unmount the disk inside it first, or unsaved data will be lost. The file is not deleted."
-msgstr "Elle est en marche : démontez d’abord le disque dedans, sinon les données non enregistrées seront perdues. Le fichier n’est pas supprimé."
-
-msgid "The file is not deleted. If its system is on this disk, it will not start."
-msgstr "Le fichier n’est pas supprimé. Si son système est sur ce disque, elle ne démarrera pas."
+msgid "The disk is not deleted. If the system of the machine is on it, it will not start."
+msgstr "Le disque n’est pas supprimé. Si le système de la machine s’y trouve, elle ne démarrera pas."
 
 msgid "Disconnect"
 msgstr "Déconnecter"
 
 msgid "Disconnecting…"
 msgstr "Déconnexion…"
+
+#, python-brace-format
+msgid "It is used by {names}, but not as a connected disk."
+msgstr "Utilisé par {names}, mais pas comme disque connecté."
+
+msgid "It is running: unmount the disk inside it first, or unsaved data will be lost. The file is not deleted."
+msgstr "Elle est en marche : démontez d’abord le disque dedans, sinon les données non enregistrées seront perdues. Le fichier n’est pas supprimé."
+
+msgid "The file is not deleted. If its system is on this disk, it will not start."
+msgstr "Le fichier n’est pas supprimé. Si son système est sur ce disque, elle ne démarrera pas."
 
 msgid "Compact disk"
 msgstr "Compacter le disque"

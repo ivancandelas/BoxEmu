@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 14:11-0600\n"
+"POT-Creation-Date: 2026-12-28 15:35-0600\n"
 "Language: ru\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1010,6 +1010,12 @@ msgstr "У машины есть снимки: удалите их, прежде
 msgid "“{name}” has to be shut down first."
 msgstr "Сначала нужно выключить «{name}»."
 
+msgid "Its machine has snapshots: delete them before disconnecting the disk."
+msgstr "У машины есть снимки: удалите их, прежде чем отключать диск."
+
+msgid "It is only used by snapshots, so it is not known which of its versions to copy."
+msgstr "Его используют только снимки, поэтому неизвестно, какую версию копировать."
+
 msgid "There is already a disk with that name."
 msgstr "Диск с таким именем уже есть."
 
@@ -1534,6 +1540,26 @@ msgstr "Он принадлежит машине {id}, которую этот �
 
 msgid "Only disks connected to a machine can be enlarged."
 msgstr "Увеличить можно только диски, подключённые к машине."
+
+msgid "It is not connected to a machine."
+msgstr "Он не подключён ни к одной машине."
+
+#, python-brace-format
+msgid "It is the main disk of the container “{name}”, which cannot be without it."
+msgstr "Это основной диск контейнера «{name}», без него он не может работать."
+
+msgid "It changed in the meantime. It was not disconnected."
+msgstr "Тем временем он изменился. Он не был отключён."
+
+#, python-brace-format
+msgid "“{name}” is running: the disk will be disconnected when you shut it down."
+msgstr "«{name}» работает: диск отключится, когда вы её выключите."
+
+msgid "Proxmox does not copy the disks of containers. Clone the whole container."
+msgstr "Proxmox не копирует диски контейнеров. Клонируйте контейнер целиком."
+
+msgid "The disk is on another node of the cluster."
+msgstr "Диск находится на другом узле кластера."
 
 msgid "Right Ctrl"
 msgstr "Правый Ctrl"
@@ -3363,11 +3389,22 @@ msgstr "Файлы останутся как есть: BoxEmu покажет у�
 msgid "The machines of this connection may not be able to enter {folder}: other users have no access to it. With a folder of yours, the user connection is better."
 msgstr "Машины этого подключения могут не войти в {folder}: у других пользователей нет доступа. Для своей папки лучше пользовательское подключение."
 
+#, python-brace-format
+msgid "Duplicate “{name}”"
+msgstr "Дублировать «{name}»"
+
+msgid "Duplicate"
+msgstr "Дублировать"
+
 msgid "Save it in:"
 msgstr "Сохранить в:"
 
 msgid "Path in the container:"
 msgstr "Путь в контейнере:"
+
+#, python-brace-format
+msgid "{name}-copy"
+msgstr "{name}-copy"
 
 msgid "In Proxmox each disk belongs to a machine, and there is none this token can change."
 msgstr "В Proxmox каждый диск принадлежит машине, а этот токен не может изменить ни одну."
@@ -4825,17 +4862,6 @@ msgstr "Проверка доступа…"
 msgid "Importing “{name}”"
 msgstr "Импорт «{name}»"
 
-#, python-brace-format
-msgid "Duplicate “{name}”"
-msgstr "Дублировать «{name}»"
-
-#, python-brace-format
-msgid "{name}-copy"
-msgstr "{name}-copy"
-
-msgid "Duplicate"
-msgstr "Дублировать"
-
 msgid "The copy is not connected to any machine."
 msgstr "Копия не подключается ни к одной машине."
 
@@ -4843,28 +4869,35 @@ msgstr "Копия не подключается ни к одной машине
 msgid "Copying “{name}”"
 msgstr "Копирование «{name}»"
 
+#, python-brace-format
+msgid "The copy of “{name}” is in Disks and images."
+msgstr "Копия «{name}» находится в разделе «Диски и образы»."
+
 msgid "Disconnect disk"
 msgstr "Отключить диск"
-
-#, python-brace-format
-msgid "It is used by {names}, but not as a connected disk."
-msgstr "Используется: {names}, но не как подключённый диск."
 
 #, python-brace-format
 msgid "Disconnect “{disk}” from “{name}”?"
 msgstr "Отключить «{disk}» от «{name}»?"
 
-msgid "It is running: unmount the disk inside it first, or unsaved data will be lost. The file is not deleted."
-msgstr "Она работает: сначала отмонтируйте диск внутри, иначе несохранённые данные пропадут. Файл не удаляется."
-
-msgid "The file is not deleted. If its system is on this disk, it will not start."
-msgstr "Файл не удаляется. Если на этом диске её система, она не запустится."
+msgid "The disk is not deleted. If the system of the machine is on it, it will not start."
+msgstr "Диск не удаляется. Если на нём система машины, она не запустится."
 
 msgid "Disconnect"
 msgstr "Отключить"
 
 msgid "Disconnecting…"
 msgstr "Отключение…"
+
+#, python-brace-format
+msgid "It is used by {names}, but not as a connected disk."
+msgstr "Используется: {names}, но не как подключённый диск."
+
+msgid "It is running: unmount the disk inside it first, or unsaved data will be lost. The file is not deleted."
+msgstr "Она работает: сначала отмонтируйте диск внутри, иначе несохранённые данные пропадут. Файл не удаляется."
+
+msgid "The file is not deleted. If its system is on this disk, it will not start."
+msgstr "Файл не удаляется. Если на этом диске её система, она не запустится."
 
 msgid "Compact disk"
 msgstr "Сжать диск"

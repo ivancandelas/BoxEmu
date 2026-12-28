@@ -531,10 +531,12 @@ class FolderPicker(FilePicker):
 
 
 class OutsideDiskForm(_Form):
-    """Disco nuevo en VirtualBox o en Proxmox, o agrandar uno: edit es su Medium."""
+    """Disco nuevo en VirtualBox o en Proxmox, agrandar uno (edit) o copiarlo (copy)."""
 
-    def __init__(self, parent, host, label, edit=None):
-        super().__init__(parent, tr("Edit “{name}”", name=edit.name) if edit else tr("New disk"), [(host, label)], tr("Save") if edit else tr("Create"))
+    def __init__(self, parent, host, label, edit=None, copy=None):
+        super().__init__(parent, tr("Edit “{name}”", name=edit.name) if edit else tr("Duplicate “{name}”", name=copy.name) if copy else tr("New disk"),
+                         [(host, label)], tr("Save") if edit else tr("Duplicate") if copy else tr("Create"))
+        self.copy = copy
         self.edit, self._vbox, self._known, self._problem = edit, host.disk_form == "vbox", None, ""
         self.size, self.full, self.vm = QSpinBox(minimum=1, maximum=65536, value=20), QCheckBox(tr("Reserve all the space now")), QComboBox()
         self.folder, self.store, self.mount = FolderPicker(), QComboBox(), QLineEdit("/mnt/data")
@@ -543,9 +545,12 @@ class OutsideDiskForm(_Form):
                               (tr("Connect to machine:"), self.vm), (tr("Save it in:"), self.store), (tr("Path in the container:"), self.mount)):
             self.form.addRow(label, widget)
         self._finish()
-        for widget, shown in ((self.name, edit or self._vbox), (self.full, self._vbox and not edit), (help, edit), (self.folder, self._vbox and not edit),
-                              (self.vm, not edit), (self.store, not self._vbox and not edit), (self.mount, False)):
+        for widget, shown in ((self.name, edit or self._vbox), (self.size, not copy), (self.full, self._vbox and not edit and not copy), (help, edit), (self.folder, self._vbox and not edit),
+                              (self.vm, not edit and not (copy and self._vbox)), (self.store, not self._vbox and not edit), (self.mount, False)):
             self.form.setRowVisible(widget, bool(shown))
+        if copy:
+            self.name.setText(tr("{name}-copy", name=Path(copy.name).stem))
+            self.size.setValue(max(1, -(-copy.capacity // 2**30)))
         if edit:
             self._gib = -(-edit.capacity // 2**30)
             self.name.setText(edit.name)
@@ -568,10 +573,14 @@ class OutsideDiskForm(_Form):
     def _found(self, known):
         vms, self._known = known
         if self._vbox:
-            self.folder.edit.setText(self._known)
+            self.folder.edit.setText(str(Path(self.copy.id).parent) if self.copy else self._known)
             self.vm.addItem(tr("None for now"), None)
+        if self.copy and not self._vbox:  # Proxmox solo copia discos de máquinas, y dentro del mismo nodo
+            vms = [v for v in vms if not v.container and v.node == self.copy.id.partition("|")[0]]
         for vm in sorted(vms, key=lambda v: v.name.lower()):
             self.vm.addItem(vm.name, vm)
+            if self.copy and vm.name in (*self.copy.used_by, self.copy.spare):
+                self.vm.setCurrentIndex(self.vm.count() - 1)
         self._machine()
 
     def _machine(self, *_):
@@ -602,8 +611,11 @@ class OutsideDiskForm(_Form):
                    not vm.container or self.mount.text().strip().startswith("/"))
 
     def values(self) -> dict:
-        """Los argumentos de new_disk."""
+        """Los argumentos de new_disk o, si es una copia, de duplicate_disk."""
         vm, store = self.vm.currentData(), self.store.currentData()
+        if self.copy:
+            return {"folder": self.folder.edit.text().strip(), "name": self.name.text().strip()} if self._vbox else {
+                "uuid": vm.uuid, "storage": store.name, "qcow2": store.folder}
         if self._vbox:
             return {"folder": self.folder.edit.text().strip(), "name": self.name.text().strip(), "gib": self.size.value(), "full": self.full.isChecked(),
                     "uuid": vm.uuid if vm else ""}

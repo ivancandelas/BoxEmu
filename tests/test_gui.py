@@ -548,7 +548,7 @@ class GuiTest(unittest.TestCase):
                              ("con-instantanea.vdi", [False, False, True]), ("vm-1-disk-3", [True, True, False])):
             pick(name)
             self.assertEqual(able("edit", "delete", "folder"), wanted, name)
-            self.assertFalse(any(able("copy", "unplug", "compact", "vm")))
+            self.assertEqual(able("copy", "unplug", "compact", "vm"), [name != "lejos.vdi", name in ("en-uso.vdi", "con-instantanea.vdi"), False, False], name)
         self.assertTrue(able("new")[0])
         self.assertIn("web", dialog.trees[DISK].selectedItems()[0].text(3))
         pick("lejos.vdi")
@@ -576,6 +576,34 @@ class GuiTest(unittest.TestCase):
         form.ok.click()
         self.assertTrue(wait_for(lambda: done and not dialog.busy))
         self.assertEqual(done.pop(), ("/d/suelto.vdi", 7))
+
+        pick("en-uso.vdi")
+        box.unplug_disk = lambda *a: done.append(a) or ""
+        with mock.patch.object(dialog, "_ask", side_effect=[False, True]) as asked:
+            dialog._unplug()
+            dialog._unplug()
+        self.assertTrue(wait_for(lambda: done and not dialog.busy))
+        self.assertEqual((done.pop(), done, asked.call_count), (("/d/en-uso.vdi",), [], 2))
+        started = []
+        dialog.task.connect(lambda title, work, text: started.append(work))
+        for host, name, wanted in ((box, "en-uso.vdi", {"folder": tempfile.gettempdir(), "name": "copia"}), (far, "vm-1-disk-3", {"uuid": "web", "storage": "local", "qcow2": True})):
+            host.duplicate_disk = lambda key, **spec: done.append(spec)
+            pick(name)
+            with mock.patch.object(dialog, "accept"), mock.patch("boxemu.ui.disk_form.OutsideDiskForm._found", autospec=True, side_effect=OutsideDiskForm._found):
+                m = replace(dialog.selected()[0], id="n1|x:vm-1-disk-3") if host is far else dialog.selected()[0]
+                dialog._duplicate_outside(m, host)
+                form = dialog.findChildren(OutsideDiskForm)[-1]
+                self.assertTrue(wait_for(lambda: form._known is not None))
+                self.assertFalse(form.form.isRowVisible(form.size))
+                if host is box:
+                    self.assertEqual(form.name.text(), "en-uso-copia")
+                    form.name.setText("copia")
+                    form.folder.edit.setText(tempfile.gettempdir())
+                else:
+                    self.assertEqual([form.vm.itemText(i) for i in range(form.vm.count())], ["web"])  # solo máquinas de ese nodo
+                form.ok.click()
+            started.pop()(None, None)
+            self.assertEqual({k: v for k, v in done.pop().items() if k in wanted}, wanted)
 
         dialog._new_outside(far)
         form = dialog.findChildren(OutsideDiskForm)[-1]

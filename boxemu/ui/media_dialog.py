@@ -241,11 +241,11 @@ class MediaDialog(QDialog):
         files = kind != DISK or getattr(host, "can_create", False)  # lo demás aún no se hace en VirtualBox ni en Proxmox
         outside = one and kind == DISK and hasattr(host, "disk_form")
         able = {"new": creates or any(hasattr(h, "disk_form") for h in self.hosts), "add": creates, "import": creates,
-                "edit": one.grows and not one.blocked if outside else one and files and (kind != ISO or free), "copy": one and files,
+                "edit": one.grows and not one.blocked if outside else one and files and (kind != ISO or free), "copy": one and not one.blocked if outside else one and files,
                 "vm": one and (kind == ISO or free and getattr(host, "can_import", False)), "folder": one and getattr(host, "local", False) and not one.blocked,
                 "hub": any(hasattr(h, "search") for h in self.hosts), "build": self._engines(), "volume": self._engines(), "restore": self._engines(),
                 "load": self._engines(), "upload": one, "tag": one, "pull": named, "save": one, "browse": one, "backup": one, "container": named,
-                "unplug": one and files and one.used_by, "compact": one and files and one.format in ("qcow2", "raw"), "empty": one,
+                "unplug": one and one.used_by and (files or outside and not one.blocked), "compact": one and files and one.format in ("qcow2", "raw"), "empty": one,
                 "place_new": creates, "place_edit": one and not own, "content": one and not stopped, "place_start": stopped,
                 "refresh": one and not stopped, "delete": one and not own if kind == PLACE else chosen and not any(m.used_by or m.blocked for m in chosen)}
         for (k, key), button in self.buttons.items():
@@ -445,6 +445,8 @@ class MediaDialog(QDialog):
 
     def _duplicate(self):
         m = self.selected()[0]
+        if hasattr(self._place(m), "disk_form"):
+            return self._duplicate_outside(m, self._place(m))
         host, end = self._place(m), Path(m.name).suffix
         exists = self._exists(DISK)
 
@@ -463,6 +465,25 @@ class MediaDialog(QDialog):
             form.open()
         self._with_places([host], show)
 
+    def _duplicate_outside(self, m, host):
+        form = OutsideDiskForm(self, host, self.label(m.uri), copy=m)
+        form.accepted.connect(lambda: self._start(
+            tr("Copying “{name}”", name=m.name), lambda *report, spec=form.values(): host.duplicate_disk(m.id, **spec, progress=report[0], cancelled=report[1]),
+            tr("The copy of “{name}” is in Disks and images.", name=m.name)))
+        form.open()
+
+    def _unplug_outside(self, m, host):
+        if len(m.used_by) > 1:
+            return QMessageBox.information(self, tr("Disconnect disk"), tr("Several machines use this disk. Change it in the settings of each one."))
+
+        def done(note):
+            if note:
+                QMessageBox.information(self, tr("Disconnect disk"), note)
+            self.reload()
+        if self._ask(tr("Disconnect disk"), tr("Disconnect “{disk}” from “{name}”?", disk=m.name, name=m.used_by[0]), tr(
+                "The disk is not deleted. If the system of the machine is on it, it will not start."), tr("Disconnect")):
+            self._work(tr("Disconnecting…"), lambda: host.unplug_disk(m.id), done)
+
     def _ask(self, title, text, detail, action, danger=False) -> bool:
         box = QMessageBox(QMessageBox.Warning if danger else QMessageBox.Question, title, text, parent=self)
         box.setInformativeText(detail)
@@ -474,6 +495,8 @@ class MediaDialog(QDialog):
     def _unplug(self):
         m = self.selected()[0]
         host = self._place(m)
+        if hasattr(host, "disk_form"):
+            return self._unplug_outside(m, host)
 
         def show(vms):
             owners = [v for v in vms if any(d.source == m.id for d in v.config.disks)]

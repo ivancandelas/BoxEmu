@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 14:11-0600\n"
+"POT-Creation-Date: 2026-12-28 15:35-0600\n"
 "Language: zh_CN\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1000,6 +1000,12 @@ msgstr "其虚拟机有快照：请先删除快照再扩大磁盘。"
 msgid "“{name}” has to be shut down first."
 msgstr "需要先关闭“{name}”。"
 
+msgid "Its machine has snapshots: delete them before disconnecting the disk."
+msgstr "其虚拟机有快照：请先删除快照再断开磁盘。"
+
+msgid "It is only used by snapshots, so it is not known which of its versions to copy."
+msgstr "它只被快照使用，无法确定要复制哪个版本。"
+
 msgid "There is already a disk with that name."
 msgstr "已有同名磁盘。"
 
@@ -1522,6 +1528,26 @@ msgstr "它属于此令牌看不到的虚拟机 {id}，未被删除。"
 
 msgid "Only disks connected to a machine can be enlarged."
 msgstr "只能扩大已连接到虚拟机的磁盘。"
+
+msgid "It is not connected to a machine."
+msgstr "它未连接到任何虚拟机。"
+
+#, python-brace-format
+msgid "It is the main disk of the container “{name}”, which cannot be without it."
+msgstr "这是容器“{name}”的主磁盘，容器不能没有它。"
+
+msgid "It changed in the meantime. It was not disconnected."
+msgstr "它在此期间发生了变化，未断开。"
+
+#, python-brace-format
+msgid "“{name}” is running: the disk will be disconnected when you shut it down."
+msgstr "“{name}”正在运行：关机后磁盘将断开。"
+
+msgid "Proxmox does not copy the disks of containers. Clone the whole container."
+msgstr "Proxmox 不复制容器的磁盘。请克隆整个容器。"
+
+msgid "The disk is on another node of the cluster."
+msgstr "该磁盘位于集群的另一个节点上。"
 
 msgid "Right Ctrl"
 msgstr "右 Ctrl"
@@ -3351,11 +3377,22 @@ msgstr "其中的文件保持不变：BoxEmu 会显示已有的磁盘和 ISO，�
 msgid "The machines of this connection may not be able to enter {folder}: other users have no access to it. With a folder of yours, the user connection is better."
 msgstr "此连接的虚拟机可能无法进入 {folder}：其他用户无权访问。对于您自己的文件夹，建议使用用户连接。"
 
+#, python-brace-format
+msgid "Duplicate “{name}”"
+msgstr "复制“{name}”"
+
+msgid "Duplicate"
+msgstr "复制副本"
+
 msgid "Save it in:"
 msgstr "保存到："
 
 msgid "Path in the container:"
 msgstr "容器中的路径："
+
+#, python-brace-format
+msgid "{name}-copy"
+msgstr "{name}-copy"
 
 msgid "In Proxmox each disk belongs to a machine, and there is none this token can change."
 msgstr "在 Proxmox 中每个磁盘都属于一台虚拟机，而此令牌无法更改任何虚拟机。"
@@ -4797,17 +4834,6 @@ msgstr "正在检查能否打开…"
 msgid "Importing “{name}”"
 msgstr "正在导入“{name}”"
 
-#, python-brace-format
-msgid "Duplicate “{name}”"
-msgstr "复制“{name}”"
-
-#, python-brace-format
-msgid "{name}-copy"
-msgstr "{name}-copy"
-
-msgid "Duplicate"
-msgstr "复制副本"
-
 msgid "The copy is not connected to any machine."
 msgstr "副本不会连接到任何虚拟机。"
 
@@ -4815,28 +4841,35 @@ msgstr "副本不会连接到任何虚拟机。"
 msgid "Copying “{name}”"
 msgstr "正在复制“{name}”"
 
+#, python-brace-format
+msgid "The copy of “{name}” is in Disks and images."
+msgstr "“{name}”的副本在“磁盘和镜像”中。"
+
 msgid "Disconnect disk"
 msgstr "断开磁盘"
-
-#, python-brace-format
-msgid "It is used by {names}, but not as a connected disk."
-msgstr "{names} 正在使用它，但不是作为已连接的磁盘。"
 
 #, python-brace-format
 msgid "Disconnect “{disk}” from “{name}”?"
 msgstr "要将“{disk}”从“{name}”断开吗？"
 
-msgid "It is running: unmount the disk inside it first, or unsaved data will be lost. The file is not deleted."
-msgstr "它正在运行：请先在其中卸载磁盘，否则未保存的数据会丢失。文件不会被删除。"
-
-msgid "The file is not deleted. If its system is on this disk, it will not start."
-msgstr "文件不会被删除。如果其系统位于此磁盘，将无法启动。"
+msgid "The disk is not deleted. If the system of the machine is on it, it will not start."
+msgstr "磁盘不会被删除。如果虚拟机的系统在其中，它将无法启动。"
 
 msgid "Disconnect"
 msgstr "断开"
 
 msgid "Disconnecting…"
 msgstr "正在断开…"
+
+#, python-brace-format
+msgid "It is used by {names}, but not as a connected disk."
+msgstr "{names} 正在使用它，但不是作为已连接的磁盘。"
+
+msgid "It is running: unmount the disk inside it first, or unsaved data will be lost. The file is not deleted."
+msgstr "它正在运行：请先在其中卸载磁盘，否则未保存的数据会丢失。文件不会被删除。"
+
+msgid "The file is not deleted. If its system is on this disk, it will not start."
+msgstr "文件不会被删除。如果其系统位于此磁盘，将无法启动。"
 
 msgid "Compact disk"
 msgstr "压缩磁盘"

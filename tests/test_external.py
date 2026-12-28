@@ -163,6 +163,37 @@ class ExternalTest(unittest.TestCase):
             host.delete_medium("disk", three.id)
             self.assertEqual(ran[-1], ("closemedium", "disk", D, "--delete"))
 
+    def test_vbox_copy_and_unplug(self):
+        """Se copia lo que el disco tiene ahora, y no se toca el de una máquina encendida."""
+        host, copied, ran = VirtualBoxHost(), [], []
+        in_use = f"In use by VMs:  Casa (vieja) (UUID: {A}) [antes (UUID: {B})]\n                Otra (UUID: {C})"
+        text = [HDDS.replace(in_use, f"In use by VMs:  Casa (UUID: {A}) [antes (UUID: {B})]").replace("Size on disk:   50 MBytes", f"Size on disk:   50 MBytes\nIn use by VMs:  Casa (UUID: {A})")]
+        vm = mock.Mock(uuid=A, state=OFF)
+        vm.name = "Casa"
+
+        def run(*args, timeout=60):
+            ran.append(args)
+            return text[0] if args[:2] == ("list", "hdds") else f'"Mi SATA-1-2-0"="/x"\n"Mi SATA-1-ImageUUID-2-0"="{A}"\n' if args[0] == "showvminfo" else ""
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(host, "_run", run), mock.patch.object(host, "list_vms", lambda: [vm]), \
+                mock.patch.object(host, "_copy", lambda *a: copied.append(a)), mock.patch.object(os.path, "isabs", lambda p: str(p).startswith("/")):
+            one, _, three = host.media()
+            path = host.duplicate_disk(one.id, folder, "la copia")
+            self.assertEqual((copied.pop()[0], Path(path).name), (B, "la-copia.vdi"))
+            host.duplicate_disk(three.id, folder, "tres")
+            self.assertEqual(copied.pop()[0], D)
+            with self.assertRaisesRegex(BackendError, "instantáneas"):
+                host.unplug_disk(one.id)
+            vm.state = RUNNING
+            with self.assertRaisesRegex(BackendError, "apagar"):
+                host.duplicate_disk(one.id, folder, "otra")
+            text[0] = HDDS.split("\n\n")[0].replace(in_use, f"In use by VMs:  Casa (UUID: {A})")
+            with self.assertRaisesRegex(BackendError, "apagar"):
+                host.unplug_disk(one.id)
+            self.assertFalse(copied or [a for a in ran if a[0] == "storageattach"])
+            vm.state = OFF
+            host.unplug_disk(one.id)
+            self.assertEqual(ran[-1], ("storageattach", A, "--storagectl", "Mi SATA-1", "--port", "2", "--device", "0", "--medium", "none"))
+
     def test_vbox_free_port(self):
         ide = {"storagecontrollername0": "IDE", "storagecontrollertype0": "PIIX4", "storagecontrollerportcount0": "2", "storagecontrollermaxportcount0": "2",
                "IDE-0-0": "/a.vdi", "IDE-0-1": "none", "IDE-1-0": "none"}
