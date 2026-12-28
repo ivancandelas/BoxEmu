@@ -31,7 +31,7 @@ jobs:
           skip='autoinstall|coexist|gui|hosts|importer|macos|networks|proxmox|qemu|spice_screen|usage|windows'
           { ls tests/test_*.py | sed 's/\.py//; s,/,.,' | grep -vE "test_($skip)$"
             for c in Connection Guest Action Setup Manage Disk Screen Dialog; do echo tests.test_proxmox.${c}Test; done
-          } | xargs -P 4 -I{} sh -c 'python3 -m unittest -v {} > logs/{}.log 2>&1 && echo "bien {}" || { echo "MAL {}"; tail -60 logs/{}.log; exit 1; }'
+          } | xargs -P 4 -S 2000 -I{} sh -c 'python3 -m unittest -v {} > logs/{}.log 2>&1 && echo "bien {}" || { echo "MAL {}"; tail -60 logs/{}.log; exit 1; }'
         env:
           QT_QPA_PLATFORM: offscreen
       - uses: actions/upload-artifact@v7
