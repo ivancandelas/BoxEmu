@@ -83,7 +83,7 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: notes
-      - run: cd dist && sha256sum *.zip >> SHA256SUMS && sha256sum -c SHA256SUMS
+      - run: cd dist && sha256sum *.zip *-setup.exe >> SHA256SUMS && sha256sum -c SHA256SUMS
       - run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "BoxEmu ${GITHUB_REF_NAME#v}" --notes-file notes.md
         env:
           GH_TOKEN: ${{ github.token }}

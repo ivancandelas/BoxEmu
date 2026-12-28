@@ -62,6 +62,11 @@ class UpdatesTest(unittest.TestCase):
                 self.assertIn("sudo apt install ./boxemu_0.11.0_amd64.deb", updates.how_to("0.11.0"))
             with mock.patch.object(launcher, "packaged", return_value=False):
                 self.assertIn("git pull", updates.how_to("0.11.0"))
+            with tempfile.TemporaryDirectory() as folder, mock.patch.object(updates.sys, "frozen", True, create=True), \
+                    mock.patch.object(updates.sys, "executable", str(Path(folder) / "BoxEmu.exe")):
+                self.assertIn("carpeta", updates.how_to("0.11.0"))  # el .zip
+                Path(folder, "unins000.exe").touch()
+                self.assertIn("instalador", updates.how_to("0.11.0"))
 
 
 @mock.patch("platform.machine", return_value="x86_64")

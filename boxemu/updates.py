@@ -64,6 +64,8 @@ def how_to(version: str) -> str:
         return tr("BoxEmu can download it and replace this file: {path}", path=launcher.appimage())
     if image := launcher.appimage():
         return tr("Download the AppImage and replace this file with it: {path}", path=image)
+    if getattr(sys, "frozen", False) and Path(sys.executable).with_name("unins000.exe").exists():
+        return tr("Download the installer from its page and open it: it replaces this version and keeps your settings.")
     if getattr(sys, "frozen", False):
         return tr("Download it from its page and replace the BoxEmu folder with the new one.")
     if launcher.packaged():

@@ -66,11 +66,15 @@ jobs:
           cache: pip
           cache-dependency-path: packaging/requirements-windows.txt
       - run: pip install -r packaging/requirements-windows.txt
+      - run: choco install -y --no-progress innosetup
       - run: python packaging/build_windows.py
       - run: python packaging/smoke_windows.py dist/BoxEmu/BoxEmu.exe
+      - run: python packaging/smoke_installer.py dist
       - uses: actions/upload-artifact@v7
         with:
           name: BoxEmu-windows
-          path: dist/*.zip
+          path: |
+            dist/*.zip
+            dist/*-setup.exe
           if-no-files-found: error
           retention-days: 14

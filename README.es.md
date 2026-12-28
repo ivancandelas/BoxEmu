@@ -163,10 +163,13 @@ una máquina apagada en un `.ova` para VirtualBox, VMware u otro BoxEmu.
 ## Windows
 
 Es una primera versión para Windows de 64 bits: las pruebas automáticas corren en Windows Server 2025 y aún no se ha probado en un
-Windows de escritorio. No hay que instalar nada: descomprime la carpeta donde quieras y abre `BoxEmu.exe`.
+Windows de escritorio. Hay dos formas de usarlo:
+
+- **Instalador** (`BoxEmu-*-windows-x64-setup.exe`): añade BoxEmu al menú Inicio, solo para tu cuenta y sin permisos de administrador.
+- **Sin instalar** (`BoxEmu-*-windows-x64.zip`): descomprime la carpeta donde quieras y abre `BoxEmu.exe`.
 
 El programa no está firmado, así que Windows avisa la primera vez: «Más información» → «Ejecutar de todas formas». Antes puedes comprobar
-la descarga: compara el resultado de `Get-FileHash BoxEmu-*-windows-x64.zip` en PowerShell con el archivo `SHA256SUMS` de esa versión.
+la descarga: compara el resultado de `Get-FileHash BoxEmu-*-windows-x64*` en PowerShell con el archivo `SHA256SUMS` de esa versión.
 
 | Qué | En Windows |
 |---|---|
@@ -180,7 +183,8 @@ la descarga: compara el resultado de `Get-FileHash BoxEmu-*-windows-x64.zip` en 
   Ctrl+Alt+Supr siempre se queda en tu equipo: envíalo desde el menú.
 - Docker en otro equipo por SSH usa el programa `ssh` que trae Windows. Conéctate antes una vez desde una terminal, para aceptar el
   servidor, y usa una clave sin contraseña o cargada en el agente de SSH.
-- Para actualizar, descarga la versión nueva y reemplaza la carpeta. Tus conexiones y ajustes se guardan fuera de ella.
+- Para actualizar, abre el instalador de la versión nueva, o reemplaza la carpeta si usas el `.zip`. Tus conexiones y ajustes se conservan,
+  también al desinstalar BoxEmu.
 
 ## Proxmox VE
 

@@ -1,4 +1,4 @@
-"""Construye BoxEmu para Windows en dist/BoxEmu/, y dist/BoxEmu-VERSIÓN-windows-x64.zip. Hay que correrlo en Windows:
+"""Construye BoxEmu para Windows en dist/BoxEmu/, su .zip y, si está Inno Setup 6, el instalador. Hay que correrlo en Windows:
 
     pip install -r packaging/requirements-windows.txt
     python packaging/build_windows.py
@@ -24,6 +24,12 @@ def icon(target: Path):
     del app
 
 
+def compiler() -> str | None:
+    """El de Inno Setup, que no se añade a PATH."""
+    places = [Path(os.environ.get(v, "C:\\"), "Inno Setup 6/ISCC.exe") for v in ("ProgramFiles(x86)", "ProgramFiles")]
+    return shutil.which("ISCC") or next((str(p) for p in places if p.exists()), None)
+
+
 def main():
     for folder in (BUILD, DIST):
         shutil.rmtree(folder, ignore_errors=True)
@@ -38,7 +44,12 @@ def main():
                     ROOT / "packaging/run.py"], check=True, cwd=ROOT)
     shutil.copy2(ROOT / "LICENSE", DIST / "BoxEmu/LICENSE.txt")
     name = shutil.make_archive(str(DIST / f"BoxEmu-{VERSION}-windows-x64"), "zip", DIST, "BoxEmu")
-    print(f"{Path(name).stat().st_size / 1e6:.1f} MB  {name}")
+    if program := compiler():
+        subprocess.run([program, "/Qp", f"/DVersion={VERSION}", ROOT / "packaging/boxemu.iss"], check=True)
+    else:
+        print("Sin Inno Setup 6 no se hace el instalador.")
+    for file in (Path(name), *DIST.glob("*-setup.exe")):
+        print(f"{file.stat().st_size / 1e6:.1f} MB  {file}")
 
 
 if __name__ == "__main__":

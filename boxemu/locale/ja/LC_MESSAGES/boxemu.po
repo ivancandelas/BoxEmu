@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 22:18-0600\n"
+"POT-Creation-Date: 2026-12-28 10:59-0600\n"
 "Language: ja\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -597,6 +597,10 @@ msgstr "破損"
 msgid "{inner} (not published)"
 msgstr "{inner} (非公開)"
 
+#, python-brace-format
+msgid "The program “{scheme}” is missing."
+msgstr "プログラム「{scheme}」がありません。"
+
 msgid "the other computer did not answer"
 msgstr "相手のコンピューターが応答しませんでした"
 
@@ -698,10 +702,6 @@ msgstr ""
 
 msgid "With those changes the container stops as soon as it starts."
 msgstr "この変更を加えると、コンテナーは起動直後に停止します。"
-
-#, python-brace-format
-msgid "The program “{scheme}” is missing."
-msgstr "プログラム「{scheme}」がありません。"
 
 msgid "The system closed it because it reached its memory limit. Give it more memory in Settings."
 msgstr "メモリの上限に達したため、システムが終了させました。設定でメモリを増やしてください。"
@@ -6084,6 +6084,9 @@ msgstr "BoxEmu がダウンロードして、このファイルを置き換え�
 #, python-brace-format
 msgid "Download the AppImage and replace this file with it: {path}"
 msgstr "AppImage をダウンロードして、このファイルと置き換えてください: {path}"
+
+msgid "Download the installer from its page and open it: it replaces this version and keeps your settings."
+msgstr "ページからインストーラーをダウンロードして開いてください。このバージョンが置き換えられ、設定は保持されます。"
 
 msgid "Download it from its page and replace the BoxEmu folder with the new one."
 msgstr "ページからダウンロードし、BoxEmu のフォルダーを新しいものに置き換えてください。"
