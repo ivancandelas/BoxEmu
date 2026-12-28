@@ -20,7 +20,10 @@ try:
 except (ImportError, ValueError) as exc:
     raise unittest.SkipTest(f"Falta el visor Qt: {exc}")
 
-from boxemu import keycodes
+from boxemu import keycodes, spice
+
+if not spice.AVAILABLE:
+    raise unittest.SkipTest("falta la biblioteca de SPICE")
 
 app = QApplication.instance() or QApplication([])
 

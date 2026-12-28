@@ -6,29 +6,47 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+env:
+  PYTHONUTF8: 1
 jobs:
-  windows:
+  tests:
     runs-on: windows-2025
-    env:
-      PYTHONUTF8: 1
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: propias, modules: tests.test_windows tests.test_vnc tests.test_autosnap tests.test_i18n tests.test_system_check}
+          - {name: proxmox, modules: tests.test_proxmox}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: packaging/requirements-windows.txt
       - run: pip install -r packaging/requirements-windows.txt
       - run: mkdir shots
-      - run: python -m unittest -v tests.test_windows tests.test_vnc tests.test_proxmox tests.test_autosnap tests.test_i18n
+      - run: python -m unittest -v ${{ matrix.modules }}
         env:
           BOXEMU_SHOTS: shots
-      - run: python packaging/build_windows.py
-      - run: python packaging/smoke_windows.py dist/BoxEmu/BoxEmu.exe
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: shots
+          name: shots-${{ matrix.name }}
           path: shots/
           if-no-files-found: ignore
+  build:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: packaging/requirements-windows.txt
+      - run: pip install -r packaging/requirements-windows.txt
+      - run: python packaging/build_windows.py
+      - run: python packaging/smoke_windows.py dist/BoxEmu/BoxEmu.exe
       - uses: actions/upload-artifact@v7
         with:
           name: BoxEmu-windows

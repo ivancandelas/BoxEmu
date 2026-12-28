@@ -18,7 +18,7 @@ from types import SimpleNamespace
 from unittest import mock
 from urllib.parse import parse_qs, urlsplit
 
-from boxemu import proxmox
+from boxemu import proxmox, spice
 from boxemu import proxmox_manage as manage
 from boxemu.containers import web_url
 from boxemu.backend import OFF, PAUSED, RUNNING, SAVED, BackendError
@@ -167,6 +167,7 @@ class ProxmoxCase(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.folder, self.keyring = Path(folder.name), FakeKeyring()
         for patch in (mock.patch.dict(os.environ, {"XDG_DATA_HOME": folder.name}), mock.patch.dict(proxmox._secrets, clear=True),
+                      mock.patch.object(proxmox, "windows", None),  # el llavero simulado, también en Windows
                       mock.patch.object(proxmox, "_keyring", lambda: (self.keyring, None))):
             patch.start()
             self.addCleanup(patch.stop)
@@ -653,6 +654,18 @@ class ScreenTest(ProxmoxCase):
             window.close()
             self.assertTrue(window._closing)
 
+    def test_spice_machine_without_the_library(self):
+        try:
+            from tests import test_qtviewer as gui
+        except unittest.SkipTest as exc:
+            self.skipTest(str(exc))
+        settings = gui.QSettings(str(self.folder / "v.ini"), gui.QSettings.IniFormat)
+        with mock.patch.object(gui.qtviewer, "QSettings", lambda *_: settings), mock.patch.object(gui.qtviewer.spice, "AVAILABLE", False), \
+                mock.patch.object(gui.qtviewer.VMWindow, "_open"):
+            window = gui.qtviewer.VMWindow(self.host(), "100")
+            self.addCleanup(window._quit)
+            self.assertTrue(window.vm.spice and window.vnc)
+
     def test_slow_reconnection(self):
         """Mientras se está abriendo, los sondeos no la cortan para empezar otra: con una red lenta no acabaría nunca."""
         try:
@@ -697,6 +710,7 @@ class ScreenTest(ProxmoxCase):
             with self.assertRaisesRegex(BackendError, "401 permiso caducado"):
                 host.vnc(host.look("100"))
 
+    @unittest.skipUnless(spice.AVAILABLE, "falta la biblioteca de SPICE")
     def test_window(self):
         try:
             from tests import test_qtviewer as gui
@@ -751,6 +765,8 @@ class DialogTest(ProxmoxCase):
         from boxemu.ui.wizard import PROXMOX, ConnectionDialog
         dialog = ConnectionDialog(None)
         self.addCleanup(dialog.deleteLater)
+        if sys.platform == "win32":  # ahí empieza en Proxmox
+            dialog.kind.setCurrentIndex(0)
         self.assertTrue(dialog.form.isRowVisible(dialog.uri))
         self.assertFalse(dialog.form.isRowVisible(dialog.server))
         dialog.kind.setCurrentIndex(dialog.kind.findData(PROXMOX))

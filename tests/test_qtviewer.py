@@ -21,9 +21,8 @@ try:
 except (ImportError, ValueError) as exc:
     raise unittest.SkipTest(f"Falta el visor Qt: {exc}")
 
-import libvirt
-
-from boxemu import usb
+from boxemu import spice, usb
+from boxemu.virt import libvirt
 from boxemu.backend import BackendError
 from boxemu.domxml import UsbFilter
 from boxemu import __version__
@@ -81,6 +80,7 @@ class Main:
         return lambda *args: self.sent.append((name, *args))
 
 
+@unittest.skipUnless(spice.AVAILABLE, "falta la biblioteca de SPICE")
 class ViewerTest(unittest.TestCase):
     def setUp(self):
         self.host = FakeHost()
@@ -356,6 +356,7 @@ class ViewerTest(unittest.TestCase):
             self.assertIn(part, text)
 
 
+@unittest.skipUnless(spice.AVAILABLE, "falta la biblioteca de SPICE")
 class ClipboardTest(unittest.TestCase):
     def setUp(self):
         self.shared = Clipboard(Spice.Session(), QApplication.clipboard())
