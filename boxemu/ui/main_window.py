@@ -71,6 +71,7 @@ from .compose_dialog import ComposeWindow, NewProjectDialog
 from .wizard import ISO_FILTER, ConnectionDialog, NewVMDialog
 
 WINDOWS = sys.platform == "win32"
+QEMU = virt.AVAILABLE or not WINDOWS  # si no, aquí no se pueden crear ni importar máquinas de QEMU
 HOST_LABELS = {SESSION: tr("QEMU/KVM — user"), SYSTEM: tr("QEMU/KVM — system"),
                DOCKER: "Docker", PODMAN: tr("Podman — user"), INCUS: tr("LXC — Incus"),
                VBOX: "VirtualBox", LOOSE: tr("QEMU outside BoxEmu")}
@@ -143,7 +144,7 @@ class MainWindow(QMainWindow):
         theme.setup(self.settings.value("theme", theme.SYSTEM))
         self._persist = uris is None
         self._arguments = [a for uri in uris or () for a in ("-c", uri)]
-        saved = self.settings.value("connections") or ([SESSION, SYSTEM] if virt.AVAILABLE or not WINDOWS else [])
+        saved = self.settings.value("connections") or ([SESSION, SYSTEM] if QEMU else [])
         self.hosts: dict[str, Host] = {}
         self.groups: dict[str, QTreeWidgetItem] = {}
         self.items: dict[tuple, QTreeWidgetItem] = {}
@@ -481,7 +482,9 @@ class MainWindow(QMainWindow):
         row.setContentsMargins(12, 8, 12, 8)
         new = tool(tr("New"), slot=lambda: self.new_item(), primary=True, tip="Ctrl+N")
         kinds = QMenu(self)
-        kinds.addAction(tr("Virtual machine…"), lambda: self.new_vm())
+        if QEMU:
+            kinds.addAction(tr("Virtual machine…"), lambda: self.new_vm())
+        self.actions_["import"].setVisible(QEMU)
         for key in ("new_container", "new_project", "new_incus", "new_proxmox", "import", "new_group"):
             kinds.addAction(self.actions_[key])
         new.setMenu(kinds)
@@ -563,15 +566,15 @@ class MainWindow(QMainWindow):
         layout.addWidget(self.tabs, 1)
 
         a = self.actions_
-        self.welcome = HomeView([
-            (tr("Create a virtual machine"), tr("Choose an ISO and the rest is suggested."), a["new"].icon(),
-             lambda: self.new_vm()),
-            (tr("Create a container"), tr("From a Docker or Podman image."), a["new_container"].icon(),
-             a["new_container"].trigger),
-            (tr("Import from VirtualBox or VMware"), tr("Copies a machine you already have."), a["import"].icon(),
-             a["import"].trigger),
-            (tr("Add a connection"), tr("Another computer, Podman, LXC, Xen or bhyve."), a["connect"].icon(),
-             a["connect"].trigger)])
+        self.welcome = HomeView([tile for tile, shown in (
+            ((tr("Create a virtual machine"), tr("Choose an ISO and the rest is suggested."), a["new"].icon(),
+              lambda: self.new_vm()), QEMU),
+            ((tr("Create a container"), tr("From a Docker or Podman image."), a["new_container"].icon(),
+              a["new_container"].trigger), True),
+            ((tr("Import from VirtualBox or VMware"), tr("Copies a machine you already have."), a["import"].icon(),
+              a["import"].trigger), QEMU),
+            ((tr("Add a connection"), tr("Another computer, Podman, LXC, Xen or bhyve."), a["connect"].icon(),
+              a["connect"].trigger), True)) if shown])
         self.welcome.chosen.connect(self.go_to)
         self.place = self._build_place()
         self.right = QStackedWidget()
@@ -741,8 +744,10 @@ class MainWindow(QMainWindow):
         commands = []
         for key in ("new_container", "new_project", "new_incus", "new_proxmox", "new_group", "import", "media_manager", "networks", "hub", "image_updates", "cleanup", "build", "registries", "trash", "connect", "check", "quit"):
             action = self.actions_[key]
-            commands.append((action.text().rstrip("…"), action.icon(), action.trigger))
-        commands.insert(0, (tr("New virtual machine"), self.actions_["new"].icon(), lambda: self.new_vm()))
+            if action.isVisible():
+                commands.append((action.text().rstrip("…"), action.icon(), action.trigger))
+        if QEMU:
+            commands.insert(0, (tr("New virtual machine"), self.actions_["new"].icon(), lambda: self.new_vm()))
         commands += [(tr("View as list"), icon("notes"), lambda: self.set_view(LIST)),
                      (tr("View as table"), icon("general"), lambda: self.set_view(TABLE)),
                      (tr("Use light theme"), icon("display"), lambda: self.set_theme(theme.LIGHT)),
@@ -1385,6 +1390,8 @@ class MainWindow(QMainWindow):
             return self.new_incus()
         if uri and proxmox.is_proxmox(uri):
             return self.new_proxmox(uri)
+        if not QEMU and not (uri and is_container_uri(uri)):
+            return self.new_proxmox() if any(map(proxmox.is_proxmox, self.hosts)) else self.new_container()
         return self.new_container(uri) if uri and is_container_uri(uri) else self.new_vm()
 
     def manage_media(self):

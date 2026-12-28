@@ -618,7 +618,9 @@ class ScreenTest(ProxmoxCase):
             (0, 0, 64, 48, vnc.ZLIB, s.packed(fake.pixels(red, 64 * 48))), (0, 0, 8, 8, vnc.RAW, fake.pixels(blue, 64)),
             (32, 32, 8, 8, vnc.COPY, bytes(4)), (1, 1, 8, 1, vnc.CURSOR, fake.pixels((255, 255, 255), 8) + b"\xf0"))
         settings = gui.QSettings(str(self.folder / "v.ini"), gui.QSettings.IniFormat)
-        with mock.patch.object(viewer, "QSettings", lambda *_: settings), mock.patch.object(viewer.QMessageBox, "warning") as told:
+        with mock.patch.object(viewer, "QSettings", lambda *_: settings), \
+                mock.patch("boxemu.ui.spice_screen.lock_keys", return_value=None), \
+                mock.patch.object(viewer.QMessageBox, "warning") as told:
             window = viewer.VMWindow(self.host(), "100")
             self.addCleanup(window._quit)
             window.show()
