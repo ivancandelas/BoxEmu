@@ -17,16 +17,13 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from urllib.parse import urlsplit
 
-import libvirt
-import libvirt_qemu
-
-
-from . import autoinstall, autosnap, disks, exporter, firmware, importer, networks, versions
+from . import autoinstall, autosnap, disks, exporter, firmware, importer, networks, versions, virt
 from .advice import Machine
 from .domxml import ARCHES, PRESETS, Disk, DomainConfig, Nic, SharedFolder, new_domain
 from .i18n import tr
 from .unattended import Answers, build_iso, write_iso
 from .usage import Counters
+from .virt import libvirt, libvirt_qemu
 
 libvirt.registerErrorHandler(lambda *_: None, None)  # los errores llegan como excepciones
 
@@ -299,6 +296,8 @@ class Host:
     @property
     def conn(self):
         if self._conn is None or not self._conn.isAlive():
+            if not virt.AVAILABLE:
+                raise BackendError(tr("This connection needs {package}, which is not installed.", package="python-libvirt"))
             self._conn = libvirt.open(self.uri)
         return self._conn
 

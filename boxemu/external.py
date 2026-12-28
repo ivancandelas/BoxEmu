@@ -24,6 +24,7 @@ from .i18n import tr
 from .usage import Counters, process_load
 
 VBOX, LOOSE = "vbox:///user", "process:///qemu"
+VBOX_PROGRAM = "VBoxManage"
 
 
 @dataclass(frozen=True)
@@ -266,7 +267,7 @@ class VirtualBoxHost(ExternalHost):
 
     @staticmethod
     def _processes(*names):
-        for entry in Path("/proc").iterdir():
+        for entry in Path("/proc").iterdir() if os.path.exists("/proc/self") else ():
             if entry.name.isdigit():
                 try:
                     if entry.stat().st_uid != os.getuid():

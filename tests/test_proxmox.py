@@ -573,8 +573,8 @@ class ScreenTest(ProxmoxCase):
         self.assertEqual(proxmox.lend_secret(self.uri), "")
 
     def test_without_the_library(self):
-        with mock.patch.dict(sys.modules, {"gi": None}), self.assertRaisesRegex(BackendError, "gir1.2-spiceclientgtk-3.0"):
-            self.host().window_command("100")
+        with mock.patch.dict(sys.modules, {"gi": None}):  # se ve por VNC
+            self.assertEqual(self.host().window_command("100")[-1], "100")
 
     def test_ticket(self):
         host = self.host()

@@ -83,8 +83,8 @@ class System:
             DEBIAN: "",
             MACOS: tr("BoxEmu has not been tested on macOS yet. QEMU would use HVF acceleration; the built-in window, "
                       "shared folders and libvirt networks are not available."),
-            WINDOWS: tr("BoxEmu does not work on Windows yet: libvirt does not manage QEMU on this system. It is "
-                        "planned; meanwhile, use a computer with Linux."),
+            WINDOWS: tr("On Windows, BoxEmu manages Proxmox VE servers, containers and VirtualBox. QEMU machines on this "
+                        "computer and SPICE displays are not available yet."),
             FREEBSD: tr("BoxEmu has not been tested on FreeBSD yet. With bhyve it could only manage machines that "
                         "already exist."),
         }.get(self.family, tr("BoxEmu has mostly been tested on Ubuntu. On this system package names may vary with the "
@@ -150,6 +150,10 @@ class Probe:
 
     def writable(self, path) -> bool:
         return os.access(path, os.R_OK | os.W_OK)
+
+    def pipe(self, path) -> bool:
+        from . import windows
+        return windows.pipe_exists(path)
 
     def user_id(self) -> int:
         return os.getuid()
@@ -421,6 +425,8 @@ def run_checks(system: System | None = None, probe: Probe | None = None) -> list
 
 def _other_systems(system: System, probe: Probe) -> list[Check]:
     """macOS, Windows y FreeBSD: qué hay y qué no se puede tener todavía."""
+    if system.family == WINDOWS:
+        return _windows(probe)
     local = system.family == MACOS
     arch = probe.machine()
 
@@ -432,16 +438,14 @@ def _other_systems(system: System, probe: Probe) -> list[Check]:
         row("libvirt-python", "python-libvirt", True, tr("Connects BoxEmu with libvirt."),
             tr("BoxEmu cannot open."), probe.has_module("libvirt"),
             "pip install libvirt-python" if local else tr("There is no tested version for this system."),
-            local, system.family != WINDOWS),
+            local),
         row("libvirt", "libvirt", True, tr("Manages the machines."), tr("Machines cannot be used."),
             bool(probe.which("libvirtd", "virtqemud", "virsh")),
             "brew install libvirt" if local else
-            "sudo pkg install libvirt" if system.family == FREEBSD else
-            tr("It does not manage QEMU on Windows."), True, system.family != WINDOWS),
+            "sudo pkg install libvirt", True),
         row("qemu", "QEMU", system.family != FREEBSD, tr("Runs the virtual machines."),
             tr("Machines cannot be started on this computer."), bool(probe.which(f"qemu-system-{arch}")),
-            "brew install qemu" if local else "sudo pkg install qemu" if system.family == FREEBSD
-            else tr("BoxEmu cannot use QEMU on Windows yet."), True, system.family != WINDOWS),
+            "brew install qemu" if local else "sudo pkg install qemu", True),
         row("spice-gtk", "spice-gtk", False, tr("Draws the machine's own window."),
             tr("The machines' display cannot be viewed."), False,
             tr("Pending: BoxEmu will have its own viewer for this system."), applicable=False),
@@ -449,6 +453,20 @@ def _other_systems(system: System, probe: Probe) -> list[Check]:
             tr("Shared folders cannot be connected."), False,
             tr("virtiofsd only exists for Linux."), applicable=False),
     ]
+
+
+def _windows(probe: Probe) -> list[Check]:
+    from .containers import DOCKER, PODMAN, socket_path
+    from .external import VBOX_PROGRAM
+
+    def row(name, purpose, impact, found):
+        return Check(name.lower(), name, False, purpose, impact, OK if found else MISSING, "",
+                     "" if found else tr("Install {program} and open it.", program=name))
+    purpose, impact = tr("View and control {} containers."), tr("{} containers do not appear.")
+    return [*(row(name, purpose.format(name), impact.format(name), bool(probe.pipe(socket_path(uri))))
+              for name, uri in (("Docker", DOCKER), ("Podman", PODMAN))),
+            row("VirtualBox", tr("View and control {} machines.").format("VirtualBox"), tr("{} machines do not appear.").format("VirtualBox"),
+                bool(probe.which(VBOX_PROGRAM)))]
 
 
 def install_all(system: System, checks: list[Check]) -> str:

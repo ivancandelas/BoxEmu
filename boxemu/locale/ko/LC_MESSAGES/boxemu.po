@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 22:36-0600\n"
+"POT-Creation-Date: 2026-12-27 22:18-0600\n"
 "Language: ko\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -202,6 +202,10 @@ msgstr ""
 
 msgid "With 3D acceleration, the state cannot be saved and snapshots cannot be taken while the machine is running. Shut it down first, or turn off 3D acceleration in Settings → Display."
 msgstr "3D 가속을 사용하면 가상 머신이 실행 중일 때 상태를 저장하거나 스냅샷을 만들 수 없습니다. 먼저 종료하거나 설정 → 디스플레이에서 3D 가속을 끄세요."
+
+#, python-brace-format
+msgid "This connection needs {package}, which is not installed."
+msgstr "이 연결에는 {package}이(가) 필요하지만 설치되어 있지 않습니다."
 
 msgid "The network no longer exists."
 msgstr "네트워크가 더 이상 없습니다."
@@ -1446,10 +1450,6 @@ msgid "The token works, but it has no permission to see machines. If it was crea
 msgstr "토큰은 작동하지만 머신을 볼 권한이 없습니다. “Privilege separation”으로 만들었다면 토큰에 별도의 권한을 부여하세요."
 
 #, python-brace-format
-msgid "To view the display, install {package}."
-msgstr "화면을 보려면 {package}을(를) 설치하세요."
-
-#, python-brace-format
 msgid "Could not open the display: {exc}"
 msgstr "디스플레이를 열 수 없습니다: {exc}"
 
@@ -2165,8 +2165,8 @@ msgstr "그룹을 적용하려면 로그아웃한 후 다시 로그인하십시�
 msgid "BoxEmu has not been tested on macOS yet. QEMU would use HVF acceleration; the built-in window, shared folders and libvirt networks are not available."
 msgstr "BoxEmu는 아직 macOS에서 테스트되지 않았습니다. QEMU는 HVF 가속을 사용하며, 내장 창, 공유 폴더, libvirt 네트워크는 사용할 수 없습니다."
 
-msgid "BoxEmu does not work on Windows yet: libvirt does not manage QEMU on this system. It is planned; meanwhile, use a computer with Linux."
-msgstr "BoxEmu는 아직 Windows에서 작동하지 않습니다. libvirt가 이 시스템의 QEMU를 관리하지 않기 때문입니다. 지원할 예정이며, 그동안에는 Linux 컴퓨터를 사용하십시오."
+msgid "On Windows, BoxEmu manages Proxmox VE servers, containers and VirtualBox. QEMU machines on this computer and SPICE displays are not available yet."
+msgstr "Windows에서 BoxEmu는 Proxmox VE 서버, 컨테이너, VirtualBox를 관리합니다. 이 컴퓨터의 QEMU 머신과 SPICE 화면은 아직 사용할 수 없습니다."
 
 msgid "BoxEmu has not been tested on FreeBSD yet. With bhyve it could only manage machines that already exist."
 msgstr "BoxEmu는 아직 FreeBSD에서 테스트되지 않았습니다. bhyve에서는 이미 있는 머신만 관리할 수 있습니다."
@@ -2382,17 +2382,11 @@ msgstr "머신을 관리합니다."
 msgid "Machines cannot be used."
 msgstr "머신을 사용할 수 없습니다."
 
-msgid "It does not manage QEMU on Windows."
-msgstr "Windows에서는 QEMU를 관리하지 않습니다."
-
 msgid "Runs the virtual machines."
 msgstr "가상 머신을 실행합니다."
 
 msgid "Machines cannot be started on this computer."
 msgstr "이 컴퓨터에서는 머신을 시작할 수 없습니다."
-
-msgid "BoxEmu cannot use QEMU on Windows yet."
-msgstr "BoxEmu는 아직 Windows에서 QEMU를 사용할 수 없습니다."
 
 msgid "Draws the machine's own window."
 msgstr "머신 전용 창을 표시합니다."
@@ -2408,6 +2402,16 @@ msgstr "컴퓨터의 폴더를 공유합니다."
 
 msgid "virtiofsd only exists for Linux."
 msgstr "virtiofsd는 Linux에서만 제공됩니다."
+
+#, python-brace-format
+msgid "Install {program} and open it."
+msgstr "{program}을(를) 설치하고 실행하세요."
+
+msgid "View and control {} machines."
+msgstr "{} 머신을 보고 제어합니다."
+
+msgid "{} machines do not appear."
+msgstr "{} 머신이 표시되지 않습니다."
 
 #, python-brace-format
 msgid "Computer check: {name}"
@@ -6081,6 +6085,9 @@ msgstr "BoxEmu가 내려받아 이 파일을 교체할 수 있습니다: {path}"
 msgid "Download the AppImage and replace this file with it: {path}"
 msgstr "AppImage를 내려받아 이 파일을 교체하세요: {path}"
 
+msgid "Download it from its page and replace the BoxEmu folder with the new one."
+msgstr "해당 페이지에서 다운로드하여 BoxEmu 폴더를 새 폴더로 바꾸세요."
+
 #, python-brace-format
 msgid "Download the .deb package and install it with: {command}"
 msgstr ".deb 패키지를 내려받아 다음 명령으로 설치하세요: {command}"
@@ -6211,6 +6218,10 @@ msgstr "서버의 응답을 이해할 수 없습니다."
 
 msgid "The server asks for a kind of access that BoxEmu does not know."
 msgstr "서버가 BoxEmu가 모르는 접근 방식을 요구합니다."
+
+#, python-brace-format
+#~ msgid "To view the display, install {package}."
+#~ msgstr "화면을 보려면 {package}을(를) 설치하세요."
 
 #, python-brace-format
 #~ msgid ""

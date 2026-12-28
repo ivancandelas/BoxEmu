@@ -7,13 +7,12 @@ import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-import libvirt
-
 from . import backend, disks
 from .backend import BackendError
 from .domxml import DomainConfig
 from .i18n import tr
 from .importer import Cancelled
+from .virt import libvirt
 
 HOT = ("virtio", "scsi", "usb")  # conectores que admiten poner y quitar discos con la máquina encendida
 FORBIDDEN = ("/", "/bin", "/boot", "/dev", "/etc", "/home", "/lib", "/lib64", "/proc", "/root", "/run", "/sbin", "/sys", "/tmp", "/usr", "/var")

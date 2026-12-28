@@ -9,6 +9,7 @@ import json
 import os
 import re
 import subprocess
+import tempfile
 from pathlib import Path
 
 from .backend import BackendError
@@ -17,9 +18,13 @@ from .i18n import tr
 HUB, HUB_KEY = "docker.io", "https://index.docker.io/v1/"
 
 
+def runtime_dir() -> str:
+    return os.environ.get("XDG_RUNTIME_DIR") or (f"/run/user/{os.getuid()}" if hasattr(os, "getuid") else tempfile.gettempdir())
+
+
 def config_path(scheme="docker") -> Path:
     if scheme == "podman":
-        own = Path(os.environ.get("REGISTRY_AUTH_FILE") or Path(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}"), "containers/auth.json"))
+        own = Path(os.environ.get("REGISTRY_AUTH_FILE") or Path(runtime_dir(), "containers/auth.json"))
         return own if own.exists() else Path.home() / ".config/containers/auth.json"
     return Path(os.environ.get("DOCKER_CONFIG") or Path.home() / ".docker") / "config.json"
 

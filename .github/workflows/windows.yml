@@ -1,0 +1,36 @@
+name: Windows
+# De prueba: construye BoxEmu.exe y lo deja en la ejecución. Aún no se publica con las versiones.
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2025
+    env:
+      PYTHONUTF8: 1
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -r packaging/requirements-windows.txt
+      - run: mkdir shots
+      - run: python -m unittest -v tests.test_windows tests.test_vnc tests.test_proxmox tests.test_autosnap tests.test_i18n
+        env:
+          BOXEMU_SHOTS: shots
+      - run: python packaging/build_windows.py
+      - run: python packaging/smoke_windows.py dist/BoxEmu/BoxEmu.exe
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shots
+          path: shots/
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        with:
+          name: BoxEmu-windows
+          path: dist/BoxEmu/
+          retention-days: 14

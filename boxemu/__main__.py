@@ -50,7 +50,7 @@ def main():
 
     settings = QSettings("boxemu", "boxemu")
     theme.setup(settings.value("theme", theme.SYSTEM))
-    if not system_check.Probe().has_module("libvirt"):
+    if sys.platform != "win32" and not system_check.Probe().has_module("libvirt"):
         # Sin libvirt no hay ventana principal: solo se puede explicar cómo resolverlo.
         CheckDialog().exec()
         if not system_check.Probe().has_module("libvirt"):

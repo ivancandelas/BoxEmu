@@ -23,7 +23,9 @@ def command(module="", *args, detached=False) -> list[str]:
     detached: sigue vivo al cerrar BoxEmu. En una AppImage necesita su propio montaje, porque el de este
     proceso desaparece con él.
     """
-    if detached and appimage():
+    if getattr(sys, "frozen", False):  # BoxEmu.exe
+        start = [sys.executable]
+    elif detached and appimage():
         start = [appimage()]
     elif (ROOT / "run.py").exists():
         start = [sys.executable, str(ROOT / "run.py")]

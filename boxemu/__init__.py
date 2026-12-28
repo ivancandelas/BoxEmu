@@ -2,3 +2,9 @@
 __version__ = "0.32.0"
 AUTHOR = "Ivan Candelas"
 SPONSOR = "Nexus Core"
+
+import sys
+
+if sys.platform == "win32":
+    from . import windows
+    windows.setup()

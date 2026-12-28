@@ -1,10 +1,7 @@
 """Permiso para que la máquina use el micrófono. Sirve a los dos visores, así que no usa Qt ni GTK."""
 from __future__ import annotations
 
-import gi
-
-gi.require_version("SpiceClientGLib", "2.0")
-from gi.repository import GObject, SpiceClientGLib as Spice  # noqa: E402
+from .spice import GObject, Spice
 
 
 class Microphone:

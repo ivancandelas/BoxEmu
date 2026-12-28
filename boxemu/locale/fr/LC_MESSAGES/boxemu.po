@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 22:36-0600\n"
+"POT-Creation-Date: 2026-12-27 22:18-0600\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -202,6 +202,10 @@ msgstr ""
 
 msgid "With 3D acceleration, the state cannot be saved and snapshots cannot be taken while the machine is running. Shut it down first, or turn off 3D acceleration in Settings → Display."
 msgstr "Avec l’accélération 3D, il est impossible d’enregistrer l’état ou de prendre des instantanés pendant que la machine fonctionne. Éteignez-la d’abord, ou désactivez l’accélération 3D dans Configuration → Affichage."
+
+#, python-brace-format
+msgid "This connection needs {package}, which is not installed."
+msgstr "Cette connexion nécessite {package}, qui n’est pas installé."
 
 msgid "The network no longer exists."
 msgstr "Le réseau n’existe plus."
@@ -1452,10 +1456,6 @@ msgid "The token works, but it has no permission to see machines. If it was crea
 msgstr "Le jeton fonctionne, mais il n’a pas l’autorisation de voir les machines. S’il a été créé avec « Privilege separation », donnez-lui ses propres autorisations."
 
 #, python-brace-format
-msgid "To view the display, install {package}."
-msgstr "Pour voir l’écran, installez {package}."
-
-#, python-brace-format
 msgid "Could not open the display: {exc}"
 msgstr "Impossible d’ouvrir l’affichage : {exc}"
 
@@ -2171,8 +2171,8 @@ msgstr "Fermez la session et rouvrez-la pour que le groupe prenne effet."
 msgid "BoxEmu has not been tested on macOS yet. QEMU would use HVF acceleration; the built-in window, shared folders and libvirt networks are not available."
 msgstr "BoxEmu n’a pas encore été testé sur macOS. QEMU utiliserait l’accélération HVF ; la fenêtre intégrée, les dossiers partagés et les réseaux libvirt ne sont pas disponibles."
 
-msgid "BoxEmu does not work on Windows yet: libvirt does not manage QEMU on this system. It is planned; meanwhile, use a computer with Linux."
-msgstr "BoxEmu ne fonctionne pas encore sous Windows : libvirt ne gère pas QEMU sur ce système. C’est prévu ; en attendant, utilisez un ordinateur sous Linux."
+msgid "On Windows, BoxEmu manages Proxmox VE servers, containers and VirtualBox. QEMU machines on this computer and SPICE displays are not available yet."
+msgstr "Sous Windows, BoxEmu gère les serveurs Proxmox VE, les conteneurs et VirtualBox. Les machines QEMU de cet ordinateur et les écrans SPICE ne sont pas encore disponibles."
 
 msgid "BoxEmu has not been tested on FreeBSD yet. With bhyve it could only manage machines that already exist."
 msgstr "BoxEmu n’a pas encore été testé sous FreeBSD. Avec bhyve, il ne pourrait gérer que des machines existantes."
@@ -2388,17 +2388,11 @@ msgstr "Gère les machines."
 msgid "Machines cannot be used."
 msgstr "Impossible d’utiliser des machines."
 
-msgid "It does not manage QEMU on Windows."
-msgstr "Il ne gère pas QEMU sous Windows."
-
 msgid "Runs the virtual machines."
 msgstr "Exécute les machines virtuelles."
 
 msgid "Machines cannot be started on this computer."
 msgstr "Impossible de démarrer des machines sur cet ordinateur."
-
-msgid "BoxEmu cannot use QEMU on Windows yet."
-msgstr "BoxEmu ne peut pas encore utiliser QEMU sous Windows."
 
 msgid "Draws the machine's own window."
 msgstr "Dessine la fenêtre propre à la machine."
@@ -2414,6 +2408,16 @@ msgstr "Partage des dossiers de l’ordinateur."
 
 msgid "virtiofsd only exists for Linux."
 msgstr "virtiofsd n’existe que pour Linux."
+
+#, python-brace-format
+msgid "Install {program} and open it."
+msgstr "Installez {program} et ouvrez-le."
+
+msgid "View and control {} machines."
+msgstr "Voir et contrôler les machines {}."
+
+msgid "{} machines do not appear."
+msgstr "Les machines {} n’apparaissent pas."
 
 #, python-brace-format
 msgid "Computer check: {name}"
@@ -6095,6 +6099,9 @@ msgstr "BoxEmu peut la télécharger et remplacer ce fichier : {path}"
 msgid "Download the AppImage and replace this file with it: {path}"
 msgstr "Téléchargez l’AppImage et remplacez ce fichier par celui-ci : {path}"
 
+msgid "Download it from its page and replace the BoxEmu folder with the new one."
+msgstr "Téléchargez-la depuis sa page et remplacez le dossier de BoxEmu par le nouveau."
+
 #, python-brace-format
 msgid "Download the .deb package and install it with: {command}"
 msgstr "Téléchargez le paquet .deb et installez-le avec : {command}"
@@ -6225,6 +6232,10 @@ msgstr "La réponse du serveur n’a pas été comprise."
 
 msgid "The server asks for a kind of access that BoxEmu does not know."
 msgstr "Le serveur demande un type d’accès que BoxEmu ne connaît pas."
+
+#, python-brace-format
+#~ msgid "To view the display, install {package}."
+#~ msgstr "Pour voir l’écran, installez {package}."
 
 #, python-brace-format
 #~ msgid ""

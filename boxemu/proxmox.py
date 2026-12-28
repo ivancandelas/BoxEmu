@@ -12,6 +12,7 @@ import os
 import re
 import socket
 import ssl
+import sys
 import tempfile
 import threading
 import time
@@ -26,6 +27,11 @@ from .i18n import decimal, tr
 from .proxmox_manage import CREATE, NEEDS, Manage
 from .trash import default_path
 from .usage import Load
+
+if sys.platform == "win32":
+    from . import windows
+else:
+    windows = None
 
 SCHEME, PORT = "proxmox", 8006
 TOKEN = re.compile(r"[^\s:/@!]+@[A-Za-z][\w.-]*![A-Za-z][\w.-]*")
@@ -157,13 +163,20 @@ def _keyring():
     return Secret, Secret.Schema.new("io.github.boxemu.Proxmox", Secret.SchemaFlags.NONE, {"uri": Secret.SchemaAttributeType.STRING})
 
 
+def _entry(uri) -> str:
+    return "BoxEmu " + uri
+
+
 def save_secret(uri, secret) -> bool:
     """False si no hay llavero: entonces solo se recuerda hasta cerrar BoxEmu."""
     with _secrets_lock:
         _secrets[uri] = (float("inf"), secret)
     try:
-        library, schema = _keyring()
-        kept = library.password_store_sync(schema, {"uri": uri}, library.COLLECTION_DEFAULT, f"BoxEmu — {label(uri)}", secret, None)
+        if windows:
+            kept = windows.save_secret(_entry(uri), secret)
+        else:
+            library, schema = _keyring()
+            kept = library.password_store_sync(schema, {"uri": uri}, library.COLLECTION_DEFAULT, f"BoxEmu — {label(uri)}", secret, None)
     except Exception:  # sin la biblioteca, sin servicio o el usuario no lo desbloqueó
         kept = False
     (_loose.discard if kept else _loose.add)(uri)
@@ -200,8 +213,11 @@ def secret_of(uri) -> str:
         if time.monotonic() < until:
             return secret
         try:
-            library, schema = _keyring()
-            secret = library.password_lookup_sync(schema, {"uri": uri}, None) or ""
+            if windows:
+                secret = windows.read_secret(_entry(uri))
+            else:
+                library, schema = _keyring()
+                secret = library.password_lookup_sync(schema, {"uri": uri}, None) or ""
         except Exception:
             secret = ""
         # Si no está, no se insiste en cada sondeo: pediría desbloquear el llavero una y otra vez.
@@ -221,6 +237,8 @@ def forget(uri):
         _secrets.pop(uri, None)
         _loose.discard(uri)
     try:
+        if windows:
+            return windows.forget_secret(_entry(uri))
         library, schema = _keyring()
         library.password_clear_sync(schema, {"uri": uri}, None)
     except Exception:
@@ -472,11 +490,6 @@ class ProxmoxHost(Manage):
 
     def window_command(self, uuid) -> list[str]:
         """Orden que abre la pantalla, o la consola de un contenedor."""
-        try:
-            import gi
-            gi.require_version("SpiceClientGLib", "2.0")
-        except (ImportError, ValueError):
-            raise BackendError(tr("To view the display, install {package}.", package="gir1.2-spiceclientgtk-3.0")) from None
         lent = lend_secret(self.uri)
         return launcher.command("qtviewer", "-c", self.uri, *(("--secret-file", lent) if lent else ()), uuid, detached=True)
 

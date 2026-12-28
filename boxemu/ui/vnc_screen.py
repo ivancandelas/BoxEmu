@@ -1,6 +1,8 @@
 """La pantalla de una máquina que se ve por VNC: dibujo, puntero, ratón y teclado son los de SpiceScreen."""
 from __future__ import annotations
 
+import sys
+
 from PySide6.QtCore import QRect, QSize, Qt, Signal
 from PySide6.QtGui import QImage, QPainter
 
@@ -13,6 +15,25 @@ KEYSYMS = {K.ESC: 0xFF1B, K.BACKSPACE: 0xFF08, K.CTRL: 0xFFE3, K.ALT: 0xFFE9, K.
            **{K.F1 + n: 0xFFBE + n for n in range(10)}}
 LOCKS = {1: (0x46, 0xFF14), 2: (0x45, 0xFF7F), 4: (0x3A, 0xFFE5)}  # luz → tecla que la cambia
 BUTTONS = 7  # izquierdo, central y derecho: los de los lados serían la rueda
+
+# Fuera de Linux, Qt no da el código de X11 de la tecla.
+NAMED = {Qt.Key_Return: 0xFF0D, Qt.Key_Enter: 0xFF8D, Qt.Key_Tab: 0xFF09, Qt.Key_Backtab: 0xFF09, Qt.Key_Escape: 0xFF1B,
+         Qt.Key_Backspace: 0xFF08, Qt.Key_Delete: 0xFFFF, Qt.Key_Insert: 0xFF63, Qt.Key_Home: 0xFF50, Qt.Key_End: 0xFF57,
+         Qt.Key_Left: 0xFF51, Qt.Key_Up: 0xFF52, Qt.Key_Right: 0xFF53, Qt.Key_Down: 0xFF54, Qt.Key_PageUp: 0xFF55,
+         Qt.Key_PageDown: 0xFF56, Qt.Key_Shift: 0xFFE1, Qt.Key_Control: 0xFFE3, Qt.Key_Alt: 0xFFE9, Qt.Key_AltGr: 0xFE03,
+         Qt.Key_Meta: 0xFFEB, Qt.Key_CapsLock: 0xFFE5, Qt.Key_NumLock: 0xFF7F, Qt.Key_ScrollLock: 0xFF14, Qt.Key_Menu: 0xFF67,
+         **{Qt.Key(Qt.Key_F1.value + n): 0xFFBE + n for n in range(12)}}
+
+
+def keysym(event) -> int:
+    if sys.platform != "win32":
+        return event.nativeVirtualKey()
+    if event.key() in NAMED:
+        return NAMED[event.key()]
+    text = event.text()
+    if len(text) != 1 or not text.isprintable():  # con Ctrl llega un código de control: se usa la letra de la tecla
+        text = chr(event.key()).lower() if 32 < event.key() < 256 else ""
+    return 0 if not text else ord(text) if ord(text) < 256 else 0x1000000 + ord(text)
 
 
 class Wire:
@@ -163,7 +184,7 @@ class VncScreen(SpiceScreen):
             self.vnc.resize(max(320, int(self.width() * ratio) & ~7), max(200, int(self.height() * ratio) & ~1))
 
     def keyPressEvent(self, event):
-        code = K.from_evdev(event.nativeScanCode() - 8)
+        code = K.from_native(event.nativeScanCode())
         if self.inputs and code:
-            self.inputs.keysyms[code] = event.nativeVirtualKey()  # la letra según el teclado de este equipo
+            self.inputs.keysyms[code] = keysym(event)  # la letra según el teclado de este equipo
         super().keyPressEvent(event)

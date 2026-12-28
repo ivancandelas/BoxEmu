@@ -15,8 +15,6 @@ import time
 from functools import partial
 from pathlib import Path
 
-import libvirt
-from gi.repository import GLib
 from PySide6.QtCore import QEvent, QLibraryInfo, QSettings, Qt, QTimer, QTranslator, QUrl
 from PySide6.QtGui import QAction, QActionGroup, QDesktopServices, QShortcut
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
@@ -24,7 +22,7 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QDialog, QDialogButtonBo
                                QInputDialog, QLabel, QLineEdit, QMainWindow, QMenu, QMessageBox, QProgressBar, QPushButton,
                                QRadioButton, QScrollArea, QToolButton, QVBoxLayout, QWidget)
 
-from . import keycodes as K, proxmox
+from . import keycodes as K, proxmox, spice
 from .backend import (PAUSED, STATE_TEXT, TOOLS_COMMANDS, VIRTIO_WIN_URL, BackendError, Host, accel3d_limit,
                       explain)
 from .clipboard import BOTH, OFF, TO_GUEST, TO_HOST, Clipboard
@@ -34,6 +32,7 @@ from .file_transfer import FileTransfers
 from .i18n import LANGUAGE, tr, trc
 from .launcher import APP_ID
 from .microphone import Microphone
+from .spice import GLib
 from .ui import theme
 from .ui.about import AboutDialog
 from .ui.frame import Frame, remember, wanted
@@ -44,6 +43,7 @@ from .ui.vnc_screen import VncScreen
 from .ui.wayland import ShortcutInhibitor
 from .ui.widgets import confirm
 from .usb import UsbDevices, identify, question, role_question
+from .virt import libvirt
 
 HOST_NAME = tr("Right Ctrl")
 CTRL_ALT = [K.CTRL, K.ALT]
@@ -68,7 +68,7 @@ class VMWindow(QMainWindow):
         self.remote = getattr(host, "by_ticket", False) is True  # Proxmox: sin libvirt; varias cosas se hacen en su página
         self.vm = first.vm if first else self._ask()
         self.own = own_name(host.uri, uuid) if self.remote else uuid
-        self.vnc = self.remote and not self.vm.is_container and not self.vm.spice
+        self.vnc = self.remote and (not spice.AVAILABLE or not self.vm.is_container and not self.vm.spice)
         self._authority = None
         self._reached = bool(first)
         self._opening = 0.0  # desde cuándo se está conectando; 0 si no
@@ -1059,7 +1059,8 @@ def main():
     QApplication.setAttribute(Qt.AA_ShareOpenGLContexts)
     app = QApplication([APP_ID])
     app.setApplicationName("BoxEmu")
-    GLib.set_application_name("BoxEmu")  # el nombre que muestra el control de volumen
+    if spice.AVAILABLE:
+        GLib.set_application_name("BoxEmu")  # el nombre que muestra el control de volumen
     app.setDesktopFileName(APP_ID)  # se agrupa con la ventana principal
     app.setWindowIcon(app_icon())
     translator = QTranslator(app)

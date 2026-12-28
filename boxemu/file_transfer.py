@@ -9,11 +9,11 @@ import zipfile
 from functools import partial
 from pathlib import Path
 
-from gi.repository import Gio
 from PySide6.QtCore import QObject, QTimer, Signal
 
 from .i18n import tr
-from .ui.spice_screen import Spice, on_signal
+from .spice import Gio, Spice
+from .ui.spice_screen import on_signal
 from .ui.tasks import run_async
 
 TEMP = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "boxemu"  # /tmp puede estar en memoria

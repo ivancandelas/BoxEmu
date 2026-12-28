@@ -49,7 +49,7 @@ def socket_path() -> str:
 
 
 def installed() -> bool:
-    return bool(shutil.which("incus")) or os.path.exists(FOLDER)
+    return hasattr(os, "getuid") and bool(shutil.which("incus")) or os.path.exists(FOLDER)
 
 
 def available() -> bool:

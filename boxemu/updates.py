@@ -8,6 +8,7 @@ import platform
 import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 from . import launcher
@@ -63,6 +64,8 @@ def how_to(version: str) -> str:
         return tr("BoxEmu can download it and replace this file: {path}", path=launcher.appimage())
     if image := launcher.appimage():
         return tr("Download the AppImage and replace this file with it: {path}", path=image)
+    if getattr(sys, "frozen", False):
+        return tr("Download it from its page and replace the BoxEmu folder with the new one.")
     if launcher.packaged():
         return tr("Download the .deb package and install it with: {command}",
                   command=f"sudo apt install ./boxemu_{version}_amd64.deb")

@@ -2,6 +2,7 @@
 import json
 import re
 import shutil
+import sys
 import threading
 import time
 from functools import partial
@@ -32,7 +33,7 @@ from ..groups import Groups
 from ..trash import Trash, default_path
 from ..usage import History, Meter
 from ..proxmox_manage import host_name, read_setup
-from .. import __version__, autosnap, compose, container_files, exporter, i18n, isos, launcher, proxmox, updates
+from .. import __version__, autosnap, compose, container_files, exporter, i18n, isos, launcher, proxmox, updates, virt
 from . import frame, theme
 from .about import AboutDialog
 from .check_dialog import CheckDialog
@@ -69,6 +70,7 @@ from .registry_dialog import RegistryDialog
 from .compose_dialog import ComposeWindow, NewProjectDialog
 from .wizard import ISO_FILTER, ConnectionDialog, NewVMDialog
 
+WINDOWS = sys.platform == "win32"
 HOST_LABELS = {SESSION: tr("QEMU/KVM — user"), SYSTEM: tr("QEMU/KVM — system"),
                DOCKER: "Docker", PODMAN: tr("Podman — user"), INCUS: tr("LXC — Incus"),
                VBOX: "VirtualBox", LOOSE: tr("QEMU outside BoxEmu")}
@@ -141,7 +143,7 @@ class MainWindow(QMainWindow):
         theme.setup(self.settings.value("theme", theme.SYSTEM))
         self._persist = uris is None
         self._arguments = [a for uri in uris or () for a in ("-c", uri)]
-        saved = self.settings.value("connections") or [SESSION, SYSTEM]
+        saved = self.settings.value("connections") or ([SESSION, SYSTEM] if virt.AVAILABLE or not WINDOWS else [])
         self.hosts: dict[str, Host] = {}
         self.groups: dict[str, QTreeWidgetItem] = {}
         self.items: dict[tuple, QTreeWidgetItem] = {}
@@ -2186,10 +2188,9 @@ class MainWindow(QMainWindow):
         folder = ""
         if vm.is_container and hasattr(self.hosts[vm.uri], "terminal_command"):
             try:
-                args = ["-e", *self.hosts[vm.uri].terminal_command(vm.uuid)]
+                program, *args = [*(() if WINDOWS else ("x-terminal-emulator", "-e")), *self.hosts[vm.uri].terminal_command(vm.uuid)]
             except Exception as exc:
                 return QMessageBox.warning(self, tr("Terminal"), explain(exc))
-            program = "x-terminal-emulator"
         elif vm.can is not None:
             command = lambda: self.hosts[vm.uri].window_command(vm.uuid)
             return self._run(tr("View display"), command, vm.key, lambda c: QProcess.startDetached(c[0], c[1:], str(launcher.ROOT)))

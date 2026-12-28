@@ -5,15 +5,26 @@ tenía entonces. Solo se borran las que están anotadas aquí, con su nombre y s
 """
 from __future__ import annotations
 
-import fcntl
 import json
 import os
+import sys
 import time
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 
 from .i18n import tr
+
+if sys.platform == "win32":
+    import msvcrt
+
+    def _lock(file):
+        msvcrt.locking(file.fileno(), msvcrt.LK_LOCK, 1)  # insiste 10 segundos; se suelta al cerrar
+else:
+    import fcntl
+
+    def _lock(file):
+        fcntl.flock(file, fcntl.LOCK_EX)
 
 START = 0  # antes de cada inicio
 HOUR = 3600
@@ -57,7 +68,7 @@ class Plans:
             return
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with open(self.path.with_suffix(".lock"), "w") as lock:
-            fcntl.flock(lock, fcntl.LOCK_EX)
+            _lock(lock)
             plans = self.all()
             before = dict(plans)
             yield plans

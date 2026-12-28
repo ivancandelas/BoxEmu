@@ -12,6 +12,7 @@ import re
 import shutil
 import socket
 import subprocess
+import sys
 import threading
 import time
 from contextlib import contextmanager
@@ -27,6 +28,11 @@ from .importer import Cancelled
 from .recipes import NewContainer, split_image
 from .usage import Counters
 
+if sys.platform == "win32":
+    from . import windows
+else:
+    windows = None
+
 DOCKER, PODMAN = "docker:///system", "podman:///session"
 API = "/v1.41"  # la admiten Docker 20.10 o posterior y Podman 4 o posterior; si el servicio pide una más nueva, se usa esa
 STATES = {"running": RUNNING, "restarting": RUNNING, "paused": PAUSED}
@@ -41,10 +47,9 @@ SETTLE = 3  # segundos que debe aguantar un contenedor recién creado de nuevo
 
 def socket_path(uri: str) -> str:
     if uri == DOCKER:
-        return "/var/run/docker.sock"
+        return windows.DOCKER_PIPE if windows else "/var/run/docker.sock"
     if uri == PODMAN:
-        return os.path.join(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}"),
-                            "podman/podman.sock")
+        return windows.PODMAN_PIPE if windows else os.path.join(registries.runtime_dir(), "podman/podman.sock")
     raise BackendError(tr("Unknown container connection: {uri}", uri=uri))
 
 
@@ -194,6 +199,9 @@ class _UnixConnection(http.client.HTTPConnection):
         self._path = path
 
     def connect(self):
+        if windows:
+            self.sock = windows.Pipe(self._path, self.timeout)
+            return
         self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         self.sock.settimeout(self.timeout)
         self.sock.connect(self._path)
@@ -210,7 +218,7 @@ class _SshConnection(http.client.HTTPConnection):
         self.sock, far = socket.socketpair()
         self.sock.settimeout(self.timeout)
         # Una sola conexión para todas las consultas; se cierra sola al minuto de no usarla.
-        shared = os.path.join(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}"), "boxemu-ssh-%C")
+        shared = os.path.join(registries.runtime_dir(), "boxemu-ssh-%C")
         with far:
             self._process = subprocess.Popen(
                 ["ssh", "-T", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", "-o", "ControlMaster=auto", "-o", f"ControlPath={shared}",
@@ -778,7 +786,7 @@ class ContainerHost:
         if not self.local:
             parts = urlsplit(self.uri)
             return [self.scheme, "-H", f"ssh://{parts.netloc}"]
-        return [self.scheme, *(["-H", f"unix://{self.path}"] if self.scheme == "docker" else [])]
+        return [self.scheme, *(["-H", "npipe:" + self.path.replace("\\", "/") if windows else f"unix://{self.path}"] if self.scheme == "docker" else [])]
 
     # --- Pods ------------------------------------------------------------------------------
     def _in_pods(self, boxes) -> list[Container]:
@@ -831,4 +839,5 @@ class ContainerHost:
 
 def available_engines() -> list[str]:
     """Motores con su servicio en marcha y con permiso para usarlos."""
-    return [uri for uri in (DOCKER, PODMAN) if os.access(socket_path(uri), os.R_OK | os.W_OK)]
+    return [uri for uri in (DOCKER, PODMAN) if (windows.pipe_exists(socket_path(uri)) if windows else
+                                                os.access(socket_path(uri), os.R_OK | os.W_OK))]

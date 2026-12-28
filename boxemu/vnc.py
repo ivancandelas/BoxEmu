@@ -174,7 +174,7 @@ class Vnc:
         try:
             self._sock.setblocking(False)
             for option, value in ((socket.TCP_KEEPIDLE, 20), (socket.TCP_KEEPINTVL, 5), (socket.TCP_KEEPCNT, 4)) if \
-                    self._sock.family != socket.AF_UNIX else ():  # para enterarse si se corta la red
+                    self._sock.family in (socket.AF_INET, socket.AF_INET6) else ():  # para enterarse si se corta la red
                 self._sock.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
                 self._sock.setsockopt(socket.IPPROTO_TCP, option, value)
             self._greet()

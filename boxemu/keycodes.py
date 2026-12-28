@@ -1,6 +1,8 @@
 """De la tecla física que entrega Linux (evdev) al código de PC que espera SPICE."""
 from __future__ import annotations
 
+import sys
+
 # Del 1 al 88 coinciden, salvo huecos. El resto lleva el prefijo 0xE0, que SPICE
 # representa sumando 0x100.
 _EXTENDED = {
@@ -22,3 +24,11 @@ def from_evdev(code: int) -> int:
     if 1 <= code <= 88 and code not in (84,):
         return code
     return _EXTENDED.get(code, 0)
+
+
+def from_native(scan: int) -> int:
+    """De lo que da Qt: en Linux, el de evdev más 8."""
+    if sys.platform == "win32":
+        from .windows import pc_code
+        return pc_code(scan)
+    return from_evdev(scan - 8)

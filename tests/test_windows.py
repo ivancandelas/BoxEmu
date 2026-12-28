@@ -1,0 +1,121 @@
+"""Lo propio de Windows: solo corre ahí."""
+import os
+import sys
+import tempfile
+import threading
+import unittest
+import uuid
+from pathlib import Path
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+if sys.platform != "win32":
+    raise unittest.SkipTest("solo en Windows")
+
+from boxemu import autosnap, containers, keycodes, windows
+
+
+class PipeTest(unittest.TestCase):
+    def serve(self, handler):
+        """Una tubería de verdad, que atiende a uno."""
+        import _winapi as api
+        path = windows.PIPES + f"boxemu-{uuid.uuid4().hex}"
+        handle = api.CreateNamedPipe(path, api.PIPE_ACCESS_DUPLEX, api.PIPE_WAIT, 1, 65536, 65536, 0, api.NULL)
+
+        def run():
+            try:
+                api.ConnectNamedPipe(handle)
+            except OSError:
+                pass  # ya se había conectado
+            try:
+                handler(api, handle)
+            finally:
+                api.CloseHandle(handle)
+        thread = threading.Thread(target=run, daemon=True)
+        thread.start()
+        self.addCleanup(thread.join, 5)
+        return path
+
+    def host(self, path):
+        host = containers.ContainerHost(containers.DOCKER)
+        host.path = path
+        return host
+
+    def test_http(self):
+        body = b'{"ok": "' + b"x" * 300_000 + b'"}'
+
+        def answer(api, handle):
+            api.ReadFile(handle, 65536)
+            data = b"HTTP/1.1 200 OK\r\nContent-Length: %d\r\n\r\n" % len(body) + body
+            while data:
+                done, _ = api.WriteFile(handle, data[:50_000])
+                data = data[done:]
+        self.assertEqual(self.host(self.serve(answer))._call("GET", "/x"), body)
+
+    def test_timeout(self):
+        gone = threading.Event()
+        self.addCleanup(gone.set)
+        path = self.serve(lambda api, handle: gone.wait(10))
+        with self.assertRaisesRegex(containers.BackendError, "Docker"):
+            self.host(path)._call("GET", "/x", timeout=0.5)
+
+    def test_nobody_there(self):
+        self.assertFalse(windows.pipe_exists(windows.PIPES + "boxemu-no"))
+        with self.assertRaises(containers.BackendError):
+            self.host(windows.PIPES + "boxemu-no").list_vms()
+
+    @unittest.skipUnless(windows.pipe_exists(windows.DOCKER_PIPE), "sin Docker")
+    def test_real_docker(self):
+        self.assertIn(containers.DOCKER, containers.available_engines())
+        self.assertIsInstance(containers.ContainerHost(containers.DOCKER).list_vms(), list)
+
+
+class SystemTest(unittest.TestCase):
+    def test_secret(self):
+        name = f"BoxEmu prueba {uuid.uuid4().hex}"
+        self.addCleanup(windows.forget_secret, name)
+        self.assertEqual(windows.read_secret(name), "")
+        self.assertTrue(windows.save_secret(name, "clavé-1"))
+        self.assertEqual(windows.read_secret(name), "clavé-1")
+        windows.forget_secret(name)
+        self.assertEqual(windows.read_secret(name), "")
+
+    def test_keys(self):
+        for scan, code in ((0x1E, 0x1E), (0x11D, keycodes.CTRL_RIGHT), (0x148, 0x148), (0x145, 0x45), (0x45, 0x146), (0, 0)):
+            self.assertEqual(keycodes.from_native(scan), code)
+
+    def test_plans_are_locked_and_saved(self):
+        with tempfile.TemporaryDirectory() as folder:
+            plans = autosnap.Plans(Path(folder) / "p.json")
+            plans.set(("a", "b"), autosnap.HOUR)
+            self.assertTrue(plans.of(("a", "b")))
+
+
+class WindowTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from PySide6.QtWidgets import QApplication
+        cls.app = QApplication.instance() or QApplication([])
+
+    def test_letters(self):
+        from PySide6.QtCore import QEvent, Qt
+        from PySide6.QtGui import QKeyEvent
+
+        from boxemu.ui.vnc_screen import keysym
+        for key, mods, text, found in ((Qt.Key_A, Qt.NoModifier, "a", 0x61), (Qt.Key_A, Qt.ShiftModifier, "A", 0x41),
+                                       (Qt.Key_C, Qt.ControlModifier, "\x03", 0x63), (Qt.Key_Return, Qt.NoModifier, "\r", 0xFF0D),
+                                       (Qt.Key_F5, Qt.NoModifier, "", 0xFFC2), (Qt.Key_Ntilde, Qt.NoModifier, "ñ", 0xF1)):
+            self.assertEqual(keysym(QKeyEvent(QEvent.KeyPress, key, mods, text)), found, text)
+
+    def test_connections(self):
+        from boxemu.ui.main_window import MainWindow
+        from boxemu.ui.wizard import ON_WINDOWS, PROXMOX, ConnectionDialog
+        window = MainWindow([])
+        self.addCleanup(window.close)
+        window.show()
+        dialog = ConnectionDialog(window)
+        kinds = [dialog.kind.itemData(n) for n in range(dialog.kind.count())]
+        self.assertEqual((sorted(kinds), dialog.kind.currentData()), (sorted(ON_WINDOWS), PROXMOX))
+        self.app.processEvents()
+        if folder := os.environ.get("BOXEMU_SHOTS"):
+            window.grab().save(f"{folder}/principal.png")
+            dialog.grab().save(f"{folder}/conexion.png")

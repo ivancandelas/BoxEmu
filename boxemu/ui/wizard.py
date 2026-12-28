@@ -1,4 +1,5 @@
 """Diálogos «Nueva máquina virtual» y «Añadir conexión»."""
+import sys
 from dataclasses import replace
 from functools import partial
 from html import escape
@@ -760,6 +761,7 @@ CONNECTIONS = [
     ("bhyve (FreeBSD)", tr("bhyve+ssh://user@server/system?no_tty=1")),
     (tr("Another libvirt URI"), ""),
 ]
+ON_WINDOWS = DOCKER, PODMAN, VBOX, PROXMOX
 
 
 class ConnectionDialog(QDialog):
@@ -769,7 +771,8 @@ class ConnectionDialog(QDialog):
         self.form = form = QFormLayout(self)
         self.kind, self.uri = QComboBox(), QLineEdit()
         for label, uri in CONNECTIONS:
-            self.kind.addItem(label, uri)
+            if sys.platform != "win32" or uri in ON_WINDOWS:
+                self.kind.addItem(label, uri)
         self.server = QLineEdit(placeholderText=tr("192.168.1.10 or pve.example.com"))
         self.token = QLineEdit(placeholderText="boxemu@pve!app")
         self.secret = QLineEdit(echoMode=QLineEdit.Password, placeholderText="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx")
@@ -798,7 +801,7 @@ class ConnectionDialog(QDialog):
         self._cancelled = False
         self.rejected.connect(lambda: setattr(self, "_cancelled", True))
         self.kind.currentIndexChanged.connect(self._chosen)
-        self.kind.setCurrentIndex(2)
+        self.kind.setCurrentIndex(self.kind.findData(PROXMOX) if sys.platform == "win32" else 2)
         for edit in (self.server, self.token, self.secret):
             edit.textEdited.connect(self._reset)
 

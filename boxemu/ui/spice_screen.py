@@ -9,16 +9,13 @@ import ctypes
 import math
 from pathlib import Path
 
-import gi
+from PySide6.QtCore import QPoint, QRect, QRectF, QSize, Qt, QTimer, Signal
+from PySide6.QtGui import QColor, QCursor, QGuiApplication, QImage, QPainter, QPixmap
+from PySide6.QtWidgets import QWidget
 
-gi.require_version("SpiceClientGLib", "2.0")
-from gi.repository import GObject, SpiceClientGLib as Spice  # noqa: E402
-from PySide6.QtCore import QPoint, QRect, QRectF, QSize, Qt, QTimer, Signal  # noqa: E402
-from PySide6.QtGui import QColor, QCursor, QGuiApplication, QImage, QPainter, QPixmap  # noqa: E402
-from PySide6.QtWidgets import QWidget  # noqa: E402
-
-from .. import keycodes  # noqa: E402
-from .wayland import PointerLock  # noqa: E402
+from .. import keycodes
+from ..spice import GObject, Spice
+from .wayland import PointerLock
 
 BUTTONS = {Qt.LeftButton: (1, 1), Qt.MiddleButton: (2, 2), Qt.RightButton: (3, 4),
            Qt.BackButton: (6, 32), Qt.ForwardButton: (7, 64)}
@@ -652,7 +649,7 @@ class SpiceScreen(QWidget):
         return super().event(event)
 
     def keyPressEvent(self, event):
-        code = keycodes.from_evdev(event.nativeScanCode() - 8)
+        code = keycodes.from_native(event.nativeScanCode())
         if code == keycodes.CTRL_RIGHT:  # tecla anfitriona: no llega a la máquina
             if not event.isAutoRepeat():
                 self._host_down, self._host_used = True, False
@@ -667,7 +664,7 @@ class SpiceScreen(QWidget):
             self.inputs.key_press(code)
 
     def keyReleaseEvent(self, event):
-        code = keycodes.from_evdev(event.nativeScanCode() - 8)
+        code = keycodes.from_native(event.nativeScanCode())
         if code == keycodes.CTRL_RIGHT and not event.isAutoRepeat():
             if self._host_down and not self._host_used:
                 self.host_key.emit(0)
