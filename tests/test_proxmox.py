@@ -795,6 +795,13 @@ class DialogTest(ProxmoxCase):
         from tests import test_gui
         self.gui = test_gui
 
+    def discard(self, window):
+        """La cierra y espera sus sondeos: si acabaran después, avisarían a una ventana ya destruida."""
+        window.close()
+        window.timer.stop()
+        self.assertTrue(self.gui.wait_for(lambda: not window._polling and not window._measuring))
+        window.deleteLater()
+
     def dialog(self):
         from boxemu.ui.wizard import PROXMOX, ConnectionDialog
         dialog = ConnectionDialog(None)
@@ -850,8 +857,7 @@ class DialogTest(ProxmoxCase):
         self.host()
         self.server.configs = {100: {"scsi0": "local-lvm:vm-100-disk-0,size=32G"}}
         window = self.gui.MainWindow([self.uri])
-        self.addCleanup(window.deleteLater)
-        self.addCleanup(window.close)
+        self.addCleanup(self.discard, window)
         window.show()
         keys = [(self.uri, "100"), (self.uri, "101")]
         self.assertTrue(self.gui.wait_for(lambda: all(k in window.items for k in keys)))
@@ -881,8 +887,7 @@ class DialogTest(ProxmoxCase):
                      ("GET", "/nodes/pve2/lxc/101/pending"): []}
         self.host()
         window = self.gui.MainWindow([self.uri])
-        self.addCleanup(window.deleteLater)
-        self.addCleanup(window.close)
+        self.addCleanup(self.discard, window)
         window.show()
         key, wait = (self.uri, "101"), self.gui.wait_for
         self.assertTrue(wait(lambda: key in window.items))
