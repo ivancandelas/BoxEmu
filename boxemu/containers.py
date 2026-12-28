@@ -33,6 +33,10 @@ if sys.platform == "win32":
     from . import windows
 else:
     windows = None
+if sys.platform == "darwin":
+    from . import macos
+else:
+    macos = None
 
 DOCKER, PODMAN = "docker:///system", "podman:///session"
 API = "/v1.41"  # la admiten Docker 20.10 o posterior y Podman 4 o posterior; si el servicio pide una más nueva, se usa esa
@@ -50,9 +54,9 @@ SETTLE = 3  # segundos que debe aguantar un contenedor recién creado de nuevo
 
 def socket_path(uri: str) -> str:
     if uri == DOCKER:
-        return windows.DOCKER_PIPE if windows else "/var/run/docker.sock"
+        return windows.DOCKER_PIPE if windows else macos.docker_socket() if macos else "/var/run/docker.sock"
     if uri == PODMAN:
-        return windows.PODMAN_PIPE if windows else os.path.join(registries.runtime_dir(), "podman/podman.sock")
+        return windows.PODMAN_PIPE if windows else macos.podman_socket() if macos else os.path.join(registries.runtime_dir(), "podman/podman.sock")
     raise BackendError(tr("Unknown container connection: {uri}", uri=uri))
 
 

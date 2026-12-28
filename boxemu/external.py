@@ -27,6 +27,9 @@ from .i18n import tr
 from .importer import Cancelled
 from .usage import Counters, process_load
 
+if sys.platform == "darwin":
+    from . import macos
+
 VBOX, LOOSE = "vbox:///user", "process:///qemu"
 VBOX_PROGRAM = "VBoxManage"
 
@@ -504,6 +507,9 @@ class VirtualBoxHost(ExternalHost):
         return {a: pid for pid, args in self._processes("VBoxHeadless", "VirtualBoxVM") for a in args if a in known}
 
     def counters(self):
+        if sys.platform == "darwin":
+            return {u: Counters(p.seconds, p.memory, (0, 0)) for p in macos.processes("VBoxHeadless", "VirtualBoxVM")
+                    for u, v in self._cache.items() if v[0] and u in p.line}
         if sys.platform != "win32":
             return super().counters()
         from . import windows
@@ -548,6 +554,8 @@ class VirtualBoxHost(ExternalHost):
         self._run("discardstate", uuid)
 
     def _window_pids(self, uuid) -> list[int]:
+        if sys.platform == "darwin":
+            return [p.pid for p in macos.processes("VirtualBoxVM") if uuid in p.line]
         if sys.platform != "win32":
             return [pid for pid, args in self._processes("VirtualBoxVM") if uuid in args]
         from . import windows

@@ -360,13 +360,13 @@ class WindowTest(unittest.TestCase):
 
     def test_connections(self):
         from boxemu.ui.main_window import MainWindow
-        from boxemu.ui.wizard import ON_WINDOWS, PROXMOX, ConnectionDialog
+        from boxemu.ui.wizard import WITHOUT_LIBVIRT, PROXMOX, ConnectionDialog
         window = MainWindow([containers.DOCKER] if windows.pipe_exists(windows.DOCKER_PIPE) else [])
         self.addCleanup(window.close)
         window.show()
         dialog = ConnectionDialog(window)
         kinds = [dialog.kind.itemData(n) for n in range(dialog.kind.count())]
-        self.assertEqual((sorted(kinds), dialog.kind.currentData()), (sorted(ON_WINDOWS), PROXMOX))
+        self.assertEqual((sorted(kinds), dialog.kind.currentData()), (sorted(WITHOUT_LIBVIRT), PROXMOX))
         until = time.monotonic() + 5
         while time.monotonic() < until:  # deja llegar la respuesta de Docker
             self.app.processEvents()

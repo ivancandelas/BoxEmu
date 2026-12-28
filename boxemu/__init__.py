@@ -8,3 +8,6 @@ import sys
 if sys.platform == "win32":
     from . import windows
     windows.setup()
+elif sys.platform == "darwin":
+    from . import macos
+    macos.setup()

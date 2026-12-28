@@ -17,6 +17,8 @@ _EXTENDED = {
 
 ESC, BACKSPACE, CTRL, ALT, F1 = 0x01, 0x0E, 0x1D, 0x38, 0x3B
 CTRL_RIGHT, DELETE = 0x11D, 0x153
+COMMANDS = 0x15B, 0x15C  # las de Windows, o ⌘
+HOST = 0x15C if sys.platform == "darwin" else CTRL_RIGHT  # la anfitriona; los Mac portátiles no tienen Ctrl derecho
 
 
 def from_evdev(code: int) -> int:
@@ -32,3 +34,11 @@ def from_native(scan: int) -> int:
         from .windows import pc_code
         return pc_code(scan)
     return from_evdev(scan - 8)
+
+
+def of_event(event) -> int:
+    """El código de PC de una tecla de Qt. macOS no da el de la tecla física, sino el suyo propio."""
+    if sys.platform == "darwin":
+        from .macos import pc_code
+        return pc_code(event.nativeVirtualKey())
+    return from_native(event.nativeScanCode())

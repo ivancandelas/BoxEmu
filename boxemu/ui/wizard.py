@@ -761,7 +761,7 @@ CONNECTIONS = [
     ("bhyve (FreeBSD)", tr("bhyve+ssh://user@server/system?no_tty=1")),
     (tr("Another libvirt URI"), ""),
 ]
-ON_WINDOWS = DOCKER, PODMAN, tr("docker+ssh://user@server"), VBOX, PROXMOX
+WITHOUT_LIBVIRT = DOCKER, PODMAN, tr("docker+ssh://user@server"), VBOX, PROXMOX
 
 
 class ConnectionDialog(QDialog):
@@ -774,7 +774,7 @@ class ConnectionDialog(QDialog):
         self.form = form = QFormLayout(self)
         self.kind, self.uri = QComboBox(), QLineEdit()
         for label, uri in CONNECTIONS:
-            if not edit and (sys.platform != "win32" or uri in ON_WINDOWS):
+            if not edit and (sys.platform.startswith("linux") or uri in WITHOUT_LIBVIRT):
                 self.kind.addItem(label, uri)
         if edit:
             self.kind.addItem("", PROXMOX if proxmox.is_proxmox(edit) else edit)
@@ -815,7 +815,7 @@ class ConnectionDialog(QDialog):
                 self.token.setText(proxmox.ProxmoxHost(edit).token)
                 self.secret.setPlaceholderText(tr("Leave it empty to keep the current one"))
         else:
-            self.kind.setCurrentIndex(self.kind.findData(PROXMOX) if sys.platform == "win32" else 2)
+            self.kind.setCurrentIndex(self.kind.findData(PROXMOX) if not sys.platform.startswith("linux") else 2)
         for edit in (self.server, self.token, self.secret):
             edit.textEdited.connect(self._reset)
 

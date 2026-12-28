@@ -26,8 +26,10 @@ NAMED = {Qt.Key_Return: 0xFF0D, Qt.Key_Enter: 0xFF8D, Qt.Key_Tab: 0xFF09, Qt.Key
 
 
 def keysym(event) -> int:
-    if sys.platform != "win32":
+    if sys.platform not in ("win32", "darwin"):
         return event.nativeVirtualKey()
+    if sys.platform == "darwin" and event.key() in (Qt.Key_Control, Qt.Key_Meta):  # Qt llama Control a ⌘, y Meta a Control
+        return 0xFFEB if event.key() == Qt.Key_Control else 0xFFE3
     if event.key() in NAMED:
         return NAMED[event.key()]
     text = event.text()
@@ -184,7 +186,7 @@ class VncScreen(SpiceScreen):
             self.vnc.resize(max(320, int(self.width() * ratio) & ~7), max(200, int(self.height() * ratio) & ~1))
 
     def keyPressEvent(self, event):
-        code = K.from_native(event.nativeScanCode())
+        code = K.of_event(event)
         if self.inputs and code:
             self.inputs.keysyms[code] = keysym(event)  # la letra según el teclado de este equipo
         super().keyPressEvent(event)

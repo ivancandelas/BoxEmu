@@ -62,8 +62,11 @@ def _equipment(proc) -> tuple[float, int, int]:
     return busy, total - free, total
 
 
-def _windows_equipment() -> tuple[float, int, int]:
-    from .windows import equipment
+def _native_equipment() -> tuple[float, int, int]:
+    if sys.platform == "darwin":
+        from .macos import equipment
+    else:
+        from .windows import equipment
     return equipment()
 
 
@@ -105,7 +108,7 @@ class Meter:
     def equipment(self, proc="/proc", folder=None) -> Equipment | None:
         """None donde no se sabe: ahí no se muestra el consumo del equipo."""
         try:
-            busy, used, total = _windows_equipment() if sys.platform == "win32" else _equipment(proc)
+            busy, used, total = _native_equipment() if sys.platform in ("win32", "darwin") else _equipment(proc)
         except (OSError, IndexError, ValueError):
             return None
         disk = shutil.disk_usage(folder or Path.home())

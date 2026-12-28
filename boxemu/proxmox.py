@@ -29,9 +29,11 @@ from .trash import default_path
 from .usage import Load
 
 if sys.platform == "win32":
-    from . import windows
+    from . import windows as keychain
+elif sys.platform == "darwin":
+    from . import macos as keychain
 else:
-    windows = None
+    keychain = None
 
 SCHEME, PORT = "proxmox", 8006
 TOKEN = re.compile(r"[^\s:/@!]+@[A-Za-z][\w.-]*![A-Za-z][\w.-]*")
@@ -177,8 +179,8 @@ def save_secret(uri, secret) -> bool:
     with _secrets_lock:
         _secrets[uri] = (float("inf"), secret)
     try:
-        if windows:
-            kept = windows.save_secret(_entry(uri), secret)
+        if keychain:
+            kept = keychain.save_secret(_entry(uri), secret)
         else:
             library, schema = _keyring()
             kept = library.password_store_sync(schema, {"uri": uri}, library.COLLECTION_DEFAULT, f"BoxEmu — {label(uri)}", secret, None)
@@ -218,8 +220,8 @@ def secret_of(uri) -> str:
         if time.monotonic() < until:
             return secret
         try:
-            if windows:
-                secret = windows.read_secret(_entry(uri))
+            if keychain:
+                secret = keychain.read_secret(_entry(uri))
             else:
                 library, schema = _keyring()
                 secret = library.password_lookup_sync(schema, {"uri": uri}, None) or ""
@@ -242,8 +244,8 @@ def forget(uri):
         _secrets.pop(uri, None)
         _loose.discard(uri)
     try:
-        if windows:
-            return windows.forget_secret(_entry(uri))
+        if keychain:
+            return keychain.forget_secret(_entry(uri))
         library, schema = _keyring()
         library.password_clear_sync(schema, {"uri": uri}, None)
     except Exception:

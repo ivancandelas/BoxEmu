@@ -10,6 +10,9 @@ from ctypes import POINTER, byref, c_char_p, c_int, c_long, c_ulong, c_void_p
 def present(pids) -> bool:
     """La primera ventana de esos procesos. False si no se encuentra: por ejemplo, una de Wayland, que nadie más puede tocar."""
     pids = set(pids)
+    if sys.platform == "darwin":
+        from .macos import present as _macos
+        return _macos(pids)
     return bool(pids) and (_windows if sys.platform == "win32" else _x11)(pids)
 
 

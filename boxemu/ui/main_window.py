@@ -33,7 +33,7 @@ from ..groups import Groups
 from ..trash import Trash, default_path
 from ..usage import History, Meter
 from ..proxmox_manage import host_name, read_setup
-from .. import __version__, autosnap, compose, container_files, exporter, i18n, isos, launcher, proxmox, updates, virt
+from .. import __version__, autosnap, compose, container_files, exporter, i18n, isos, launcher, macos, proxmox, updates, virt
 from . import frame, theme
 from .about import AboutDialog
 from .check_dialog import CheckDialog
@@ -71,8 +71,8 @@ from .registry_dialog import RegistryDialog
 from .compose_dialog import ComposeWindow, NewProjectDialog
 from .wizard import ISO_FILTER, ConnectionDialog, NewVMDialog
 
-WINDOWS = sys.platform == "win32"
-QEMU = virt.AVAILABLE or not WINDOWS  # si no, aquí no se pueden crear ni importar máquinas de QEMU
+WINDOWS, MACOS = sys.platform == "win32", sys.platform == "darwin"
+QEMU = virt.AVAILABLE or not (WINDOWS or MACOS)  # si no, aquí no se pueden crear ni importar máquinas de QEMU
 HOST_LABELS = {SESSION: tr("QEMU/KVM — user"), SYSTEM: tr("QEMU/KVM — system"),
                DOCKER: "Docker", PODMAN: tr("Podman — user"), INCUS: tr("LXC — Incus"),
                VBOX: "VirtualBox", LOOSE: tr("QEMU outside BoxEmu")}
@@ -595,7 +595,7 @@ class MainWindow(QMainWindow):
               a["new_container"].trigger), True),
             ((tr("Import from VirtualBox or VMware"), tr("Copies a machine you already have."), a["import"].icon(),
               a["import"].trigger), QEMU),
-            ((tr("Add a connection"), "Proxmox VE, Docker, Podman, VirtualBox" if WINDOWS else
+            ((tr("Add a connection"), "Proxmox VE, Docker, Podman, VirtualBox" if WINDOWS or MACOS else
               tr("Another computer, Podman, LXC, Xen or bhyve."), a["connect"].icon(),
               a["connect"].trigger), True)) if shown])
         self.welcome.chosen.connect(self.go_to)
@@ -2295,7 +2295,8 @@ class MainWindow(QMainWindow):
         folder = ""
         if vm.is_container and hasattr(self.hosts[vm.uri], "terminal_command"):
             try:
-                program, *args = [*(() if WINDOWS else ("x-terminal-emulator", "-e")), *self.hosts[vm.uri].terminal_command(vm.uuid)]
+                command = self.hosts[vm.uri].terminal_command(vm.uuid)
+                program, *args = command if WINDOWS else macos.terminal(command) if MACOS else ["x-terminal-emulator", "-e", *command]
             except Exception as exc:
                 return QMessageBox.warning(self, tr("Terminal"), explain(exc))
         elif vm.can is not None:

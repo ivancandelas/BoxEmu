@@ -45,7 +45,7 @@ from .ui.widgets import confirm
 from .usb import UsbDevices, identify, question, role_question
 from .virt import libvirt
 
-HOST_NAME = tr("Right Ctrl")
+HOST_NAME = tr("Right ⌘") if sys.platform == "darwin" else tr("Right Ctrl")
 CTRL_ALT = [K.CTRL, K.ALT]
 
 
@@ -311,7 +311,7 @@ class VMWindow(QMainWindow):
         item(inp, tr("Send Ctrl+Alt+Del"), lambda: self.screen.send([*CTRL_ALT, K.DELETE]), Qt.Key_Delete, tr("Del"))
         item(inp, tr("Send Ctrl+Alt+Backspace"), lambda: self.screen.send([*CTRL_ALT, K.BACKSPACE]),
              Qt.Key_Backspace, tr("Backspace"))
-        item(inp, tr("Send {host_name}", host_name=HOST_NAME), lambda: self.screen.send([K.CTRL_RIGHT]))
+        item(inp, tr("Send {host_name}", host_name=HOST_NAME), lambda: self.screen.send([K.HOST]))
         inp.addSeparator()
         for n in range(1, 8):
             item(inp, tr("Send Ctrl+Alt+F{n}", n=n), partial(self.screen.send, [*CTRL_ALT, K.F1 + n - 1]))

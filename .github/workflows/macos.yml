@@ -20,6 +20,8 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install PySide6-Essentials==6.11.1
+      - run: brew install --cask virtualbox
+        continue-on-error: true
       - name: Sondeo
         run: |
           sw_vers; uname -m; which docker podman VBoxManage openssl qemu-img brew

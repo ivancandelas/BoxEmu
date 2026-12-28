@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 15:35-0600\n"
+"POT-Creation-Date: 2026-12-28 15:53-0600\n"
 "Language: ko\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1549,6 +1549,9 @@ msgstr "Proxmox는 컨테이너의 디스크를 복사하지 않습니다. 컨�
 msgid "The disk is on another node of the cluster."
 msgstr "디스크가 클러스터의 다른 노드에 있습니다."
 
+msgid "Right ⌘"
+msgstr "오른쪽 ⌘"
+
 msgid "Right Ctrl"
 msgstr "오른쪽 Ctrl"
 
@@ -2224,8 +2227,8 @@ msgstr "해당 없음"
 msgid "Log out and back in for the group to take effect."
 msgstr "그룹을 적용하려면 로그아웃한 후 다시 로그인하십시오."
 
-msgid "BoxEmu has not been tested on macOS yet. QEMU would use HVF acceleration; the built-in window, shared folders and libvirt networks are not available."
-msgstr "BoxEmu는 아직 macOS에서 테스트되지 않았습니다. QEMU는 HVF 가속을 사용하며, 내장 창, 공유 폴더, libvirt 네트워크는 사용할 수 없습니다."
+msgid "On macOS, BoxEmu manages Proxmox VE servers, containers and VirtualBox. QEMU machines on this computer and SPICE displays are not available yet."
+msgstr "macOS에서 BoxEmu는 Proxmox VE 서버, 컨테이너, VirtualBox를 관리합니다. 이 컴퓨터의 QEMU 머신과 SPICE 화면은 아직 사용할 수 없습니다."
 
 msgid "On Windows, BoxEmu manages Proxmox VE servers, containers and VirtualBox. QEMU machines on this computer and SPICE displays are not available yet."
 msgstr "Windows에서 BoxEmu는 Proxmox VE 서버, 컨테이너, VirtualBox를 관리합니다. 이 컴퓨터의 QEMU 머신과 SPICE 화면은 아직 사용할 수 없습니다."

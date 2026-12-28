@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 15:35-0600\n"
+"POT-Creation-Date: 2026-12-28 15:53-0600\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
 "Language: es\n"
@@ -1562,6 +1562,9 @@ msgstr "Proxmox no copia los discos de contenedores. Clona el contenedor entero.
 msgid "The disk is on another node of the cluster."
 msgstr "El disco está en otro nodo del clúster."
 
+msgid "Right ⌘"
+msgstr "⌘ derecha"
+
 msgid "Right Ctrl"
 msgstr "Ctrl derecho"
 
@@ -2237,8 +2240,8 @@ msgstr "No aplica"
 msgid "Log out and back in for the group to take effect."
 msgstr "Cierra la sesión y vuelve a entrar para que el grupo tenga efecto."
 
-msgid "BoxEmu has not been tested on macOS yet. QEMU would use HVF acceleration; the built-in window, shared folders and libvirt networks are not available."
-msgstr "BoxEmu todavía no se ha probado en macOS. QEMU usaría la aceleración HVF; la ventana propia, las carpetas compartidas y las redes de libvirt no están disponibles."
+msgid "On macOS, BoxEmu manages Proxmox VE servers, containers and VirtualBox. QEMU machines on this computer and SPICE displays are not available yet."
+msgstr "En macOS, BoxEmu administra servidores Proxmox VE, contenedores y VirtualBox. Las máquinas QEMU de este equipo y las pantallas SPICE aún no están disponibles."
 
 msgid "On Windows, BoxEmu manages Proxmox VE servers, containers and VirtualBox. QEMU machines on this computer and SPICE displays are not available yet."
 msgstr "En Windows, BoxEmu administra servidores Proxmox VE, contenedores y VirtualBox. Las máquinas QEMU de este equipo y las pantallas SPICE todavía no están disponibles."

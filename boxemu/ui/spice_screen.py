@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import ctypes
 import math
+import sys
 from pathlib import Path
 
 from PySide6.QtCore import QPoint, QRect, QRectF, QSize, Qt, QTimer, Signal
@@ -649,8 +650,8 @@ class SpiceScreen(QWidget):
         return super().event(event)
 
     def keyPressEvent(self, event):
-        code = keycodes.from_native(event.nativeScanCode())
-        if code == keycodes.CTRL_RIGHT:  # tecla anfitriona: no llega a la máquina
+        code = keycodes.of_event(event)
+        if code == keycodes.HOST:  # tecla anfitriona: no llega a la máquina
             if not event.isAutoRepeat():
                 self._host_down, self._host_used = True, False
             return
@@ -664,14 +665,16 @@ class SpiceScreen(QWidget):
             self.inputs.key_press(code)
 
     def keyReleaseEvent(self, event):
-        code = keycodes.from_native(event.nativeScanCode())
-        if code == keycodes.CTRL_RIGHT and not event.isAutoRepeat():
+        code = keycodes.of_event(event)
+        if code == keycodes.HOST and not event.isAutoRepeat():
             if self._host_down and not self._host_used:
                 self.host_key.emit(0)
             self._host_down = False
         elif code in self._down and not event.isAutoRepeat():
             self._down.discard(code)
             self.inputs.key_release(code)
+            if sys.platform == "darwin" and code in keycodes.COMMANDS:  # macOS no avisa de las teclas que se soltaron con ⌘ pulsada
+                self.release_keys()
 
     def focusInEvent(self, event):
         self.sync_locks()

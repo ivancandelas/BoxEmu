@@ -81,8 +81,8 @@ class System:
         """Hasta dónde llega BoxEmu en este sistema."""
         return {
             DEBIAN: "",
-            MACOS: tr("BoxEmu has not been tested on macOS yet. QEMU would use HVF acceleration; the built-in window, "
-                      "shared folders and libvirt networks are not available."),
+            MACOS: tr("On macOS, BoxEmu manages Proxmox VE servers, containers and VirtualBox. QEMU machines on this "
+                      "computer and SPICE displays are not available yet."),
             WINDOWS: tr("On Windows, BoxEmu manages Proxmox VE servers, containers and VirtualBox. QEMU machines on this "
                         "computer and SPICE displays are not available yet."),
             FREEBSD: tr("BoxEmu has not been tested on FreeBSD yet. With bhyve it could only manage machines that "
@@ -152,6 +152,8 @@ class Probe:
         return os.access(path, os.R_OK | os.W_OK)
 
     def pipe(self, path) -> bool:
+        if sys.platform != "win32":
+            return self.writable(path)
         from . import windows
         return windows.pipe_exists(path)
 
@@ -424,10 +426,9 @@ def run_checks(system: System | None = None, probe: Probe | None = None) -> list
 
 
 def _other_systems(system: System, probe: Probe) -> list[Check]:
-    """macOS, Windows y FreeBSD: qué hay y qué no se puede tener todavía."""
-    if system.family == WINDOWS:
-        return _windows(probe)
-    local = system.family == MACOS
+    """Windows, macOS y FreeBSD: qué hay y qué no se puede tener todavía."""
+    if system.family in (WINDOWS, MACOS):
+        return _programs(probe)
     arch = probe.machine()
 
     def row(key, name, required, purpose, impact, found, fix, command=False, applicable=True):
@@ -437,15 +438,13 @@ def _other_systems(system: System, probe: Probe) -> list[Check]:
     return [
         row("libvirt-python", "python-libvirt", True, tr("Connects BoxEmu with libvirt."),
             tr("BoxEmu cannot open."), probe.has_module("libvirt"),
-            "pip install libvirt-python" if local else tr("There is no tested version for this system."),
-            local),
+            tr("There is no tested version for this system.")),
         row("libvirt", "libvirt", True, tr("Manages the machines."), tr("Machines cannot be used."),
             bool(probe.which("libvirtd", "virtqemud", "virsh")),
-            "brew install libvirt" if local else
             "sudo pkg install libvirt", True),
-        row("qemu", "QEMU", system.family != FREEBSD, tr("Runs the virtual machines."),
+        row("qemu", "QEMU", False, tr("Runs the virtual machines."),
             tr("Machines cannot be started on this computer."), bool(probe.which(f"qemu-system-{arch}")),
-            "brew install qemu" if local else "sudo pkg install qemu", True),
+            "sudo pkg install qemu", True),
         row("spice-gtk", "spice-gtk", False, tr("Draws the machine's own window."),
             tr("The machines' display cannot be viewed."), False,
             tr("Pending: BoxEmu will have its own viewer for this system."), applicable=False),
@@ -455,7 +454,7 @@ def _other_systems(system: System, probe: Probe) -> list[Check]:
     ]
 
 
-def _windows(probe: Probe) -> list[Check]:
+def _programs(probe: Probe) -> list[Check]:
     from .containers import DOCKER, PODMAN, socket_path
     from .external import VBOX_PROGRAM
 
