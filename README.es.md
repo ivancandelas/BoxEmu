@@ -14,11 +14,12 @@ Autor: Ivan Candelas. Sponsored by Nexus Core.
 
 ## Instalar
 
-Descarga el paquete de [Releases](https://github.com/ivancandelas/BoxEmu/releases) (Linux, x86_64):
+Descarga el paquete de [Releases](https://github.com/ivancandelas/BoxEmu/releases) (x86_64):
 
 - **Ubuntu 24.04 o posterior, Debian 13:** `sudo apt install ./boxemu_*_amd64.deb`
 - **Otras distribuciones:** `chmod +x BoxEmu-*.AppImage` y ábrelo. Usa Python 3.10 o posterior,
   libvirt y QEMU de tu sistema; «Verificar equipo» indica qué falta.
+- **Windows (primera versión, en pruebas):** descomprime `BoxEmu-*-windows-x64.zip` y abre `BoxEmu.exe`. Ver [Windows](#windows).
 
 ## Ejecutar desde el código
 
@@ -75,6 +76,8 @@ hace sus instantáneas y respaldos, según los permisos que le des. Usa un token
 llavero del sistema; la ventana dice cómo crear uno con pocos permisos, o uno que solo pueda mirar. Si el servidor tiene un
 certificado propio, como hace Proxmox de fábrica, compruebas su huella una vez y BoxEmu te avisa si cambia.
 La pantalla de las máquinas (VNC o SPICE) y la consola de los contenedores se abren en la ventana propia de BoxEmu, siempre con cifrado;
+Si en tu equipo falta la biblioteca de SPICE, BoxEmu muestra por VNC las máquinas SPICE y los contenedores, solo con imagen, teclado y ratón.
+
 «Abrir en el navegador» te lleva a cualquier máquina en la página de Proxmox.
 Los pasos están en [Proxmox VE](#proxmox-ve).
 
@@ -157,6 +160,26 @@ En Archivo → «Importar máquina» se copian máquinas de VirtualBox (`.ova`, 
 VMware (`.vmx`, `.ova`, `.ovf`). La original no se modifica. Máquina → «Exportar» hace lo contrario: guarda
 una máquina apagada en un `.ova` para VirtualBox, VMware u otro BoxEmu.
 
+## Windows
+
+Es una primera versión para Windows de 64 bits: las pruebas automáticas corren en Windows Server 2025 y aún no se ha probado en un
+Windows de escritorio. No hay que instalar nada: descomprime la carpeta donde quieras y abre `BoxEmu.exe`.
+
+El programa no está firmado, así que Windows avisa la primera vez: «Más información» → «Ejecutar de todas formas». Antes puedes comprobar
+la descarga: compara el resultado de `Get-FileHash BoxEmu-*-windows-x64.zip` en PowerShell con el archivo `SHA256SUMS` de esa versión.
+
+| Qué | En Windows |
+|---|---|
+| Proxmox VE | Ver, controlar y administrar. Las pantallas se ven siempre por VNC, también las de máquinas SPICE y contenedores |
+| Docker y Podman | Los de este equipo, con Docker Desktop o una máquina de Podman en marcha |
+| VirtualBox | Las máquinas que ya tengas |
+| QEMU/KVM, otros servidores de libvirt, Incus | No están disponibles |
+
+- Por VNC no hay sonido, portapapeles compartido, USB ni envío de archivos.
+- La tecla Windows y Alt+Tab se quedan en tu equipo y no llegan a la máquina.
+- No están disponibles Docker en otro equipo por SSH ni el consumo del equipo y de las máquinas de VirtualBox.
+- Para actualizar, descarga la versión nueva y reemplaza la carpeta. Tus conexiones y ajustes se guardan fuera de ella.
+
 ## Proxmox VE
 
 ### Qué necesitas
@@ -165,7 +188,7 @@ una máquina apagada en un `.ova` para VirtualBox, VMware u otro BoxEmu.
   pantallas SPICE y la consola de los contenedores, al **3128**.
 - Un token de API de Proxmox. BoxEmu no usa tu contraseña.
 - Un llavero del sistema (GNOME Keyring, KWallet o KeePassXC) y `gir1.2-secret-1` para recordar el token. Sin ellos funciona, pero el
-  token solo se recuerda hasta cerrar BoxEmu.
+  token solo se recuerda hasta cerrar BoxEmu. En Windows se usa el Administrador de credenciales, sin instalar nada.
 
 ### Crear el token
 
@@ -271,7 +294,8 @@ Las instantáneas no sustituyen a los respaldos: están en el mismo disco que la
 
 ### Qué se guarda y cómo retirarle el acceso
 
-El secreto está en el llavero del sistema, y la huella aprobada en `~/.local/share/boxemu/proxmox.json`. La conexión, sin el secreto, está en
+El secreto está en el llavero del sistema, y la huella aprobada en `~/.local/share/boxemu/proxmox.json` (en
+Windows, dentro de `%LOCALAPPDATA%\BoxEmu`). La conexión, sin el secreto, está en
 la configuración de BoxEmu. «Quitar conexión» borra las tres cosas. Para retirar el acceso en el servidor:
 
     pveum user token remove boxemu@pve app
@@ -323,6 +347,7 @@ su archivo, vuelve a ejecutar el programa y añade el idioma a `NAMES` en `boxem
   `ui/spice_screen.py`, el teclado en `keycodes.py` y `ui/wayland.py`,
   el portapapeles en `clipboard.py` y el envío de archivos en `file_transfer.py`.
 - `boxemu/microphone.py`: permiso para usar el micrófono, en los dos visores.
+- `boxemu/virt.py` y `spice.py`: hacen opcionales libvirt y SPICE; `windows.py`: lo propio de Windows.
 - `boxemu/i18n.py` y `locale/`: idioma y traducciones; `launcher.py`: menú de aplicaciones; `updates.py`: aviso de
   versiones nuevas.
 - `boxemu/ui/`: ventana principal, creación, configuración e instantáneas (PySide6).
@@ -330,6 +355,7 @@ su archivo, vuelve a ejecutar el programa y añade el idioma a `NAMES` en `boxem
 ## Paquetes
 
     python3 packaging/build.py              # .deb y AppImage en dist/
+    python packaging/build_windows.py         # en Windows: BoxEmu.exe y su .zip
 
 Al subir una etiqueta `v1.2.3` igual a `__version__` se construye, prueba y publica esa versión.
 

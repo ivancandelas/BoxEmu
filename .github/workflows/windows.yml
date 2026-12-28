@@ -1,8 +1,9 @@
 name: Windows
-# De prueba: construye BoxEmu.exe y lo deja en la ejecución. Aún no se publica con las versiones.
+# Construye y prueba BoxEmu.exe. release.yml lo usa para publicarlo con cada versión.
 on:
   push:
     branches: ["**"]
+  workflow_call:
   workflow_dispatch:
 permissions:
   contents: read
@@ -57,5 +58,6 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: BoxEmu-windows
-          path: dist/BoxEmu/
+          path: dist/*.zip
+          if-no-files-found: error
           retention-days: 14

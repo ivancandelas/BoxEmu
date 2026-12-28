@@ -573,7 +573,8 @@ class MainWindow(QMainWindow):
               a["new_container"].trigger), True),
             ((tr("Import from VirtualBox or VMware"), tr("Copies a machine you already have."), a["import"].icon(),
               a["import"].trigger), QEMU),
-            ((tr("Add a connection"), tr("Another computer, Podman, LXC, Xen or bhyve."), a["connect"].icon(),
+            ((tr("Add a connection"), "Proxmox VE, Docker, Podman, VirtualBox" if WINDOWS else
+              tr("Another computer, Podman, LXC, Xen or bhyve."), a["connect"].icon(),
               a["connect"].trigger), True)) if shown])
         self.welcome.chosen.connect(self.go_to)
         self.place = self._build_place()

@@ -13,11 +13,12 @@ Author: Ivan Candelas. Sponsored by Nexus Core.
 
 ## Install
 
-Download the package from [Releases](https://github.com/ivancandelas/BoxEmu/releases) (Linux, x86_64):
+Download the package from [Releases](https://github.com/ivancandelas/BoxEmu/releases) (x86_64):
 
 - **Ubuntu 24.04 or later, Debian 13:** `sudo apt install ./boxemu_*_amd64.deb`
 - **Other distributions:** `chmod +x BoxEmu-*.AppImage` and open it. It uses Python 3.10 or later,
   libvirt and QEMU from your system; “Check computer” tells you what is missing.
+- **Windows (first version, in testing):** unzip `BoxEmu-*-windows-x64.zip` and open `BoxEmu.exe`. See [Windows](#windows).
 
 ## Run from source
 
@@ -155,6 +156,26 @@ File → “Import machine” copies machines from VirtualBox (`.ova`, `.ovf`, `
 `.ova`, `.ovf`). The original is not modified. Machine → “Export” does the opposite: it saves a powered-off
 machine in an `.ova` for VirtualBox, VMware or another BoxEmu.
 
+## Windows
+
+It is a first version for 64-bit Windows: the automatic tests run on Windows Server 2025, and it has not been tried yet on a desktop
+Windows. Nothing needs to be installed: unzip the folder wherever you like and open `BoxEmu.exe`.
+
+The program is not signed, so Windows shows a warning the first time: “More info” → “Run anyway”. You can check the download first by
+comparing the result of `Get-FileHash BoxEmu-*-windows-x64.zip` in PowerShell with the `SHA256SUMS` file of the same release.
+
+| What | On Windows |
+|---|---|
+| Proxmox VE | See, control and manage. The displays are always seen by VNC, also those of SPICE machines and containers |
+| Docker and Podman | The ones of this computer, with Docker Desktop or a Podman machine running |
+| VirtualBox | The machines you already have |
+| QEMU/KVM, other libvirt servers, Incus | Not available |
+
+- With VNC there is no sound, shared clipboard, USB or file sending.
+- The Windows key and Alt+Tab stay on your computer and do not reach the machine.
+- Docker on another computer through SSH, and the usage of the computer and of VirtualBox machines, are not available.
+- To update, download the new version and replace the folder. Your connections and settings are kept outside it.
+
 ## Proxmox VE
 
 ### What you need
@@ -163,7 +184,7 @@ machine in an `.ova` for VirtualBox, VMware or another BoxEmu.
   displays and the console of containers, port **3128**.
 - An API token of Proxmox. BoxEmu does not use your password.
 - A system keyring (GNOME Keyring, KWallet or KeePassXC) and `gir1.2-secret-1` to remember the token. Without them it works, but the
-  token is only remembered until you close BoxEmu.
+  token is only remembered until you close BoxEmu. On Windows it uses the Credential Manager, with nothing to install.
 
 ### Create the token
 
@@ -236,6 +257,8 @@ restart from inside is not enough. “SPICE dual monitor” and the following on
 device of type “Spice port” in Hardware. For the clipboard and the automatic resolution, install the guest tools inside the machine:
 `spice-vdagent` on Linux, or the virtio-win disc on Windows.
 
+If the SPICE library is not on your computer, BoxEmu shows SPICE machines and containers by VNC, with picture, keyboard and mouse only.
+
 “Open in browser” goes to the machine in the web page of Proxmox.
 
 ### Manage
@@ -269,7 +292,8 @@ Snapshots do not replace backups: they are on the same disk as the machine.
 
 ### What is stored and how to revoke it
 
-The secret is in the system keyring, and the approved fingerprint in `~/.local/share/boxemu/proxmox.json`. The connection itself, without
+The secret is in the system keyring, and the approved fingerprint in `~/.local/share/boxemu/proxmox.json` (on
+Windows, inside `%LOCALAPPDATA%\BoxEmu`). The connection itself, without
 the secret, is in BoxEmu's settings. “Remove connection” deletes all three. To revoke the access on the server:
 
     pveum user token remove boxemu@pve app
@@ -321,6 +345,7 @@ its file, run the program again and add the language to `NAMES` in `boxemu/i18n.
   is in `ui/spice_screen.py`, the keyboard in `keycodes.py` and `ui/wayland.py`, the clipboard in
   `clipboard.py` and sending files in `file_transfer.py`.
 - `boxemu/microphone.py`: permission to use the microphone, for both viewers.
+- `boxemu/virt.py` and `spice.py`: make libvirt and SPICE optional; `windows.py`: what is specific to Windows.
 - `boxemu/i18n.py` and `locale/`: language and translations; `launcher.py`: applications menu; `updates.py`: notice
   of new versions.
 - `boxemu/ui/`: main window, creation, settings and snapshots (PySide6).
@@ -328,6 +353,7 @@ its file, run the program again and add the language to `NAMES` in `boxemu/i18n.
 ## Packages
 
     python3 packaging/build.py              # .deb and AppImage in dist/
+    python packaging/build_windows.py         # on Windows: BoxEmu.exe and its .zip
 
 Pushing a `v1.2.3` tag that matches `__version__` builds, tests and publishes that version.
 
