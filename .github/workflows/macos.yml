@@ -1,0 +1,33 @@
+name: macOS
+on:
+  push:
+    branches: ["**"]
+  workflow_call:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install PySide6-Essentials==6.11.1
+      - name: Sondeo
+        run: |
+          sw_vers; uname -m; which docker podman VBoxManage openssl qemu-img brew
+          export QT_QPA_PLATFORM=offscreen
+          ls tests/test_*.py | sed 's/\.py//; s,/,.,' | xargs -P 4 -I{} sh -c 'perl -e "alarm 300; exec @ARGV" python3 -m unittest -v {} > {}.log 2>&1; echo "{} $? $(tail -1 {}.log)"'
+          grep -h '^FAIL\|^ERROR\|^[A-Za-z.]*Error' tests.*.log | sort | uniq -c | sort -rn | head -80
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: logs-${{ matrix.os }}
+          path: tests.*.log
