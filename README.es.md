@@ -178,7 +178,7 @@ la descarga: compara el resultado de `Get-FileHash BoxEmu-*-windows-x64.zip` en 
 - Por VNC no hay sonido, portapapeles compartido, USB ni envío de archivos.
 - Tras hacer clic en la pantalla, la tecla Windows, Alt+Tab, Alt+F4 y atajos parecidos van a la máquina. Ctrl derecho te los devuelve.
   Ctrl+Alt+Supr siempre se queda en tu equipo: envíalo desde el menú.
-- No están disponibles Docker en otro equipo por SSH ni el consumo del equipo y de las máquinas de VirtualBox.
+- No está disponible Docker en otro equipo por SSH.
 - Para actualizar, descarga la versión nueva y reemplaza la carpeta. Tus conexiones y ajustes se guardan fuera de ella.
 
 ## Proxmox VE

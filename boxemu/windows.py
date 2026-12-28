@@ -7,6 +7,7 @@ import os
 import subprocess
 import sys
 from ctypes import wintypes
+from typing import NamedTuple
 
 PIPES = "\\\\.\\pipe\\"
 DOCKER_PIPE, PODMAN_PIPE = PIPES + "docker_engine", PIPES + "podman-machine-default"
@@ -166,6 +167,92 @@ def read_secret(name) -> str:
 
 def forget_secret(name):
     _credentials().CredDeleteW(name, GENERIC, 0)
+
+
+# --- Consumo ------------------------------------------------------------------------------
+class _Text(ctypes.Structure):
+    _fields_ = [("length", wintypes.USHORT), ("room", wintypes.USHORT), ("text", ctypes.c_void_p)]
+
+    def __str__(self):
+        return ctypes.wstring_at(self.text, self.length // 2) if self.text else ""
+
+
+class _Process(ctypes.Structure):  # SYSTEM_PROCESS_INFORMATION
+    _fields_ = [("next", wintypes.ULONG), ("threads", wintypes.ULONG), ("private", ctypes.c_int64), ("faults", wintypes.ULONG),
+                ("most_threads", wintypes.ULONG), ("cycles", ctypes.c_uint64), ("created", ctypes.c_int64), ("user", ctypes.c_int64),
+                ("kernel", ctypes.c_int64), ("name", _Text), ("priority", ctypes.c_long), ("pid", ctypes.c_size_t),
+                ("parent", ctypes.c_size_t), ("handles", wintypes.ULONG), ("session", wintypes.ULONG), ("key", ctypes.c_size_t),
+                ("most_virtual", ctypes.c_size_t), ("virtual", ctypes.c_size_t), ("page_faults", wintypes.ULONG),
+                ("most_resident", ctypes.c_size_t), ("resident", ctypes.c_size_t), ("quotas", ctypes.c_size_t * 4),
+                ("pagefile", ctypes.c_size_t), ("most_pagefile", ctypes.c_size_t), ("private_pages", ctypes.c_size_t),
+                ("reads", ctypes.c_int64), ("writes", ctypes.c_int64), ("others", ctypes.c_int64),
+                ("read", ctypes.c_int64), ("written", ctypes.c_int64), ("other", ctypes.c_int64)]
+
+
+class _Memory(ctypes.Structure):  # MEMORYSTATUSEX
+    _fields_ = [("size", wintypes.DWORD), ("percent", wintypes.DWORD), ("total", ctypes.c_uint64), ("free", ctypes.c_uint64),
+                *((name, ctypes.c_uint64) for name in ("page_total", "page_free", "virtual_total", "virtual_free", "extended"))]
+
+
+class Process(NamedTuple):
+    pid: int
+    name: str
+    seconds: float  # de procesador
+    memory: int
+    read: int
+    written: int
+
+
+TICKS = 10_000_000  # Windows cuenta el tiempo de 100 en 100 nanosegundos
+TOO_SMALL = 0xC0000004
+_room = 1 << 20
+
+
+def processes(*names) -> list[Process]:
+    """Los que se llamen así. De una vez y sin abrirlos: los de VirtualBox están protegidos."""
+    global _room
+    ask, used = ctypes.WinDLL("ntdll").NtQuerySystemInformation, wintypes.ULONG()
+    ask.argtypes, ask.restype = [ctypes.c_int, ctypes.c_void_p, wintypes.ULONG, ctypes.c_void_p], wintypes.ULONG
+    while True:
+        buffer = ctypes.create_string_buffer(_room)
+        status = ask(5, buffer, _room, ctypes.byref(used))
+        if status != TOO_SMALL:
+            break
+        _room = max(_room * 2, used.value)
+    found, at = [], ctypes.addressof(buffer)
+    while not status:
+        p = _Process.from_address(at)
+        if str(p.name) in names:
+            found.append(Process(p.pid, str(p.name), (p.user + p.kernel) / TICKS, p.resident, p.read, p.written))
+        if not p.next:
+            break
+        at += p.next
+    return found
+
+
+def command_line(pid) -> str:
+    """Vacía si ya terminó o es de otro usuario."""
+    kernel, ask = ctypes.WinDLL("kernel32"), ctypes.WinDLL("ntdll").NtQueryInformationProcess
+    kernel.OpenProcess.argtypes, kernel.OpenProcess.restype = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD], wintypes.HANDLE
+    kernel.CloseHandle.argtypes = [wintypes.HANDLE]
+    ask.argtypes, ask.restype = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.ULONG, ctypes.c_void_p], wintypes.ULONG
+    handle = kernel.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+    if not handle:
+        return ""
+    try:
+        buffer = ctypes.create_string_buffer(1 << 17)  # la más larga posible mide 64 KiB
+        return "" if ask(handle, 60, buffer, len(buffer), None) else str(_Text.from_buffer(buffer))
+    finally:
+        kernel.CloseHandle(handle)
+
+
+def equipment() -> tuple[float, int, int]:
+    """(segundos de procesador en uso, memoria en uso, memoria total)"""
+    kernel, (idle, system, user) = ctypes.WinDLL("kernel32", use_last_error=True), (ctypes.c_uint64() for _ in range(3))
+    memory = _Memory(size=ctypes.sizeof(_Memory))
+    if not kernel.GetSystemTimes(*map(ctypes.byref, (idle, system, user))) or not kernel.GlobalMemoryStatusEx(ctypes.byref(memory)):
+        raise ctypes.WinError(ctypes.get_last_error())
+    return (system.value + user.value - idle.value) / TICKS, memory.total - memory.free, memory.total  # «system» incluye el reposo
 
 
 # --- Teclado ------------------------------------------------------------------------------

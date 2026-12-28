@@ -174,7 +174,7 @@ comparing the result of `Get-FileHash BoxEmu-*-windows-x64.zip` in PowerShell wi
 - With VNC there is no sound, shared clipboard, USB or file sending.
 - After clicking the display, the Windows key, Alt+Tab, Alt+F4 and similar shortcuts go to the machine. Press Right Ctrl to get them back.
   Ctrl+Alt+Del always stays on your computer: send it from the menu.
-- Docker on another computer through SSH, and the usage of the computer and of VirtualBox machines, are not available.
+- Docker on another computer through SSH is not available.
 - To update, download the new version and replace the folder. Your connections and settings are kept outside it.
 
 ## Proxmox VE

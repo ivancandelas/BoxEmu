@@ -16,6 +16,7 @@ if sys.platform != "win32":
     raise unittest.SkipTest("solo en Windows")
 
 from boxemu import autosnap, containers, external, keycodes, windows
+from boxemu.usage import Meter
 
 
 class PipeTest(unittest.TestCase):
@@ -104,8 +105,93 @@ class VirtualBoxTest(unittest.TestCase):
         host = external.VirtualBoxHost()
         vm = next(v for v in host.list_vms() if v.name.startswith("boxemu-test"))
         self.assertEqual((vm.name, vm.state), (name, external.OFF))
-        host.counters()
+        self.assertEqual(host.counters(), {})
         self.assertTrue(shutil.which(host.window_command(vm.uuid)[0]))
+
+    def test_disk_and_usage(self):
+        """Con espacios y acentos en las rutas. Donde el equipo deja encenderla, también su consumo."""
+        name = f"boxemu-test ñandú {uuid.uuid4().hex[:6]}"
+        run = lambda *args, **more: subprocess.run(["VBoxManage", *args], capture_output=True, text=True, errors="replace", **more)
+        run("createvm", "--name", name, "--ostype", "Linux26_64", "--register", check=True)
+        self.addCleanup(run, "unregistervm", name, "--delete")
+        with tempfile.TemporaryDirectory() as folder:
+            disk = Path(folder) / "disco ñ.vdi"
+            run("createmedium", "disk", "--filename", str(disk), "--size", "16", check=True)
+            run("storagectl", name, "--name", "SATA", "--add", "sata", check=True)
+            run("storageattach", name, "--storagectl", "SATA", "--port", "0", "--device", "0", "--type", "hdd", "--medium", str(disk), check=True)
+            host = external.VirtualBoxHost()
+            vm = next(v for v in host.list_vms() if v.name == name)
+            self.assertIn("disco ñ.vdi", str(vm.blocks))
+            started = run("startvm", name, "--type", "headless", timeout=60)
+            print("\nstartvm:", started.returncode, started.stdout, started.stderr)
+            try:
+                if started.returncode:
+                    self.skipTest("aquí no se puede encender una máquina de VirtualBox")
+                time.sleep(3)
+                self.assertTrue(next(v for v in host.list_vms() if v.name == name).active)
+                for p in windows.processes("VBoxHeadless.exe", "VirtualBoxVM.exe"):
+                    print(p, windows.command_line(p.pid))
+                first = host.counters()[vm.uuid]
+                time.sleep(3)
+                second = host.counters()[vm.uuid]
+                print(first, second)
+                self.assertGreater(second.cpu, first.cpu)
+                self.assertGreater(second.memory, 2**20)
+            finally:
+                run("controlvm", name, "poweroff")
+                time.sleep(2)
+                run("storageattach", name, "--storagectl", "SATA", "--port", "0", "--device", "0", "--type", "hdd", "--medium", "none")
+                run("closemedium", "disk", str(disk))
+
+
+class UsageTest(unittest.TestCase):
+    def test_equipment(self):
+        import ctypes
+        meter = Meter()
+        first = meter.equipment()
+        installed = ctypes.c_uint64()
+        ctypes.WinDLL("kernel32").GetPhysicallyInstalledSystemMemory(ctypes.byref(installed))
+        self.assertIsNone(first.cpu)
+        self.assertTrue(0 < first.memory < first.memory_total)
+        if installed.value:
+            self.assertAlmostEqual(first.memory_total / 2**10 / installed.value, 1, delta=0.15)
+        until = time.monotonic() + 2
+        while time.monotonic() < until:  # un procesador entero
+            pass
+        cpu = meter.equipment().cpu
+        self.assertTrue(70 / os.cpu_count() <= cpu <= 100, cpu)
+
+    def test_machine_process(self):
+        """Un proceso de verdad que se llama como los de VirtualBox: consumo, disco y a qué máquina pertenece."""
+        found, other = str(uuid.uuid4()), str(uuid.uuid4())
+        code = "import sys,time\nopen(sys.argv[1],'wb').write(bytes(3000000))\nx=bytearray(80<<20)\nx[::4096]=b'1'*len(x[::4096])\n" \
+               "t=time.monotonic()+20\nwhile time.monotonic()<t: pass"
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(sys.base_prefix)
+            for file in (*base.glob("*.dll"), base / "python.exe"):
+                shutil.copy(file, Path(folder) / ("VBoxHeadless.exe" if file.name == "python.exe" else file.name))
+            runs = [subprocess.Popen([f"{folder}\\VBoxHeadless.exe", "-c", code, f"{folder}\\{n}.bin", "--startvm", found],
+                                     env={**os.environ, "PYTHONHOME": str(base)}) for n in range(2)]
+            try:
+                host = external.VirtualBoxHost()
+                host._cache = {found: ("on",), other: ("on",)}
+                meter = Meter()
+                time.sleep(3)
+                self.assertEqual({p.pid for p in windows.processes("VBoxHeadless.exe")}, {r.pid for r in runs})
+                self.assertIn(found, windows.command_line(runs[0].pid))
+                meter.read(host)
+                time.sleep(2)
+                loads = meter.read(host)
+                self.assertEqual(list(loads), [(host.uri, found)])  # los dos procesos, sumados
+                load, counted = loads[host.uri, found], host.counters()[found]
+                self.assertTrue(100 / os.cpu_count() <= load.cpu <= 100, load)
+                self.assertTrue(160 * 2**20 <= load.memory < 400 * 2**20, load)
+                self.assertGreaterEqual(counted.disk[1], 6_000_000)
+            finally:
+                for r in runs:
+                    r.kill()
+                    r.wait()
+        self.assertEqual((windows.command_line(runs[0].pid), host.counters()), ("", {}))
 
 
 class WindowTest(unittest.TestCase):

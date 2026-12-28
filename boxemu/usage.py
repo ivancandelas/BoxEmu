@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 import shutil
+import sys
 import time
 from collections import deque
 from dataclasses import dataclass
@@ -51,6 +52,21 @@ def process_load(pid, proc="/proc") -> Counters | None:
         return load  # de otro usuario: eso no se deja leer
 
 
+def _equipment(proc) -> tuple[float, int, int]:
+    """(segundos de procesador en uso, memoria en uso, memoria total)"""
+    first = Path(proc, "stat").read_text().splitlines()[0].split()[1:9]
+    memory = dict(line.split(":") for line in Path(proc, "meminfo").read_text().splitlines())
+    ticks = [int(n) for n in first]
+    busy = (sum(ticks) - ticks[3] - ticks[4]) / os.sysconf("SC_CLK_TCK")  # sin reposo ni espera de disco
+    total, free = (int(memory[k].split()[0]) * 1024 for k in ("MemTotal", "MemAvailable"))
+    return busy, total - free, total
+
+
+def _windows_equipment() -> tuple[float, int, int]:
+    from .windows import equipment
+    return equipment()
+
+
 class Meter:
     """Convierte contadores acumulados en porcentajes, comparando con la lectura anterior."""
 
@@ -87,18 +103,13 @@ class Meter:
         return found
 
     def equipment(self, proc="/proc", folder=None) -> Equipment | None:
-        """None donde no hay /proc: ahí no se muestra el consumo del equipo."""
+        """None donde no se sabe: ahí no se muestra el consumo del equipo."""
         try:
-            first = Path(proc, "stat").read_text().splitlines()[0].split()[1:9]
-            memory = dict(line.split(":") for line in Path(proc, "meminfo").read_text().splitlines())
+            busy, used, total = _windows_equipment() if sys.platform == "win32" else _equipment(proc)
         except (OSError, IndexError, ValueError):
             return None
-        ticks = [int(n) for n in first]
-        busy = (sum(ticks) - ticks[3] - ticks[4]) / os.sysconf("SC_CLK_TCK")  # sin reposo ni espera de disco
-        total, free = (int(memory[k].split()[0]) * 1024 for k in ("MemTotal", "MemAvailable"))
         disk = shutil.disk_usage(folder or Path.home())
-        return Equipment(self._percent(("", ""), busy, os.cpu_count() or 1), total - free, total,
-                         disk.used, disk.total)
+        return Equipment(self._percent(("", ""), busy, os.cpu_count() or 1), used, total, disk.used, disk.total)
 
 
 class History:

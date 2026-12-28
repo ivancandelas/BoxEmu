@@ -12,6 +12,7 @@ import shutil
 import signal
 import socket
 import subprocess
+import sys
 import tempfile
 import threading
 from dataclasses import dataclass
@@ -113,7 +114,7 @@ def describe_vbox(uri, data: dict[str, str]) -> External:
     disks = []
     for key, value in data.items():
         if (m := re.fullmatch(r"(.+)-(\d+)-(\d+)", key)) and value not in ("none", "emptydrive") \
-                and "/" in value and not m[1].endswith(("ImageUUID", "nonrotational", "discard")):
+                and ("/" in value or "\\" in value) and not m[1].endswith(("ImageUUID", "nonrotational", "discard")):
             disks.append((f"{m[1]} {m[2]}", Path(value).name))
     nics = [(tr("Adapter {n}", n=n), _NICS.get(data[f"nic{n}"], data[f"nic{n}"]))
             for n in range(1, 9) if data.get(f"nic{n}", "none") != "none"]
@@ -281,6 +282,18 @@ class VirtualBoxHost(ExternalHost):
     def _pids(self):
         known = {u for u, v in self._cache.items() if v[0]}
         return {a: pid for pid, args in self._processes("VBoxHeadless", "VirtualBoxVM") for a in args if a in known}
+
+    def counters(self):
+        if sys.platform != "win32":
+            return super().counters()
+        from . import windows
+        found = {}
+        for p in windows.processes("VBoxHeadless.exe", "VirtualBoxVM.exe"):  # cada máquina tiene varios
+            line = windows.command_line(p.pid)
+            for uuid in (u for u, v in self._cache.items() if v[0] and u in line):
+                old = found.get(uuid) or Counters(0, 0, (0, 0))
+                found[uuid] = Counters(old.cpu + p.seconds, old.memory + p.memory, (old.disk[0] + p.read, old.disk[1] + p.written))
+        return found
 
     def pin_cpus(self, uuid, cpus):
         found = [pid for pid, args in self._processes("VBoxHeadless", "VirtualBoxVM", "VirtualBox")
