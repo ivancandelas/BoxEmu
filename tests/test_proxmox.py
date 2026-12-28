@@ -952,7 +952,8 @@ class DialogTest(ProxmoxCase):
         port = self.server.server_port
         self.assertEqual(rows()[0], [f"Proxmox — 127.0.0.1:{port}", "Conectada (2)", f"ana@pve!app — 127.0.0.1:{port}"])
         self.assertEqual([listed.buttons[k].isEnabled() for k in ("edit", "check", "remove")], [True] * 3)
-        new = make_uri(f"localhost:{port}", "ana@pve!app")
+        moved = self.serve().server_port  # el mismo servidor, con otra dirección
+        new = make_uri(f"127.0.0.1:{moved}", "ana@pve!app")
 
         def answer(server, secret, refused=""):
             """Rellena la ventana cuando se abra, y espera a que acepte o diga por qué no."""
@@ -972,7 +973,7 @@ class DialogTest(ProxmoxCase):
             return seen[0]
         self.assertEqual(answer(f"127.0.0.1:{port}", "malo", "no aceptó"), (f"127.0.0.1:{port}", "ana@pve!app", "", False))
         self.assertEqual((list(window.hosts), self.keyring.kept), ([self.uri, "test:///default"], {self.uri: SECRET}))
-        answer(f"localhost:{port}", "")  # misma huella y secreto: no se vuelve a preguntar nada
+        answer(f"127.0.0.1:{moved}", "")  # misma huella y secreto: no se vuelve a preguntar nada
         self.assertEqual((list(window.hosts), window.tree.indexOfTopLevelItem(window.groups[new])), ([new, "test:///default"], window.tree.indexOfTopLevelItem(
             window.groups["test:///default"]) - 1))
         self.assertTrue(wait(lambda: (new, "100") in window.items and rows()[0][1] == "Conectada (2)"))
