@@ -15,7 +15,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: propias, modules: tests.test_windows tests.test_vnc tests.test_autosnap tests.test_i18n tests.test_system_check}
+          - {name: propias, modules: tests.test_windows, platform: windows}  # en el escritorio, para ver las tipografías
+          - {name: virtualbox, modules: tests.test_windows.VirtualBoxTest, install: virtualbox}
+          - {name: comunes, modules: tests.test_vnc tests.test_autosnap tests.test_i18n tests.test_system_check}
           - {name: proxmox-pantalla, modules: tests.test_proxmox.ScreenTest}
           - {name: proxmox-ventanas, modules: tests.test_proxmox.DialogTest}
           - {name: proxmox, modules: tests.test_proxmox.ConnectionTest tests.test_proxmox.GuestTest tests.test_proxmox.ActionTest tests.test_proxmox.SetupTest tests.test_proxmox.ManageTest}
@@ -28,9 +30,12 @@ jobs:
           cache-dependency-path: packaging/requirements-windows.txt
       - run: pip install -r packaging/requirements-windows.txt
       - run: mkdir shots
+      - if: matrix.install
+        run: choco install -y --no-progress ${{ matrix.install }}
       - run: python -m unittest -v ${{ matrix.modules }}
         env:
           BOXEMU_SHOTS: shots
+          QT_QPA_PLATFORM: ${{ matrix.platform || 'offscreen' }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:

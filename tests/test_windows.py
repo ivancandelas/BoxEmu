@@ -1,8 +1,11 @@
 """Lo propio de Windows: solo corre ahí."""
 import os
+import shutil
+import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 import uuid
 from pathlib import Path
@@ -11,7 +14,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 if sys.platform != "win32":
     raise unittest.SkipTest("solo en Windows")
 
-from boxemu import autosnap, containers, keycodes, windows
+from boxemu import autosnap, containers, external, keycodes, windows
 
 
 class PipeTest(unittest.TestCase):
@@ -90,6 +93,20 @@ class SystemTest(unittest.TestCase):
             self.assertTrue(plans.of(("a", "b")))
 
 
+@unittest.skipUnless(shutil.which("VBoxManage"), "sin VirtualBox")
+class VirtualBoxTest(unittest.TestCase):
+    def test_real_machine(self):
+        name = f"boxemu-test ñandú {uuid.uuid4().hex[:6]}"
+        subprocess.run(["VBoxManage", "createvm", "--name", name, "--ostype", "Linux26_64", "--register"], check=True, capture_output=True)
+        self.addCleanup(subprocess.run, ["VBoxManage", "unregistervm", name, "--delete"], capture_output=True)
+        self.assertIn(external.VBOX, external.available())
+        host = external.VirtualBoxHost()
+        vm = next(v for v in host.list_vms() if v.name.startswith("boxemu-test"))
+        self.assertEqual((vm.name, vm.state), (name, external.OFF))
+        host.counters()
+        self.assertTrue(shutil.which(host.window_command(vm.uuid)[0]))
+
+
 class WindowTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -109,13 +126,16 @@ class WindowTest(unittest.TestCase):
     def test_connections(self):
         from boxemu.ui.main_window import MainWindow
         from boxemu.ui.wizard import ON_WINDOWS, PROXMOX, ConnectionDialog
-        window = MainWindow([])
+        window = MainWindow([containers.DOCKER] if windows.pipe_exists(windows.DOCKER_PIPE) else [])
         self.addCleanup(window.close)
         window.show()
         dialog = ConnectionDialog(window)
         kinds = [dialog.kind.itemData(n) for n in range(dialog.kind.count())]
         self.assertEqual((sorted(kinds), dialog.kind.currentData()), (sorted(ON_WINDOWS), PROXMOX))
-        self.app.processEvents()
+        until = time.monotonic() + 5
+        while time.monotonic() < until:  # deja llegar la respuesta de Docker
+            self.app.processEvents()
+            time.sleep(0.02)
         if folder := os.environ.get("BOXEMU_SHOTS"):
             window.grab().save(f"{folder}/principal.png")
             dialog.grab().save(f"{folder}/conexion.png")

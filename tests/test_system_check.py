@@ -135,7 +135,7 @@ class SystemCheckTest(unittest.TestCase):
         self.assertFalse(check("docker", sock).command)
         self.assertEqual(check("docker", sock, "docker").fix, "sudo apt install docker.io")
         self.assertIn("systemctl", check("docker", sock, "/var/run/docker.sock").fix)
-        podman = f"w:/run/user/{os.getuid()}/podman/podman.sock"
+        podman = f"w:/run/user/{sc.Probe().user_id()}/podman/podman.sock"
         self.assertIn("--user", check("podman", podman).fix)
         socks = "w:/var/lib/incus/unix.socket", "w:/var/lib/incus/unix.socket.user"
         self.assertEqual(check("incus", socks[0]).status, sc.OK)  # basta el de cada usuario
