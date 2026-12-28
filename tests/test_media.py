@@ -73,6 +73,29 @@ class MediaTest(unittest.TestCase):
         self.assertEqual(items[0].used_by, ("suelta",))
 
 
+class ApartTest(unittest.TestCase):
+    def test_remote_disks_are_not_local_files(self):
+        """Dos servidores pueden tener discos con el mismo nombre, y ninguno tiene que ver con los archivos de aquí."""
+        key = "pve|local-lvm:vm-1-disk-0"
+        one, two = (FakeHost(f"proxmox://a@pve!b@{n}:8006", Medium(DISK, f"proxmox://a@pve!b@{n}:8006", key, "vm-1-disk-0", "local-lvm", 1)) for n in "xy")
+        items, _ = media.collect([one, two])
+        self.assertEqual([(m.uri, m.id) for m in items], [(one.uri, key), (two.uri, key)])
+        down = FakeHost("a", broken=True)  # lo de aquí no impide borrar lo de allá, ni al revés
+        self.assertEqual((media.delete([one, two, down], [items[1]]), one.deleted, two.deleted), ([], [], [key]))
+        broken = FakeHost(one.uri, broken=True)
+        self.assertEqual(media.delete([broken, FakeHost("a", A)], [A]), [])
+
+    def test_virtualbox_deletes_its_own(self):
+        """Un disco registrado en VirtualBox que está en una carpeta de libvirt lo borra VirtualBox."""
+        libvirt, vbox = FakeHost("a", A), FakeHost("vbox:///user", replace(A, uri="vbox:///user"))
+        items, _ = media.collect([libvirt, vbox])
+        self.assertEqual([m.uri for m in items], ["vbox:///user"])
+
+    def test_blocked(self):
+        host = FakeHost("vbox:///user", replace(A, uri="vbox:///user", blocked="no se abre"))
+        self.assertEqual((media.delete([host], host.items), host.deleted), (["x: no se abre"], []))
+
+
 class HubTest(unittest.TestCase):
     def test_search(self):
         found = hub.parse_search([{"name": "otro/nginx", "star_count": 900}, {"name": "nginx", "is_official": True}])

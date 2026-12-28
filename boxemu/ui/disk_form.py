@@ -530,6 +530,87 @@ class FolderPicker(FilePicker):
             self.edit.setText(path)
 
 
+class OutsideDiskForm(_Form):
+    """Disco nuevo en VirtualBox o en Proxmox, o agrandar uno: edit es su Medium."""
+
+    def __init__(self, parent, host, label, edit=None):
+        super().__init__(parent, tr("Edit “{name}”", name=edit.name) if edit else tr("New disk"), [(host, label)], tr("Save") if edit else tr("Create"))
+        self.edit, self._vbox, self._known, self._problem = edit, host.disk_form == "vbox", None, ""
+        self.size, self.full, self.vm = QSpinBox(minimum=1, maximum=65536, value=20), QCheckBox(tr("Reserve all the space now")), QComboBox()
+        self.folder, self.store, self.mount = FolderPicker(), QComboBox(), QLineEdit("/mnt/data")
+        help = QLabel(tr("It can only grow. Afterwards, enlarge the partition inside the guest system."), wordWrap=True, textFormat=Qt.PlainText)
+        for label, widget in ((tr("Name:"), self.name), (tr("Maximum size (GB):"), self.size), ("", self.full), ("", help), (tr("Save in:"), self.folder),
+                              (tr("Connect to machine:"), self.vm), (tr("Save it in:"), self.store), (tr("Path in the container:"), self.mount)):
+            self.form.addRow(label, widget)
+        self._finish()
+        for widget, shown in ((self.name, edit or self._vbox), (self.full, self._vbox and not edit), (help, edit), (self.folder, self._vbox and not edit),
+                              (self.vm, not edit), (self.store, not self._vbox and not edit), (self.mount, False)):
+            self.form.setRowVisible(widget, bool(shown))
+        if edit:
+            self._gib = -(-edit.capacity // 2**30)
+            self.name.setText(edit.name)
+            self.name.setEnabled(False)
+            self.size.setRange(self._gib, max(65536, self._gib))
+            self.size.setValue(self._gib)
+        self.vm.currentIndexChanged.connect(self._machine)
+        self.size.valueChanged.connect(self._sync)
+        self.store.currentIndexChanged.connect(self._sync)
+        for field in (self.mount, self.folder.edit):
+            field.textChanged.connect(self._sync)
+        self._sync()
+        if not edit:
+            run_async(host.disk_targets, self._found, self._failed)
+
+    def _failed(self, exc):
+        self._problem = explain(exc)
+        self._sync()
+
+    def _found(self, known):
+        vms, self._known = known
+        if self._vbox:
+            self.folder.edit.setText(self._known)
+            self.vm.addItem(tr("None for now"), None)
+        for vm in sorted(vms, key=lambda v: v.name.lower()):
+            self.vm.addItem(vm.name, vm)
+        self._machine()
+
+    def _machine(self, *_):
+        vm = self.vm.currentData()
+        if not self._vbox and vm:
+            self.store.clear()
+            for s in self._known.get(vm.node, ()):
+                if ("rootdir" if vm.container else "images") in s.content:
+                    self.store.addItem(tr("{pool} ({free} GB free)", pool=s.name, free=s.free // 2**30), s)
+            self.form.setRowVisible(self.mount, vm.container)
+        self._sync()
+
+    def _sync(self, *_):
+        if self.edit:
+            return self._tell("", self.size.value() > self._gib)
+        if self._known is None:
+            return self._tell(self._problem or tr("Querying…"), False)
+        if self._vbox:
+            folder = self.folder.edit.text().strip()
+            return self._tell("" if os.path.isdir(folder) else tr("Choose the folder."), bool(self.name.text().strip()) and os.path.isdir(folder))
+        vm, store = self.vm.currentData(), self.store.currentData()
+        if not vm:
+            return self._tell(tr("In Proxmox each disk belongs to a machine, and there is none this token can change."), False)
+        if not store:
+            return self._tell(tr("There is no storage for its disks."), False)
+        free = store.free // 2**30
+        self._tell(tr("Only {free_disk} GB are free: the disk will not be able to fill up.", free_disk=free) if self.size.value() > free else "",
+                   not vm.container or self.mount.text().strip().startswith("/"))
+
+    def values(self) -> dict:
+        """Los argumentos de new_disk."""
+        vm, store = self.vm.currentData(), self.store.currentData()
+        if self._vbox:
+            return {"folder": self.folder.edit.text().strip(), "name": self.name.text().strip(), "gib": self.size.value(), "full": self.full.isChecked(),
+                    "uuid": vm.uuid if vm else ""}
+        return {"uuid": vm.uuid, "storage": store.name, "gib": self.size.value(), "mount": self.mount.text().strip() if vm.container else "",
+                "qcow2": store.folder and not vm.container}
+
+
 class RestoreForm(_Form):
     """taken: {(uri, volumen)} que ya existen."""
 

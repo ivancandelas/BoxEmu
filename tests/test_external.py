@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest import mock
 
 from boxemu.backend import CRASHED, OFF, PAUSED, RUNNING, SAVED, BackendError, read_tail
-from boxemu.external import (LOOSE, LooseQemuHost, VirtualBoxHost, describe_qemu, describe_vbox, is_loose_qemu,
+from boxemu.external import (LOOSE, free_port, parse_mediums, LooseQemuHost, VirtualBoxHost, describe_qemu, describe_vbox, is_loose_qemu,
                              parse_vbox)
 
 INFO = r'''name="Con \"comillas\" = ñ"
@@ -41,6 +41,49 @@ elif sys.argv[1] == "showvminfo": print(info.replace("poweroff", state))
 elif sys.argv[1] == "startvm":
     print("VBoxManage: error: fallo VERR_VMX_IN_VMX_ROOT_MODE", file=sys.stderr); sys.exit(1)
 '''
+
+
+A, B, C, D = (f"{n * 8}-7db3-402e-8e75-10f19c4f6cb2" for n in "abcd")
+HDDS = f"""UUID:           {A}
+Parent UUID:    base
+State:          created
+Type:           normal (base)
+Location:       /discos/Win: 10/uno.vdi
+Storage format: VDI
+Format variant: dynamic default
+Capacity:       2048 MBytes
+Size on disk:   100 MBytes
+Encryption:     disabled
+Property:       AllocationBlockSize=1048576
+In use by VMs:  Casa (vieja) (UUID: {A}) [antes (UUID: {B})]
+                Otra (UUID: {C})
+Child UUIDs:    {B}
+
+UUID:           {B}
+Parent UUID:    {A}
+State:          created
+Location:       /discos/Snapshots/x.vdi
+Storage format: VDI
+Capacity:       2048 MBytes
+Size on disk:   50 MBytes
+
+UUID:           {C}
+Parent UUID:    base
+State:          inaccessible
+Access Error:   Could not open the medium '/usb/dos.vdi'.
+VD: error VERR_PATH_NOT_FOUND opening image file
+Location:       /usb/dos.vdi
+Storage format: VDI
+Capacity:       0 MBytes
+
+UUID:           {D}
+Parent UUID:    base
+State:          created
+Location:       /discos/tres.vmdk
+Storage format: VMDK
+Capacity:       1024 MBytes
+Size on disk:   3 MBytes
+"""
 
 
 class LogTest(unittest.TestCase):
@@ -84,6 +127,38 @@ class ExternalTest(unittest.TestCase):
                 self.assertEqual(host.get(uuid).state, RUNNING)
                 (folder / "state").write_text("saved")
                 self.assertEqual(host.get(uuid).state, SAVED)
+
+    def test_vbox_disks(self):
+        self.assertEqual(len(parse_mediums(HDDS)), 4)
+        host, ran = VirtualBoxHost(), []
+
+        def run(*args, timeout=60):
+            ran.append(args)
+            return HDDS if args[:2] == ("list", "hdds") else ""
+        with mock.patch.object(host, "_run", run), mock.patch.object(os.path, "isabs", lambda p: str(p).startswith("/")):
+            one, two, three = host.media()
+            self.assertEqual((one.used_by, one.size >> 20, one.capacity >> 20, one.grows, one.blocked, one.name),
+                             (("Casa (vieja)", "Otra"), 150, 2048, False, "", "uno.vdi"))
+            self.assertEqual((two.size, two.capacity, two.grows, bool(two.blocked), two.used_by), (-1, 0, False, True, ()))
+            self.assertEqual((three.used_by, three.blocked, three.grows), ((), "", False))
+            for path in (one.id, two.id, "/no/existe.vdi"):
+                with self.assertRaises(BackendError):
+                    host.delete_medium("disk", path)
+            with self.assertRaisesRegex(BackendError, "instantáneas"):
+                host.resize_disk(one.id, 5)
+            self.assertFalse([a for a in ran if a[0] != "list"])
+            host.delete_medium("disk", three.id)
+            self.assertEqual(ran[-1], ("closemedium", "disk", D, "--delete"))
+
+    def test_vbox_free_port(self):
+        ide = {"storagecontrollername0": "IDE", "storagecontrollertype0": "PIIX4", "storagecontrollerportcount0": "2", "storagecontrollermaxportcount0": "2",
+               "IDE-0-0": "/a.vdi", "IDE-0-1": "none", "IDE-1-0": "none"}
+        sata = {"storagecontrollername1": "SATA-1", "storagecontrollertype1": "IntelAhci", "storagecontrollerportcount1": "1",
+                "storagecontrollermaxportcount1": "30", "SATA-1-0-0": "/b.vdi"}
+        self.assertEqual(free_port(ide), ("IDE", 0, 1, 0))
+        self.assertEqual(free_port(ide | sata), ("SATA-1", 1, 0, 2))
+        self.assertEqual(free_port(ide | sata | {"SATA-1-0-0": "none"}), ("SATA-1", 0, 0, 0))
+        self.assertIsNone(free_port({"storagecontrollername0": "Floppy", "storagecontrollertype0": "I82078", "Floppy-0-0": "none"}))
 
     def test_describe_qemu(self):
         vm = describe_qemu(LOOSE, "1-2", "/usr/bin/qemu-system-aarch64", [

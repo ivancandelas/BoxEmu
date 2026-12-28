@@ -14,9 +14,9 @@ from ..backend import SESSION_POOL, explain
 from ..i18n import tr, trn
 from ..media import DISK, IMAGE, ISO, PLACE, VOLUME
 from ..storage import STOPPED
-from .disk_form import CopyForm, DiskForm, ImportForm, IsoForm, PlaceForm, RestoreForm, VolumeForm, short
+from .disk_form import CopyForm, DiskForm, ImportForm, IsoForm, OutsideDiskForm, PlaceForm, RestoreForm, VolumeForm, short
 from .hub_dialog import HubDialog, bytes_text
-from .icons import icon
+from .icons import engine_icon, icon
 from .tasks import on_ui, run_async
 
 TABS = ((DISK, "storage", tr("Disks")), (ISO, "cd", tr("Optical discs (ISO)")),
@@ -181,11 +181,11 @@ class MediaDialog(QDialog):
                     m, inside = self._weigh(m, items)
                 row = _Item([m.name, "", bytes_text(m.capacity) if m.capacity else tr("Stopped") if m.format == STOPPED else "", inside,
                              f"{short(m.place)} — {self.label(m.uri)}"] if kind == PLACE else [m.name, "", bytes_text(m.capacity) if m.capacity else "",
-                             ", ".join(m.used_by) or tr("Nobody"), f"{m.place} — {self.label(m.uri)}"
+                             ", ".join(m.used_by) or (tr("Nobody (disconnected from “{name}”)", name=m.spare) if m.spare else tr("Nobody")), f"{m.place} — {self.label(m.uri)}"
                              if m.kind in (DISK, ISO) else m.place])
                 self._set_size(row, m)
                 row.setData(2, Qt.UserRole + 1, m.capacity)
-                row.setToolTip(0, m.place if kind == PLACE else m.id)
+                row.setToolTip(0, m.place if kind == PLACE else "\n".join(filter(None, (m.id.partition("|")[2] or m.id, m.blocked))))
                 row.setToolTip(3, ", ".join(m.used_by))
                 tree.addTopLevelItem(row)
                 row.setSelected(m.key == self._made if made else m.key in chosen)
@@ -238,21 +238,24 @@ class MediaDialog(QDialog):
         creates = any(getattr(h, "can_create", False) for h in self.hosts)
         stopped = bool(one) and one.format == STOPPED
         own = kind == PLACE and one and one.name == SESSION_POOL and host.session  # se crea sola al usarla
-        able = {"new": creates, "add": creates, "import": creates, "edit": one and (kind != ISO or free), "copy": one,
-                "vm": one and (kind == ISO or free and getattr(host, "can_import", False)), "folder": one and getattr(host, "local", False),
+        files = kind != DISK or getattr(host, "can_create", False)  # lo demás aún no se hace en VirtualBox ni en Proxmox
+        outside = one and kind == DISK and hasattr(host, "disk_form")
+        able = {"new": creates or any(hasattr(h, "disk_form") for h in self.hosts), "add": creates, "import": creates,
+                "edit": one.grows and not one.blocked if outside else one and files and (kind != ISO or free), "copy": one and files,
+                "vm": one and (kind == ISO or free and getattr(host, "can_import", False)), "folder": one and getattr(host, "local", False) and not one.blocked,
                 "hub": any(hasattr(h, "search") for h in self.hosts), "build": self._engines(), "volume": self._engines(), "restore": self._engines(),
                 "load": self._engines(), "upload": one, "tag": one, "pull": named, "save": one, "browse": one, "backup": one, "container": named,
-                "unplug": one and one.used_by, "compact": one and one.format in ("qcow2", "raw"), "empty": one,
+                "unplug": one and files and one.used_by, "compact": one and files and one.format in ("qcow2", "raw"), "empty": one,
                 "place_new": creates, "place_edit": one and not own, "content": one and not stopped, "place_start": stopped,
-                "refresh": one and not stopped, "delete": one and not own if kind == PLACE else chosen and not any(m.used_by for m in chosen)}
+                "refresh": one and not stopped, "delete": one and not own if kind == PLACE else chosen and not any(m.used_by or m.blocked for m in chosen)}
         for (k, key), button in self.buttons.items():
             if k == kind:
                 button.setEnabled(not self.busy and bool(able[key]))
         self.buttons[kind, "delete"].setToolTip(tr("BoxEmu needs it: it is where it keeps your machines.") if own else tr("A machine or container is using it.")
-                                                if any(m.used_by for m in chosen) else "")
+                                                if any(m.used_by for m in chosen) else next((m.blocked for m in chosen if m.blocked), ""))
         if not self.busy and not self.problems:
             total = bytes_text(sum(max(0, m.size) for m in chosen))
-            self.status.setText(tr("Selected: {chosen}, {total}", chosen=len(chosen), total=total) if chosen else "")
+            self.status.setText(one.blocked if one and one.blocked else tr("Selected: {chosen}, {total}", chosen=len(chosen), total=total) if chosen else "")
             if kind == PLACE:
                 same = [m.name for m in self._items(PLACE) if one and one.drive and m.drive == one.drive and m.key != one.key and m.place != one.place]
                 self.status.setText(tr("On the same drive, so they share the free space: {names}", names=", ".join([one.name, *dict.fromkeys(
@@ -288,7 +291,8 @@ class MediaDialog(QDialog):
         box = QMessageBox(QMessageBox.Warning, tr("Delete"), tr("Delete “{name}”?", name=names[0])
                           if len(names) == 1 else trn("Delete this {count} item?", "Delete these {count} items?",
                                                       len(names)), parent=self)
-        box.setInformativeText((text + "\n\n" if len(names) > 1 else "") + WARN[kind])
+        spare = "\n".join(tr("“{disk}” is disconnected, but “{name}” still keeps it.", disk=m.name, name=m.spare) for m in chosen[:12] if m.spare)
+        box.setInformativeText((text + "\n\n" if len(names) > 1 else "") + (spare + "\n\n" if spare else "") + WARN[kind])
         remove = box.addButton(tr("Delete"), QMessageBox.DestructiveRole)
         box.setDefaultButton(box.addButton(tr("Cancel"), QMessageBox.RejectRole))
         box.exec()
@@ -335,6 +339,33 @@ class MediaDialog(QDialog):
         form.open()
 
     def _new_disk(self):
+        """VirtualBox y Proxmox piden otras cosas: si hay varios sitios, primero se elige."""
+        outside = [h for h in self.hosts if hasattr(h, "disk_form")]
+        own = any(getattr(h, "can_create", False) for h in self.hosts)
+        if len(outside) + own == 1:
+            return self._new_outside(outside[0]) if outside else self._new_own_disk()
+        menu = QMenu(self)
+        if own:
+            menu.addAction(icon("system"), "KVM / QEMU", self._new_own_disk)
+        for host in outside:
+            menu.addAction(engine_icon(host.uri), self.label(host.uri), lambda h=host: self._new_outside(h))
+        menu.popup(self.buttons[DISK, "new"].mapToGlobal(self.buttons[DISK, "new"].rect().bottomLeft()))
+
+    def _new_outside(self, host):
+        form = OutsideDiskForm(self, host, self.label(host.uri))
+
+        def created(key):
+            self._made = DISK, host.uri, key
+            self.reload()
+        form.accepted.connect(lambda: self._work(tr("Creating…"), lambda spec=form.values(): host.new_disk(**spec), created))
+        form.open()
+
+    def _grow_outside(self, m, host):
+        form = OutsideDiskForm(self, host, self.label(m.uri), m)
+        form.accepted.connect(lambda: self._work(tr("Saving…"), lambda gib=form.size.value(): host.resize_disk(m.id, gib), lambda _: self.reload()))
+        form.open()
+
+    def _new_own_disk(self):
         form = DiskForm(self, [(h, self.label(h.uri)) for h in self.hosts if getattr(h, "can_create", False)],
                         {(m.uri, m.place, m.name) for m in self._items(DISK)})
 
@@ -620,6 +651,8 @@ class MediaDialog(QDialog):
     def _edit(self):
         m = self.selected()[0]
         host = next(h for h in self.hosts if h.uri == m.uri)
+        if hasattr(host, "disk_form"):
+            return self._grow_outside(m, host)
         form = DiskForm(self, [(host, self.label(m.uri))], {(o.uri, o.place, o.name) for o in self._items(DISK)}, m)
 
         def save():

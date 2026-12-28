@@ -15,7 +15,8 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 if sys.platform != "win32":
     raise unittest.SkipTest("solo en Windows")
 
-from boxemu import autosnap, containers, external, keycodes, windows
+from boxemu import autosnap, containers, external, keycodes, media, windows
+from boxemu.backend import BackendError
 from boxemu.usage import Meter
 
 
@@ -107,6 +108,35 @@ class VirtualBoxTest(unittest.TestCase):
         self.assertEqual((vm.name, vm.state), (name, external.OFF))
         self.assertEqual(host.counters(), {})
         self.assertTrue(shutil.which(host.window_command(vm.uuid)[0]))
+
+    def test_disks(self):
+        """Crear, conectar, ampliar y borrar, con acentos, y lo que no se debe borrar."""
+        name = f"boxemu-test ñandú {uuid.uuid4().hex[:6]}"
+        run = lambda *args: subprocess.run(["VBoxManage", *args], check=True, capture_output=True)
+        run("createvm", "--name", name, "--ostype", "Linux26_64", "--register")
+        self.addCleanup(subprocess.run, ["VBoxManage", "unregistervm", name, "--delete"], capture_output=True)
+        run("storagectl", name, "--name", "SATA", "--add", "sata", "--portcount", "1")
+        host = external.VirtualBoxHost()
+        vms, usual = host.disk_targets()
+        self.assertTrue(Path(usual).is_absolute(), usual)
+        with tempfile.TemporaryDirectory() as folder:
+            folder = os.path.realpath(folder)
+            used = host.new_disk(folder, "usado ñ", 1, uuid=next(v.uuid for v in vms if v.name == name))
+            loose = host.new_disk(folder, "suelto", 1)
+            try:
+                found = lambda: {m.id: m for m in host.media()}
+                self.assertEqual((found()[used].used_by, found()[loose].used_by), ((name,), ()))
+                self.assertIn(name, host.disk_users()[os.path.realpath(used)])
+                with self.assertRaises(BackendError):
+                    host.delete_medium("disk", used)
+                host.resize_disk(used, 2)
+                self.assertEqual(found()[used].capacity, 2 * 2**30)
+                self.assertEqual(media.delete([host], [found()[loose]]), [])
+                self.assertFalse(Path(loose).exists())
+                self.assertTrue(Path(used).exists())
+            finally:
+                run("storageattach", name, "--storagectl", "SATA", "--port", "0", "--device", "0", "--type", "hdd", "--medium", "none")
+                host.delete_medium("disk", used)
 
     def test_disk_and_usage(self):
         """Con espacios y acentos en las rutas. Donde el equipo deja encenderla, también su consumo."""

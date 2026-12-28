@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 12:03-0600\n"
+"POT-Creation-Date: 2026-12-28 13:16-0600\n"
 "Language: pl\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -994,6 +994,28 @@ msgstr "Moduł VirtualBox nie jest załadowany. Spróbuj „sudo /sbin/vboxconfi
 msgid "VirtualBox returned an error."
 msgstr "VirtualBox zwrócił błąd."
 
+msgid "Its file cannot be opened. If it is on an external drive, connect it."
+msgstr "Nie można otworzyć pliku. Jeśli jest na dysku zewnętrznym, podłącz go."
+
+msgid "The disk no longer exists."
+msgstr "Dysk już nie istnieje."
+
+msgid "A machine or container is using it."
+msgstr "Korzysta z tego maszyna lub kontener."
+
+msgid "Its machine has snapshots: delete them before enlarging the disk."
+msgstr "Maszyna ma migawki: usuń je przed powiększeniem dysku."
+
+#, python-brace-format
+msgid "“{name}” has to be shut down first."
+msgstr "Najpierw trzeba wyłączyć „{name}”."
+
+msgid "There is already a disk with that name."
+msgstr "Dysk o tej nazwie już istnieje."
+
+msgid "There is no room for more disks or adapters."
+msgstr "Nie ma miejsca na więcej dysków ani kart."
+
 msgid "it was already running with all the processors and VirtualBox does not allow changing them. Shut it down and start it again from BoxEmu."
 msgstr "maszyna działała już ze wszystkimi procesorami, a VirtualBox nie pozwala tego zmienić. Wyłącz ją i uruchom ponownie z BoxEmu."
 
@@ -1486,9 +1508,6 @@ msgstr "Dwa dyski nie mogą używać tego samego folderu."
 msgid "The address looks like 192.168.1.20/24, or dhcp."
 msgstr "Adres ma postać 192.168.1.20/24 albo dhcp."
 
-msgid "There is no room for more disks or adapters."
-msgstr "Nie ma miejsca na więcej dysków ani kart."
-
 msgid "The storage of its disks does not allow snapshots. LVM-thin, ZFS, Btrfs and Ceph do and, for machines, also qcow2 disks. You can still make backups."
 msgstr "Magazyn jej dysków nie obsługuje migawek. Obsługują je LVM-thin, ZFS, Btrfs i Ceph, a w maszynach także dyski qcow2. Nadal możesz robić kopie zapasowe."
 
@@ -1498,6 +1517,19 @@ msgstr "Proxmox tworzy klony połączone tylko z szablonów."
 #, python-brace-format
 msgid "Number {id} is now another machine, “{name}”. It was not deleted."
 msgstr "Numer {id} to teraz inna maszyna, „{name}”. Nie została usunięta."
+
+msgid "It changed in the meantime. It was not deleted."
+msgstr "W międzyczasie się zmienił. Nie został usunięty."
+
+msgid "It is on a shared storage, and a machine of another cluster could be using it. Delete it from Proxmox."
+msgstr "Jest w magazynie współdzielonym i może go używać maszyna z innego klastra. Usuń go w Proxmox."
+
+#, python-brace-format
+msgid "It belongs to machine {id}, which this token cannot see. It was not deleted."
+msgstr "Należy do maszyny {id}, której ten token nie widzi. Nie został usunięty."
+
+msgid "Only disks connected to a machine can be enlarged."
+msgstr "Powiększać można tylko dyski podłączone do maszyny."
 
 msgid "Right Ctrl"
 msgstr "Prawy Ctrl"
@@ -3174,9 +3206,6 @@ msgstr "Pozwala maszynie mieć migawki."
 msgid "Querying…"
 msgstr "Odpytywanie…"
 
-msgid "There is already a disk with that name."
-msgstr "Dysk o tej nazwie już istnieje."
-
 #, python-brace-format
 msgid "“{name}” will no longer be able to have snapshots."
 msgstr "„{name}” nie będzie już mogła mieć migawek."
@@ -3300,6 +3329,18 @@ msgstr "Pliki pozostają bez zmian: BoxEmu pokaże dyski i obrazy ISO, które ju
 #, python-brace-format
 msgid "The machines of this connection may not be able to enter {folder}: other users have no access to it. With a folder of yours, the user connection is better."
 msgstr "Maszyny tego połączenia mogą nie wejść do {folder}: inni użytkownicy nie mają dostępu. Dla własnego folderu lepsze jest połączenie użytkownika."
+
+msgid "Save it in:"
+msgstr "Zapisz w:"
+
+msgid "Path in the container:"
+msgstr "Ścieżka w kontenerze:"
+
+msgid "In Proxmox each disk belongs to a machine, and there is none this token can change."
+msgstr "W Proxmox każdy dysk należy do maszyny, a ten token nie może zmienić żadnej."
+
+msgid "There is no storage for its disks."
+msgstr "Nie ma magazynu na jej dyski."
 
 msgid "Restore a backup"
 msgstr "Przywróć kopię zapasową"
@@ -4683,6 +4724,10 @@ msgstr "Usuń z listy…"
 msgid "Delete…"
 msgstr "Usuń…"
 
+#, python-brace-format
+msgid "Nobody (disconnected from “{name}”)"
+msgstr "Nikt (odłączony od „{name}”)"
+
 msgid "Nobody"
 msgstr "Nikt"
 
@@ -4695,9 +4740,6 @@ msgstr "Dyski: {count}"
 
 msgid "Nothing"
 msgstr "Nic"
-
-msgid "A machine or container is using it."
-msgstr "Korzysta z tego maszyna lub kontener."
 
 #, python-brace-format
 msgid "Selected: {chosen}, {total}"
@@ -4713,6 +4755,10 @@ msgid_plural "Delete these {count} items?"
 msgstr[0] "Usunąć ten {count} element?"
 msgstr[1] "Usunąć te {count} elementy?"
 msgstr[2] "Usunąć te {count} elementów?"
+
+#, python-brace-format
+msgid "“{disk}” is disconnected, but “{name}” still keeps it."
+msgstr "„{disk}” jest odłączony, ale „{name}” nadal go przechowuje."
 
 msgid "Upload image"
 msgstr "Wyślij obraz"
@@ -4730,6 +4776,9 @@ msgstr "Kopia zapasowa „{name}”"
 
 msgid "Creating…"
 msgstr "Tworzenie…"
+
+msgid "Saving…"
+msgstr "Zapisywanie…"
 
 msgid "Checking that it can be opened…"
 msgstr "Sprawdzanie, czy da się otworzyć…"
@@ -4828,9 +4877,6 @@ msgstr "Wolumin pozostanie pusty. Tego nie można cofnąć."
 
 msgid "Emptying…"
 msgstr "Opróżnianie…"
-
-msgid "Saving…"
-msgstr "Zapisywanie…"
 
 msgid "Starting…"
 msgstr "Uruchamianie…"
@@ -5180,9 +5226,6 @@ msgstr "Pamięć:"
 msgid "Disk:"
 msgstr "Dysk:"
 
-msgid "Save it in:"
-msgstr "Zapisz w:"
-
 msgid "Template:"
 msgstr "Szablon:"
 
@@ -5219,9 +5262,6 @@ msgstr "Płyta:"
 
 msgid "Size:"
 msgstr "Rozmiar:"
-
-msgid "Path in the container:"
-msgstr "Ścieżka w kontenerze:"
 
 msgid "A disk can grow, but not shrink. Afterwards, enlarge the partition from inside the system."
 msgstr "Dysk można powiększyć, ale nie zmniejszyć. Potem powiększ partycję z wnętrza systemu."

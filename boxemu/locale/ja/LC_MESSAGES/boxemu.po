@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 12:03-0600\n"
+"POT-Creation-Date: 2026-12-28 13:16-0600\n"
 "Language: ja\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -984,6 +984,28 @@ msgstr "VirtualBox のモジュールが読み込まれていません。「sudo
 msgid "VirtualBox returned an error."
 msgstr "VirtualBox がエラーを返しました。"
 
+msgid "Its file cannot be opened. If it is on an external drive, connect it."
+msgstr "ファイルを開けません。外付けドライブにある場合は接続してください。"
+
+msgid "The disk no longer exists."
+msgstr "ディスクはもう存在しません。"
+
+msgid "A machine or container is using it."
+msgstr "マシンまたはコンテナーが使用しています。"
+
+msgid "Its machine has snapshots: delete them before enlarging the disk."
+msgstr "マシンにスナップショットがあります。ディスクを拡張する前に削除してください。"
+
+#, python-brace-format
+msgid "“{name}” has to be shut down first."
+msgstr "先に「{name}」をシャットダウンする必要があります。"
+
+msgid "There is already a disk with that name."
+msgstr "その名前のディスクは既にあります。"
+
+msgid "There is no room for more disks or adapters."
+msgstr "これ以上ディスクやアダプターを追加できません。"
+
 msgid "it was already running with all the processors and VirtualBox does not allow changing them. Shut it down and start it again from BoxEmu."
 msgstr "すでにすべてのプロセッサーを使って実行されており、VirtualBox では変更できません。シャットダウンしてから、BoxEmu で起動し直してください。"
 
@@ -1474,9 +1496,6 @@ msgstr "2 つのディスクで同じフォルダーは使えません。"
 msgid "The address looks like 192.168.1.20/24, or dhcp."
 msgstr "アドレスは 192.168.1.20/24 の形式か、dhcp です。"
 
-msgid "There is no room for more disks or adapters."
-msgstr "これ以上ディスクやアダプターを追加できません。"
-
 msgid "The storage of its disks does not allow snapshots. LVM-thin, ZFS, Btrfs and Ceph do and, for machines, also qcow2 disks. You can still make backups."
 msgstr "このディスクのストレージはスナップショットに対応していません。LVM-thin、ZFS、Btrfs、Ceph と、マシンの場合は qcow2 ディスクも対応しています。バックアップは作成できます。"
 
@@ -1486,6 +1505,19 @@ msgstr "Proxmox でリンククローンを作れるのはテンプレートだ�
 #, python-brace-format
 msgid "Number {id} is now another machine, “{name}”. It was not deleted."
 msgstr "番号 {id} は現在、別のマシン「{name}」です。削除しませんでした。"
+
+msgid "It changed in the meantime. It was not deleted."
+msgstr "その間に変更されました。削除していません。"
+
+msgid "It is on a shared storage, and a machine of another cluster could be using it. Delete it from Proxmox."
+msgstr "共有ストレージにあり、別のクラスターのマシンが使用している可能性があります。Proxmox から削除してください。"
+
+#, python-brace-format
+msgid "It belongs to machine {id}, which this token cannot see. It was not deleted."
+msgstr "このトークンでは見えないマシン {id} のものです。削除していません。"
+
+msgid "Only disks connected to a machine can be enlarged."
+msgstr "拡張できるのは、マシンに接続されたディスクだけです。"
 
 msgid "Right Ctrl"
 msgstr "右 Ctrl"
@@ -3162,9 +3194,6 @@ msgstr "マシンでスナップショットを使用できます。"
 msgid "Querying…"
 msgstr "情報を取得中…"
 
-msgid "There is already a disk with that name."
-msgstr "その名前のディスクは既にあります。"
-
 #, python-brace-format
 msgid "“{name}” will no longer be able to have snapshots."
 msgstr "「{name}」ではスナップショットを作成できなくなります。"
@@ -3288,6 +3317,18 @@ msgstr "中のファイルはそのままです。既にあるディスクと IS
 #, python-brace-format
 msgid "The machines of this connection may not be able to enter {folder}: other users have no access to it. With a folder of yours, the user connection is better."
 msgstr "この接続のマシンは {folder} に入れない可能性があります。他のユーザーにアクセス権がありません。自分のフォルダーにはユーザー接続が適しています。"
+
+msgid "Save it in:"
+msgstr "保存先:"
+
+msgid "Path in the container:"
+msgstr "コンテナー内のパス:"
+
+msgid "In Proxmox each disk belongs to a machine, and there is none this token can change."
+msgstr "Proxmox ではディスクは必ずマシンに属しますが、このトークンで変更できるマシンがありません。"
+
+msgid "There is no storage for its disks."
+msgstr "ディスクを保存できるストレージがありません。"
 
 msgid "Restore a backup"
 msgstr "バックアップを復元"
@@ -4657,6 +4698,10 @@ msgstr "一覧から外す…"
 msgid "Delete…"
 msgstr "削除…"
 
+#, python-brace-format
+msgid "Nobody (disconnected from “{name}”)"
+msgstr "なし（「{name}」から切断済み）"
+
 msgid "Nobody"
 msgstr "なし"
 
@@ -4670,9 +4715,6 @@ msgstr "ディスク: {count}"
 msgid "Nothing"
 msgstr "なし"
 
-msgid "A machine or container is using it."
-msgstr "マシンまたはコンテナーが使用しています。"
-
 #, python-brace-format
 msgid "Selected: {chosen}, {total}"
 msgstr "選択中: {chosen}、{total}"
@@ -4685,6 +4727,10 @@ msgstr "「{name}」を削除しますか?"
 msgid "Delete this {count} item?"
 msgid_plural "Delete these {count} items?"
 msgstr[0] "この {count} 項目を削除しますか?"
+
+#, python-brace-format
+msgid "“{disk}” is disconnected, but “{name}” still keeps it."
+msgstr "「{disk}」は切断されていますが、「{name}」がまだ保持しています。"
 
 msgid "Upload image"
 msgstr "イメージをアップロード"
@@ -4702,6 +4748,9 @@ msgstr "「{name}」をバックアップ"
 
 msgid "Creating…"
 msgstr "作成中…"
+
+msgid "Saving…"
+msgstr "保存中…"
 
 msgid "Checking that it can be opened…"
 msgstr "開けるか確認しています…"
@@ -4800,9 +4849,6 @@ msgstr "ボリュームは空のまま残ります。元に戻せません。"
 
 msgid "Emptying…"
 msgstr "空にしています…"
-
-msgid "Saving…"
-msgstr "保存中…"
 
 msgid "Starting…"
 msgstr "起動中…"
@@ -5152,9 +5198,6 @@ msgstr "メモリ:"
 msgid "Disk:"
 msgstr "ディスク:"
 
-msgid "Save it in:"
-msgstr "保存先:"
-
 msgid "Template:"
 msgstr "テンプレート:"
 
@@ -5191,9 +5234,6 @@ msgstr "ディスク:"
 
 msgid "Size:"
 msgstr "サイズ:"
-
-msgid "Path in the container:"
-msgstr "コンテナー内のパス:"
 
 msgid "A disk can grow, but not shrink. Afterwards, enlarge the partition from inside the system."
 msgstr "ディスクは拡大できますが、縮小はできません。その後、システム内でパーティションを拡大してください。"

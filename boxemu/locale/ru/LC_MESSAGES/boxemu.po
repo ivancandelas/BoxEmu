@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 12:03-0600\n"
+"POT-Creation-Date: 2026-12-28 13:16-0600\n"
 "Language: ru\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -994,6 +994,28 @@ msgstr "Модуль VirtualBox не загружен. Попробуйте «su
 msgid "VirtualBox returned an error."
 msgstr "VirtualBox вернул ошибку."
 
+msgid "Its file cannot be opened. If it is on an external drive, connect it."
+msgstr "Не удаётся открыть файл. Если он на внешнем диске, подключите его."
+
+msgid "The disk no longer exists."
+msgstr "Диск больше не существует."
+
+msgid "A machine or container is using it."
+msgstr "Используется машиной или контейнером."
+
+msgid "Its machine has snapshots: delete them before enlarging the disk."
+msgstr "У машины есть снимки: удалите их, прежде чем увеличивать диск."
+
+#, python-brace-format
+msgid "“{name}” has to be shut down first."
+msgstr "Сначала нужно выключить «{name}»."
+
+msgid "There is already a disk with that name."
+msgstr "Диск с таким именем уже есть."
+
+msgid "There is no room for more disks or adapters."
+msgstr "Больше дисков или адаптеров добавить нельзя."
+
 msgid "it was already running with all the processors and VirtualBox does not allow changing them. Shut it down and start it again from BoxEmu."
 msgstr "она уже работала со всеми процессорами, а VirtualBox не позволяет менять их число. Завершите её работу и снова запустите из BoxEmu."
 
@@ -1486,9 +1508,6 @@ msgstr "Два диска не могут использовать одну па
 msgid "The address looks like 192.168.1.20/24, or dhcp."
 msgstr "Адрес имеет вид 192.168.1.20/24 или dhcp."
 
-msgid "There is no room for more disks or adapters."
-msgstr "Больше дисков или адаптеров добавить нельзя."
-
 msgid "The storage of its disks does not allow snapshots. LVM-thin, ZFS, Btrfs and Ceph do and, for machines, also qcow2 disks. You can still make backups."
 msgstr "Хранилище её дисков не поддерживает снимки. Их поддерживают LVM-thin, ZFS, Btrfs и Ceph, а для машин также диски qcow2. Резервные копии делать можно."
 
@@ -1498,6 +1517,19 @@ msgstr "Proxmox создаёт связанные клоны только из �
 #, python-brace-format
 msgid "Number {id} is now another machine, “{name}”. It was not deleted."
 msgstr "Номер {id} теперь принадлежит другой машине, «{name}». Она не удалена."
+
+msgid "It changed in the meantime. It was not deleted."
+msgstr "Тем временем он изменился. Он не был удалён."
+
+msgid "It is on a shared storage, and a machine of another cluster could be using it. Delete it from Proxmox."
+msgstr "Он в общем хранилище, и его может использовать машина другого кластера. Удалите его в Proxmox."
+
+#, python-brace-format
+msgid "It belongs to machine {id}, which this token cannot see. It was not deleted."
+msgstr "Он принадлежит машине {id}, которую этот токен не видит. Он не был удалён."
+
+msgid "Only disks connected to a machine can be enlarged."
+msgstr "Увеличить можно только диски, подключённые к машине."
 
 msgid "Right Ctrl"
 msgstr "Правый Ctrl"
@@ -3174,9 +3206,6 @@ msgstr "Позволяет машине иметь снимки."
 msgid "Querying…"
 msgstr "Опрос…"
 
-msgid "There is already a disk with that name."
-msgstr "Диск с таким именем уже есть."
-
 #, python-brace-format
 msgid "“{name}” will no longer be able to have snapshots."
 msgstr "У «{name}» больше не будет возможности создавать снимки."
@@ -3300,6 +3329,18 @@ msgstr "Файлы останутся как есть: BoxEmu покажет у�
 #, python-brace-format
 msgid "The machines of this connection may not be able to enter {folder}: other users have no access to it. With a folder of yours, the user connection is better."
 msgstr "Машины этого подключения могут не войти в {folder}: у других пользователей нет доступа. Для своей папки лучше пользовательское подключение."
+
+msgid "Save it in:"
+msgstr "Сохранить в:"
+
+msgid "Path in the container:"
+msgstr "Путь в контейнере:"
+
+msgid "In Proxmox each disk belongs to a machine, and there is none this token can change."
+msgstr "В Proxmox каждый диск принадлежит машине, а этот токен не может изменить ни одну."
+
+msgid "There is no storage for its disks."
+msgstr "Нет хранилища для её дисков."
 
 msgid "Restore a backup"
 msgstr "Восстановить резервную копию"
@@ -4683,6 +4724,10 @@ msgstr "Убрать из списка…"
 msgid "Delete…"
 msgstr "Удалить…"
 
+#, python-brace-format
+msgid "Nobody (disconnected from “{name}”)"
+msgstr "Никто (отключён от «{name}»)"
+
 msgid "Nobody"
 msgstr "Никем"
 
@@ -4695,9 +4740,6 @@ msgstr "Диски: {count}"
 
 msgid "Nothing"
 msgstr "Ничего"
-
-msgid "A machine or container is using it."
-msgstr "Используется машиной или контейнером."
 
 #, python-brace-format
 msgid "Selected: {chosen}, {total}"
@@ -4713,6 +4755,10 @@ msgid_plural "Delete these {count} items?"
 msgstr[0] "Удалить этот {count} объект?"
 msgstr[1] "Удалить эти {count} объекта?"
 msgstr[2] "Удалить эти {count} объектов?"
+
+#, python-brace-format
+msgid "“{disk}” is disconnected, but “{name}” still keeps it."
+msgstr "«{disk}» отключён, но «{name}» всё ещё хранит его."
 
 msgid "Upload image"
 msgstr "Отправить образ"
@@ -4730,6 +4776,9 @@ msgstr "Резервная копия «{name}»"
 
 msgid "Creating…"
 msgstr "Создание…"
+
+msgid "Saving…"
+msgstr "Сохранение…"
 
 msgid "Checking that it can be opened…"
 msgstr "Проверка доступа…"
@@ -4828,9 +4877,6 @@ msgstr "Том останется пустым. Это нельзя отмени
 
 msgid "Emptying…"
 msgstr "Очистка…"
-
-msgid "Saving…"
-msgstr "Сохранение…"
 
 msgid "Starting…"
 msgstr "Запуск…"
@@ -5180,9 +5226,6 @@ msgstr "Память:"
 msgid "Disk:"
 msgstr "Диск:"
 
-msgid "Save it in:"
-msgstr "Сохранить в:"
-
 msgid "Template:"
 msgstr "Шаблон:"
 
@@ -5219,9 +5262,6 @@ msgstr "Диск:"
 
 msgid "Size:"
 msgstr "Размер:"
-
-msgid "Path in the container:"
-msgstr "Путь в контейнере:"
 
 msgid "A disk can grow, but not shrink. Afterwards, enlarge the partition from inside the system."
 msgstr "Диск можно увеличить, но не уменьшить. Затем расширьте раздел внутри системы."

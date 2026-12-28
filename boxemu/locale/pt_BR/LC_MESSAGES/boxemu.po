@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 12:03-0600\n"
+"POT-Creation-Date: 2026-12-28 13:16-0600\n"
 "Language: pt_BR\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -989,6 +989,28 @@ msgstr "O módulo do VirtualBox não está carregado. Tente “sudo /sbin/vboxco
 msgid "VirtualBox returned an error."
 msgstr "O VirtualBox retornou um erro."
 
+msgid "Its file cannot be opened. If it is on an external drive, connect it."
+msgstr "Não é possível abrir o arquivo. Se estiver em uma unidade externa, conecte-a."
+
+msgid "The disk no longer exists."
+msgstr "O disco não existe mais."
+
+msgid "A machine or container is using it."
+msgstr "Alguma máquina ou contêiner o está usando."
+
+msgid "Its machine has snapshots: delete them before enlarging the disk."
+msgstr "A máquina tem snapshots: exclua-os antes de aumentar o disco."
+
+#, python-brace-format
+msgid "“{name}” has to be shut down first."
+msgstr "Primeiro é preciso desligar “{name}”."
+
+msgid "There is already a disk with that name."
+msgstr "Já existe um disco com esse nome."
+
+msgid "There is no room for more disks or adapters."
+msgstr "Não cabem mais discos ou adaptadores."
+
 msgid "it was already running with all the processors and VirtualBox does not allow changing them. Shut it down and start it again from BoxEmu."
 msgstr "ela já estava em execução com todos os processadores e o VirtualBox não permite alterá-los. Desligue-a e inicie-a novamente pelo BoxEmu."
 
@@ -1480,9 +1502,6 @@ msgstr "Dois discos não podem usar a mesma pasta."
 msgid "The address looks like 192.168.1.20/24, or dhcp."
 msgstr "O endereço é como 192.168.1.20/24, ou dhcp."
 
-msgid "There is no room for more disks or adapters."
-msgstr "Não cabem mais discos ou adaptadores."
-
 msgid "The storage of its disks does not allow snapshots. LVM-thin, ZFS, Btrfs and Ceph do and, for machines, also qcow2 disks. You can still make backups."
 msgstr "O armazenamento dos discos não permite snapshots. LVM-thin, ZFS, Btrfs e Ceph permitem e, nas máquinas, também os discos qcow2. Você ainda pode fazer backups."
 
@@ -1492,6 +1511,19 @@ msgstr "O Proxmox só faz clones vinculados de modelos."
 #, python-brace-format
 msgid "Number {id} is now another machine, “{name}”. It was not deleted."
 msgstr "O número {id} agora é outra máquina, “{name}”. Ela não foi excluída."
+
+msgid "It changed in the meantime. It was not deleted."
+msgstr "Ele mudou nesse meio-tempo. Não foi excluído."
+
+msgid "It is on a shared storage, and a machine of another cluster could be using it. Delete it from Proxmox."
+msgstr "Está em um armazenamento compartilhado, e uma máquina de outro cluster pode estar usando-o. Exclua-o no Proxmox."
+
+#, python-brace-format
+msgid "It belongs to machine {id}, which this token cannot see. It was not deleted."
+msgstr "Pertence à máquina {id}, que este token não pode ver. Não foi excluído."
+
+msgid "Only disks connected to a machine can be enlarged."
+msgstr "Só é possível aumentar discos conectados a uma máquina."
 
 msgid "Right Ctrl"
 msgstr "Ctrl direito"
@@ -3168,9 +3200,6 @@ msgstr "Permite que a máquina tenha snapshots."
 msgid "Querying…"
 msgstr "Consultando…"
 
-msgid "There is already a disk with that name."
-msgstr "Já existe um disco com esse nome."
-
 #, python-brace-format
 msgid "“{name}” will no longer be able to have snapshots."
 msgstr "“{name}” não poderá mais ter snapshots."
@@ -3294,6 +3323,18 @@ msgstr "Os arquivos ficam como estão: o BoxEmu mostra os discos e ISO que já h
 #, python-brace-format
 msgid "The machines of this connection may not be able to enter {folder}: other users have no access to it. With a folder of yours, the user connection is better."
 msgstr "As máquinas desta conexão talvez não consigam entrar em {folder}: outros usuários não têm acesso. Para uma pasta sua, é melhor a conexão de usuário."
+
+msgid "Save it in:"
+msgstr "Salvar em:"
+
+msgid "Path in the container:"
+msgstr "Caminho no contêiner:"
+
+msgid "In Proxmox each disk belongs to a machine, and there is none this token can change."
+msgstr "No Proxmox cada disco pertence a uma máquina, e não há nenhuma que este token possa alterar."
+
+msgid "There is no storage for its disks."
+msgstr "Não há armazenamento para os discos dela."
 
 msgid "Restore a backup"
 msgstr "Restaurar um backup"
@@ -4670,6 +4711,10 @@ msgstr "Tirar da lista…"
 msgid "Delete…"
 msgstr "Excluir…"
 
+#, python-brace-format
+msgid "Nobody (disconnected from “{name}”)"
+msgstr "Ninguém (desconectado de “{name}”)"
+
 msgid "Nobody"
 msgstr "Ninguém"
 
@@ -4682,9 +4727,6 @@ msgstr "Discos: {count}"
 
 msgid "Nothing"
 msgstr "Nada"
-
-msgid "A machine or container is using it."
-msgstr "Alguma máquina ou contêiner o está usando."
 
 #, python-brace-format
 msgid "Selected: {chosen}, {total}"
@@ -4699,6 +4741,10 @@ msgid "Delete this {count} item?"
 msgid_plural "Delete these {count} items?"
 msgstr[0] "Excluir este {count} item?"
 msgstr[1] "Excluir estes {count} itens?"
+
+#, python-brace-format
+msgid "“{disk}” is disconnected, but “{name}” still keeps it."
+msgstr "“{disk}” está desconectado, mas “{name}” ainda o mantém."
 
 msgid "Upload image"
 msgstr "Enviar imagem"
@@ -4716,6 +4762,9 @@ msgstr "Backup de “{name}”"
 
 msgid "Creating…"
 msgstr "Criando…"
+
+msgid "Saving…"
+msgstr "Salvando…"
 
 msgid "Checking that it can be opened…"
 msgstr "Verificando se é possível abrir…"
@@ -4814,9 +4863,6 @@ msgstr "O volume fica, vazio. Isso não pode ser desfeito."
 
 msgid "Emptying…"
 msgstr "Esvaziando…"
-
-msgid "Saving…"
-msgstr "Salvando…"
 
 msgid "Starting…"
 msgstr "Iniciando…"
@@ -5166,9 +5212,6 @@ msgstr "Memória:"
 msgid "Disk:"
 msgstr "Disco:"
 
-msgid "Save it in:"
-msgstr "Salvar em:"
-
 msgid "Template:"
 msgstr "Modelo:"
 
@@ -5205,9 +5248,6 @@ msgstr "Disco:"
 
 msgid "Size:"
 msgstr "Tamanho:"
-
-msgid "Path in the container:"
-msgstr "Caminho no contêiner:"
 
 msgid "A disk can grow, but not shrink. Afterwards, enlarge the partition from inside the system."
 msgstr "Um disco pode crescer, mas não encolher. Depois, aumente a partição de dentro do sistema."

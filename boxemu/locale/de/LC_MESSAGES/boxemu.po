@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 12:03-0600\n"
+"POT-Creation-Date: 2026-12-28 13:16-0600\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -989,6 +989,28 @@ msgstr "Das VirtualBox-Modul ist nicht geladen. Versuchen Sie „sudo /sbin/vbox
 msgid "VirtualBox returned an error."
 msgstr "VirtualBox hat einen Fehler gemeldet."
 
+msgid "Its file cannot be opened. If it is on an external drive, connect it."
+msgstr "Die Datei kann nicht geöffnet werden. Wenn sie auf einem externen Laufwerk liegt, schließen Sie es an."
+
+msgid "The disk no longer exists."
+msgstr "Der Datenträger existiert nicht mehr."
+
+msgid "A machine or container is using it."
+msgstr "Wird von einer Maschine oder einem Container verwendet."
+
+msgid "Its machine has snapshots: delete them before enlarging the disk."
+msgstr "Die Maschine hat Snapshots: Löschen Sie sie, bevor Sie den Datenträger vergrößern."
+
+#, python-brace-format
+msgid "“{name}” has to be shut down first."
+msgstr "„{name}“ muss zuerst heruntergefahren werden."
+
+msgid "There is already a disk with that name."
+msgstr "Es gibt bereits eine Festplatte mit diesem Namen."
+
+msgid "There is no room for more disks or adapters."
+msgstr "Es ist kein Platz für weitere Festplatten oder Adapter."
+
 msgid "it was already running with all the processors and VirtualBox does not allow changing them. Shut it down and start it again from BoxEmu."
 msgstr "die Maschine lief bereits mit allen Prozessoren, und VirtualBox erlaubt es nicht, diese zu ändern. Fahren Sie sie herunter und starten Sie sie erneut aus BoxEmu."
 
@@ -1480,9 +1502,6 @@ msgstr "Zwei Festplatten können nicht denselben Ordner verwenden."
 msgid "The address looks like 192.168.1.20/24, or dhcp."
 msgstr "Die Adresse sieht aus wie 192.168.1.20/24 oder dhcp."
 
-msgid "There is no room for more disks or adapters."
-msgstr "Es ist kein Platz für weitere Festplatten oder Adapter."
-
 msgid "The storage of its disks does not allow snapshots. LVM-thin, ZFS, Btrfs and Ceph do and, for machines, also qcow2 disks. You can still make backups."
 msgstr "Der Speicher ihrer Festplatten erlaubt keine Snapshots. LVM-thin, ZFS, Btrfs und Ceph erlauben sie, bei Maschinen auch qcow2-Festplatten. Sicherungen sind trotzdem möglich."
 
@@ -1492,6 +1511,19 @@ msgstr "Proxmox erstellt verknüpfte Klone nur von Vorlagen."
 #, python-brace-format
 msgid "Number {id} is now another machine, “{name}”. It was not deleted."
 msgstr "Nummer {id} ist jetzt eine andere Maschine, „{name}“. Sie wurde nicht gelöscht."
+
+msgid "It changed in the meantime. It was not deleted."
+msgstr "Es hat sich inzwischen geändert. Es wurde nicht gelöscht."
+
+msgid "It is on a shared storage, and a machine of another cluster could be using it. Delete it from Proxmox."
+msgstr "Er liegt auf einem gemeinsamen Speicher, und eine Maschine eines anderen Clusters könnte ihn verwenden. Löschen Sie ihn in Proxmox."
+
+#, python-brace-format
+msgid "It belongs to machine {id}, which this token cannot see. It was not deleted."
+msgstr "Er gehört zur Maschine {id}, die dieses Token nicht sehen kann. Er wurde nicht gelöscht."
+
+msgid "Only disks connected to a machine can be enlarged."
+msgstr "Nur Datenträger, die mit einer Maschine verbunden sind, können vergrößert werden."
 
 msgid "Right Ctrl"
 msgstr "Strg rechts"
@@ -3168,9 +3200,6 @@ msgstr "Damit kann die Maschine Sicherungspunkte haben."
 msgid "Querying…"
 msgstr "Wird abgefragt …"
 
-msgid "There is already a disk with that name."
-msgstr "Es gibt bereits eine Festplatte mit diesem Namen."
-
 #, python-brace-format
 msgid "“{name}” will no longer be able to have snapshots."
 msgstr "„{name}“ kann dann keine Sicherungspunkte mehr haben."
@@ -3294,6 +3323,18 @@ msgstr "Die Dateien bleiben, wie sie sind: BoxEmu zeigt vorhandene Festplatten u
 #, python-brace-format
 msgid "The machines of this connection may not be able to enter {folder}: other users have no access to it. With a folder of yours, the user connection is better."
 msgstr "Die Maschinen dieser Verbindung können {folder} womöglich nicht öffnen: Andere Benutzer haben keinen Zugriff. Für einen eigenen Ordner eignet sich die Benutzerverbindung besser."
+
+msgid "Save it in:"
+msgstr "Speichern in:"
+
+msgid "Path in the container:"
+msgstr "Pfad im Container:"
+
+msgid "In Proxmox each disk belongs to a machine, and there is none this token can change."
+msgstr "In Proxmox gehört jeder Datenträger zu einer Maschine, und es gibt keine, die dieses Token ändern darf."
+
+msgid "There is no storage for its disks."
+msgstr "Es gibt keinen Speicher für ihre Datenträger."
 
 msgid "Restore a backup"
 msgstr "Sicherung wiederherstellen"
@@ -4670,6 +4711,10 @@ msgstr "Aus der Liste entfernen…"
 msgid "Delete…"
 msgstr "Löschen …"
 
+#, python-brace-format
+msgid "Nobody (disconnected from “{name}”)"
+msgstr "Niemand (getrennt von „{name}“)"
+
 msgid "Nobody"
 msgstr "Niemand"
 
@@ -4682,9 +4727,6 @@ msgstr "Festplatten: {count}"
 
 msgid "Nothing"
 msgstr "Nichts"
-
-msgid "A machine or container is using it."
-msgstr "Wird von einer Maschine oder einem Container verwendet."
 
 #, python-brace-format
 msgid "Selected: {chosen}, {total}"
@@ -4699,6 +4741,10 @@ msgid "Delete this {count} item?"
 msgid_plural "Delete these {count} items?"
 msgstr[0] "Dieses {count} Element löschen?"
 msgstr[1] "Diese {count} Elemente löschen?"
+
+#, python-brace-format
+msgid "“{disk}” is disconnected, but “{name}” still keeps it."
+msgstr "„{disk}“ ist getrennt, aber „{name}“ behält ihn noch."
 
 msgid "Upload image"
 msgstr "Image hochladen"
@@ -4716,6 +4762,9 @@ msgstr "„{name}“ sichern"
 
 msgid "Creating…"
 msgstr "Wird erstellt …"
+
+msgid "Saving…"
+msgstr "Wird gespeichert …"
 
 msgid "Checking that it can be opened…"
 msgstr "Es wird geprüft, ob es sich öffnen lässt…"
@@ -4814,9 +4863,6 @@ msgstr "Das Volume bleibt leer bestehen. Das lässt sich nicht rückgängig mach
 
 msgid "Emptying…"
 msgstr "Wird geleert…"
-
-msgid "Saving…"
-msgstr "Wird gespeichert …"
 
 msgid "Starting…"
 msgstr "Wird gestartet …"
@@ -5166,9 +5212,6 @@ msgstr "Arbeitsspeicher:"
 msgid "Disk:"
 msgstr "Festplatte:"
 
-msgid "Save it in:"
-msgstr "Speichern in:"
-
 msgid "Template:"
 msgstr "Vorlage:"
 
@@ -5205,9 +5248,6 @@ msgstr "Medium:"
 
 msgid "Size:"
 msgstr "Größe:"
-
-msgid "Path in the container:"
-msgstr "Pfad im Container:"
 
 msgid "A disk can grow, but not shrink. Afterwards, enlarge the partition from inside the system."
 msgstr "Eine Festplatte kann wachsen, aber nicht schrumpfen. Vergrößere danach die Partition im System selbst."

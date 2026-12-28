@@ -38,7 +38,7 @@ from boxemu.ui.incus_dialog import IncusSettingsDialog, NewIncusDialog
 from boxemu.ui.iso_dialog import IsoDialog
 from boxemu.ui.main_window import VM_ROLE, MainWindow
 from boxemu.ui.files_dialog import FilesDialog
-from boxemu.ui.disk_form import DiskForm, IsoForm, VolumeForm
+from boxemu.ui.disk_form import DiskForm, IsoForm, OutsideDiskForm, VolumeForm
 from boxemu.ui.media_dialog import MediaDialog
 from boxemu.ui.snapshots import EVERY, AutoDialog, SnapshotsView
 from boxemu.ui.settings import ForwardsDialog, SettingsDialog
@@ -517,6 +517,77 @@ class GuiTest(unittest.TestCase):
         self.assertTrue(wait_for(lambda: made and not dialog.busy and dialog.selected()))
         self.assertEqual(made, [{"stem": "nuevo", "gib": 8, "pool": "rápido", "fmt": "raw", "full": True, "uuid": "u1", "bus": ""}])
         self.assertEqual([m.name for m in dialog.selected()], ["nuevo.raw"])
+
+    def test_outside_disks(self):
+        """VirtualBox y Proxmox: qué se ofrece con cada disco, crear, ampliar y borrar."""
+        done, vbox, pve = [], "vbox:///user", "proxmox://a@pve!b@x:8006"
+        disk = lambda uri, name, **more: Medium(DISK, uri, f"/d/{name}", name, "d", 1, 5 * 2**30, "VDI", **more)
+        disks = [disk(vbox, "en-uso.vdi", used_by=("Casa",)), disk(vbox, "lejos.vdi", blocked="No se abre"), disk(vbox, "suelto.vdi"),
+                 disk(vbox, "con-instantanea.vdi", used_by=("Casa",), grows=False)]
+        off = SimpleNamespace(name="Casa", uuid="u1")
+        box = SimpleNamespace(uri=vbox, local=True, disk_form="vbox", media=lambda: list(disks), disk_targets=lambda: ([off], tempfile.gettempdir()),
+                              new_disk=lambda **spec: done.append(spec) or "/d/suelto.vdi", resize_disk=lambda *a: done.append(a),
+                              delete_medium=lambda *a: done.append(a))
+        guest = lambda name, node, container: SimpleNamespace(name=name, uuid=name, node=node, container=container)
+        store = lambda name, content, kind: SimpleNamespace(name=name, content=content, free=9 * 2**30, folder=kind == "dir")
+        far = SimpleNamespace(uri=pve, local=False, disk_form="proxmox", media=lambda: [disk(pve, "vm-1-disk-3", spare="web")],
+                              disk_targets=lambda: ([guest("web", "n1", False), guest("caja", "n2", True)],
+                                                    {"n1": [store("local", {"images"}, "dir"), store("iso", {"iso"}, "dir")], "n2": [store("lvm", {"rootdir"}, "lvm")]}),
+                              new_disk=lambda **spec: done.append(spec) or "")
+        dialog = MediaDialog(None, [box, far], str)
+        self.addCleanup(dialog.close)
+        self.assertTrue(wait_for(lambda: not dialog.busy))
+        able = lambda *keys: [dialog.buttons[DISK, k].isEnabled() for k in keys]
+
+        def pick(name):
+            tree = dialog.trees[DISK]
+            tree.clearSelection()
+            next(tree.topLevelItem(i) for i in range(tree.topLevelItemCount()) if tree.topLevelItem(i).text(0) == name).setSelected(True)
+        for name, wanted in (("en-uso.vdi", [True, False, True]), ("lejos.vdi", [False, False, False]), ("suelto.vdi", [True, True, True]),
+                             ("con-instantanea.vdi", [False, False, True]), ("vm-1-disk-3", [True, True, False])):
+            pick(name)
+            self.assertEqual(able("edit", "delete", "folder"), wanted, name)
+            self.assertFalse(any(able("copy", "unplug", "compact", "vm")))
+        self.assertTrue(able("new")[0])
+        self.assertIn("web", dialog.trees[DISK].selectedItems()[0].text(3))
+        pick("lejos.vdi")
+        self.assertEqual(dialog.status.text(), "No se abre")
+
+        dialog._new_outside(box)
+        form = dialog.findChildren(OutsideDiskForm)[-1]
+        self.assertTrue(wait_for(lambda: form.vm.count() == 2))
+        self.assertFalse(form.ok.isEnabled())
+        form.name.setText("nuevo")
+        self.assertTrue(form.ok.isEnabled())
+        form.folder.edit.setText("/no/existe")
+        self.assertFalse(form.ok.isEnabled())
+        form.folder.edit.setText(tempfile.gettempdir())
+        form.vm.setCurrentIndex(1)
+        form.ok.click()
+        self.assertTrue(wait_for(lambda: done and not dialog.busy))
+        self.assertEqual(done.pop(), {"folder": tempfile.gettempdir(), "name": "nuevo", "gib": 20, "full": False, "uuid": "u1"})
+        self.assertEqual([m.name for m in dialog.selected()], ["suelto.vdi"])  # el que se creó queda elegido
+
+        dialog._edit()
+        form = dialog.findChildren(OutsideDiskForm)[-1]
+        self.assertEqual((form.size.minimum(), form.ok.isEnabled()), (5, False))
+        form.size.setValue(7)
+        form.ok.click()
+        self.assertTrue(wait_for(lambda: done and not dialog.busy))
+        self.assertEqual(done.pop(), ("/d/suelto.vdi", 7))
+
+        dialog._new_outside(far)
+        form = dialog.findChildren(OutsideDiskForm)[-1]
+        self.assertTrue(wait_for(lambda: form.vm.count() == 2))
+        self.assertEqual((form.vm.currentText(), form.store.count(), form.form.isRowVisible(form.mount)), ("caja", 1, True))
+        form.mount.setText("mal")
+        self.assertFalse(form.ok.isEnabled())
+        form.vm.setCurrentIndex(1)
+        self.assertEqual((form.store.count(), form.form.isRowVisible(form.mount), form.ok.isEnabled()), (1, False, True))
+        self.assertFalse(form.warning.isHidden())  # no cabe entero
+        form.ok.click()
+        self.assertTrue(wait_for(lambda: done and not dialog.busy))
+        self.assertEqual(done.pop(), {"uuid": "web", "storage": "local", "gib": 20, "mount": "", "qcow2": True})
 
     def test_add_iso_form(self):
         with tempfile.TemporaryDirectory() as folder:

@@ -108,6 +108,50 @@ def parse_vbox(text: str) -> dict[str, str]:
     return found
 
 
+def parse_mediums(text: str) -> list[dict]:
+    """Salida de «list hdds -l»: cada disco, con {campo: [líneas]}; lo que no cabe en una sigue en la siguiente, con sangría."""
+    found = []
+    for block in re.split(r"\n\s*\n", text):
+        medium, last = {}, None
+        for line in block.splitlines():
+            if m := re.match(r"([A-Z][A-Za-z ]+):\s*(.*)", line):
+                last = medium.setdefault(m[1], [])
+                last.append(m[2].strip())
+            elif last is not None and line.strip():
+                last.append(line.strip())
+        if "UUID" in medium and medium.get("Location"):
+            found.append(medium)
+    return found
+
+
+def _machines(medium) -> set[str]:
+    """«nombre (UUID: …) [instantánea (UUID: …)]»"""
+    return {re.split(r" \(UUID: [0-9a-f-]{36}\)", line)[0] for line in medium.get("In use by VMs", ()) if "(UUID: " in line}
+
+
+def _megabytes(medium, field) -> int:
+    number = re.match(r"\d+", medium.get(field, [""])[0])
+    return int(number[0]) * 2**20 if number else 0
+
+
+# Tipos de controlador donde poner un disco, del mejor al peor; no el de USB ni el de disquetes.
+_CONTROLLERS = ("IntelAhci", "VirtioSCSI", "LsiLogicSas", "LsiLogic", "BusLogic", "NVMe", "PIIX4", "PIIX3", "ICH6")
+
+
+def free_port(data: dict[str, str]) -> tuple[str, int, int, int] | None:
+    """(controlador, puerto, dispositivo, puertos que debe tener o 0 si ya los tiene) para un disco más."""
+    found = []
+    for key, name in data.items():
+        if (m := re.fullmatch(r"storagecontrollername(\d+)", key)) and (kind := data.get(f"storagecontrollertype{m[1]}")) in _CONTROLLERS:
+            free = sorted((int(p[1]), int(p[2])) for k, v in data.items() if v == "none" and (p := re.fullmatch(re.escape(name) + r"-(\d+)-(\d+)", k)))
+            count, most = (int(data.get(f"storagecontroller{what}{m[1]}", 0)) for what in ("portcount", "maxportcount"))
+            if free:
+                found.append((_CONTROLLERS.index(kind), (name, *free[0], 0)))
+            elif count < most:
+                found.append((_CONTROLLERS.index(kind), (name, count, 0, count + 1)))
+    return min(found)[1] if found else None
+
+
 def describe_vbox(uri, data: dict[str, str]) -> External:
     state = _VBOX_STATES.get(data.get("VMState", ""), OFF)
     os_type = data.get("ostype", "")
@@ -208,6 +252,104 @@ class VirtualBoxHost(ExternalHost):
             return os.stat(path).st_mtime_ns
         except OSError:
             return 0
+
+    # --- Discos -------------------------------------------------------------------------
+    disk_form = "vbox"  # qué formulario usa «Discos e imágenes»
+
+    def _disks(self) -> list[tuple[dict, list[dict]]]:
+        """[(disco, los que guardan sus cambios desde cada instantánea)]"""
+        known = parse_mediums(self._run("list", "hdds", "-l"))
+        by_parent = {}
+        for m in known:
+            by_parent.setdefault(m.get("Parent UUID", ["base"])[0], []).append(m)
+
+        def below(medium):
+            return [d for child in by_parent.get(medium["UUID"][0], ()) for d in (child, *below(child))]
+        return [(m, below(m)) for m in by_parent.get("base", ()) if os.path.isabs(m["Location"][0])]  # los de iSCSI no son archivos
+
+    def media(self) -> list:
+        from .media import DISK, Medium
+        found = []
+        for m, derived in self._disks():
+            path, state, fmt = Path(m["Location"][0]), m.get("State", [""])[0], m.get("Storage format", [""])[0]
+            names = set().union(*map(_machines, (m, *derived)))
+            if derived and not names:
+                names = {tr("{name} (derived disk)", name=Path(derived[0]["Location"][0]).name)}
+            lost = state == "inaccessible"
+            found.append(Medium(DISK, self.uri, str(path), path.name, path.parent.name, -1 if lost else sum(_megabytes(x, "Size on disk") for x in (m, *derived)),
+                                0 if lost else _megabytes(m, "Capacity"), fmt, tuple(sorted(names)), tr(
+                                    "Its file cannot be opened. If it is on an external drive, connect it.") if lost else "",
+                                grows=fmt in ("VDI", "VHD") and not derived and not lost))
+        return found
+
+    def disk_users(self) -> dict[str, set[str]]:
+        """Los archivos que usan sus máquinas, también los ISO: así no se borran desde otra conexión."""
+        users = {}
+        for what in ("hdds", "dvds"):
+            for m in parse_mediums(self._run("list", what, "-l")):
+                if (names := _machines(m)) and os.path.isabs(m["Location"][0]):
+                    users.setdefault(os.path.realpath(m["Location"][0]), set()).update(names)
+        return users
+
+    def _disk(self, path) -> tuple[dict, list[dict]]:
+        found = next(((m, derived) for m, derived in self._disks() if m["Location"][0] == path), None)
+        if not found:
+            raise BackendError(tr("The disk no longer exists."))
+        if found[0].get("State", [""])[0] == "inaccessible":
+            raise BackendError(tr("Its file cannot be opened. If it is on an external drive, connect it."))
+        return found
+
+    def delete_medium(self, _kind, path):
+        medium, derived = self._disk(path)
+        if derived or "In use by VMs" in medium:
+            raise BackendError(tr("A machine or container is using it."))
+        self._run("closemedium", "disk", medium["UUID"][0], "--delete", timeout=300)
+
+    def resize_disk(self, path, gib):
+        medium, derived = self._disk(path)
+        if gib * 2**30 <= _megabytes(medium, "Capacity"):
+            raise BackendError(tr("A disk can only be enlarged."))
+        if derived:
+            raise BackendError(tr("Its machine has snapshots: delete them before enlarging the disk."))
+        on = _machines(medium) & {v.name for v in self.list_vms() if v.state != OFF}
+        if on:
+            raise BackendError(tr("“{name}” has to be shut down first.", name=", ".join(sorted(on))))
+        self._run("modifymedium", "disk", medium["UUID"][0], "--resize", str(gib * 1024), timeout=3600)
+
+    def disk_targets(self) -> tuple[list, str]:
+        """(máquinas apagadas, carpeta donde VirtualBox guarda las suyas)"""
+        return [v for v in self.list_vms() if v.state in (OFF, CRASHED)], self.disk_folder()
+
+    def disk_folder(self) -> str:
+        found = re.search(r"^Default machine folder:\s*(.+)$", self._run("list", "systemproperties"), re.M)
+        return found[1].strip() if found else str(Path.home())
+
+    def new_disk(self, folder, name, gib, full=False, uuid="") -> str:
+        """uuid: la máquina apagada a la que se conecta. Si no se puede, no queda un disco suelto."""
+        path = Path(folder, re.sub(r'[\\/:*?"<>|\s]+', "-", name.strip()) + ".vdi")
+        if path.exists():
+            raise BackendError(tr("There is already a disk with that name."))
+        self._run("createmedium", "disk", "--filename", str(path), "--size", str(gib * 1024), "--format", "VDI", "--variant",
+                  "Fixed" if full else "Standard", timeout=6 * 3600)
+        if uuid:
+            try:
+                self._plug(uuid, path)
+            except BackendError:
+                self._run("closemedium", "disk", str(path), "--delete")
+                raise
+        return str(path)
+
+    def _plug(self, uuid, path):
+        data = parse_vbox(self._run("showvminfo", uuid, "--machinereadable"))
+        if data.get("VMState") not in ("poweroff", "aborted"):
+            raise BackendError(tr("“{name}” has to be shut down first.", name=data.get("name", "")))
+        port = free_port(data)
+        if not port:
+            raise BackendError(tr("There is no room for more disks or adapters."))
+        name, number, device, grown = port
+        if grown:
+            self._run("storagectl", uuid, "--name", name, "--portcount", str(grown))
+        self._run("storageattach", uuid, "--storagectl", name, "--port", str(number), "--device", str(device), "--type", "hdd", "--medium", str(path))
 
     def screenshot(self, uuid) -> bytes:
         with tempfile.TemporaryDirectory() as folder:

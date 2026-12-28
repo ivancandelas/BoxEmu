@@ -444,6 +444,86 @@ class SetupTest(unittest.TestCase):
         self.assertEqual((values["hostname"], values["rootfs"], values["unprivileged"]), ("web", "zfs:32", 1))
 
 
+class DiskTest(ProxmoxCase):
+    """Los discos de Proxmox en «Discos e imágenes»."""
+
+    def setUp(self):
+        super().setUp()
+        s = self.server
+        store = {"type": "storage", "status": "available", "content": "images,rootdir"}
+        s.resources = [VM, BOX, {**VM, "vmid": 102, "name": "molde", "template": 1}, {**store, "node": "pve", "storage": "lvm"}, {**store, "node": "pve2", "storage": "lvm"},
+                       {**store, "node": "pve", "storage": "nas", "shared": 1}, {**store, "node": "pve2", "storage": "nas", "shared": 1},
+                       {**store, "node": "pve", "storage": "iso", "content": "iso"}, {**store, "node": "pve", "storage": "roto", "status": "unknown"}]
+        gib = 2**30
+        disk = lambda volume, number, size=gib: {"volid": volume, "vmid": number, "size": size, "format": "raw", "content": "images"}
+        s.replies = {
+            ("GET", "/nodes/pve/qemu/100/pending"): [
+                {"key": "scsi0", "value": "lvm:vm-100-disk-0,size=8G"}, {"key": "efidisk0", "value": "lvm:vm-100-disk-1,size=4M"},
+                {"key": "ide2", "value": "iso:iso/a.iso,media=cdrom"}, {"key": "unused0", "value": "lvm:vm-100-disk-2"}, {"key": "memory", "value": 512},
+                {"key": "scsi1", "value": "nas:100/vm-100-disk-0.qcow2,size=3G", "pending": "nas:100/vm-100-disk-1.qcow2,size=4G"}],
+            ("GET", "/nodes/pve2/lxc/101/pending"): [{"key": "rootfs", "value": "lvm:vm-101-disk-0,size=2G"}, {"key": "mp0", "value": "volume=lvm:vm-100-disk-2,mp=/x,size=1G"}],
+            ("GET", "/nodes/pve/qemu/102/pending"): [{"key": "scsi0", "value": "lvm:base-102-disk-0,size=2G"}],
+            ("GET", "/nodes/pve/storage/lvm/content"): [
+                disk("lvm:vm-100-disk-0", 100, 8 * gib), disk("lvm:vm-100-disk-1", 100, 2**22), disk("lvm:vm-100-disk-2", 100), disk("lvm:vm-100-disk-7", 100),
+                disk("lvm:vm-900-disk-0", 900), disk("lvm:vm-901-disk-0", "901"), disk("lvm:base-102-disk-0", 102), disk("lvm:vm-100-cloudinit", 100, 2**22)],
+            ("GET", "/nodes/pve2/storage/lvm/content"): [disk("lvm:vm-101-disk-0", 101, 2 * gib)],
+            ("GET", "/nodes/pve/storage/nas/content"): [{**disk("nas:902/vm-902-disk-0.qcow2", 902), "used": 5}],
+            ("GET", "/cluster/nextid"): Queue(["900"])}
+
+    def test_list(self):
+        found = {m.id: m for m in self.host().media()}
+        self.assertEqual({k: (m.used_by, m.spare, m.grows) for k, m in found.items()}, {
+            "pve|lvm:vm-100-disk-0": (("Servidor web",), "", True),
+            "pve|lvm:vm-100-disk-2": ((), "Servidor web", False),  # en el otro nodo hay uno que se llama igual
+            "pve2|lvm:vm-100-disk-2": (("correo",), "", True),
+            "pve|lvm:vm-100-disk-7": (("Servidor web",), "", False),  # quizá de una instantánea
+            "pve|nas:100/vm-100-disk-0.qcow2": (("Servidor web",), "", True), "pve|nas:100/vm-100-disk-1.qcow2": (("Servidor web",), "", True),
+            "pve2|lvm:vm-101-disk-0": (("correo",), "", True), "pve|lvm:base-102-disk-0": (("molde",), "", False),
+            "pve|lvm:vm-900-disk-0": ((), "", False), "pve|lvm:vm-901-disk-0": ((), "", False), "pve|nas:902/vm-902-disk-0.qcow2": ((), "", False)})
+        disk, shared = found["pve|lvm:vm-100-disk-0"], found["pve|nas:902/vm-902-disk-0.qcow2"]
+        self.assertEqual((disk.name, disk.place, disk.capacity, disk.size), ("vm-100-disk-0", "lvm", 8 * 2**30, -1))
+        self.assertEqual((shared.name, shared.size), ("vm-902-disk-0.qcow2", 5))
+        self.assertEqual(self.sent(), [])
+
+    def test_delete(self):
+        host = self.host()
+        for key in ("pve|lvm:vm-100-disk-0", "pve|lvm:vm-100-disk-7", "pve2|lvm:vm-101-disk-0", "pve|nas:902/vm-902-disk-0.qcow2", "pve|lvm:no-existe"):
+            with self.assertRaises(BackendError):
+                host.delete_medium("disk", key)
+        self.assertEqual(self.sent(), [])
+        host.delete_medium("disk", "pve|lvm:vm-900-disk-0")
+        self.assertEqual([x[:2] for x in self.sent()], [("DELETE", "/storage/lvm/content/lvm%3Avm-900-disk-0")])
+        self.server.replies["GET", "/cluster/nextid"] = "555"  # el 901 está ocupado por una máquina que el token no ve
+        with self.assertRaisesRegex(BackendError, "901"):
+            host.delete_medium("disk", "pve|lvm:vm-901-disk-0")
+        self.server.seen.clear()
+        self.server.configs = {100: {"unused0": "lvm:otro", "digest": "abc"}}  # cambió entre que se miró y se borra
+        with self.assertRaises(BackendError):
+            host.delete_medium("disk", "pve|lvm:vm-100-disk-2")
+        self.assertEqual(self.sent(), [])
+        self.server.configs = {100: {"unused0": "lvm:vm-100-disk-2", "digest": "abc"}}
+        host.delete_medium("disk", "pve|lvm:vm-100-disk-2")
+        self.assertEqual(self.sent(), [("POST", "/qemu/100/config", {"delete": "unused0", "digest": "abc"})])
+
+    def test_grow_and_create(self):
+        host = self.host()
+        with self.assertRaises(BackendError):
+            host.resize_disk("pve|lvm:vm-100-disk-0", 8)
+        with self.assertRaises(BackendError):
+            host.resize_disk("pve|lvm:vm-100-disk-2", 9)  # no está conectado
+        host.resize_disk("pve|lvm:vm-100-disk-0", 9)
+        host.resize_disk("pve2|lvm:vm-101-disk-0", 3)
+        self.assertEqual(self.sent(), [("PUT", "/qemu/100/resize", {"disk": "scsi0", "size": "9G"}), ("PUT", "/lxc/101/resize", {"disk": "rootfs", "size": "3G"})])
+        self.server.seen.clear()
+        self.server.configs = {100: {"scsi0": "lvm:vm-100-disk-0,size=8G", "digest": "abc"}, 101: {"rootfs": "lvm:vm-101-disk-0,size=2G"}}
+        host.new_disk("100", "lvm", 5)
+        host.new_disk("101", "lvm", 5, "/mnt/data")
+        with self.assertRaises(BackendError):
+            host.new_disk("101", "lvm", 5, "sin barra")
+        self.assertEqual([x[1:] for x in self.sent()], [("/qemu/100/config", {"scsi1": "lvm:5", "digest": "abc"}),
+                                                        ("/lxc/101/config", {"mp0": "lvm:5,mp=/mnt/data"})])
+
+
 class ManageTest(ProxmoxCase):
     ALL = dict.fromkeys(proxmox.MANAGE.split(), 1)
 

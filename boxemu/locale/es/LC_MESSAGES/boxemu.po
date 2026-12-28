@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 12:03-0600\n"
+"POT-Creation-Date: 2026-12-28 13:16-0600\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
 "Language: es\n"
@@ -996,6 +996,28 @@ msgstr "Falta cargar el módulo de VirtualBox. Prueba «sudo /sbin/vboxconfig».
 msgid "VirtualBox returned an error."
 msgstr "VirtualBox devolvió un error."
 
+msgid "Its file cannot be opened. If it is on an external drive, connect it."
+msgstr "No se puede abrir su archivo. Si está en un disco externo, conéctalo."
+
+msgid "The disk no longer exists."
+msgstr "El disco ya no existe."
+
+msgid "A machine or container is using it."
+msgstr "Lo usa alguna máquina o contenedor."
+
+msgid "Its machine has snapshots: delete them before enlarging the disk."
+msgstr "Su máquina tiene instantáneas: bórralas antes de agrandar el disco."
+
+#, python-brace-format
+msgid "“{name}” has to be shut down first."
+msgstr "Primero hay que apagar «{name}»."
+
+msgid "There is already a disk with that name."
+msgstr "Ya hay un disco con ese nombre."
+
+msgid "There is no room for more disks or adapters."
+msgstr "No caben más discos o adaptadores."
+
 msgid "it was already running with all the processors and VirtualBox does not allow changing them. Shut it down and start it again from BoxEmu."
 msgstr "ya estaba encendida con todos los procesadores y VirtualBox no permite cambiárselos. Apágala y vuelve a iniciarla desde BoxEmu."
 
@@ -1487,9 +1509,6 @@ msgstr "Dos discos no pueden usar la misma carpeta."
 msgid "The address looks like 192.168.1.20/24, or dhcp."
 msgstr "La dirección es como 192.168.1.20/24, o dhcp."
 
-msgid "There is no room for more disks or adapters."
-msgstr "No caben más discos o adaptadores."
-
 msgid "The storage of its disks does not allow snapshots. LVM-thin, ZFS, Btrfs and Ceph do and, for machines, also qcow2 disks. You can still make backups."
 msgstr "El almacén de sus discos no admite instantáneas. Las admiten LVM-thin, ZFS, Btrfs y Ceph y, en las máquinas, también los discos qcow2. Sí puedes hacer respaldos."
 
@@ -1499,6 +1518,19 @@ msgstr "Proxmox solo hace clones enlazados de las plantillas."
 #, python-brace-format
 msgid "Number {id} is now another machine, “{name}”. It was not deleted."
 msgstr "El número {id} es ahora otra máquina, «{name}». No se eliminó."
+
+msgid "It changed in the meantime. It was not deleted."
+msgstr "Cambió mientras tanto. No se borró."
+
+msgid "It is on a shared storage, and a machine of another cluster could be using it. Delete it from Proxmox."
+msgstr "Está en un almacén compartido y podría usarlo una máquina de otro clúster. Bórralo desde Proxmox."
+
+#, python-brace-format
+msgid "It belongs to machine {id}, which this token cannot see. It was not deleted."
+msgstr "Es de la máquina {id}, que este token no puede ver. No se borró."
+
+msgid "Only disks connected to a machine can be enlarged."
+msgstr "Solo se pueden agrandar los discos conectados a una máquina."
 
 msgid "Right Ctrl"
 msgstr "Ctrl derecho"
@@ -3175,9 +3207,6 @@ msgstr "Permite que la máquina tenga instantáneas."
 msgid "Querying…"
 msgstr "Consultando…"
 
-msgid "There is already a disk with that name."
-msgstr "Ya hay un disco con ese nombre."
-
 #, python-brace-format
 msgid "“{name}” will no longer be able to have snapshots."
 msgstr "«{name}» ya no podrá tener instantáneas."
@@ -3301,6 +3330,18 @@ msgstr "Sus archivos se quedan como están: BoxEmu muestra los discos e ISO que 
 #, python-brace-format
 msgid "The machines of this connection may not be able to enter {folder}: other users have no access to it. With a folder of yours, the user connection is better."
 msgstr "Puede que las máquinas de esta conexión no logren entrar a {folder}: otros usuarios no tienen acceso. Para una carpeta tuya conviene la conexión de usuario."
+
+msgid "Save it in:"
+msgstr "Guardar en:"
+
+msgid "Path in the container:"
+msgstr "Ruta en el contenedor:"
+
+msgid "In Proxmox each disk belongs to a machine, and there is none this token can change."
+msgstr "En Proxmox cada disco es de una máquina, y no hay ninguna que este token pueda cambiar."
+
+msgid "There is no storage for its disks."
+msgstr "No hay ningún almacén para sus discos."
 
 msgid "Restore a backup"
 msgstr "Restaurar una copia"
@@ -4677,6 +4718,10 @@ msgstr "Quitar de la lista…"
 msgid "Delete…"
 msgstr "Eliminar…"
 
+#, python-brace-format
+msgid "Nobody (disconnected from “{name}”)"
+msgstr "Nadie (desconectado de «{name}»)"
+
 msgid "Nobody"
 msgstr "Nadie"
 
@@ -4689,9 +4734,6 @@ msgstr "Discos: {count}"
 
 msgid "Nothing"
 msgstr "Nada"
-
-msgid "A machine or container is using it."
-msgstr "Lo usa alguna máquina o contenedor."
 
 #, python-brace-format
 msgid "Selected: {chosen}, {total}"
@@ -4706,6 +4748,10 @@ msgid "Delete this {count} item?"
 msgid_plural "Delete these {count} items?"
 msgstr[0] "¿Eliminar este {count} elemento?"
 msgstr[1] "¿Eliminar estos {count} elementos?"
+
+#, python-brace-format
+msgid "“{disk}” is disconnected, but “{name}” still keeps it."
+msgstr "«{disk}» está desconectado, pero «{name}» aún lo conserva."
 
 msgid "Upload image"
 msgstr "Subir imagen"
@@ -4723,6 +4769,9 @@ msgstr "Respaldar «{name}»"
 
 msgid "Creating…"
 msgstr "Creando…"
+
+msgid "Saving…"
+msgstr "Guardando…"
 
 msgid "Checking that it can be opened…"
 msgstr "Comprobando que se puede abrir…"
@@ -4821,9 +4870,6 @@ msgstr "El volumen se queda, vacío. No se puede deshacer."
 
 msgid "Emptying…"
 msgstr "Vaciando…"
-
-msgid "Saving…"
-msgstr "Guardando…"
 
 msgid "Starting…"
 msgstr "Iniciando…"
@@ -5173,9 +5219,6 @@ msgstr "Memoria:"
 msgid "Disk:"
 msgstr "Disco:"
 
-msgid "Save it in:"
-msgstr "Guardar en:"
-
 msgid "Template:"
 msgstr "Plantilla:"
 
@@ -5212,9 +5255,6 @@ msgstr "Disco:"
 
 msgid "Size:"
 msgstr "Tamaño:"
-
-msgid "Path in the container:"
-msgstr "Ruta en el contenedor:"
 
 msgid "A disk can grow, but not shrink. Afterwards, enlarge the partition from inside the system."
 msgstr "Un disco puede crecer, pero no encoger. Después, agranda la partición desde dentro del sistema."

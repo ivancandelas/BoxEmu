@@ -22,6 +22,7 @@ WINDOWS = ("win11", "win10")
 SYSTEMS = (("l26", "Linux"), ("win11", "Windows 11 / 2022 / 2025"), ("win10", "Windows 10 / 2016 / 2019"), ("other", tr("Other")))
 MODELS = ("virtio", "e1000", "rtl8139", "vmxnet3")
 _BUSES = {"scsi": 31, "virtio": 16, "sata": 6, "ide": 4}
+_HELD = re.compile(r"(?:scsi|virtio|sata|ide|efidisk|tpmstate|mp|unused)\d+|rootfs|vmstate")  # opciones que guardan un disco
 _DRIVE = re.compile(r"(?:scsi|virtio|sata|ide|mp|unused)\d+|rootfs")
 
 
@@ -501,6 +502,143 @@ class Manage:
         finally:
             self._touched(uuid)
         return any("pending" in p or p.get("delete") for p in self._request("GET", self._path(guest, "/pending")) or ())
+
+    # --- Discos -----------------------------------------------------------------------
+    disk_form = "proxmox"  # qué formulario usa «Discos e imágenes»
+
+    def _held(self, conn, guests) -> dict[str, list[tuple[dict, str]]]:
+        """{«almacén:nombre»: [(máquina, opción)]} con lo de ahora y lo que tendrá al reiniciarse."""
+        held = {}
+        for g in guests:
+            try:
+                rows = self._request("GET", f"/nodes/{quote(g['node'], safe='')}/{g['type']}/{g['vmid']}/pending", conn)
+            except BackendError:  # su nodo no contesta: sus discos salen como suyos por el número que llevan
+                conn.close()
+                continue
+            for row in rows:
+                for value in {str(row.get("value", "")), str(row.get("pending", ""))} if _HELD.fullmatch(row["key"]) else ():
+                    options = dict(_parts(value))
+                    volume = options.get("") or options.get("file") or options.get("volume", "")
+                    if ":" in volume and options.get("media") != "cdrom":
+                        held.setdefault(volume, []).append((g, row["key"], gib(options.get("size", ""))))
+        return held
+
+    def _volumes(self) -> dict[str, dict]:
+        """{«nodo|almacén:nombre»: lo que se sabe}. En un almacén local, el mismo nombre en otro nodo es otro disco."""
+        conn, found = self._connect(), {}
+        try:
+            resources = self._request("GET", "/cluster/resources", conn)
+            guests = [r for r in resources if r["type"] in ("qemu", "lxc")]
+            stores = sorted((r for r in resources if r["type"] == "storage"), key=lambda r: r["node"])
+            shared = {r["storage"]: r["node"] for r in reversed(stores) if r.get("shared") and r.get("status", "available") == "available"}
+            by_node = {}
+            for g in guests:
+                by_node.setdefault(g["node"], []).append(g)
+            for node, mine in by_node.items():
+                for volume, holders in self._held(conn, mine).items():
+                    where = shared.get(volume.partition(":")[0], node)
+                    known = found.setdefault(f"{where}|{volume}", {"held": [], "size": 0, "used": -1, "shared": volume.partition(":")[0] in shared})
+                    known["held"] += [h[:2] for h in holders]
+                    known["size"] = max(known["size"], *(int(h[2] * 2**30) for h in holders))
+            numbers = {str(g["vmid"]): g for g in guests}
+            for r in stores:
+                name, node = r["storage"], r["node"]
+                if not {"images", "rootdir"} & set(r.get("content", "").split(",")) or r.get("status", "available") != "available" or shared.get(name, node) != node:
+                    continue
+                try:
+                    items = self._request("GET", self._storage(node, name), conn)
+                except BackendError:  # sin permiso para verlo: queda lo que dicen las máquinas
+                    conn.close()
+                    continue
+                for item in items:
+                    if item.get("content") in ("images", "rootdir"):
+                        known = found.setdefault(f"{node}|{item['volid']}", {"held": [], "size": 0, "used": -1, "shared": name in shared})
+                        known |= {"size": item.get("size") or known["size"], "used": item.get("used") or -1, "format": item.get("format", ""),
+                                  "number": str(item.get("vmid") or ""), "owner": numbers.get(str(item.get("vmid")))}
+        finally:
+            conn.close()
+        return found
+
+    def media(self) -> list:
+        """Los discos de sus máquinas y los que quedaron sueltos. Lo que no está claro cuenta como usado."""
+        from .media import DISK, Medium
+        found = []
+        for key, v in self._volumes().items():
+            volume = key.partition("|")[2]
+            store, _, name = volume.partition(":")
+            using = [(g, k) for g, k in v["held"] if not k.startswith("unused")]
+            if "cloudinit" in name or "-state-" in name or using and v["size"] < 16 * 2**20:
+                continue  # apoyos de la máquina: arranque UEFI, TPM y estados guardados
+            if not v["held"] and v.get("owner"):  # de una instantánea, o de una máquina que no se pudo leer
+                using = [(v["owner"], "")]
+            title = lambda g: g.get("name") or str(g["vmid"])
+            found.append(Medium(DISK, self.uri, key, name.rpartition("/")[2], store, v["used"], v["size"], v.get("format", ""),
+                                tuple(sorted({title(g) for g, _ in using})),
+                                spare="" if using else ", ".join(sorted({title(g) for g, _ in v["held"]})), grows=any(k and k not in ("vmstate",) and not k.startswith(("efidisk", "tpmstate")) and not g.get("template") for g, k in using)))
+        return found
+
+    def disk_targets(self) -> tuple[list, dict[str, list[Storage]]]:
+        """(máquinas a las que se puede poner un disco, {nodo: almacenes})"""
+        vms, stores = [v for v in self.list_vms() if "settings" in v.can], {}
+        for node in sorted({v.node for v in vms}):
+            try:
+                stores[node] = self._storages(node)
+            except BackendError:  # apagado o sin permiso
+                continue
+        return [v for v in vms if v.node in stores], stores
+
+    def _volume(self, key) -> dict:
+        found = self._volumes().get(key)
+        if not found:
+            raise BackendError(tr("The disk no longer exists."))
+        return found
+
+    def delete_medium(self, _kind, key):
+        """Solo los que no usa nadie: los que una máquina tiene sin conectar, o los que dejó una que ya no existe."""
+        v, (node, _, volume) = self._volume(key), key.partition("|")
+        if any(not k.startswith("unused") for _, k in v["held"]) or not v["held"] and v.get("owner"):
+            raise BackendError(tr("A machine or container is using it."))
+        if v["held"]:  # así Proxmox comprueba además que no lo necesite una instantánea
+            for g, option in v["held"]:
+                path = f"/nodes/{quote(g['node'], safe='')}/{g['type']}/{g['vmid']}/config"
+                now = self._request("GET", path)
+                if dict(_parts(now.get(option, ""))).get("") != volume:
+                    raise BackendError(tr("It changed in the meantime. It was not deleted."))
+                self._follow(self._slow("PUT" if g["type"] == "lxc" else "POST", path, delete=option, digest=now["digest"]))
+                self._touched(str(g["vmid"]))
+            return
+        number = v.get("number")
+        if v["shared"]:
+            raise BackendError(tr("It is on a shared storage, and a machine of another cluster could be using it. Delete it from Proxmox."))
+        try:
+            # El token puede no ver todas las máquinas; si el número está ocupado, esto falla.
+            free = number and str(self._request("GET", "/cluster/nextid", vmid=number)) == number
+        except BackendError:
+            free = False
+        if not free:
+            raise BackendError(tr("It belongs to machine {id}, which this token cannot see. It was not deleted.", id=number or "?"))
+        self._follow(self._slow("DELETE", self._storage(node, volume.partition(":")[0], volume)))
+
+    def resize_disk(self, key, gib):
+        v = self._volume(key)
+        if gib * 2**30 <= v["size"]:
+            raise BackendError(tr("A disk can only be enlarged."))
+        g, option = next(((g, k) for g, k in v["held"] if not k.startswith(("unused", "efidisk", "tpmstate", "vmstate"))), (None, ""))
+        if not g:
+            raise BackendError(tr("Only disks connected to a machine can be enlarged."))
+        self._follow(self._slow("PUT", f"/nodes/{quote(g['node'], safe='')}/{g['type']}/{g['vmid']}/resize", disk=option, size=f"{gib}G"))
+        self._touched(str(g["vmid"]))
+
+    def new_disk(self, uuid, storage, gib, mount="", qcow2=False) -> str:
+        """En Proxmox cada disco es de una máquina: se crea ya conectado."""
+        guest = self.get(uuid)
+        config = self._request("GET", self._path(guest, "/config"))
+        setup, before = read_setup(config, guest.container), set(self._volumes())
+        new = replace(setup, drives=(*setup.drives, Drive("", storage, gib, mount=mount, qcow2=qcow2)))
+        if said := problem(new, guest.container):
+            raise BackendError(said)
+        self.reconfigure(uuid, config, new)
+        return next(iter(set(self._volumes()) - before), "")
 
     # --- Crear ------------------------------------------------------------------------
     def create(self, new: NewGuest, progress=None, cancelled=None) -> str:

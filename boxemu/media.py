@@ -12,6 +12,7 @@ from dataclasses import dataclass, replace
 from .backend import BackendError
 from .containers import is_container_uri
 from .i18n import tr
+from .proxmox import is_proxmox
 
 DISK, ISO, IMAGE, VOLUME, PLACE = "disk", "iso", "image", "volume", "place"
 
@@ -27,11 +28,19 @@ class Medium:
     capacity: int = 0  # bytes; en una ubicación, los libres
     format: str = ""
     used_by: tuple[str, ...] = ()
+    blocked: str = ""  # por qué no se puede tocar
+    spare: str = ""  # la máquina que lo conserva sin tenerlo conectado
+    grows: bool = True  # si se puede agrandar
     drive: str = ""  # ubicaciones: las que tienen el mismo comparten el espacio libre
 
     @property
     def key(self):
         return self.kind, self.uri, self.id
+
+
+def _apart(uri) -> bool:
+    """Lo suyo no son archivos de este equipo: ninguna otra conexión puede estar usándolo."""
+    return is_container_uri(uri) or is_proxmox(uri)
 
 
 def collect(hosts, partial=None) -> tuple[list[Medium], list[str]]:
@@ -41,9 +50,8 @@ def collect(hosts, partial=None) -> tuple[list[Medium], list[str]]:
     """
     def ask(host):
         try:
-            if hasattr(host, "media"):
-                return host.media() + (host.places() if hasattr(host, "places") else []), {}, ""
-            return [], host.disk_users() if hasattr(host, "disk_users") else {}, ""
+            return ((host.media() if hasattr(host, "media") else []) + (host.places() if hasattr(host, "places") else []),
+                    host.disk_users() if hasattr(host, "disk_users") else {}, "")
         except Exception as exc:  # una conexión caída no oculta las demás
             return [], {}, f"{host.uri}: {exc}"
     if not hosts:
@@ -65,12 +73,14 @@ def _merge(answers) -> tuple[list[Medium], list[str]]:
     for _, known, _ in answers:
         for path, names in known.items():
             users.setdefault(path, set()).update(names)
+    shared = lambda m: m.kind in (DISK, ISO) and not _apart(m.uri)
     for m in found:
-        if m.kind in (DISK, ISO):
+        if shared(m):
             users.setdefault(m.id, set()).update(m.used_by)
     unique, seen = [], set()
-    for m in found:
-        if m.kind in (DISK, ISO):
+    # VirtualBox lleva su propio registro de discos: los suyos los borra él, aunque estén en una carpeta de libvirt.
+    for m in sorted(found, key=lambda m: not m.uri.startswith("vbox:")):
+        if shared(m):
             if m.id in seen:
                 continue  # la misma carpeta, vista desde dos conexiones
             seen.add(m.id)
@@ -87,9 +97,10 @@ def _host(hosts, uri):
 def delete(hosts, items: list[Medium]) -> list[str]:
     """Borra lo que siga libre; devuelve los que no se pudieron borrar y por qué."""
     current, problems = collect(hosts)
-    if problems and any(not is_container_uri(m.uri) for m in items):
+    local = [p for p in problems if not any(_apart(h.uri) and p.startswith(f"{h.uri}: ") for h in hosts)]
+    if local and any(not _apart(m.uri) for m in items):
         raise BackendError(tr("Usage cannot be checked on all connections, so nothing was deleted.\n\n")
-                           + "\n".join(problems))
+                           + "\n".join(local))
     now, failed = {m.key: m for m in current}, []
     for item in items:
         m = now.get(item.key)
@@ -97,6 +108,9 @@ def delete(hosts, items: list[Medium]) -> list[str]:
             continue  # ya no está
         if m.used_by:
             failed.append(tr("{name}: used by {names}.", name=m.name, names=", ".join(m.used_by)))
+            continue
+        if m.blocked:
+            failed.append(f"{m.name}: {m.blocked}")
             continue
         try:
             _host(hosts, m.uri).delete_medium(m.kind, m.id)

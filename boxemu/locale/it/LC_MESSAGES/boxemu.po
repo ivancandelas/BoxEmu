@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 12:03-0600\n"
+"POT-Creation-Date: 2026-12-28 13:16-0600\n"
 "Language: it\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -989,6 +989,28 @@ msgstr "Il modulo di VirtualBox non è caricato. Prova «sudo /sbin/vboxconfig»
 msgid "VirtualBox returned an error."
 msgstr "VirtualBox ha restituito un errore."
 
+msgid "Its file cannot be opened. If it is on an external drive, connect it."
+msgstr "Impossibile aprire il file. Se si trova su un’unità esterna, collegala."
+
+msgid "The disk no longer exists."
+msgstr "Il disco non esiste più."
+
+msgid "A machine or container is using it."
+msgstr "Una macchina o un container lo sta usando."
+
+msgid "Its machine has snapshots: delete them before enlarging the disk."
+msgstr "La sua macchina ha delle istantanee: eliminale prima di ingrandire il disco."
+
+#, python-brace-format
+msgid "“{name}” has to be shut down first."
+msgstr "Prima bisogna spegnere “{name}”."
+
+msgid "There is already a disk with that name."
+msgstr "Esiste già un disco con quel nome."
+
+msgid "There is no room for more disks or adapters."
+msgstr "Non c’è posto per altri dischi o schede."
+
 msgid "it was already running with all the processors and VirtualBox does not allow changing them. Shut it down and start it again from BoxEmu."
 msgstr "era già in esecuzione con tutti i processori e VirtualBox non consente di cambiarli. Spegnila e avviala di nuovo da BoxEmu."
 
@@ -1480,9 +1502,6 @@ msgstr "Due dischi non possono usare la stessa cartella."
 msgid "The address looks like 192.168.1.20/24, or dhcp."
 msgstr "L’indirizzo è del tipo 192.168.1.20/24, oppure dhcp."
 
-msgid "There is no room for more disks or adapters."
-msgstr "Non c’è posto per altri dischi o schede."
-
 msgid "The storage of its disks does not allow snapshots. LVM-thin, ZFS, Btrfs and Ceph do and, for machines, also qcow2 disks. You can still make backups."
 msgstr "Lo spazio dei suoi dischi non permette istantanee. Le permettono LVM-thin, ZFS, Btrfs e Ceph e, per le macchine, anche i dischi qcow2. Puoi comunque fare backup."
 
@@ -1492,6 +1511,19 @@ msgstr "Proxmox crea cloni collegati solo dai modelli."
 #, python-brace-format
 msgid "Number {id} is now another machine, “{name}”. It was not deleted."
 msgstr "Il numero {id} ora è un’altra macchina, «{name}». Non è stata eliminata."
+
+msgid "It changed in the meantime. It was not deleted."
+msgstr "Nel frattempo è cambiato. Non è stato eliminato."
+
+msgid "It is on a shared storage, and a machine of another cluster could be using it. Delete it from Proxmox."
+msgstr "È su un’archiviazione condivisa e potrebbe usarlo una macchina di un altro cluster. Eliminalo da Proxmox."
+
+#, python-brace-format
+msgid "It belongs to machine {id}, which this token cannot see. It was not deleted."
+msgstr "Appartiene alla macchina {id}, che questo token non può vedere. Non è stato eliminato."
+
+msgid "Only disks connected to a machine can be enlarged."
+msgstr "Si possono ingrandire solo i dischi collegati a una macchina."
 
 msgid "Right Ctrl"
 msgstr "Ctrl destro"
@@ -3168,9 +3200,6 @@ msgstr "Permette alla macchina di avere istantanee."
 msgid "Querying…"
 msgstr "Controllo…"
 
-msgid "There is already a disk with that name."
-msgstr "Esiste già un disco con quel nome."
-
 #, python-brace-format
 msgid "“{name}” will no longer be able to have snapshots."
 msgstr "“{name}” non potrà più avere istantanee."
@@ -3294,6 +3323,18 @@ msgstr "I suoi file restano come sono: BoxEmu mostra i dischi e le ISO che già 
 #, python-brace-format
 msgid "The machines of this connection may not be able to enter {folder}: other users have no access to it. With a folder of yours, the user connection is better."
 msgstr "Le macchine di questa connessione potrebbero non riuscire a entrare in {folder}: gli altri utenti non hanno accesso. Per una tua cartella è meglio la connessione utente."
+
+msgid "Save it in:"
+msgstr "Salva in:"
+
+msgid "Path in the container:"
+msgstr "Percorso nel contenitore:"
+
+msgid "In Proxmox each disk belongs to a machine, and there is none this token can change."
+msgstr "In Proxmox ogni disco appartiene a una macchina, e non ce n’è nessuna che questo token possa modificare."
+
+msgid "There is no storage for its disks."
+msgstr "Non c’è nessuna archiviazione per i suoi dischi."
 
 msgid "Restore a backup"
 msgstr "Ripristina un backup"
@@ -4670,6 +4711,10 @@ msgstr "Togli dall’elenco…"
 msgid "Delete…"
 msgstr "Elimina…"
 
+#, python-brace-format
+msgid "Nobody (disconnected from “{name}”)"
+msgstr "Nessuno (scollegato da “{name}”)"
+
 msgid "Nobody"
 msgstr "Nessuno"
 
@@ -4682,9 +4727,6 @@ msgstr "Dischi: {count}"
 
 msgid "Nothing"
 msgstr "Niente"
-
-msgid "A machine or container is using it."
-msgstr "Una macchina o un container lo sta usando."
 
 #, python-brace-format
 msgid "Selected: {chosen}, {total}"
@@ -4699,6 +4741,10 @@ msgid "Delete this {count} item?"
 msgid_plural "Delete these {count} items?"
 msgstr[0] "Eliminare questo {count} elemento?"
 msgstr[1] "Eliminare questi {count} elementi?"
+
+#, python-brace-format
+msgid "“{disk}” is disconnected, but “{name}” still keeps it."
+msgstr "“{disk}” è scollegato, ma “{name}” lo conserva ancora."
 
 msgid "Upload image"
 msgstr "Carica immagine"
@@ -4716,6 +4762,9 @@ msgstr "Backup di «{name}»"
 
 msgid "Creating…"
 msgstr "Creazione…"
+
+msgid "Saving…"
+msgstr "Salvataggio…"
 
 msgid "Checking that it can be opened…"
 msgstr "Verifica che si possa aprire…"
@@ -4814,9 +4863,6 @@ msgstr "Il volume resta, vuoto. Non si può annullare."
 
 msgid "Emptying…"
 msgstr "Svuotamento…"
-
-msgid "Saving…"
-msgstr "Salvataggio…"
 
 msgid "Starting…"
 msgstr "Avvio…"
@@ -5166,9 +5212,6 @@ msgstr "Memoria:"
 msgid "Disk:"
 msgstr "Disco:"
 
-msgid "Save it in:"
-msgstr "Salva in:"
-
 msgid "Template:"
 msgstr "Modello:"
 
@@ -5205,9 +5248,6 @@ msgstr "Disco:"
 
 msgid "Size:"
 msgstr "Dimensione:"
-
-msgid "Path in the container:"
-msgstr "Percorso nel contenitore:"
 
 msgid "A disk can grow, but not shrink. Afterwards, enlarge the partition from inside the system."
 msgstr "Un disco può crescere, ma non ridursi. Poi ingrandisci la partizione dall’interno del sistema."
