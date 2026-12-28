@@ -45,7 +45,8 @@ from boxemu.ui.settings import ForwardsDialog, SettingsDialog
 from boxemu.ui.clone_dialog import CloneDialog
 from boxemu.ui.usage_view import UsageView, ceiling
 from boxemu.ui.widgets import Filter, confirm
-from boxemu.ui.wizard import NewVMDialog
+from boxemu.external import VBOX
+from boxemu.ui.wizard import ConnectionDialog, NewVMDialog
 from boxemu.recipes import Port
 from tests import test_incus
 from tests.test_container_config import current
@@ -1196,6 +1197,42 @@ class GuiTest(unittest.TestCase):
         window.tree.setCurrentItem(window.groups["test:///default"])
         window.remove_connection()
         self.assertIn("test:///default", window.hosts)
+
+    def test_connections_window(self):
+        window = MainWindow(["test:///default", VBOX])
+        self.addCleanup(window.close)
+        self.addCleanup(window.timer.stop)
+        window.timer.stop()
+        self.assertTrue(wait_for(lambda: window.items and VBOX in window._states))
+        window.show_connections()
+        listed = window.connections
+        self.assertEqual((listed.tree.topLevelItemCount(), listed.current()), (2, "test:///default"))
+        listed.tree.setCurrentItem(listed.tree.topLevelItem(1))
+        self.assertFalse(listed.buttons["edit"].isEnabled())  # un programa de este equipo
+        window._states["test:///default"] = 7
+        window._show_states()
+        self.assertEqual((listed.tree.topLevelItem(0).text(1), listed.current()), ("Conectada (7)", VBOX))
+        answer, asked = [False], []
+        window._confirm = lambda *a: (asked.append(a[-1]), answer[0])[1]
+        listed.buttons["remove"].click()
+        self.assertEqual((list(window.hosts), asked), (["test:///default", VBOX], [listed]))
+        answer[0] = True
+        listed.buttons["remove"].click()
+        self.assertEqual((list(window.hosts), listed.tree.topLevelItemCount(), VBOX in window.groups), (["test:///default"], 1, False))
+        window._busy.add(("test:///default", "x"))
+        with mock.patch("boxemu.ui.main_window.QMessageBox.information") as told:
+            window.edit_connection("test:///default")
+            told.assert_called_once()
+        window._busy.clear()
+        dialog = ConnectionDialog(None, window.hosts)
+        self.addCleanup(dialog.deleteLater)
+        dialog.uri.setText("test:///default")
+        dialog._try()
+        self.assertIn("ya está", dialog.status.text())
+        listed.buttons["check"].click()
+        self.assertEqual(listed.tree.topLevelItem(0).text(1), "Comprobando…")
+        self.assertTrue(wait_for(lambda: listed.tree.topLevelItem(0).text(1) == "Conectada (1)"))
+        listed.close()
 
     def test_action_keeps_its_machine(self):
         """Si la selección cambia con la pregunta abierta, la acción sigue siendo sobre la que se preguntó."""

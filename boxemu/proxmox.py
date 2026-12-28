@@ -95,6 +95,11 @@ def _pins() -> dict:
         return {}
 
 
+def approved(uri) -> str:
+    """La huella que se aprobó; vacía si no hizo falta."""
+    return _pins().get(uri, "")
+
+
 def _save_pin(uri, value):
     pins = {k: v for k, v in _pins().items() if k != uri} | ({uri: value} if value else {})
     path = _pins_path()

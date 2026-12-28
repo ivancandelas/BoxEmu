@@ -933,6 +933,77 @@ class DialogTest(ProxmoxCase):
             self.assertTrue(self.gui.wait_for(lambda: dialog.uri.text()))
         self.assertEqual((self.keyring.kept, proxmox._pins()), ({}, {}))
 
+    def test_editing(self):
+        """Cambiar la dirección conserva su sitio y lo que se sabe de sus máquinas; cambiar solo el secreto, también."""
+        from boxemu.ui import main_window
+        self.host()
+        window, wait = self.gui.MainWindow([self.uri, "test:///default"]), self.gui.wait_for
+        self.addCleanup(self.discard, window)
+        self.assertTrue(wait(lambda: (self.uri, "100") in window.items and window._states.get("test:///default")))
+        vm = window._found[self.uri]
+        web, mail = next(v for v in vm if v.uuid == "100"), next(v for v in vm if v.uuid == "101")
+        window.sets.move([web, mail], "Casa")
+        window.trash.put([mail])
+        window.plans.set(web.key, 3600)
+        window.show_connections()
+        listed = window.connections
+        self.addCleanup(listed.close)
+        rows = lambda: [[listed.tree.topLevelItem(i).text(c) for c in range(3)] for i in range(listed.tree.topLevelItemCount())]
+        port = self.server.server_port
+        self.assertEqual(rows()[0], [f"Proxmox — 127.0.0.1:{port}", "Conectada (2)", f"ana@pve!app — 127.0.0.1:{port}"])
+        self.assertEqual([listed.buttons[k].isEnabled() for k in ("edit", "check", "remove")], [True] * 3)
+        new = make_uri(f"localhost:{port}", "ana@pve!app")
+
+        def answer(server, secret, refused=""):
+            """Rellena la ventana cuando se abra, y espera a que acepte o diga por qué no."""
+            seen = []
+
+            class Dialog(main_window.ConnectionDialog):
+                def exec(self):
+                    seen.append((self.server.text(), self.token.text(), self.secret.text(), self.form.isRowVisible(self.kind)))
+                    self.server.setText(server)
+                    self.secret.setText(secret)
+                    self._try()
+                    self_test.assertTrue(wait(lambda: self.result() or refused and refused in self.status.text()))
+                    return self.result()
+            self_test = self
+            with mock.patch.object(main_window, "ConnectionDialog", Dialog):
+                listed.buttons["edit"].click()
+            return seen[0]
+        self.assertEqual(answer(f"127.0.0.1:{port}", "malo", "no aceptó"), (f"127.0.0.1:{port}", "ana@pve!app", "", False))
+        self.assertEqual((list(window.hosts), self.keyring.kept), ([self.uri, "test:///default"], {self.uri: SECRET}))
+        answer(f"localhost:{port}", "")  # misma huella y secreto: no se vuelve a preguntar nada
+        self.assertEqual((list(window.hosts), window.tree.indexOfTopLevelItem(window.groups[new])), ([new, "test:///default"], window.tree.indexOfTopLevelItem(
+            window.groups["test:///default"]) - 1))
+        self.assertTrue(wait(lambda: (new, "100") in window.items and rows()[0][1] == "Conectada (2)"))
+        self.assertNotIn((new, "101"), window.items)  # sigue en la papelera
+        self.assertEqual([k for k in window.items if k[0] == self.uri], [])
+        self.assertEqual(({k for k in window.trash.items}, set(window.plans.all())), ({(new, "101")}, {(new, "100")}))
+        self.assertEqual(window.sets.of(window._found[new][0])[1], "Casa")
+        self.assertEqual(listed.current(), new)
+        self.assertTrue(wait(lambda: self.keyring.kept == {new: SECRET}))
+        self.assertEqual(list(proxmox._pins()), [new])
+
+    def test_editing_to_another_server(self):
+        """El mismo número con otro nombre es otra máquina: no hereda la papelera ni las instantáneas automáticas."""
+        self.host()
+        window, wait = self.gui.MainWindow([self.uri]), self.gui.wait_for
+        self.addCleanup(self.discard, window)
+        self.assertTrue(wait(lambda: (self.uri, "101") in window.items))
+        web, mail = (next(v for v in window._found[self.uri] if v.uuid == n) for n in ("100", "101"))
+        window.trash.put([mail])
+        for v in (web, mail):
+            window.plans.set(v.key, 3600)
+        new = make_uri("127.0.0.2", "ana@pve!app")
+        window._change_host(self.uri, new, [replace(web, uri=new), replace(mail, uri=new, name="otra")])
+        self.assertEqual((window.trash.items, set(window.plans.all())), ({}, {(new, "100")}))
+        self.assertTrue(wait(lambda: isinstance(window._states.get(new), str)))
+        window.show_connections()
+        self.assertTrue(window.connections.detail.text())  # por qué no contesta
+        self.assertEqual(window.connections.tree.topLevelItem(0).text(1), "Sin conexión")
+        window.connections.reject()
+        self.assertIsNone(window.connections)
+
     def test_main_window(self):
         self.host()
         self.server.configs = {100: {"scsi0": "local-lvm:vm-100-disk-0,size=32G"}}

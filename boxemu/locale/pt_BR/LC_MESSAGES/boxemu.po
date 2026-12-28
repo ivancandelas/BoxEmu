@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 13:25-0600\n"
+"POT-Creation-Date: 2026-12-28 14:11-0600\n"
 "Language: pt_BR\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -2762,6 +2762,35 @@ msgstr "“{name}” já existe. Use outro nome."
 msgid "The name can only have lowercase letters, digits, hyphens and underscores, and starts with a letter or digit."
 msgstr "O nome só pode ter minúsculas, números, hifens e sublinhados, e começa com letra ou número."
 
+msgid "Connections"
+msgstr "Conexões"
+
+msgid "Address"
+msgstr "Endereço"
+
+msgid "Add…"
+msgstr "Adicionar…"
+
+msgid "Edit…"
+msgstr "Editar…"
+
+msgctxt "connection"
+msgid "Check again"
+msgstr "Consultar novamente"
+
+msgid "Remove…"
+msgstr "Remover…"
+
+msgid "Not connected"
+msgstr "Sem conexão"
+
+#, python-brace-format
+msgid "Connected ({count})"
+msgstr "Conectada ({count})"
+
+msgid "It is a program of this computer: there is nothing to edit."
+msgstr "É um programa deste computador: não há nada para editar."
+
 msgid "Add"
 msgstr "Adicionar"
 
@@ -3754,6 +3783,12 @@ msgstr "Adicionar conexão…"
 msgid "Remove connection"
 msgstr "Remover conexão"
 
+msgid "Edit connection…"
+msgstr "Editar conexão…"
+
+msgid "Connections…"
+msgstr "Conexões…"
+
 msgid "Quit"
 msgstr "Sair"
 
@@ -3983,6 +4018,15 @@ msgstr "Ir para {name}"
 msgid "The connection was added, with a warning"
 msgstr "A conexão foi adicionada, com um aviso"
 
+msgid "Edit connection"
+msgstr "Editar conexão"
+
+msgid "One of its machines is busy. Try again when it finishes."
+msgstr "Uma das máquinas está ocupada. Tente de novo quando terminar."
+
+msgid "The connection was changed, with a warning"
+msgstr "A conexão foi alterada, com um aviso"
+
 #, python-brace-format
 msgid "Remove the connection “{name}”?"
 msgstr "Remover a conexão “{name}”?"
@@ -4015,10 +4059,6 @@ msgstr "“{name}” agora está instalada; o disco de respostas dela foi exclu�
 
 msgid "Open terminal"
 msgstr "Abrir terminal"
-
-msgctxt "connection"
-msgid "Check again"
-msgstr "Consultar novamente"
 
 #, python-brace-format
 msgid "Total: {count}  ·  "
@@ -4642,12 +4682,6 @@ msgstr "Novo disco…"
 
 msgid "Import…"
 msgstr "Importar…"
-
-msgid "Edit…"
-msgstr "Editar…"
-
-msgid "Add…"
-msgstr "Adicionar…"
 
 msgid "Create machine…"
 msgstr "Criar máquina…"
@@ -5276,9 +5310,6 @@ msgstr "Volume"
 
 msgid "Adapter"
 msgstr "Adaptador"
-
-msgid "Address"
-msgstr "Endereço"
 
 msgid "Model"
 msgstr "Modelo"
@@ -6092,6 +6123,9 @@ msgstr "ID do token:"
 msgid "Secret:"
 msgstr "Segredo:"
 
+msgid "Leave it empty to keep the current one"
+msgstr "Deixe vazio para manter o atual"
+
 msgid "The secret is kept in the system keyring."
 msgstr "O segredo fica guardado no chaveiro do sistema."
 
@@ -6102,8 +6136,14 @@ msgstr "Conexões SSH precisam de acesso por chave, sem senha."
 msgid "Could not connect: {exc}"
 msgstr "Não foi possível conectar: {exc}"
 
+msgid "That connection is already in the list."
+msgstr "Essa conexão já está na lista."
+
 msgid "Type the secret that Proxmox showed when the token was created."
 msgstr "Digite o segredo que o Proxmox mostrou ao criar o token."
+
+msgid "The secret of the token is not in the keyring. Type it again."
+msgstr "O segredo do token não está no chaveiro. Digite-o novamente."
 
 msgid "The system keyring could not be used, so the secret is only remembered until you close BoxEmu. Installing gir1.2-secret-1 may fix it."
 msgstr "Não foi possível usar o chaveiro do sistema, então o segredo só é lembrado até você fechar o BoxEmu. Instalar gir1.2-secret-1 pode resolver."

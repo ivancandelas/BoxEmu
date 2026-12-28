@@ -39,6 +39,7 @@ from .about import AboutDialog
 from .check_dialog import CheckDialog
 from .clone_dialog import CloneDialog
 from .command_dialog import CommandDialog, plain
+from .connections_dialog import ConnectionsDialog
 from .container_dialog import ContainerDialog
 from .container_settings import ContainerSettingsDialog
 from .details import DetailsView
@@ -92,6 +93,11 @@ def host_label(uri):
     if proxmox.is_proxmox(uri):
         return proxmox.label(uri)
     return HOST_LABELS.get(uri, uri.partition("?")[0])
+
+
+def editable(uri) -> bool:
+    """Las de programas de este equipo no tienen nada que cambiar."""
+    return uri not in HOST_LABELS
 
 
 SPLIT_TEXT = (tr("VirtualBox and KVM are running at the same time: the processors were shared out so that they do not "
@@ -170,6 +176,7 @@ class MainWindow(QMainWindow):
         self._snapping, self._snap_after = False, {}  # una automática a la vez; tras un fallo se espera
         self._found: dict[str, list] = {}  # lo último consultado, con lo que está en la papelera
         self._tasks, self._closing, self._want = {}, False, None
+        self.connections, self._states = None, {}  # la ventana abierta; {conexión: máquinas, por qué no responde o None}
         self._last = None  # máquina elegida la última vez, hasta que aparezca
         self._updated = ""  # versión recién instalada, a falta de reiniciar
 
@@ -245,6 +252,8 @@ class MainWindow(QMainWindow):
         a("ungroup", tr("Remove from group"), self.leave_group)
         a("connect", tr("Add connection…"), self.add_connection, "add")
         a("disconnect", tr("Remove connection"), self.remove_connection)
+        a("edit_connection", tr("Edit connection…"), self.edit_connection)
+        a("connections", tr("Connections…"), self.show_connections, "network")
         a("quit", tr("Quit"), self.close, None, "Ctrl+Q")
         a("check", tr("Check computer…"), self.show_check, "system")
         a("updates", tr("Check for new versions…"), self.check_updates)
@@ -256,8 +265,8 @@ class MainWindow(QMainWindow):
             for key in keys:
                 m.addSeparator() if key is None else m.addAction(self.actions_[key])
             return m
-        menu(tr("&File"), ["commands", None, "import", "media_manager", "networks", "trash", None, "connect",
-                           "disconnect", None, "quit"])
+        menu(tr("&File"), ["commands", None, "import", "media_manager", "networks", "trash", None, "connections", "connect",
+                           "edit_connection", "disconnect", None, "quit"])
         self.vm_menu = menu(tr("&Machine"), [
             "new", "new_container", "new_project", "new_incus", "new_proxmox", "settings", "clone", "export", "backups", "delete", None, "new_group", "group", "ungroup", None, "start", "headless",
             "show", "browse", "files", None,
@@ -756,7 +765,7 @@ class MainWindow(QMainWindow):
     def search_command(self):
         """Todo lo que se puede hacer ahora, con su nombre."""
         commands = []
-        for key in ("new_container", "new_project", "new_incus", "new_proxmox", "new_group", "import", "media_manager", "networks", "hub", "image_updates", "cleanup", "build", "registries", "trash", "connect", "check", "quit"):
+        for key in ("new_container", "new_project", "new_incus", "new_proxmox", "new_group", "import", "media_manager", "networks", "hub", "image_updates", "cleanup", "build", "registries", "trash", "connections", "connect", "check", "quit"):
             action = self.actions_[key]
             if action.isVisible():
                 commands.append((action.text().rstrip("…"), action.icon(), action.trigger))
@@ -816,29 +825,101 @@ class MainWindow(QMainWindow):
         if self._persist:
             self.settings.setValue("connections", list(self.hosts))
 
-    def add_connection(self):
-        dialog = ConnectionDialog(self)
+    def show_connections(self):
+        """Todas, con su estado al día mientras esté abierta."""
+        self.connections = dialog = ConnectionsDialog(self, host_label, editable)
+
+        def added():
+            self.add_connection(dialog)
+
+        def check(uri):
+            self._states[uri] = None
+            self.refresh()
+            self._show_states()
+        dialog.add.connect(added)
+        dialog.edit.connect(lambda uri: self.edit_connection(uri, dialog))
+        dialog.check.connect(check)
+        dialog.remove.connect(lambda uri: self.remove_connection(uri, dialog))
+        dialog.finished.connect(lambda _: setattr(self, "connections", None))
+        item = self.tree.only()
+        self._show_states(item.data(0, HOST_ROLE) if item else "")
+        dialog.open()
+
+    def _show_states(self, select=""):
+        if self.connections:
+            self.connections.show_states({uri: self._states.get(uri) for uri in self.hosts}, select or "")
+
+    def add_connection(self, parent=None):
+        dialog = ConnectionDialog(parent or self, self.hosts)
         if dialog.exec():
-            self._add_host(dialog.uri.text().strip())
+            uri = dialog.uri.text().strip()
+            self._add_host(uri)
             self._save_hosts()
             self.refresh()
+            self._show_states(uri)
             if dialog.warning:
                 self.banner.tell(tr("The connection was added, with a warning"), dialog.warning)
 
-    def remove_connection(self):
+    def _chosen_connection(self) -> str:
         item = self.tree.only()
-        uri = item.data(0, HOST_ROLE) if item else None
-        if not uri or not self._confirm(tr("Remove connection"),
-                                        tr("Remove the connection “{name}”?", name=host_label(uri)),
-                                        tr("Its machines are not touched: they only stop appearing in BoxEmu.")):
+        return item and item.data(0, HOST_ROLE) or ""
+
+    def edit_connection(self, uri="", parent=None):
+        uri = uri or self._chosen_connection()
+        if uri not in self.hosts or not editable(uri):
+            return
+        if any(key[0] == uri for key in self._busy):
+            return QMessageBox.information(parent or self, tr("Edit connection"), tr("One of its machines is busy. Try again when it finishes."))
+        dialog = ConnectionDialog(parent or self, self.hosts, uri)
+        if dialog.exec() and uri in self.hosts:
+            self._change_host(uri, dialog.uri.text().strip(), dialog.vms)
+            if dialog.warning:
+                self.banner.tell(tr("The connection was changed, with a warning"), dialog.warning)
+
+    def _change_host(self, old, new, vms):
+        """Pasa a la dirección nueva sin perder su sitio, ni los grupos, la papelera y las instantáneas automáticas de sus máquinas."""
+        if new != old:
+            # Otro Proxmox puede usar los mismos números: si el nombre no coincide, es otra máquina.
+            before = {v.uuid: v.name for v in self._found.get(old, ())} | {i.uuid: i.name for i in self.trash.items.values() if i.uri == old}
+            others = {v.uuid for v in vms if before.get(v.uuid, v.name) != v.name}
+            for kept in (self.sets, self.trash, self.plans):
+                kept.change_address(old, new, others)
+            self.projects.change_address(old, new)
+        order, open_ = list(self.hosts), self.groups[old].isExpanded()
+        self._drop_host(old)
+        self._add_host(new)
+        hosts = dict(self.hosts)
+        self.hosts.clear()
+        self.hosts.update((uri, hosts[uri]) for uri in (new if u == old else u for u in order))
+        group = self.groups[new]
+        self.tree.takeTopLevelItem(self.tree.indexOfTopLevelItem(group))
+        after = next((self.groups[u] for u in list(self.hosts)[list(self.hosts).index(new) + 1:]), None)
+        self.tree.insertTopLevelItem(self.tree.indexOfTopLevelItem(after) if after else self.tree.topLevelItemCount(), group)
+        group.setExpanded(open_)
+        self._save_hosts()
+        if new != old and proxmox.is_proxmox(old):
+            run_async(lambda: proxmox.forget(old), lambda _: None, lambda _: None)
+        self._sync()
+        self.refresh()
+        self._show_states(new)
+
+    def _drop_host(self, uri):
+        del self.hosts[uri]
+        for known in (self._shown, self._found, self._states):
+            known.pop(uri, None)
+        self._arrange()
+        self.tree.takeTopLevelItem(self.tree.indexOfTopLevelItem(self.groups.pop(uri)))
+
+    def remove_connection(self, uri="", parent=None):
+        uri = uri or self._chosen_connection()
+        if not uri or not self._confirm(tr("Remove connection"), tr("Remove the connection “{name}”?", name=host_label(uri)),
+                                  tr("Its machines are not touched: they only stop appearing in BoxEmu."), "", parent):
             return
         if uri not in self.hosts:
             return
-        del self.hosts[uri]
-        self._shown.pop(uri, None)
-        self._arrange()
-        self.tree.takeTopLevelItem(self.tree.indexOfTopLevelItem(self.groups.pop(uri)))
+        self._drop_host(uri)
         self._save_hosts()
+        self._show_states()
         if proxmox.is_proxmox(uri):
             run_async(lambda: proxmox.forget(uri), lambda _: None, lambda _: None)
         self._sync()
@@ -902,6 +983,8 @@ class MainWindow(QMainWindow):
     def _poll_failed(self, uri, exc):
         self._polling.discard(uri)
         if uri in self.groups:
+            self._states[uri] = explain(exc)
+            self._show_states()
             self._update_group(uri, [])
             self.groups[uri].setText(0, tr("{uri} (disconnected)", uri=host_label(uri)))
             self.groups[uri].setToolTip(0, f"{uri}\n{exc}")
@@ -912,7 +995,8 @@ class MainWindow(QMainWindow):
         if uri in self.groups:
             self.groups[uri].setText(0, host_label(uri))
             self.groups[uri].setToolTip(0, uri)
-            self._found[uri] = vms
+            self._found[uri], self._states[uri] = vms, len(vms)
+            self._show_states()
             self._update_group(uri, self.trash.visible(uri, vms))
             self._check_coexist()
             self._refreshed()
@@ -1094,6 +1178,7 @@ class MainWindow(QMainWindow):
                 any(v.state in (OFF, SAVED, CRASHED) for v in self.group_vms(group)))
         item, several = self.tree.only(), self._several()
         self.actions_["disconnect"].setEnabled(bool(item and item.data(0, HOST_ROLE)))
+        self.actions_["edit_connection"].setEnabled(bool(item and item.data(0, HOST_ROLE)) and editable(item.data(0, HOST_ROLE)))
         for button in self.snaps.buttons.values():
             button.setEnabled(state is not None)
         self.table.select(vm.key if vm else None)
@@ -1101,8 +1186,9 @@ class MainWindow(QMainWindow):
         if vm is None:
             if item and item.data(0, HOST_ROLE):
                 self._show_place(item.text(0), item.toolTip(0), [
-                    (trc("connection", "Check again"), self.refresh), (tr("Remove connection"),
-                                                                       self.remove_connection)])
+                    (trc("connection", "Check again"), self.refresh),
+                    *([(tr("Edit connection…"), self.edit_connection)] if editable(item.data(0, HOST_ROLE)) else []),
+                    (tr("Remove connection"), self.remove_connection)])
             elif group:
                 vms = self.group_vms(group)
                 states = [v.text for v in vms]
@@ -1363,8 +1449,8 @@ class MainWindow(QMainWindow):
         if warnings:
             self.statusBar().showMessage(" ".join(warnings), 15000)
 
-    def _confirm(self, title, text, detail="", action=""):
-        return confirm(self, title, text, detail, action)
+    def _confirm(self, title, text, detail="", action="", parent=None):
+        return confirm(parent or self, title, text, detail, action)
 
     def _confirm_stop(self, vms, restart=False):
         """Pregunta antes de apagar o reiniciar, con los nombres de lo que se verá afectado."""
@@ -2367,6 +2453,8 @@ class MainWindow(QMainWindow):
         else:
             menu.addAction(self.actions_["new_group"])
             if item and item.data(0, HOST_ROLE):
+                if self.actions_["edit_connection"].isEnabled():
+                    menu.addAction(self.actions_["edit_connection"])
                 menu.addAction(self.actions_["disconnect"])
         menu.exec(pos)
 

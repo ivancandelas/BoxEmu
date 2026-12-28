@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 import os
 import time
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 
@@ -56,6 +56,11 @@ class Trash:
     def restore(self, keys):
         if any([self.items.pop(k, None) for k in keys]):
             self._save()
+
+    def change_address(self, old, new, others=()):
+        moved = [i if i.uri != old else replace(i, uri=new) for i in self.items.values() if i.uri != old or i.uuid not in others]
+        self.items = {i.key: i for i in moved}
+        self._save()
 
     def visible(self, uri, vms) -> list:
         """Lo que debe verse de una conexión recién consultada.

@@ -765,14 +765,19 @@ ON_WINDOWS = DOCKER, PODMAN, tr("docker+ssh://user@server"), VBOX, PROXMOX
 
 
 class ConnectionDialog(QDialog):
-    def __init__(self, parent):
-        super().__init__(parent, windowTitle=tr("Add connection"))
+    """Añadir una, o cambiar la dirección o el token de edit. taken: las que ya están."""
+
+    def __init__(self, parent, taken=(), edit=""):
+        super().__init__(parent, windowTitle=tr("Edit connection") if edit else tr("Add connection"))
+        self.edit, self._taken, self.vms = edit, set(taken) - {edit}, []  # vms: las que contestó al comprobarla
         self.setMinimumWidth(560)
         self.form = form = QFormLayout(self)
         self.kind, self.uri = QComboBox(), QLineEdit()
         for label, uri in CONNECTIONS:
-            if sys.platform != "win32" or uri in ON_WINDOWS:
+            if not edit and (sys.platform != "win32" or uri in ON_WINDOWS):
                 self.kind.addItem(label, uri)
+        if edit:
+            self.kind.addItem("", PROXMOX if proxmox.is_proxmox(edit) else edit)
         self.server = QLineEdit(placeholderText=tr("192.168.1.10 or pve.example.com"))
         self.token = QLineEdit(placeholderText="boxemu@pve!app")
         self.secret = QLineEdit(echoMode=QLineEdit.Password, placeholderText="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx")
@@ -801,7 +806,16 @@ class ConnectionDialog(QDialog):
         self._cancelled = False
         self.rejected.connect(lambda: setattr(self, "_cancelled", True))
         self.kind.currentIndexChanged.connect(self._chosen)
-        self.kind.setCurrentIndex(self.kind.findData(PROXMOX) if sys.platform == "win32" else 2)
+        if edit:
+            self.form.setRowVisible(self.kind, False)
+            self._chosen()
+            if self._is_proxmox():
+                host, port = proxmox.address(edit)
+                self.server.setText(f"[{host}]:{port}" if ":" in host else f"{host}:{port}")
+                self.token.setText(proxmox.ProxmoxHost(edit).token)
+                self.secret.setPlaceholderText(tr("Leave it empty to keep the current one"))
+        else:
+            self.kind.setCurrentIndex(self.kind.findData(PROXMOX) if sys.platform == "win32" else 2)
         for edit in (self.server, self.token, self.secret):
             edit.textEdited.connect(self._reset)
 
@@ -813,13 +827,13 @@ class ConnectionDialog(QDialog):
         self.uri.setText("" if own else self.kind.currentData())
         self.form.setRowVisible(self.uri, not own)
         for widget in self._own:
-            self.form.setRowVisible(widget, own)
+            self.form.setRowVisible(widget, own and not (self.edit and widget in self._own[3:]))
         self._reset()
         self.adjustSize()
 
     def _reset(self):
         self._pin = ""
-        self.box.button(QDialogButtonBox.Ok).setText(tr("Connect"))
+        self.box.button(QDialogButtonBox.Ok).setText(tr("Save") if self.edit else tr("Connect"))
         self.status.setText(tr("The secret is kept in the system keyring.") if self._is_proxmox()
                             else tr("SSH connections need key access, without a password."))
 
@@ -838,35 +852,48 @@ class ConnectionDialog(QDialog):
         uri = self.uri.text().strip()
         if not uri:
             return
+        if uri in self._taken:
+            return self.status.setText(tr("That connection is already in the list."))
         self._busy(True, tr("Connecting…"))
-        run_async(lambda: open_host(uri).list_vms(), lambda _: self.accept(), self._failed)
+
+        def done(vms):
+            self.vms = vms
+            self.accept()
+        run_async(lambda: open_host(uri).list_vms(), done, self._failed)
 
     def _try_proxmox(self):
-        secret, pin = self.secret.text().strip(), self._pin
+        typed, pin = self.secret.text().strip(), self._pin
         try:
             uri = proxmox.make_uri(self.server.text(), self.token.text())
         except BackendError as exc:
             return self.status.setText(str(exc))
-        if not secret:
+        if uri in self._taken:
+            return self.status.setText(tr("That connection is already in the list."))
+        if not typed and not self.edit:
             return self.status.setText(tr("Type the secret that Proxmox showed when the token was created."))
         self._busy(True, tr("Connecting…"))
 
         def work():
             """(huella por aprobar, aviso). El token no se envía hasta saber con quién se habla."""
             found, trusted = proxmox.certificate(uri)
-            if not trusted and found != pin:
-                return found, ""
+            known = {pin, proxmox.approved(self.edit)} if self.edit else {pin}  # con la misma huella es el mismo servidor
+            if not trusted and found not in known:
+                return found, "", []
+            secret = typed or proxmox.secret_of(self.edit)
+            if not secret:
+                raise BackendError(tr("The secret of the token is not in the keyring. Type it again."))
             pinned = "" if trusted else found
-            warning = proxmox.ProxmoxHost(uri, secret, pinned).check()
+            host = proxmox.ProxmoxHost(uri, secret, pinned)
+            warning, vms = host.check(), host.list_vms() if self.edit else []
             if self._cancelled:
-                return "", ""  # no se guarda nada de una conexión que no se añadió
+                return "", "", []  # no se guarda nada de una conexión que no se añadió
             if not proxmox.remember(uri, secret, pinned):
                 warning = "\n\n".join(filter(None, (warning, tr("The system keyring could not be used, so the secret is only remembered "
                                                                "until you close BoxEmu. Installing gir1.2-secret-1 may fix it."))))
-            return "", warning
+            return "", warning, vms
 
         def done(result):
-            unknown, self.warning = result
+            unknown, self.warning, self.vms = result
             if not unknown:
                 self.uri.setText(uri)
                 return self.accept()

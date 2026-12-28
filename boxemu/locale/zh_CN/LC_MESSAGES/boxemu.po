@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 13:25-0600\n"
+"POT-Creation-Date: 2026-12-28 14:11-0600\n"
 "Language: zh_CN\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -2756,6 +2756,35 @@ msgstr "“{name}”已存在。请使用其他名称。"
 msgid "The name can only have lowercase letters, digits, hyphens and underscores, and starts with a letter or digit."
 msgstr "名称只能包含小写字母、数字、连字符和下划线，并以字母或数字开头。"
 
+msgid "Connections"
+msgstr "连接"
+
+msgid "Address"
+msgstr "地址"
+
+msgid "Add…"
+msgstr "添加…"
+
+msgid "Edit…"
+msgstr "编辑…"
+
+msgctxt "connection"
+msgid "Check again"
+msgstr "重新检查"
+
+msgid "Remove…"
+msgstr "移除…"
+
+msgid "Not connected"
+msgstr "未连接"
+
+#, python-brace-format
+msgid "Connected ({count})"
+msgstr "已连接（{count}）"
+
+msgid "It is a program of this computer: there is nothing to edit."
+msgstr "这是本机的程序，没有可编辑的内容。"
+
 msgid "Add"
 msgstr "添加"
 
@@ -3746,6 +3775,12 @@ msgstr "添加连接…"
 msgid "Remove connection"
 msgstr "移除连接"
 
+msgid "Edit connection…"
+msgstr "编辑连接…"
+
+msgid "Connections…"
+msgstr "连接…"
+
 msgid "Quit"
 msgstr "退出"
 
@@ -3975,6 +4010,15 @@ msgstr "转到 {name}"
 msgid "The connection was added, with a warning"
 msgstr "已添加连接，但有一条警告"
 
+msgid "Edit connection"
+msgstr "编辑连接"
+
+msgid "One of its machines is busy. Try again when it finishes."
+msgstr "其中一台虚拟机正忙。请在完成后重试。"
+
+msgid "The connection was changed, with a warning"
+msgstr "连接已更改，但有一条警告"
+
 #, python-brace-format
 msgid "Remove the connection “{name}”?"
 msgstr "要移除连接“{name}”吗？"
@@ -4007,10 +4051,6 @@ msgstr "“{name}”现已安装完成；其应答磁盘已删除。"
 
 msgid "Open terminal"
 msgstr "打开终端"
-
-msgctxt "connection"
-msgid "Check again"
-msgstr "重新检查"
 
 #, python-brace-format
 msgid "Total: {count}  ·  "
@@ -4629,12 +4669,6 @@ msgstr "新建磁盘…"
 
 msgid "Import…"
 msgstr "导入…"
-
-msgid "Edit…"
-msgstr "编辑…"
-
-msgid "Add…"
-msgstr "添加…"
 
 msgid "Create machine…"
 msgstr "创建虚拟机…"
@@ -5262,9 +5296,6 @@ msgstr "卷"
 
 msgid "Adapter"
 msgstr "适配器"
-
-msgid "Address"
-msgstr "地址"
 
 msgid "Model"
 msgstr "型号"
@@ -6078,6 +6109,9 @@ msgstr "令牌 ID："
 msgid "Secret:"
 msgstr "密钥："
 
+msgid "Leave it empty to keep the current one"
+msgstr "留空则保留当前值"
+
 msgid "The secret is kept in the system keyring."
 msgstr "密钥保存在系统密钥环中。"
 
@@ -6088,8 +6122,14 @@ msgstr "SSH 连接需要使用密钥访问，不使用密码。"
 msgid "Could not connect: {exc}"
 msgstr "无法连接：{exc}"
 
+msgid "That connection is already in the list."
+msgstr "该连接已在列表中。"
+
 msgid "Type the secret that Proxmox showed when the token was created."
 msgstr "请输入创建令牌时 Proxmox 显示的密钥。"
+
+msgid "The secret of the token is not in the keyring. Type it again."
+msgstr "密钥环中没有令牌的密钥。请重新输入。"
 
 msgid "The system keyring could not be used, so the secret is only remembered until you close BoxEmu. Installing gir1.2-secret-1 may fix it."
 msgstr "无法使用系统密钥环，因此密钥只会保留到您关闭 BoxEmu 为止。安装 gir1.2-secret-1 可能会解决此问题。"

@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 13:25-0600\n"
+"POT-Creation-Date: 2026-12-28 14:11-0600\n"
 "Language: ja\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -2756,6 +2756,35 @@ msgstr "「{name}」はすでに存在します。別の名前を使用してく
 msgid "The name can only have lowercase letters, digits, hyphens and underscores, and starts with a letter or digit."
 msgstr "名前に使えるのは小文字、数字、ハイフン、アンダースコアだけで、英字か数字で始まります。"
 
+msgid "Connections"
+msgstr "接続"
+
+msgid "Address"
+msgstr "アドレス"
+
+msgid "Add…"
+msgstr "追加…"
+
+msgid "Edit…"
+msgstr "編集…"
+
+msgctxt "connection"
+msgid "Check again"
+msgstr "再確認"
+
+msgid "Remove…"
+msgstr "削除…"
+
+msgid "Not connected"
+msgstr "未接続"
+
+#, python-brace-format
+msgid "Connected ({count})"
+msgstr "接続済み（{count}）"
+
+msgid "It is a program of this computer: there is nothing to edit."
+msgstr "このコンピューターのプログラムなので、編集する項目はありません。"
+
 msgid "Add"
 msgstr "追加"
 
@@ -3746,6 +3775,12 @@ msgstr "接続を追加…"
 msgid "Remove connection"
 msgstr "接続を削除"
 
+msgid "Edit connection…"
+msgstr "接続を編集…"
+
+msgid "Connections…"
+msgstr "接続…"
+
 msgid "Quit"
 msgstr "終了"
 
@@ -3975,6 +4010,15 @@ msgstr "{name} へ移動"
 msgid "The connection was added, with a warning"
 msgstr "接続を追加しましたが、注意があります"
 
+msgid "Edit connection"
+msgstr "接続を編集"
+
+msgid "One of its machines is busy. Try again when it finishes."
+msgstr "マシンの 1 つが処理中です。終わってからもう一度お試しください。"
+
+msgid "The connection was changed, with a warning"
+msgstr "接続を変更しましたが、警告があります"
+
 #, python-brace-format
 msgid "Remove the connection “{name}”?"
 msgstr "接続「{name}」を削除しますか?"
@@ -4007,10 +4051,6 @@ msgstr "「{name}」のインストールが完了し、応答ディスクは削
 
 msgid "Open terminal"
 msgstr "端末を開く"
-
-msgctxt "connection"
-msgid "Check again"
-msgstr "再確認"
 
 #, python-brace-format
 msgid "Total: {count}  ·  "
@@ -4629,12 +4669,6 @@ msgstr "新しいディスク…"
 
 msgid "Import…"
 msgstr "取り込む…"
-
-msgid "Edit…"
-msgstr "編集…"
-
-msgid "Add…"
-msgstr "追加…"
 
 msgid "Create machine…"
 msgstr "マシンを作成…"
@@ -5262,9 +5296,6 @@ msgstr "ボリューム"
 
 msgid "Adapter"
 msgstr "アダプター"
-
-msgid "Address"
-msgstr "アドレス"
 
 msgid "Model"
 msgstr "モデル"
@@ -6078,6 +6109,9 @@ msgstr "トークン ID:"
 msgid "Secret:"
 msgstr "シークレット:"
 
+msgid "Leave it empty to keep the current one"
+msgstr "空のままにすると現在のものを維持します"
+
 msgid "The secret is kept in the system keyring."
 msgstr "シークレットはシステムのキーリングに保存されます。"
 
@@ -6088,8 +6122,14 @@ msgstr "SSH 接続には、パスワードなしの鍵認証が必要です。"
 msgid "Could not connect: {exc}"
 msgstr "接続できませんでした: {exc}"
 
+msgid "That connection is already in the list."
+msgstr "その接続はすでに一覧にあります。"
+
 msgid "Type the secret that Proxmox showed when the token was created."
 msgstr "トークンの作成時に Proxmox が表示したシークレットを入力してください。"
+
+msgid "The secret of the token is not in the keyring. Type it again."
+msgstr "トークンのシークレットがキーリングにありません。もう一度入力してください。"
 
 msgid "The system keyring could not be used, so the secret is only remembered until you close BoxEmu. Installing gir1.2-secret-1 may fix it."
 msgstr "システムのキーリングを使用できなかったため、シークレットは BoxEmu を閉じるまでしか記憶されません。gir1.2-secret-1 をインストールすると解決する場合があります。"

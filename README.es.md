@@ -69,6 +69,7 @@ La pestaña «Diagnóstico» de un contenedor dice con palabras claras por qué 
 sus volúmenes. «Archivos…» lo recorre y copia archivos en los dos sentidos; en «Discos e imágenes», lo mismo con un volumen, que además
 se respalda en un `.tar.gz` y se restaura en uno nuevo. Al crear un contenedor puedes pegar una orden `docker run`: BoxEmu llena el
 formulario y dice qué no aplica. Los pods de Podman aparecen como un grupo que se enciende, apaga o elimina entero. Archivo → Añadir conexión también llega al Docker de otro equipo por SSH.
+En Archivo → Conexiones están todas con su estado, y ahí se edita (dirección, token o secreto), se vuelve a comprobar o se quita cada una.
 
 Archivo → Añadir conexión → Proxmox VE muestra las máquinas virtuales y los contenedores LXC de todos los nodos de un servidor o
 clúster, con su consumo, sus detalles y sus últimas tareas. Los enciende, apaga, crea, configura, clona y elimina, y

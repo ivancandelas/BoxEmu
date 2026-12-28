@@ -96,6 +96,13 @@ class Plans:
             if key in plans:
                 plans[key] = replace(plans[key], **values)
 
+    def change_address(self, old, new, others=()):
+        with self._changing() as plans:
+            for key in [k for k in plans if k[0] == old]:
+                plan = plans.pop(key)
+                if key[1] not in others:
+                    plans[new, key[1]] = plan
+
     def forget_missing(self, uri, uuids):
         """Se olvidan las máquinas que ya no existen en esa conexión."""
         if any(k[0] == uri and k[1] not in uuids for k in self.all()):

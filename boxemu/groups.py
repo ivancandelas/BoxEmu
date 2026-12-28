@@ -89,6 +89,11 @@ class Groups:
         self._where = {k: name if v == old else v for k, v in self._where.items() if name or v != old}
         self.move(vms, name)
 
+    def change_address(self, old, new, others=()):
+        """La conexión tiene otra dirección. others: las que ya no son la misma máquina."""
+        self._where = {(new if k[0] == old else k[0], k[1]): v for k, v in self._where.items() if k[0] != old or k[1] not in others}
+        self._save()
+
     def remove(self, name, vms):
         """Deshace el grupo; sus máquinas quedan sueltas."""
         self.rename(name, "", vms)

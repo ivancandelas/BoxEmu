@@ -68,6 +68,7 @@ A container's “Diagnosis” tab says in plain words why it stopped, whether it
 volumes. “Files…” browses it and copies files in and out; in “Disks and images”, the same for a volume, which can also be backed up to a
 `.tar.gz` and restored into a new one. When creating a container you can paste a `docker run` command: BoxEmu fills in the form and
 says what it does not apply. Podman pods appear as a group that is started, shut down or deleted as a whole. File → Add connection also reaches Docker on another computer over SSH.
+File → Connections lists them all with their status, and there you can edit (address, token or secret), check or remove each one.
 
 File → Add connection → Proxmox VE shows the virtual machines and LXC containers of all the nodes of a server or cluster, with their
 usage, details and latest tasks. It starts, shuts down, creates, configures, clones and deletes them, and makes their snapshots and

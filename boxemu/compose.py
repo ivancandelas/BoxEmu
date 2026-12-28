@@ -13,7 +13,7 @@ import subprocess
 import tempfile
 import threading
 from collections import Counter
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 from .backend import BackendError
@@ -115,6 +115,10 @@ class Projects:
         if self.known.get((project.uri, project.name)) != project:
             self.known[project.uri, project.name] = project
             self._save()
+
+    def change_address(self, old, new):
+        self.known = {(p.uri, p.name): p for p in (replace(p, uri=new) if p.uri == old else p for p in self.known.values())}
+        self._save()
 
     def forget(self, key):
         if self.known.pop(key, None):
