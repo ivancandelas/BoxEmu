@@ -761,7 +761,7 @@ CONNECTIONS = [
     ("bhyve (FreeBSD)", tr("bhyve+ssh://user@server/system?no_tty=1")),
     (tr("Another libvirt URI"), ""),
 ]
-ON_WINDOWS = DOCKER, PODMAN, VBOX, PROXMOX
+ON_WINDOWS = DOCKER, PODMAN, tr("docker+ssh://user@server"), VBOX, PROXMOX
 
 
 class ConnectionDialog(QDialog):

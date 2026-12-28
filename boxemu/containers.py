@@ -9,6 +9,7 @@ import http.client
 import json
 import os
 import re
+import shlex
 import shutil
 import socket
 import subprocess
@@ -42,6 +43,8 @@ RELEASE = 2  # segundos
 REST = 7  # el servicio de Podman se cierra tras 5 sin consultas
 BUSY_PORT = "address already in use"
 PODS = "/v4.0.0/libpod/pods"  # la API propia de Podman; la de Docker no conoce los pods
+SHARES = not windows  # el ssh de Windows no acepta un socket como entrada ni reparte una conexión entre consultas
+IDLE = 60  # segundos que espera abierta una conexión por ssh que no se puede repartir
 SETTLE = 3  # segundos que debe aguantar un contenedor recién creado de nuevo
 
 
@@ -207,22 +210,62 @@ class _UnixConnection(http.client.HTTPConnection):
         self.sock.connect(self._path)
 
 
+def _send_all(sock, process):
+    """Lo que se escribe en el socket, a la entrada del programa."""
+    try:
+        while data := sock.recv(65536):
+            process.stdin.write(data)
+            process.stdin.flush()
+    except OSError:
+        pass  # terminó uno de los dos
+    try:
+        process.stdin.close()
+    except OSError:
+        pass
+
+
+def _receive_all(sock, process):
+    """La salida del programa, al socket."""
+    try:
+        while data := process.stdout.read1(65536):
+            sock.sendall(data)
+    except OSError:
+        pass
+    process.stdout.close()
+    try:
+        sock.shutdown(socket.SHUT_WR)
+    except OSError:
+        pass
+
+
 class _SshConnection(http.client.HTTPConnection):
     """Como el propio programa docker: `docker system dial-stdio` une su entrada y salida con el servicio de allá."""
 
     def __init__(self, target, timeout):
         super().__init__("localhost", timeout=timeout)
-        self._target, self._process, self._answering = target, None, False
+        self._target, self._process, self._answering, self.used = target, None, False, False
 
     def connect(self):
         self.sock, far = socket.socketpair()
         self.sock.settimeout(self.timeout)
-        # Una sola conexión para todas las consultas; se cierra sola al minuto de no usarla.
-        shared = os.path.join(registries.runtime_dir(), "boxemu-ssh-%C")
-        with far:
-            self._process = subprocess.Popen(
-                ["ssh", "-T", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", "-o", "ControlMaster=auto", "-o", f"ControlPath={shared}",
-                 "-o", "ControlPersist=60", *self._target, "docker", "system", "dial-stdio"], stdin=far, stdout=far, stderr=subprocess.PIPE)
+        options = ["-T", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10"]
+        remote = [*self._target, "docker", "system", "dial-stdio"]
+        try:
+            if SHARES:
+                # Una sola conexión para todas las consultas; se cierra sola al minuto de no usarla.
+                shared = os.path.join(registries.runtime_dir(), "boxemu-ssh-%C")
+                options += ["-o", "ControlMaster=auto", "-o", f"ControlPath={shared}", "-o", "ControlPersist=60"]
+                with far:
+                    self._process = subprocess.Popen(["ssh", *options, *remote], stdin=far, stdout=far, stderr=subprocess.PIPE)
+            else:
+                options += ["-o", "ServerAliveInterval=15"]  # si se pierde la red, que termine y no parezca abierta
+                self._process = subprocess.Popen(["ssh", *options, *remote], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                                 stderr=subprocess.PIPE)
+                for carry in (_send_all, _receive_all):
+                    threading.Thread(target=carry, args=(far, self._process), daemon=True).start()
+        except FileNotFoundError:
+            far.close()
+            raise ConnectionError(tr("The program “{scheme}” is missing.", scheme="ssh")) from None
 
     def getresponse(self):
         self._answering = True
@@ -232,7 +275,8 @@ class _SshConnection(http.client.HTTPConnection):
             try:
                 self._process.wait(2)
                 # La conexión compartida hereda esta salida y no la cierra: se lee solo lo que haya.
-                os.set_blocking(self._process.stderr.fileno(), False)
+                if SHARES:
+                    os.set_blocking(self._process.stderr.fileno(), False)
                 said = (self._process.stderr.read() or b"").decode(errors="replace").strip()
             except subprocess.TimeoutExpired:
                 said = ""
@@ -266,6 +310,41 @@ class ContainerHost:
         self.path = "" if plus else socket_path(uri)
         self._awake, self._resting = threading.Event(), 0  # mientras se deja en reposo a Podman, las consultas esperan
         self._awake.set()
+        self._idle, self._idle_lock, self._tidying = [], threading.Lock(), False
+
+    def _take_idle(self, timeout):
+        """Una conexión por ssh que ya terminó otra consulta, o None."""
+        with self._idle_lock:
+            conn = self._idle.pop()[1] if self._idle else None
+        if conn:
+            conn.used, conn.timeout = True, timeout
+            conn.sock.settimeout(timeout)
+        return conn
+
+    def _keep_idle(self, conn):
+        with self._idle_lock:
+            self._idle.append((time.monotonic(), conn))
+            if self._tidying:
+                return
+            self._tidying = True
+        self._tidy_later()
+
+    def _tidy_later(self):
+        timer = threading.Timer(IDLE, self._tidy)
+        timer.daemon = True
+        timer.start()
+
+    def _tidy(self, everything=False):
+        """Cierra las que llevan un rato sin usarse."""
+        with self._idle_lock:
+            limit = time.monotonic() - IDLE
+            old = [c for when, c in self._idle if everything or when <= limit]
+            self._idle = [i for i in self._idle if i[1] not in old]
+            again = self._tidying = bool(self._idle) or everything and self._tidying
+        for conn in old:
+            conn.close()
+        if again and not everything:
+            self._tidy_later()
 
     def _connect(self, timeout) -> http.client.HTTPConnection:
         return _UnixConnection(self.path, timeout) if self.local else _SshConnection(self.ssh, timeout)
@@ -275,13 +354,25 @@ class ContainerHost:
         """La respuesta sin leer, para lo que no cabe en memoria. body: bytes o un archivo, que se envía por partes."""
         if threading.get_ident() != self._resting:
             self._awake.wait(REST * 2)
-        conn = self._connect(timeout)
-        try:
-            chunked = hasattr(body, "read")
+        # Solo para leer: si la conexión guardada ya no sirve, repetirlo no cambia nada allá.
+        lasting = not self.local and not SHARES and method == "GET" and body is None
+        conn, answer = lasting and self._take_idle(timeout) or self._connect(timeout), None
+        chunked = hasattr(body, "read")
+
+        def ask():
             conn.request(method, f"{'' if path.startswith(PODS) else self.api}{path}" + (f"?{urlencode(query)}" if query else ""), body,
                          {"Content-Type": "application/json", **({"Transfer-Encoding": "chunked"} if chunked else {}), **(headers or {})},
                          encode_chunked=chunked)
-            answer = conn.getresponse()
+            return conn.getresponse()
+        try:
+            try:
+                answer = ask()
+            except (http.client.HTTPException, ConnectionError):
+                if not getattr(conn, "used", False):
+                    raise
+                conn.close()
+                conn = self._connect(timeout)
+                answer = ask()
             if answer.status >= 400:
                 self._fail(answer.status, answer.read())
             yield answer
@@ -291,11 +382,15 @@ class ContainerHost:
         except (FileNotFoundError, ConnectionRefusedError):
             raise BackendError(tr("{engine} is not running.", engine=self.scheme.capitalize())) from None
         except TimeoutError:
+            self._tidy(everything=True)  # las demás van por la misma red
             raise BackendError(tr("{engine} is taking too long to respond.", engine=self.scheme.capitalize())) from None
         except (http.client.HTTPException, ConnectionError) as exc:
             raise BackendError(tr("The connection with {engine} was cut: {exc}", engine=self.scheme.capitalize(), exc=exc)) from None
         finally:
-            conn.close()
+            if lasting and answer and answer.isclosed() and not answer.will_close and conn.sock:
+                self._keep_idle(conn)
+            else:
+                conn.close()
 
     @staticmethod
     def _fail(status, body):
@@ -831,10 +926,12 @@ class ContainerHost:
         return text
 
     def terminal_command(self, uuid) -> list[str]:
+        shell = ["exec", "-it", uuid, "sh", "-c", "command -v bash >/dev/null && exec bash || exec sh"]
+        if windows and not self.local:  # así no hace falta tener Docker también aquí
+            return ["ssh", "-t", *self.ssh, shlex.join([self.scheme, *shell])]
         if not shutil.which(self.scheme):
             raise BackendError(tr("The program “{scheme}” is missing.", scheme=self.scheme))
-        return [*self.cli(), "exec", "-it", uuid, "sh", "-c",
-                "command -v bash >/dev/null && exec bash || exec sh"]
+        return [*self.cli(), *shell]
 
 
 def available_engines() -> list[str]:

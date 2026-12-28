@@ -171,14 +171,15 @@ la descarga: compara el resultado de `Get-FileHash BoxEmu-*-windows-x64.zip` en 
 | Qué | En Windows |
 |---|---|
 | Proxmox VE | Ver, controlar y administrar. Las pantallas se ven siempre por VNC, también las de máquinas SPICE y contenedores |
-| Docker y Podman | Los de este equipo, con Docker Desktop o una máquina de Podman en marcha |
+| Docker y Podman | Los de este equipo, con Docker Desktop o una máquina de Podman en marcha, y el Docker de otro equipo por SSH |
 | VirtualBox | Las máquinas que ya tengas |
 | QEMU/KVM, otros servidores de libvirt, Incus | No están disponibles |
 
 - Por VNC no hay sonido, portapapeles compartido, USB ni envío de archivos.
 - Tras hacer clic en la pantalla, la tecla Windows, Alt+Tab, Alt+F4 y atajos parecidos van a la máquina. Ctrl derecho te los devuelve.
   Ctrl+Alt+Supr siempre se queda en tu equipo: envíalo desde el menú.
-- No está disponible Docker en otro equipo por SSH.
+- Docker en otro equipo por SSH usa el programa `ssh` que trae Windows. Conéctate antes una vez desde una terminal, para aceptar el
+  servidor, y usa una clave sin contraseña o cargada en el agente de SSH.
 - Para actualizar, descarga la versión nueva y reemplaza la carpeta. Tus conexiones y ajustes se guardan fuera de ella.
 
 ## Proxmox VE

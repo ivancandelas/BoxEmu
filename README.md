@@ -167,14 +167,15 @@ comparing the result of `Get-FileHash BoxEmu-*-windows-x64.zip` in PowerShell wi
 | What | On Windows |
 |---|---|
 | Proxmox VE | See, control and manage. The displays are always seen by VNC, also those of SPICE machines and containers |
-| Docker and Podman | The ones of this computer, with Docker Desktop or a Podman machine running |
+| Docker and Podman | The ones of this computer, with Docker Desktop or a Podman machine running, and Docker on another computer through SSH |
 | VirtualBox | The machines you already have |
 | QEMU/KVM, other libvirt servers, Incus | Not available |
 
 - With VNC there is no sound, shared clipboard, USB or file sending.
 - After clicking the display, the Windows key, Alt+Tab, Alt+F4 and similar shortcuts go to the machine. Press Right Ctrl to get them back.
   Ctrl+Alt+Del always stays on your computer: send it from the menu.
-- Docker on another computer through SSH is not available.
+- Docker on another computer through SSH uses the `ssh` program that comes with Windows. Connect once from a terminal first, to accept the
+  server, and use a key without a password or loaded in the SSH agent.
 - To update, download the new version and replace the folder. Your connections and settings are kept outside it.
 
 ## Proxmox VE
