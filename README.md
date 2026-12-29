@@ -19,6 +19,7 @@ Download the package from [Releases](https://github.com/ivancandelas/BoxEmu/rele
 - **Other distributions:** `chmod +x BoxEmu-*.AppImage` and open it. It uses Python 3.10 or later,
   libvirt and QEMU from your system; “Check computer” tells you what is missing.
 - **Windows (first version, in testing):** unzip `BoxEmu-*-windows-x64.zip` and open `BoxEmu.exe`. See [Windows](#windows).
+- **Mac with an Apple chip (first version, in testing):** open `BoxEmu-*-macos-arm64.dmg` and drag BoxEmu to Applications. See [macOS](#macos).
 
 ## Run from source
 
@@ -187,6 +188,28 @@ comparing the result of `Get-FileHash BoxEmu-*-windows-x64*` in PowerShell with 
 - To update, use “Update now” in the notice of a new version, or Help → Check for new versions. If you use the `.zip`, replace the folder. Your connections and settings are kept,
   also when you uninstall BoxEmu.
 
+## macOS
+
+It is a first version for Macs with an Apple chip (M1 or later) and macOS 13 or later: the automatic tests run on macOS 15, and it has not
+been tried yet by a person on their Mac. There is no version for Intel Macs.
+
+Open `BoxEmu-*-macos-arm64.dmg` and drag BoxEmu to Applications. The program is not signed with an Apple account, so macOS blocks it the
+first time: try to open it, then go to System Settings → Privacy & Security and choose “Open Anyway”. You can check the download first by
+comparing the result of `shasum -a 256 BoxEmu-*-macos-arm64.dmg` with the `SHA256SUMS` file of the same release.
+
+| What | On macOS |
+|---|---|
+| Proxmox VE | See, control and manage. The displays are always seen by VNC, also those of SPICE machines and containers |
+| Docker and Podman | The ones of this Mac, with Docker Desktop, OrbStack, Colima, Rancher Desktop or a Podman machine running, and Docker on another computer through SSH |
+| VirtualBox | The machines you already have |
+| QEMU/KVM, other libvirt servers, Incus | Not available |
+
+- With VNC there is no sound, shared clipboard, USB or file sending.
+- The host key is Right ⌘. In the machine, ⌘ is the Windows key and ⌥ is Alt. macOS keeps some shortcuts for itself, such as ⌘Tab.
+- Docker on another computer through SSH: connect once from Terminal first, to accept the server, and use a key without a password or
+  loaded in the SSH agent.
+- To update, download the new `.dmg` and replace BoxEmu in Applications. Your connections and settings are kept.
+
 ## Proxmox VE
 
 ### What you need
@@ -195,7 +218,7 @@ comparing the result of `Get-FileHash BoxEmu-*-windows-x64*` in PowerShell with 
   displays and the console of containers, port **3128**.
 - An API token of Proxmox. BoxEmu does not use your password.
 - A system keyring (GNOME Keyring, KWallet or KeePassXC) and `gir1.2-secret-1` to remember the token. Without them it works, but the
-  token is only remembered until you close BoxEmu. On Windows it uses the Credential Manager, with nothing to install.
+  token is only remembered until you close BoxEmu. On Windows it uses the Credential Manager and on macOS the Keychain, with nothing to install.
 
 ### Create the token
 
@@ -356,7 +379,7 @@ its file, run the program again and add the language to `NAMES` in `boxemu/i18n.
   is in `ui/spice_screen.py`, the keyboard in `keycodes.py` and `ui/wayland.py`, the clipboard in
   `clipboard.py` and sending files in `file_transfer.py`.
 - `boxemu/microphone.py`: permission to use the microphone, for both viewers.
-- `boxemu/virt.py` and `spice.py`: make libvirt and SPICE optional; `windows.py`: what is specific to Windows.
+- `boxemu/virt.py` and `spice.py`: make libvirt and SPICE optional; `windows.py` and `macos.py`: what is specific to Windows and macOS.
 - `boxemu/i18n.py` and `locale/`: language and translations; `launcher.py`: applications menu; `updates.py`: notice
   of new versions.
 - `boxemu/ui/`: main window, creation, settings and snapshots (PySide6).
@@ -365,6 +388,7 @@ its file, run the program again and add the language to `NAMES` in `boxemu/i18n.
 
     python3 packaging/build.py              # .deb and AppImage in dist/
     python packaging/build_windows.py         # on Windows: BoxEmu.exe and its .zip
+    python3 packaging/build_macos.py          # on a Mac: BoxEmu.app and its .dmg
 
 Pushing a `v1.2.3` tag that matches `__version__` builds, tests and publishes that version.
 

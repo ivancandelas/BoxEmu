@@ -1,8 +1,9 @@
 """Controles compartidos por las vistas de la ventana principal."""
+import sys
 from typing import NamedTuple
 
 from PySide6.QtCore import QEvent, QSize, Qt, QTimer, Signal
-from PySide6.QtGui import QTextLayout
+from PySide6.QtGui import QKeySequence, QTextLayout
 from PySide6.QtWidgets import (QApplication, QButtonGroup, QFrame, QHBoxLayout, QLabel, QLineEdit, QMenu, QProgressBar,
                                QMessageBox, QPushButton, QSizePolicy, QToolButton, QVBoxLayout, QWidget)
 
@@ -30,6 +31,11 @@ class CheckMenu(QMenu):
             action.trigger()
         else:
             super().mouseReleaseEvent(event)
+
+
+def keys(shortcut) -> str:
+    """Como se escribe ese atajo en este equipo: en un Mac, «Ctrl+K» es ⌘K."""
+    return QKeySequence(shortcut).toString(QKeySequence.NativeText) if sys.platform == "darwin" else shortcut
 
 
 def tool(text="", icon_name=None, slot=None, primary=False, tip="") -> QToolButton:

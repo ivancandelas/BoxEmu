@@ -110,6 +110,20 @@ class WindowTest(unittest.TestCase):
             subprocess.run(["screencapture", "-x", folder + "/integrada.png"])
             window.integrated.setChecked(False)
 
+    def test_mac_habits(self):
+        from PySide6.QtGui import QAction, QKeySequence
+        from boxemu.ui.main_window import MainWindow
+        from boxemu.ui.widgets import ShortButton
+        window = MainWindow([])
+        self.addCleanup(window.close)
+        window.show()
+        self.spin(.3)
+        self.assertFalse(window.trash_button.isVisible())
+        self.assertTrue(window.findChild(ShortButton).long.endswith(" ⌘K"))
+        # Al menú del programa solo van «Salir» y «Acerca de»; ⌘H es de macOS
+        self.assertEqual({k for k, a in window.actions_.items() if a.menuRole() != QAction.NoRole}, {"quit", "about"})
+        self.assertNotIn(QKeySequence("Ctrl+H"), [a.shortcut() for a in window.actions_.values()])
+
     @unittest.skipUnless(os.environ["QT_QPA_PLATFORM"] == "cocoa", "necesita el escritorio")
     def test_command_does_not_leave_keys_down(self):
         """macOS no avisa de que se soltó una tecla si ⌘ seguía pulsada."""

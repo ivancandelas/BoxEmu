@@ -73,6 +73,8 @@ def how_to(version: str) -> str:
         return tr("BoxEmu can download it and replace this file: {path}", path=launcher.appimage())
     if image := launcher.appimage():
         return tr("Download the AppImage and replace this file with it: {path}", path=image)
+    if getattr(sys, "frozen", False) and sys.platform == "darwin":
+        return tr("Download the .dmg, quit BoxEmu and drag the new one to Applications, replacing the current one.")
     if getattr(sys, "frozen", False):
         return tr("Download it from its page and replace the BoxEmu folder with the new one.")
     if launcher.packaged():

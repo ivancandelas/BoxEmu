@@ -64,7 +64,9 @@ class UpdatesTest(unittest.TestCase):
                 self.assertIn("git pull", updates.how_to("0.11.0"))
             with tempfile.TemporaryDirectory() as folder, mock.patch.object(updates.sys, "frozen", True, create=True), \
                     mock.patch.object(updates.sys, "executable", str(Path(folder) / "BoxEmu.exe")):
-                self.assertIn("carpeta", updates.how_to("0.11.0"))  # el .zip
+                for system, word in (("win32", "carpeta"), ("darwin", "Aplicaciones")):  # el .zip y el .dmg
+                    with mock.patch.object(updates.sys, "platform", system):
+                        self.assertIn(word, updates.how_to("0.11.0"))
                 Path(folder, "unins000.exe").touch()
                 self.assertTrue(updates.can_install())
                 self.assertIn("instalarla", updates.how_to("0.11.0"))

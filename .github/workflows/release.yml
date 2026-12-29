@@ -32,6 +32,8 @@ jobs:
     uses: ./.github/workflows/tests.yml
   windows:
     uses: ./.github/workflows/windows.yml
+  macos:
+    uses: ./.github/workflows/macos.yml
   build:
     runs-on: ubuntu-24.04
     container: ubuntu:22.04  # el más antiguo en el que debe funcionar lo que se incluye en la AppImage
@@ -67,7 +69,7 @@ jobs:
           PACKAGE: ${{ matrix.package }}
   publish:
     if: github.ref_type == 'tag'
-    needs: [notes, tests, smoke, windows]
+    needs: [notes, tests, smoke, windows, macos]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -82,8 +84,12 @@ jobs:
           path: dist/
       - uses: actions/download-artifact@v8
         with:
+          name: BoxEmu-macos
+          path: dist/
+      - uses: actions/download-artifact@v8
+        with:
           name: notes
-      - run: cd dist && sha256sum *.zip *-setup.exe >> SHA256SUMS && sha256sum -c SHA256SUMS
+      - run: cd dist && sha256sum *.zip *-setup.exe *.dmg >> SHA256SUMS && sha256sum -c SHA256SUMS
       - run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "BoxEmu ${GITHUB_REF_NAME#v}" --notes-file notes.md
         env:
           GH_TOKEN: ${{ github.token }}

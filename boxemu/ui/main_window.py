@@ -57,7 +57,7 @@ from .tasks import on_ui, run_async
 from .trash_dialog import TrashDialog
 from .usage_view import UsageView
 from .widgets import (ATTENTION, CONTAINERS, MACHINES, ON, ActionBar, Banner, Filter, FilterBar, Gauge,
-                      ShortButton, TaskRow, Toast, can_draw, confirm, tool)
+                      ShortButton, TaskRow, Toast, can_draw, confirm, keys, tool)
 from .incus_dialog import IncusSettingsDialog, NewIncusDialog
 from .proxmox_dialog import BackupsDialog, GuestSettingsDialog, NewGuestDialog, name_edit
 from .image_updates import ImageUpdatesDialog
@@ -206,6 +206,8 @@ class MainWindow(QMainWindow):
     # --- Construcción ----------------------------------------------------------
     def _action(self, key, text, slot, icon_name=None, shortcut=None):
         action = QAction(icon(icon_name) if icon_name else QIcon(), text, self)
+        # Si no, macOS se lleva «Configuración» de la máquina al menú del programa, como si fueran sus preferencias
+        action.setMenuRole({"quit": QAction.QuitRole, "about": QAction.AboutRole}.get(key, QAction.NoRole))
         action.triggered.connect(lambda _=False: slot())
         if shortcut:
             action.setShortcut(shortcut)
@@ -243,7 +245,7 @@ class MainWindow(QMainWindow):
         a("pause", tr("Pause"), lambda: self._simple(tr("Pause"), "pause"), "pause", "Ctrl+P")
         a("reset", tr("Restart"), self.reset_vm, "restore", "Ctrl+T")
         a("save", tr("Save state"), self.save_state, "storage")
-        a("shutdown", tr("Shut down"), self.shut_down_vm, "stop", "Ctrl+H")
+        a("shutdown", tr("Shut down"), self.shut_down_vm, "stop", "Ctrl+Shift+H" if MACOS else "Ctrl+H")  # ⌘H oculta el programa
         a("poweroff", tr("Force shutdown"), self.power_off_vm, "delete", "Ctrl+F")
         a("discard", tr("Discard saved state"), self.discard_state, "discard", "Ctrl+J")
         a("media", tr("Change optical disc…"), self.change_media, "cd")
@@ -502,7 +504,7 @@ class MainWindow(QMainWindow):
         top = QFrame(objectName="topBar")
         row = QHBoxLayout(top)
         row.setContentsMargins(12, 8, 12, 8)
-        new = tool(tr("New"), slot=lambda: self.new_item(), primary=True, tip="Ctrl+N")
+        new = tool(tr("New"), slot=lambda: self.new_item(), primary=True, tip=keys("Ctrl+N"))
         kinds = QMenu(self)
         if QEMU:
             kinds.addAction(tr("Virtual machine…"), lambda: self.new_vm())
@@ -517,14 +519,17 @@ class MainWindow(QMainWindow):
         row.addStretch()
         self.view_buttons = {}
         for view, text in ((LIST, tr("List")), (TABLE, tr("Table"))):
-            button = tool(text, slot=lambda v=view: self.set_view(v), tip=f"Ctrl+{view + 1}")
+            button = tool(text, slot=lambda v=view: self.set_view(v), tip=keys(f"Ctrl+{view + 1}"))
             button.setCheckable(True)
             button.setAutoExclusive(True)
             row.addWidget(button)
             self.view_buttons[view] = button
         self.view_buttons[LIST].setChecked(True)
         row.addSpacing(10)
-        row.addWidget(ShortButton(tr("Search actions  Ctrl+K"), "Ctrl+K", self.search_command))
+        search, short = tr("Search actions  Ctrl+K"), keys("Ctrl+K")
+        if MACOS:
+            search = search.rpartition(" ")[0] + " " + short
+        row.addWidget(ShortButton(search, short, self.search_command))
         self.top_bar, self.top_row = top, row
         return top
 
@@ -616,6 +621,7 @@ class MainWindow(QMainWindow):
         column.addWidget(self.no_match)
         column.addWidget(self.tree)
         self.trash_button = tool(slot=self.show_trash)
+        self.trash_button.hide()  # sin conexiones nadie la actualizaría
         column.addWidget(self.trash_button)
         split = QSplitter()
         split.addWidget(side)

@@ -140,6 +140,31 @@ class PipedSshTest(unittest.TestCase):
         self.assertEqual(said, "exec|-it|abc|sh|-c|command -v bash >/dev/null && exec bash || exec sh|")
 
 
+@unittest.skipUnless(os.environ.get("BOXEMU_SSH_BIN"), "sin servidor SSH de prueba")
+class RealSshTest(unittest.TestCase):
+    """El ssh de verdad donde no hay Docker (los Mac de GitHub): BOXEMU_SSH_URI es ese servidor y BOXEMU_SSH_BIN, donde busca `docker`."""
+
+    def test_real_ssh(self):
+        server, uri = ThreadingHTTPServer(("127.0.0.1", 0), Docker), os.environ["BOXEMU_SSH_URI"]
+        server.daemon_threads, server.asked, server.hang_up = True, [], False
+        threading.Thread(target=server.serve_forever, args=(0.02,), daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        log, program = Path(os.environ["BOXEMU_SSH_BIN"], "log"), Path(os.environ["BOXEMU_SSH_BIN"], "docker")
+        program.write_text(SSH.format(python=sys.executable, log=str(log), port=server.server_port))
+        program.chmod(0o755)
+        host = containers.ContainerHost(uri)
+        self.addCleanup(host._tidy, True)
+        for _ in range(4):
+            self.assertEqual(host.list_vms(), [])
+        self.assertEqual(len(host._call("GET", "/grande")), 3_000_000)
+        self.assertEqual(set(log.read_text().splitlines()), {"system dial-stdio"})
+        if not containers.SHARES:
+            self.assertEqual(len(log.read_text().splitlines()), 1)
+        with self.assertRaisesRegex(BackendError, "(?i)denied"):
+            containers.ContainerHost(uri.replace("@", "-nadie@")).list_vms()
+
+
 @unittest.skipUnless(os.environ.get("BOXEMU_SSH_DOCKER"), "sin otro equipo")
 class RealTest(unittest.TestCase):
     """BOXEMU_SSH_DOCKER=docker+ssh://persona@equipo"""

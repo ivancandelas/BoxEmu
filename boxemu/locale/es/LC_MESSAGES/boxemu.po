@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 15:53-0600\n"
+"POT-Creation-Date: 2026-12-29 09:47-0600\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
 "Language: es\n"
@@ -6234,6 +6234,9 @@ msgstr "BoxEmu puede descargarla y reemplazar este archivo: {path}"
 #, python-brace-format
 msgid "Download the AppImage and replace this file with it: {path}"
 msgstr "Descarga el AppImage y reemplaza con él este archivo: {path}"
+
+msgid "Download the .dmg, quit BoxEmu and drag the new one to Applications, replacing the current one."
+msgstr "Descarga el .dmg, cierra BoxEmu y arrastra el nuevo a Aplicaciones para reemplazar el actual."
 
 msgid "Download it from its page and replace the BoxEmu folder with the new one."
 msgstr "Descárgala de su página y reemplaza la carpeta de BoxEmu por la nueva."
