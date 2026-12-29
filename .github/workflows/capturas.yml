@@ -1,0 +1,24 @@
+name: Capturas
+on: {push: {branches: [capturas]}}
+permissions: {contents: read}
+jobs:
+  capturas:
+    strategy:
+      fail-fast: false
+      matrix:
+        include: [{os: windows-2025, name: windows}, {os: macos-15, name: macos}]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12"}
+      - run: pip install -r packaging/requirements-${{ matrix.name }}.txt
+      - run: mkdir fotos
+      - run: python shot.py fotos/${{ matrix.name }}-en.png
+        env: {BOXEMU_LANG: en, PYTHONUTF8: "1"}
+      - run: python shot.py fotos/${{ matrix.name }}-es.png
+        env: {BOXEMU_LANG: es, PYTHONUTF8: "1"}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: {name: "fotos-${{ matrix.name }}", path: fotos/}
