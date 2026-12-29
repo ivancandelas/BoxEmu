@@ -1276,6 +1276,7 @@ class GuiTest(unittest.TestCase):
         window.groups[VBOX].setExpanded(False)
         window.show_connections()
         listed = window.connections
+        self.addCleanup(listed.close)  # abierta, impediría abrir los diálogos de otras pruebas
         rows = lambda: [listed.tree.topLevelItem(i).text(0) for i in range(listed.tree.topLevelItemCount())]
         tree = lambda: [window.tree.topLevelItem(i).data(0, HOST_ROLE) for i in range(window.tree.topLevelItemCount())]
         listed.tree.setCurrentItem(listed.tree.topLevelItem(0))

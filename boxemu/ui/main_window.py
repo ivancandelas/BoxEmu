@@ -2166,8 +2166,7 @@ class MainWindow(QMainWindow):
         if RIVALS.keys() <= {v.kind for v in running}:  # si solo está abierta la ventana de VirtualBox, aún no es cierto
             self.statusBar().showMessage(SPLIT_TEXT, 15000)
 
-    @staticmethod
-    def _rivals(vms) -> list[str]:
+    def _rivals(self, vms) -> list[str]:
         """Las encendidas que pueden chocar, con el programa al que pertenece cada una."""
         return [f"{v.name} ({self.label(v.uri)})" for v in vms if v.active and v.kind in RIVALS]
 
