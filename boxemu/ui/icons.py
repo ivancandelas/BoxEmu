@@ -46,6 +46,8 @@ _SVG = {
     "export": _line(BLUE, '<path d="M24 30V5M14 14L24 5l10 9M7 26v17h34V26"/>'),
     "home": f'<path d="M4 25L24 6l20 19" fill="none" stroke="{BLUE}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 25v17h10V30h8v12h10V25L24 12z" fill="{BLUE}"/>',
     "usage": _line(GREEN, '<path d="M5 5v38h38M11 33l8-12 8 7 13-18"/>'),
+    "up": f'<path d="M24 42V8M10 22L24 8l14 14" fill="none" stroke="{BLUE}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>',
+    "down": f'<path d="M24 6v34M10 26l14 14 14-14" fill="none" stroke="{BLUE}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>',
     "current": f'<circle cx="24" cy="24" r="12" fill="{GREEN}"/>',
 }
 _OS = {"linux": ("#d9a514", "L"), "win11": ("#0a78d4", "11"), "win10": ("#1f8fe0", "10"),

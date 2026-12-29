@@ -151,6 +151,7 @@ class MainWindow(QMainWindow):
         self._persist = uris is None
         self._arguments = [a for uri in uris or () for a in ("-c", uri)]
         saved = self.settings.value("connections") or ([SESSION, SYSTEM] if QEMU else [])
+        self.names = self._saved_names() if self._persist else {}  # {conexión: cómo la llamó la persona}
         self.hosts: dict[str, Host] = {}
         self.groups: dict[str, QTreeWidgetItem] = {}
         self.items: dict[tuple, QTreeWidgetItem] = {}
@@ -255,6 +256,7 @@ class MainWindow(QMainWindow):
         a("connect", tr("Add connection…"), self.add_connection, "add")
         a("disconnect", tr("Remove connection"), self.remove_connection)
         a("edit_connection", tr("Edit connection…"), self.edit_connection)
+        a("rename_connection", tr("Rename connection…"), self.rename_connection)
         a("connections", tr("Connections…"), self.show_connections, "network")
         a("quit", tr("Quit"), self.close, None, "Ctrl+Q")
         a("check", tr("Check computer…"), self.show_check, "system")
@@ -268,7 +270,7 @@ class MainWindow(QMainWindow):
                 m.addSeparator() if key is None else m.addAction(self.actions_[key])
             return m
         menu(tr("&File"), ["commands", None, "import", "media_manager", "networks", "trash", None, "connections", "connect",
-                           "edit_connection", "disconnect", None, "quit"])
+                           "edit_connection", "rename_connection", "disconnect", None, "quit"])
         self.vm_menu = menu(tr("&Machine"), [
             "new", "new_container", "new_project", "new_incus", "new_proxmox", "settings", "clone", "export", "backups", "delete", None, "new_group", "group", "ungroup", None, "start", "headless",
             "show", "browse", "files", None,
@@ -803,13 +805,22 @@ class MainWindow(QMainWindow):
         QDesktopServices.openUrl(QUrl(web_url(self.current_vm())))
 
     # --- Conexiones y sondeo -----------------------------------------------------
+    def _saved_names(self) -> dict:
+        try:
+            return {str(uri): str(name) for uri, name in json.loads(self.settings.value("connection_names") or "{}").items()}
+        except (ValueError, TypeError, AttributeError):
+            return {}  # dañado: se ven con su nombre de siempre
+
+    def label(self, uri) -> str:
+        return self.names.get(uri) or host_label(uri)
+
     def _add_host(self, uri):
         if uri in self.hosts:
             return
         self.hosts[uri] = open_host(uri)
         self.hosts[uri].picture_node = picture_node
         self.hosts[uri].plans = self.plans
-        group = self.groups[uri] = QTreeWidgetItem([host_label(uri)])
+        group = self.groups[uri] = QTreeWidgetItem([self.label(uri)])
         group.setIcon(0, engine_icon(uri))
         group.setData(0, HOST_ROLE, uri)
         group.setToolTip(0, uri)
@@ -830,10 +841,11 @@ class MainWindow(QMainWindow):
     def _save_hosts(self):
         if self._persist:
             self.settings.setValue("connections", list(self.hosts))
+            self.settings.setValue("connection_names", json.dumps(self.names, ensure_ascii=False))
 
     def show_connections(self):
         """Todas, con su estado al día mientras esté abierta."""
-        self.connections = dialog = ConnectionsDialog(self, host_label, editable)
+        self.connections = dialog = ConnectionsDialog(self, self.label, editable)
 
         def added():
             self.add_connection(dialog)
@@ -846,6 +858,8 @@ class MainWindow(QMainWindow):
         dialog.edit.connect(lambda uri: self.edit_connection(uri, dialog))
         dialog.check.connect(check)
         dialog.remove.connect(lambda uri: self.remove_connection(uri, dialog))
+        dialog.rename.connect(lambda uri: self.rename_connection(uri, dialog))
+        dialog.move_by.connect(self.move_connection)
         dialog.finished.connect(lambda _: setattr(self, "connections", None))
         item = self.tree.only()
         self._show_states(item.data(0, HOST_ROLE) if item else "")
@@ -882,6 +896,63 @@ class MainWindow(QMainWindow):
             if dialog.warning:
                 self.banner.tell(tr("The connection was changed, with a warning"), dialog.warning)
 
+    def rename_connection(self, uri="", parent=None):
+        uri = uri or self._chosen_connection()
+        if uri not in self.hosts:
+            return
+        title = tr("Rename connection")
+        name, ok = QInputDialog.getText(parent or self, title, tr("Name (empty to use “{name}”):", name=host_label(uri)), text=self.label(uri))
+        name = name.strip()
+        if not ok or uri not in self.hosts:
+            return
+        if name.casefold() in {self.label(u).casefold() for u in self.hosts if u != uri}:
+            return QMessageBox.information(parent or self, title, tr("There is already another with that name."))
+        if name and name != host_label(uri):
+            self.names[uri] = name
+        else:
+            self.names.pop(uri, None)
+        self._save_hosts()
+        self._show_name(uri)
+        self._sync()
+        self._show_states(uri)
+
+    def _show_name(self, uri):
+        text = self.label(uri)
+        self.groups[uri].setText(0, tr("{uri} (disconnected)", uri=text) if isinstance(self._states.get(uri), str) else text)
+
+    def move_connection(self, uri, step):
+        """La sube (-1) o la baja (1) un lugar."""
+        order = list(self.hosts)
+        at = order.index(uri) if uri in order else -1
+        if at < 0 or not 0 <= at + step < len(order):
+            return
+        order.insert(at + step, order.pop(at))
+        self._reorder(order)
+        self._save_hosts()
+        self._show_states(uri)
+
+    def _reorder(self, order):
+        """Pone las conexiones en ese orden, con lo desplegado y lo elegido como estaba."""
+        hosts = dict(self.hosts)
+        self.hosts.clear()
+        self.hosts.update((uri, hosts[uri]) for uri in order)
+        items = [self.groups[uri] for uri in order]
+        open_ = [i for i in [*items, *self.folders.values()] if i.isExpanded()]
+        chosen, current = self.tree.selectedItems(), self.tree.currentItem()
+        self.tree.aim(None)
+        self.tree.blockSignals(True)
+        for item in items:
+            self.tree.takeTopLevelItem(self.tree.indexOfTopLevelItem(item))
+        self.tree.addTopLevelItems(items)
+        for item in open_:
+            item.setExpanded(True)
+        self.tree.setCurrentItem(current, 0, QItemSelectionModel.NoUpdate)
+        self.tree.clearSelection()
+        for item in chosen:
+            item.setSelected(True)
+        self.tree.blockSignals(False)
+        self._apply_filter()  # al moverlas se olvida cuáles estaban ocultas
+
     def _change_host(self, old, new, vms):
         """Pasa a la dirección nueva sin perder su sitio, ni los grupos, la papelera y las instantáneas automáticas de sus máquinas."""
         if new != old:
@@ -891,17 +962,13 @@ class MainWindow(QMainWindow):
             for kept in (self.sets, self.trash, self.plans):
                 kept.change_address(old, new, others)
             self.projects.change_address(old, new)
+            if old in self.names:
+                self.names[new] = self.names.pop(old)
         order, open_ = list(self.hosts), self.groups[old].isExpanded()
         self._drop_host(old)
         self._add_host(new)
-        hosts = dict(self.hosts)
-        self.hosts.clear()
-        self.hosts.update((uri, hosts[uri]) for uri in (new if u == old else u for u in order))
-        group = self.groups[new]
-        self.tree.takeTopLevelItem(self.tree.indexOfTopLevelItem(group))
-        after = next((self.groups[u] for u in list(self.hosts)[list(self.hosts).index(new) + 1:]), None)
-        self.tree.insertTopLevelItem(self.tree.indexOfTopLevelItem(after) if after else self.tree.topLevelItemCount(), group)
-        group.setExpanded(open_)
+        self._reorder([new if u == old else u for u in order])
+        self.groups[new].setExpanded(open_)
         self._save_hosts()
         if new != old and proxmox.is_proxmox(old):
             run_async(lambda: proxmox.forget(old), lambda _: None, lambda _: None)
@@ -918,12 +985,13 @@ class MainWindow(QMainWindow):
 
     def remove_connection(self, uri="", parent=None):
         uri = uri or self._chosen_connection()
-        if not uri or not self._confirm(tr("Remove connection"), tr("Remove the connection “{name}”?", name=host_label(uri)),
+        if not uri or not self._confirm(tr("Remove connection"), tr("Remove the connection “{name}”?", name=self.label(uri)),
                                   tr("Its machines are not touched: they only stop appearing in BoxEmu."), "", parent):
             return
         if uri not in self.hosts:
             return
         self._drop_host(uri)
+        self.names.pop(uri, None)
         self._save_hosts()
         self._show_states()
         if proxmox.is_proxmox(uri):
@@ -992,16 +1060,16 @@ class MainWindow(QMainWindow):
             self._states[uri] = explain(exc)
             self._show_states()
             self._update_group(uri, [])
-            self.groups[uri].setText(0, tr("{uri} (disconnected)", uri=host_label(uri)))
+            self._show_name(uri)
             self.groups[uri].setToolTip(0, f"{uri}\n{exc}")
             self._refreshed()
 
     def _polled(self, uri, vms):
         self._polling.discard(uri)
         if uri in self.groups:
-            self.groups[uri].setText(0, host_label(uri))
             self.groups[uri].setToolTip(0, uri)
             self._found[uri], self._states[uri] = vms, len(vms)
+            self._show_name(uri)
             self._show_states()
             self._update_group(uri, self.trash.visible(uri, vms))
             self._check_coexist()
@@ -1183,7 +1251,8 @@ class MainWindow(QMainWindow):
             self.actions_["start"].setEnabled(
                 any(v.state in (OFF, SAVED, CRASHED) for v in self.group_vms(group)))
         item, several = self.tree.only(), self._several()
-        self.actions_["disconnect"].setEnabled(bool(item and item.data(0, HOST_ROLE)))
+        for key in ("disconnect", "rename_connection"):
+            self.actions_[key].setEnabled(bool(item and item.data(0, HOST_ROLE)))
         self.actions_["edit_connection"].setEnabled(bool(item and item.data(0, HOST_ROLE)) and editable(item.data(0, HOST_ROLE)))
         for button in self.snaps.buttons.values():
             button.setEnabled(state is not None)
@@ -1501,7 +1570,7 @@ class MainWindow(QMainWindow):
         return self.new_container(uri) if uri and is_container_uri(uri) else self.new_vm()
 
     def manage_media(self):
-        dialog = MediaDialog(self, list(self.hosts.values()), host_label)
+        dialog = MediaDialog(self, list(self.hosts.values()), self.label)
         dialog.create_vm.connect(self.new_vm)
         dialog.create_container.connect(lambda image: self.new_container(image=image))
         dialog.browse.connect(lambda m: FilesDialog(
@@ -1542,7 +1611,7 @@ class MainWindow(QMainWindow):
         FilesDialog(self, Files(self.hosts[vm.uri], vm.uuid), tr("Files of “{name}”", name=vm.name)).show()
 
     def manage_networks(self):
-        NetworkDialog(self, list(self.hosts.values()), host_label).open()
+        NetworkDialog(self, list(self.hosts.values()), self.label).open()
 
     def search_hub(self):
         host = next((h for u, h in self.hosts.items() if is_container_uri(u)), None)
@@ -1584,7 +1653,7 @@ class MainWindow(QMainWindow):
 
     def new_proxmox(self, uri=None):
         title = tr("New in Proxmox")
-        hosts = {host_label(u): h for u, h in self.hosts.items() if proxmox.is_proxmox(u) and uri in (None, u)}
+        hosts = {self.label(u): h for u, h in self.hosts.items() if proxmox.is_proxmox(u) and uri in (None, u)}
         if not hosts:
             return QMessageBox.information(self, title, tr("First add the server in File → Add connection → Proxmox VE."))
         able = {name: h for name, h in hosts.items() if h.can_make}
@@ -1678,7 +1747,7 @@ class MainWindow(QMainWindow):
             RegistryDialog(self, host).open()
 
     def free_space(self):
-        hosts = [(h, host_label(u)) for u, h in self.hosts.items() if is_container_uri(u)]
+        hosts = [(h, self.label(u)) for u, h in self.hosts.items() if is_container_uri(u)]
         if not hosts:
             return QMessageBox.information(self, tr("Free up space"), tr("First add Docker or Podman in File → Add connection."))
         dialog = CleanupDialog(self, hosts)
@@ -1795,7 +1864,7 @@ class MainWindow(QMainWindow):
             ready, problem = [], None
             for h in hosts:
                 try:
-                    ready.append((h, host_label(h.uri), h.images(), h.list_vms(), h.volumes(), _network_names(h)))
+                    ready.append((h, self.label(h.uri), h.images(), h.list_vms(), h.volumes(), _network_names(h)))
                 except Exception as exc:  # el otro motor puede servir
                     problem = exc
             if not ready:
@@ -1825,9 +1894,9 @@ class MainWindow(QMainWindow):
                 try:
                     guests = h.guests()
                     if guests:
-                        ready.append((h, host_label(h.uri), guests, h.pool_space(), h.machine()))
+                        ready.append((h, self.label(h.uri), guests, h.pool_space(), h.machine()))
                 except Exception:  # sin conexión: no se ofrece en el asistente
-                    failed.append(host_label(h.uri))
+                    failed.append(self.label(h.uri))
             return ready, failed
 
         def show(result):
@@ -2072,7 +2141,7 @@ class MainWindow(QMainWindow):
         self._refreshed()
 
     def show_trash(self):
-        dialog = TrashDialog(self, self.trash, self.hosts, host_label)
+        dialog = TrashDialog(self, self.trash, self.hosts, self.label)
         dialog.changed.connect(lambda: (self._trash_changed(), self.refresh()))
         dialog.open()
 
@@ -2100,7 +2169,7 @@ class MainWindow(QMainWindow):
     @staticmethod
     def _rivals(vms) -> list[str]:
         """Las encendidas que pueden chocar, con el programa al que pertenece cada una."""
-        return [f"{v.name} ({host_label(v.uri)})" for v in vms if v.active and v.kind in RIVALS]
+        return [f"{v.name} ({self.label(v.uri)})" for v in vms if v.active and v.kind in RIVALS]
 
     def _explain_clash(self, problems, running, ask=False) -> bool:
         """Cuando no hay forma de separarlos: qué pasa, por qué y qué se puede hacer."""
@@ -2462,6 +2531,7 @@ class MainWindow(QMainWindow):
             if item and item.data(0, HOST_ROLE):
                 if self.actions_["edit_connection"].isEnabled():
                     menu.addAction(self.actions_["edit_connection"])
+                menu.addAction(self.actions_["rename_connection"])
                 menu.addAction(self.actions_["disconnect"])
         menu.exec(pos)
 

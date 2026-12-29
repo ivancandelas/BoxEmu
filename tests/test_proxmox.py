@@ -1000,6 +1000,7 @@ class DialogTest(ProxmoxCase):
             return seen[0]
         self.assertEqual(answer(f"127.0.0.1:{port}", "malo", "no aceptó"), (f"127.0.0.1:{port}", "ana@pve!app", "", False))
         self.assertEqual((list(window.hosts), self.keyring.kept), ([self.uri, "test:///default"], {self.uri: SECRET}))
+        window.names[self.uri] = "Mi servidor"
         answer(f"127.0.0.1:{moved}", "")  # misma huella y secreto: no se vuelve a preguntar nada
         self.assertEqual((list(window.hosts), window.tree.indexOfTopLevelItem(window.groups[new])), ([new, "test:///default"], window.tree.indexOfTopLevelItem(
             window.groups["test:///default"]) - 1))
@@ -1008,6 +1009,7 @@ class DialogTest(ProxmoxCase):
         self.assertEqual([k for k in window.items if k[0] == self.uri], [])
         self.assertEqual(({k for k in window.trash.items}, set(window.plans.all())), ({(new, "101")}, {(new, "100")}))
         self.assertEqual(window.sets.of(window._found[new][0])[1], "Casa")
+        self.assertEqual((window.names, window.groups[new].text(0)), ({new: "Mi servidor"}, "Mi servidor"))
         self.assertEqual(listed.current(), new)
         self.assertTrue(wait(lambda: self.keyring.kept == {new: SECRET}))
         self.assertEqual(list(proxmox._pins()), [new])

@@ -36,7 +36,7 @@ from boxemu.ui.container_settings import ContainerSettingsDialog
 from boxemu.ui.import_dialog import ImportDialog
 from boxemu.ui.incus_dialog import IncusSettingsDialog, NewIncusDialog
 from boxemu.ui.iso_dialog import IsoDialog
-from boxemu.ui.main_window import VM_ROLE, MainWindow
+from boxemu.ui.main_window import HOST_ROLE, VM_ROLE, MainWindow
 from boxemu.ui.files_dialog import FilesDialog
 from boxemu.ui.disk_form import DiskForm, IsoForm, OutsideDiskForm, VolumeForm
 from boxemu.ui.media_dialog import MediaDialog
@@ -46,6 +46,7 @@ from boxemu.ui.clone_dialog import CloneDialog
 from boxemu.ui.usage_view import UsageView, ceiling
 from boxemu.ui.widgets import Filter, confirm
 from boxemu.external import VBOX
+from boxemu.incus import INCUS
 from boxemu.ui.wizard import ConnectionDialog, NewVMDialog
 from boxemu.recipes import Port
 from tests import test_incus
@@ -1261,6 +1262,85 @@ class GuiTest(unittest.TestCase):
         self.assertEqual(listed.tree.topLevelItem(0).text(1), "Comprobando…")
         self.assertTrue(wait_for(lambda: listed.tree.topLevelItem(0).text(1) == "Conectada (1)"))
         listed.close()
+
+    def test_connection_names_and_order(self):
+        window = MainWindow(["test:///default", VBOX, INCUS])
+        self.addCleanup(window.close)
+        self.addCleanup(window.timer.stop)
+        window.timer.stop()
+        self.assertTrue(wait_for(lambda: window.items and {VBOX, INCUS} <= window._states.keys()))
+        key = next(iter(window.items))
+        window.sets.move([window.items[key].data(0, VM_ROLE)], "Casa")
+        window._regrouped()
+        window.go_to(key)
+        window.groups[VBOX].setExpanded(False)
+        window.show_connections()
+        listed = window.connections
+        rows = lambda: [listed.tree.topLevelItem(i).text(0) for i in range(listed.tree.topLevelItemCount())]
+        tree = lambda: [window.tree.topLevelItem(i).data(0, HOST_ROLE) for i in range(window.tree.topLevelItemCount())]
+        listed.tree.setCurrentItem(listed.tree.topLevelItem(0))
+        self.assertEqual([listed.buttons[k].isEnabled() for k in ("rename", "up", "down")], [True, False, True])
+
+        def rename(answer, ok=True):
+            with mock.patch("boxemu.ui.main_window.QInputDialog.getText", return_value=(answer, ok)), \
+                    mock.patch("boxemu.ui.main_window.QMessageBox.information") as told:
+                listed.buttons["rename"].click()
+            return told.called
+        self.assertFalse(rename("  Servidor de casa  "))
+        self.assertEqual((rows()[0], window.groups["test:///default"].text(0)), ("Servidor de casa", "Servidor de casa"))
+        window.tree.select(window.groups["test:///default"])
+        self.assertFalse(rename("Casa de campo"))
+        self.assertEqual(window.home_title.text(), "Casa de campo")
+        self.assertFalse(rename("Servidor de casa"))
+        window.go_to(key)
+        self.assertFalse(rename("Otro", ok=False))
+        self.assertTrue(rename("virtualbox"))  # ya hay otra que se llama así
+        self.assertEqual(rows()[0], "Servidor de casa")
+        window._poll_failed("test:///default", OSError("sin red"))
+        self.assertEqual(window.groups["test:///default"].text(0), "Servidor de casa (sin conexión)")
+        listed.buttons["down"].click()
+        listed.buttons["down"].click()
+        self.assertEqual((list(window.hosts), tree()[-3:]), ([VBOX, INCUS, "test:///default"],) * 2)
+        self.assertEqual((rows()[2], listed.current(), listed.buttons["down"].isEnabled()), ("Servidor de casa", "test:///default", False))
+        self.assertFalse(window.groups[VBOX].isExpanded())
+        self.assertTrue(window.folders["", "Casa"].isExpanded())
+        window.move_connection("test:///default", 1)  # ya es la última
+        self.assertEqual(list(window.hosts)[2], "test:///default")
+        listed.buttons["up"].click()
+        self.assertEqual(list(window.hosts), [VBOX, "test:///default", INCUS])
+        self.assertFalse(rename(""))
+        self.assertEqual((rows()[1], window.names), ("test:///default", {}))
+
+    def test_order_keeps_the_choice(self):
+        window = MainWindow(["test:///default", VBOX])
+        self.addCleanup(window.close)
+        self.addCleanup(window.timer.stop)
+        window.timer.stop()
+        self.assertTrue(wait_for(lambda: window.items and VBOX in window._states))
+        key = next(iter(window.items))
+        window.go_to(key)
+        window.move_connection("test:///default", 1)
+        self.assertEqual((window.current_vm().key, window.items[key].parent()), (key, window.groups["test:///default"]))
+        window.names[VBOX] = "Pruebas"
+        window._confirm = lambda *_: True
+        window.remove_connection(VBOX)
+        self.assertEqual(window.names, {})
+
+    def test_connection_names_are_saved(self):
+        saved = {"connections": ["test:///default"], "connection_names": '{"test:///default": "Casa ñ"}', "engines": []}
+        settings = mock.Mock(value=lambda key, default=None, kind=None: saved.get(key, default), setValue=saved.__setitem__)
+        window = MainWindow([])
+        self.addCleanup(window.close)
+        window._persist, window.settings = True, settings
+        window.names = window._saved_names()
+        self.assertEqual((window.label("test:///default"), window.label(VBOX)), ("Casa ñ", "VirtualBox"))
+        window.names[VBOX] = "Otra"
+        window._save_hosts()
+        self.assertEqual(window._saved_names(), {"test:///default": "Casa ñ", VBOX: "Otra"})
+        for broken in ("", "no es json", "[]", None):
+            saved["connection_names"] = broken
+            self.assertEqual(window._saved_names(), {})
+        window._persist = False
 
     def test_action_keeps_its_machine(self):
         """Si la selección cambia con la pregunta abierta, la acción sigue siendo sobre la que se preguntó."""

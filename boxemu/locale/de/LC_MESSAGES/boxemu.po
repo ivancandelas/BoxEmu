@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 09:47-0600\n"
+"POT-Creation-Date: 2026-12-29 11:37-0600\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -2803,12 +2803,21 @@ msgstr "Hinzufügen …"
 msgid "Edit…"
 msgstr "Bearbeiten …"
 
+msgid "Rename…"
+msgstr "Umbenennen…"
+
 msgctxt "connection"
 msgid "Check again"
 msgstr "Erneut abfragen"
 
 msgid "Remove…"
 msgstr "Entfernen…"
+
+msgid "Move up"
+msgstr "Nach oben"
+
+msgid "Move down"
+msgstr "Nach unten"
 
 msgid "Not connected"
 msgstr "Nicht verbunden"
@@ -3826,6 +3835,9 @@ msgstr "Verbindung entfernen"
 msgid "Edit connection…"
 msgstr "Verbindung bearbeiten…"
 
+msgid "Rename connection…"
+msgstr "Verbindung umbenennen…"
+
 msgid "Connections…"
 msgstr "Verbindungen…"
 
@@ -4067,16 +4079,23 @@ msgstr "Eine ihrer Maschinen ist beschäftigt. Versuchen Sie es, wenn sie fertig
 msgid "The connection was changed, with a warning"
 msgstr "Die Verbindung wurde geändert, mit einem Hinweis"
 
+msgid "Rename connection"
+msgstr "Verbindung umbenennen"
+
+#, python-brace-format
+msgid "Name (empty to use “{name}”):"
+msgstr "Name (leer lassen für „{name}“):"
+
+#, python-brace-format
+msgid "{uri} (disconnected)"
+msgstr "{uri} (getrennt)"
+
 #, python-brace-format
 msgid "Remove the connection “{name}”?"
 msgstr "Verbindung „{name}“ entfernen?"
 
 msgid "Its machines are not touched: they only stop appearing in BoxEmu."
 msgstr "Die zugehörigen Maschinen bleiben unberührt: Sie werden nur nicht mehr in BoxEmu angezeigt."
-
-#, python-brace-format
-msgid "{uri} (disconnected)"
-msgstr "{uri} (getrennt)"
 
 #, python-brace-format
 msgid "Trash ({count})"

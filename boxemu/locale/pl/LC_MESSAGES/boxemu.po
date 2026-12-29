@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 09:47-0600\n"
+"POT-Creation-Date: 2026-12-29 11:37-0600\n"
 "Language: pl\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -2809,12 +2809,21 @@ msgstr "Dodaj…"
 msgid "Edit…"
 msgstr "Edytuj…"
 
+msgid "Rename…"
+msgstr "Zmień nazwę…"
+
 msgctxt "connection"
 msgid "Check again"
 msgstr "Sprawdź ponownie"
 
 msgid "Remove…"
 msgstr "Usuń…"
+
+msgid "Move up"
+msgstr "Przenieś w górę"
+
+msgid "Move down"
+msgstr "Przenieś w dół"
 
 msgid "Not connected"
 msgstr "Brak połączenia"
@@ -3834,6 +3843,9 @@ msgstr "Usuń połączenie"
 msgid "Edit connection…"
 msgstr "Edytuj połączenie…"
 
+msgid "Rename connection…"
+msgstr "Zmień nazwę połączenia…"
+
 msgid "Connections…"
 msgstr "Połączenia…"
 
@@ -4075,16 +4087,23 @@ msgstr "Jedna z jej maszyn jest zajęta. Spróbuj, gdy skończy."
 msgid "The connection was changed, with a warning"
 msgstr "Połączenie zmieniono, z ostrzeżeniem"
 
+msgid "Rename connection"
+msgstr "Zmień nazwę połączenia"
+
+#, python-brace-format
+msgid "Name (empty to use “{name}”):"
+msgstr "Nazwa (puste, aby użyć „{name}”):"
+
+#, python-brace-format
+msgid "{uri} (disconnected)"
+msgstr "{uri} (rozłączone)"
+
 #, python-brace-format
 msgid "Remove the connection “{name}”?"
 msgstr "Usunąć połączenie „{name}”?"
 
 msgid "Its machines are not touched: they only stop appearing in BoxEmu."
 msgstr "Jego maszyny pozostaną nietknięte: przestaną się tylko pojawiać w BoxEmu."
-
-#, python-brace-format
-msgid "{uri} (disconnected)"
-msgstr "{uri} (rozłączone)"
 
 #, python-brace-format
 msgid "Trash ({count})"

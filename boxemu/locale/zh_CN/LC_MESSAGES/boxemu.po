@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 09:47-0600\n"
+"POT-Creation-Date: 2026-12-29 11:37-0600\n"
 "Language: zh_CN\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -2797,12 +2797,21 @@ msgstr "添加…"
 msgid "Edit…"
 msgstr "编辑…"
 
+msgid "Rename…"
+msgstr "重命名…"
+
 msgctxt "connection"
 msgid "Check again"
 msgstr "重新检查"
 
 msgid "Remove…"
 msgstr "移除…"
+
+msgid "Move up"
+msgstr "上移"
+
+msgid "Move down"
+msgstr "下移"
 
 msgid "Not connected"
 msgstr "未连接"
@@ -3818,6 +3827,9 @@ msgstr "移除连接"
 msgid "Edit connection…"
 msgstr "编辑连接…"
 
+msgid "Rename connection…"
+msgstr "重命名连接…"
+
 msgid "Connections…"
 msgstr "连接…"
 
@@ -4059,16 +4071,23 @@ msgstr "其中一台虚拟机正忙。请在完成后重试。"
 msgid "The connection was changed, with a warning"
 msgstr "连接已更改，但有一条警告"
 
+msgid "Rename connection"
+msgstr "重命名连接"
+
+#, python-brace-format
+msgid "Name (empty to use “{name}”):"
+msgstr "名称（留空则使用“{name}”）："
+
+#, python-brace-format
+msgid "{uri} (disconnected)"
+msgstr "{uri}（已断开）"
+
 #, python-brace-format
 msgid "Remove the connection “{name}”?"
 msgstr "要移除连接“{name}”吗？"
 
 msgid "Its machines are not touched: they only stop appearing in BoxEmu."
 msgstr "其中的虚拟机不受影响：只是不再显示在 BoxEmu 中。"
-
-#, python-brace-format
-msgid "{uri} (disconnected)"
-msgstr "{uri}（已断开）"
 
 #, python-brace-format
 msgid "Trash ({count})"
