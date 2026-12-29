@@ -1,6 +1,7 @@
 # Capturas del README en Windows y Mac, con marco y datos inventados. BOXEMU_LANG=en|es readme_so.py destino (desde la carpeta del código)
 import sys,time,uuid; import os; sys.path.insert(0,os.getcwd())
 from PySide6.QtWidgets import QApplication; app=QApplication([])
+from boxemu.ui.icons import app_icon; app.setWindowIcon(app_icon())
 from boxemu.backend import VM,RUNNING,OFF,PAUSED,SESSION; from boxemu.containers import Container,DOCKER; from boxemu.domxml import new_domain; from boxemu.usage import Equipment,Meter,Load
 from boxemu.ui import theme,main_window as M; from boxemu.i18n import LANGUAGE,tr,trc; T=(lambda es,en: en if LANGUAGE=='en' else es)
 import xml.etree.ElementTree as ET; GB=2**30

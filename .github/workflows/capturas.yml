@@ -6,7 +6,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: [{os: windows-2025, name: windows}, {os: macos-15, name: macos}]
+        include: [{os: windows-2025, name: windows}]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
