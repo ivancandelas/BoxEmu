@@ -14,7 +14,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 if sys.platform != "darwin":
     raise unittest.SkipTest("solo en macOS")
 
-from boxemu import containers, external, keycodes, macos, media
+from boxemu import containers, external, keycodes, macos, media, networks
 from boxemu.importer import Cancelled
 from boxemu.usage import Meter
 
@@ -141,6 +141,14 @@ class WindowTest(unittest.TestCase):
 
 @unittest.skipUnless(shutil.which("VBoxManage"), "sin VirtualBox")
 class VirtualBoxTest(unittest.TestCase):
+    def test_networks(self):
+        host, name = external.VirtualBoxHost(), "boxemu-test-" + uuid.uuid4().hex[:6]
+        host.create_network(networks.NetworkSpec(name, subnet="10.99.7.0/24"))
+        found = lambda: next((n for n in host.network_list() if n.name == name), None)
+        self.assertEqual((found().kind, found().subnet), ("nat", "10.99.7.0/24"))
+        host.delete_network(found().id)
+        self.assertIsNone(found())
+
     def test_disks(self):
         host, name = external.VirtualBoxHost(), "boxemu-test-" + uuid.uuid4().hex[:6]
         host._run("createvm", "--name", name, "--register", "--platform-architecture", "arm" if os.uname().machine == "arm64" else "x86")
@@ -156,6 +164,9 @@ class VirtualBoxTest(unittest.TestCase):
             with self.assertRaises(Cancelled):
                 host.duplicate_disk(disk, folder, "tres", cancelled=lambda: True)
             self.assertFalse(Path(folder, "tres.vdi").exists())
+            disk = host.edit_disk(disk, folder, "movido ñ")
+            self.assertEqual(found()[disk].used_by, (name,))
+            self.assertGreaterEqual(host.compact(copy), 0)
             host.unplug_disk(disk)
             self.assertEqual(media.delete([host], [found()[disk], found()[copy]]), [])
             self.assertEqual(os.listdir(folder), [])

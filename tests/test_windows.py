@@ -15,7 +15,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 if sys.platform != "win32":
     raise unittest.SkipTest("solo en Windows")
 
-from boxemu import autosnap, containers, external, keycodes, media, windows
+from boxemu import autosnap, containers, external, keycodes, media, networks, windows
 from boxemu.backend import BackendError
 from boxemu.importer import Cancelled
 from boxemu.usage import Meter
@@ -139,6 +139,19 @@ class VirtualBoxTest(unittest.TestCase):
                 with self.assertRaises(Cancelled):
                     host.duplicate_disk(used, folder, "a medias", cancelled=lambda: True)
                 self.assertFalse(Path(folder, "a-medias.vdi").exists())
+                Path(folder, "otra").mkdir()
+                used = host.edit_disk(used, str(Path(folder, "otra")), "movido ñ")  # con la máquina que lo usa
+                self.assertEqual((found()[used].used_by, Path(used).name), ((name,), "movido-ñ.vdi"))
+                self.assertGreaterEqual(host.compact(used), 0)
+                shutil.copy(used, Path(folder, "de fuera.vdi"))
+                run("internalcommands", "sethduuid", str(Path(folder, "de fuera.vdi")))
+                brought = host.import_disk(str(Path(folder, "de fuera.vdi")), folder, "traído")
+                self.assertIn(brought, found())
+                self.assertNotIn(str(Path(folder, "de fuera.vdi")), found())  # el original no queda en su lista
+                os.rename(brought, Path(folder, "guardado"))
+                self.assertTrue(found()[brought].blocked)
+                host.forget_disk(brought)
+                self.assertNotIn(brought, found())
                 host.unplug_disk(used)
                 self.assertEqual(found()[used].used_by, ())
                 host._plug(next(v.uuid for v in vms if v.name == name), used)
@@ -148,6 +161,18 @@ class VirtualBoxTest(unittest.TestCase):
             finally:
                 run("storageattach", name, "--storagectl", "SATA", "--port", "0", "--device", "0", "--type", "hdd", "--medium", "none")
                 host.delete_medium("disk", used)
+
+    def test_networks(self):
+        host, name = external.VirtualBoxHost(), "boxemu-test-" + uuid.uuid4().hex[:6]
+        host.create_network(networks.NetworkSpec(name, subnet="10.99.7.0/24"))
+        found = lambda: next((n for n in host.network_list() if n.name == name), None)
+        try:
+            self.assertEqual((found().kind, found().subnet, bool(found().dhcp), found().used_by), ("nat", "10.99.7.0/24", True, ()))
+            host.edit_network(found().id, networks.NetworkSpec(name, subnet="10.99.8.0/24", dhcp=False))
+            self.assertEqual((found().subnet, found().dhcp), ("10.99.8.0/24", None))
+        finally:
+            host.delete_network(f"nat:{name}")
+        self.assertIsNone(found())
 
     def test_disk_and_usage(self):
         """Con espacios y acentos en las rutas. Donde el equipo deja encenderla, también su consumo."""

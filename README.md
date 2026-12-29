@@ -140,13 +140,16 @@ network one (NFS or SMB), and can be copied under another name or from Docker to
 A volume can be emptied, and when copying it its containers can move to the copy. A disk can be connected to or disconnected from a
 running machine (VirtIO, SCSI or USB) and compacted, to get back the space it no longer uses. “Locations” are the folders where disks
 and ISO images are kept: add one from another drive, rename it, or remove it from the list without deleting its files.
-The disks of VirtualBox and Proxmox are there too, with the machine that uses each one: create them, enlarge them, duplicate them, disconnect them, and delete those nobody uses.
+The disks of VirtualBox and Proxmox are there too, with the machine that uses each one: create them, enlarge them, move them, duplicate them, disconnect them, and delete those nobody uses.
 VirtualBox only enlarges VDI and VHD disks of machines that are off and have no snapshots; in Proxmox, a disk is created for a machine,
 and deleting one left behind by a machine that no longer exists also needs the `Datastore.Allocate` permission.
+VirtualBox disks can also be renamed, compacted, imported (VDI, VMDK or VHD) and removed from the list when their file is gone. In Proxmox a disk moves to
+another storage of the same node, even with the machine running; for a container, shut it down first.
 To duplicate a disk, its machine must be off. In Proxmox the copy is connected to the machine you choose, and the disks of containers cannot be copied.
 
 “Networks” shows, creates, edits and deletes libvirt and Docker networks, with their gateway, address range, fixed address per machine, IPv6 and
-domain, and connects containers, with another name or a fixed address if needed.
+domain, and connects containers, with another name or a fixed address if needed. The networks of VirtualBox are there too: the NAT ones are created, edited
+and deleted, and the host-only and internal ones are shown with the machines that use them.
 
 Select several with Ctrl or Shift to start, shut down, group or trash them together, and drag machines onto a group to
 move them. Machine → New group… creates one, and so does dropping a machine on another; a group can mix QEMU/KVM, VirtualBox and
@@ -366,7 +369,8 @@ its file, run the program again and add the language to `NAMES` in `boxemu/i18n.
 - `boxemu/isos.py`: list of official installation ISOs.
 - `boxemu/storage.py`: locations, connecting disks while running, and compacting.
 - `boxemu/media.py`: disks and images of all connections.
-- `boxemu/networks.py`: libvirt and Docker networks.
+- `boxemu/networks.py`: libvirt, Docker and VirtualBox networks.
+- `boxemu/display.py`: how to reach the display of a libvirt machine, here or over SSH.
 - `boxemu/firmware.py`: UEFI boot configuration of each snapshot.
 - `boxemu/autosnap.py`: automatic snapshots.
 - `boxemu/trash.py`: trash.
@@ -433,7 +437,7 @@ Pushing a `v1.2.3` tag that matches `__version__` builds, tests and publishes th
 - Compacting only recovers what the system inside has released (`fstrim`, or optimizing the drives in Windows); while running it needs the
   guest agent. Disks shared with linked clones cannot be compacted. In VirtualBox it only recovers the space filled with zeros, with the machine off.
 - libvirt networks are renamed with their machines off, and Docker or Podman ones without containers.
-- VirtualBox networks do not appear yet.
+- The host-only networks of VirtualBox are created and changed in VirtualBox.
 - VMware machines can only be imported; they are not listed or controlled yet.
 - On the system connection, cancelling a clone waits for the current disk to finish.
 - Compose needs its program (`docker compose`). A project whose files are not on this computer can only be started and stopped.
@@ -449,7 +453,7 @@ Pushing a `v1.2.3` tag that matches `__version__` builds, tests and publishes th
   firewall may leave them without Internet: BoxEmu shows the command that allows it, but does not change the firewall itself.
 - Proxmox VE: machines seen by VNC have no clipboard, sound, files or USB. ISO images and templates are not
   uploaded, machines and disks are not moved between nodes, and backups or snapshots are not scheduled: that is done in its web page.
-  A paused machine looks like a running one.
+  Containers cannot be paused, and a machine paused from elsewhere takes up to 20 seconds to appear as paused.
   Without a keyring (`gir1.2-secret-1`), the token has to be typed again each time.
 - 3D acceleration (Settings → Display) is only for Linux machines on this computer's user connection. With it there is no
   preview, and you cannot save the state or take snapshots while running. The picture is as smooth as your monitor when

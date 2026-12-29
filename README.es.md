@@ -144,13 +144,16 @@ de Docker a Podman. Lo que está en uso no se puede borrar.
 Un volumen se puede vaciar, y al copiarlo sus contenedores pueden pasar a la copia. Un disco se conecta o se quita con la máquina
 encendida (VirtIO, SCSI o USB) y se compacta para recuperar el espacio que ya no usa. Las «Ubicaciones» son las carpetas donde se guardan
 discos e ISO: añade una de otra unidad, renómbrala o quítala de la lista sin borrar sus archivos.
-También están los discos de VirtualBox y de Proxmox, con la máquina que usa cada uno: se crean, se agrandan, se duplican, se desconectan y se borran los que no usa nadie.
+También están los discos de VirtualBox y de Proxmox, con la máquina que usa cada uno: se crean, se agrandan, se mueven, se duplican, se desconectan y se borran los que no usa nadie.
 VirtualBox solo agranda discos VDI y VHD de máquinas apagadas y sin instantáneas; en Proxmox, cada disco se crea para una máquina,
 y borrar el que dejó una que ya no existe pide además el permiso `Datastore.Allocate`.
+Los de VirtualBox además se renombran, se compactan, se importan (VDI, VMDK o VHD) y se quitan de la lista cuando su archivo ya no existe. En Proxmox un disco
+pasa a otro almacén del mismo nodo, también con la máquina encendida; si es de un contenedor, apágalo antes.
 Para duplicar un disco, su máquina debe estar apagada. En Proxmox la copia queda conectada a la máquina que elijas, y los discos de contenedores no se pueden copiar.
 
 En «Redes» se ven, crean, editan y eliminan las redes de libvirt y Docker, con su puerta de enlace, rango de direcciones, dirección fija por máquina,
-IPv6 y dominio, y se conectan contenedores, con otro nombre o dirección fija si hace falta.
+IPv6 y dominio, y se conectan contenedores, con otro nombre o dirección fija si hace falta. También están las de
+VirtualBox: las NAT se crean, editan y eliminan, y las «solo anfitrión» e internas se ven con las máquinas que las usan.
 
 Elige varias con Ctrl o Mayús para iniciarlas, apagarlas, agruparlas o mandarlas a la papelera a la vez, y arrastra
 máquinas a un grupo para moverlas. Lo creas con Máquina → «Grupo nuevo…» o soltando una máquina sobre
@@ -367,7 +370,8 @@ su archivo, vuelve a ejecutar el programa y añade el idioma a `NAMES` en `boxem
 - `boxemu/isos.py`: lista de ISO de instalación oficiales.
 - `boxemu/storage.py`: ubicaciones, conectar discos en caliente y compactar.
 - `boxemu/media.py`: discos e imágenes de todas las conexiones.
-- `boxemu/networks.py`: redes de libvirt y Docker.
+- `boxemu/networks.py`: redes de libvirt, Docker y VirtualBox.
+- `boxemu/display.py`: cómo llegar a la pantalla de una máquina de libvirt, de aquí o por SSH.
 - `boxemu/firmware.py`: configuración de arranque UEFI de cada instantánea.
 - `boxemu/autosnap.py`: instantáneas automáticas.
 - `boxemu/trash.py`: papelera.
@@ -431,7 +435,7 @@ Al subir una etiqueta `v1.2.3` igual a `__version__` se construye, prueba y publ
 - Compactar solo recupera lo que el sistema de dentro ya soltó (`fstrim`, u optimizar las unidades en Windows); encendida, necesita el
   agente invitado. Los discos que comparten datos con clones enlazados no se compactan. En VirtualBox solo se recupera el espacio lleno de ceros, con la máquina apagada.
 - Las redes de libvirt se renombran con sus máquinas apagadas, y las de Docker o Podman sin contenedores.
-- Las redes de VirtualBox todavía no aparecen.
+- Las redes «solo anfitrión» de VirtualBox se crean y se cambian en VirtualBox.
 - De VMware solo se importan máquinas; todavía no se listan ni se controlan.
 - En la conexión del sistema, cancelar un clon espera a que termine el disco en curso.
 - Compose necesita su programa (`docker compose`). Un proyecto cuyos archivos no están en este equipo solo se enciende y apaga.
@@ -447,7 +451,8 @@ Al subir una etiqueta `v1.2.3` igual a `__version__` se construye, prueba y publ
   mismo equipo, su cortafuegos puede dejarlos sin Internet: BoxEmu muestra la orden que lo permite, pero no cambia el cortafuegos.
 - Proxmox VE: las máquinas que se ven por VNC no tienen portapapeles, sonido, archivos ni USB. No se suben ISO ni
   plantillas, no se mueven discos ni máquinas entre nodos, ni se programan respaldos o instantáneas: eso se hace en su página.
-  Una máquina en pausa se ve como encendida. Sin llavero (`gir1.2-secret-1`), hay que escribir el token cada vez.
+  Los contenedores no se pausan, y una máquina pausada desde otro sitio tarda hasta 20 segundos en verse en pausa.
+  Sin llavero (`gir1.2-secret-1`), hay que escribir el token cada vez.
 - La aceleración 3D (Configuración → Pantalla) es solo para máquinas Linux en la conexión de usuario de este equipo. Con ella
   no hay vista previa, ni se puede guardar el estado o tomar instantáneas encendida. La imagen es
   tan fluida como el monitor si el controlador gráfico sabe compartirla con la ventana; si no, se queda en unas 33 por segundo.
