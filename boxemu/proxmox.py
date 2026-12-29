@@ -295,11 +295,11 @@ def _options(text) -> dict[str, str]:
     return {k if eq else "": v if eq else k for k, eq, v in (p.partition("=") for p in str(text).split(","))}
 
 
-def describe(uri, data: dict, config: dict, allowed=("start", "shutdown", "reset", "poweroff", "show")) -> Guest:
+def describe(uri, data: dict, config: dict, allowed=("start", "pause", "shutdown", "reset", "poweroff", "show")) -> Guest:
     """data: una entrada de /cluster/resources. config: su configuración, o vacío si no se pudo leer."""
     box, template = data["type"] == "lxc", bool(data.get("template"))
     state = RUNNING if data.get("status") == "running" else SAVED if data.get("lock") == "suspended" else OFF
-    if data.get("qmpstatus") == "paused":
+    if data.get("qmpstatus") in ("paused", "suspended"):  # suspended: el sistema se durmió; se despierta igual
         state = PAUSED
     os_type = config.get("ostype", "")
     general = [(tr("Name"), data.get("name") or str(data["vmid"])), (tr("Type"), tr("Proxmox container (LXC)") if box else tr("Proxmox machine")),
@@ -325,7 +325,7 @@ def describe(uri, data: dict, config: dict, allowed=("start", "shutdown", "reset
         blocks += [("storage", tr("Storage"), tuple(disks) or (("", tr("No disks")),)),
                    ("network", tr("Network"), tuple(nics) or (("", tr("No adapters")),))]
     known = os_type if box else _OS.get(os_type, "")
-    can = () if data.get("status") == "unknown" else set(allowed) & {"clone", "delete", "settings", "backups"} if template else allowed
+    can = () if data.get("status") == "unknown" else set(allowed) & {"clone", "delete", "settings", "backups"} if template else set(allowed) - ({"pause"} if box else set())
     return Guest(uri, str(data["vmid"]), data.get("name") or str(data["vmid"]), state, SCHEME,
                  "linux" if box else known or guess_os(data.get("name", "")) or "other", frozenset(can), tuple(blocks),
                  node=data["node"], container=box, max_memory=data.get("maxmem", 0),
@@ -339,6 +339,7 @@ class ProxmoxHost(Manage):
     limits = cpus = None
     interval = 3  # sondeos de la ventana entre consultas: el servidor renueva sus datos cada 10 s
     AGE = 60  # segundos antes de volver a leer una configuración
+    PAUSES = 20  # segundos entre consultas de cuáles están en pausa: hacen trabajar más al servidor
     BATCH = 5  # cuántas ya conocidas se releen por consulta
 
     def __init__(self, uri: str, secret="", pin=None):
@@ -348,6 +349,7 @@ class ProxmoxHost(Manage):
         self._lock = threading.Lock()
         self._resources: tuple[float, list] = (0, [])
         self._configs: dict[str, tuple[float, dict]] = {}
+        self._asleep: dict[str, tuple[float, dict]] = {}  # nodo → cuándo se miró, {máquina: qmpstatus}
         self._watch: dict[str, float] = {}  # lo que se acaba de encender o apagar → hasta cuándo preguntar por ello
         self._totals: dict[str, tuple] = {}  # uuid → (cuándo cambió, totales, velocidades)
         self._can: tuple[float, tuple] = (0, ())
@@ -421,7 +423,7 @@ class ProxmoxHost(Manage):
             granted = self._request("GET", "/access/permissions", conn) or {}
             has = {name for privileges in granted.values() for name in privileges}
             # Quien solo puede encender también ve el botón: al usarlo se le explica qué permiso falta.
-            allowed = ("start", "shutdown", "reset", "poweroff", "show") if POWER in has else ("show",) if CONSOLE in has else ()
+            allowed = ("start", "pause", "shutdown", "reset", "poweroff", "show") if POWER in has else ("show",) if CONSOLE in has else ()
             allowed += tuple(action for action, needed in NEEDS.items() if needed <= has)
             self.can_make = CREATE <= has
             self._can = time.monotonic(), allowed
@@ -450,6 +452,7 @@ class ProxmoxHost(Manage):
             try:
                 found = self._request("GET", "/cluster/resources", conn)
                 guests = [r for r in found if r["type"] in ("qemu", "lxc")]
+                self._find_paused(conn, guests)
                 self._refresh_watched(conn, guests)
                 self._load_configs(conn, guests)
                 allowed = self._allowed(conn)
@@ -458,6 +461,22 @@ class ProxmoxHost(Manage):
             self._resources = time.monotonic(), found
         return sorted((describe(self.uri, g, self._configs.get(str(g["vmid"]), (0, {}))[1], allowed) for g in guests),
                       key=lambda g: g.name.lower())
+
+    def _find_paused(self, conn, guests):
+        """El resumen del clúster da por encendida la que está en pausa: lo dice la lista completa de cada nodo."""
+        now = time.monotonic()
+        running = [g for g in guests if g["type"] == "qemu" and g.get("status") == "running"]
+        for node in {g["node"] for g in running}:
+            if node not in self._asleep or now - self._asleep[node][0] > self.PAUSES:
+                try:
+                    found = self._request("GET", f"/nodes/{quote(node, safe='')}/qemu", conn, full=1) or []
+                except BackendError:  # el nodo no responde: se ven encendidas, como dice el resumen
+                    found = []
+                    conn.close()
+                self._asleep[node] = now, {str(v["vmid"]): v.get("qmpstatus") for v in found}
+        for g in running:
+            if state := self._asleep[g["node"]][1].get(str(g["vmid"])):
+                g["qmpstatus"] = state
 
     def _refresh_watched(self, conn, guests):
         """El resumen del clúster va hasta 10 s atrasado: lo que se acaba de tocar se pregunta aparte."""
@@ -468,7 +487,10 @@ class ProxmoxHost(Manage):
                 try:
                     fresh = self._request("GET", f"/nodes/{quote(g['node'], safe='')}/{g['type']}/{g['vmid']}/status/current", conn)
                     g.pop("lock", None)
+                    g.pop("qmpstatus", None)
                     g.update({k: fresh[k] for k in ("status", "qmpstatus", "lock", "name", "maxmem") if k in fresh})
+                    if g["node"] in self._asleep:  # que al dejar de vigilarla no vuelva lo de antes
+                        self._asleep[g["node"]][1][str(g["vmid"])] = g.get("qmpstatus")
                     g["maxcpu"] = fresh.get("cpus", g.get("maxcpu", 0))
                 except BackendError:
                     conn.close()
@@ -580,8 +602,11 @@ class ProxmoxHost(Manage):
         return [line for line in lines if line.strip() and not line.startswith("TASK ")][-4:]
 
     def start(self, uuid, window=False) -> list[str]:
-        self._do(uuid, "start", 120)
+        self._do(uuid, "resume" if self.look(uuid).state == PAUSED else "start", 120)
         return []
+
+    def pause(self, uuid):
+        self._do(uuid, "suspend", 30)  # sin «todisk»: se queda en la memoria del servidor
 
     def shutdown(self, uuid):
         """Se le pide al sistema y puede tardar minutos: no se espera, para poder forzar el apagado mientras."""

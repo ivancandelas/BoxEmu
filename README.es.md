@@ -405,8 +405,9 @@ Al subir una etiqueta `v1.2.3` igual a `__version__` se construye, prueba y publ
 - VirtualBox y KVM pueden congelar una máquina si coinciden en un núcleo del procesador. BoxEmu
   les reparte los núcleos, así que cada uno usa la mitad mientras estén juntos. Inicia las de
   VirtualBox desde BoxEmu: si ya estaban encendidas no se puede, y te lo explica.
-- La ventana propia es para máquinas SPICE locales. Sin spice-gtk, con VNC o en
-  servidores remotos se usa `virt-viewer`; sin gráficos, `virsh console`.
+- La ventana propia muestra las máquinas SPICE y VNC, de este equipo y de servidores por SSH. Sin
+  spice-gtk (para SPICE), o en servidores a los que se llega de otra forma, se usa `virt-viewer`; sin
+  gráficos, `virsh console`. VNC no lleva sonido, portapapeles, archivos ni USB.
 - El reenvío de puertos lo activa BoxEmu: con la máquina iniciada desde otra herramienta,
   se aplica al abrir BoxEmu.
 - Crear máquinas solo funciona en conexiones QEMU/KVM.

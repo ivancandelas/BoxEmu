@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 11:45-0600\n"
+"POT-Creation-Date: 2026-12-29 11:56-0600\n"
 "Language: zh_CN\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -824,6 +824,12 @@ msgstr "另一台虚拟机正在使用该磁盘。请先将其关闭。"
 msgid "That file is not a virtual disk that can be used."
 msgstr "该文件不是可用的虚拟磁盘。"
 
+msgid "This machine has no display."
+msgstr "此虚拟机没有显示屏。"
+
+msgid "The display of this machine has no port or only accepts TLS, so it cannot be viewed from another computer over SSH."
+msgstr "此虚拟机的显示没有端口或仅接受 TLS，因此无法通过 SSH 从其他计算机查看。"
+
 msgid "The command has an unclosed quote."
 msgstr "命令中有未闭合的引号。"
 
@@ -984,21 +990,21 @@ msgstr "VirtualBox 内核模块未加载。请尝试“sudo /sbin/vboxconfig”�
 msgid "VirtualBox returned an error."
 msgstr "VirtualBox 返回了错误。"
 
+#, python-brace-format
+msgid "“{name}” has to be shut down first."
+msgstr "需要先关闭“{name}”。"
+
+msgid "A machine or container is using it."
+msgstr "有虚拟机或容器正在使用它。"
+
 msgid "Its file cannot be opened. If it is on an external drive, connect it."
 msgstr "无法打开其文件。如果它在外接硬盘上，请先连接硬盘。"
 
 msgid "The disk no longer exists."
 msgstr "该磁盘已不存在。"
 
-msgid "A machine or container is using it."
-msgstr "有虚拟机或容器正在使用它。"
-
 msgid "Its machine has snapshots: delete them before enlarging the disk."
 msgstr "其虚拟机有快照：请先删除快照再扩大磁盘。"
-
-#, python-brace-format
-msgid "“{name}” has to be shut down first."
-msgstr "需要先关闭“{name}”。"
 
 msgid "Its machine has snapshots: delete them before disconnecting the disk."
 msgstr "其虚拟机有快照：请先删除快照再断开磁盘。"
@@ -2326,8 +2332,8 @@ msgstr "绘制虚拟机的专属窗口，包含菜单和主机键。"
 msgid "virt-viewer is used, with fewer features."
 msgstr "将使用 virt-viewer，功能较少。"
 
-msgid "Shows VNC machines and machines on remote servers."
-msgstr "显示 VNC 虚拟机和远程服务器上的虚拟机。"
+msgid "Shows machines on remote servers that are not reached over SSH."
+msgstr "显示不通过 SSH 连接的远程服务器上的虚拟机。"
 
 msgid "Those machines cannot be viewed on screen."
 msgstr "这些虚拟机无法在屏幕上查看。"
@@ -6394,6 +6400,9 @@ msgstr "无法识别服务器的响应。"
 
 msgid "The server asks for a kind of access that BoxEmu does not know."
 msgstr "服务器要求的访问方式 BoxEmu 不支持。"
+
+#~ msgid "Shows VNC machines and machines on remote servers."
+#~ msgstr "显示 VNC 虚拟机和远程服务器上的虚拟机。"
 
 #, python-brace-format
 #~ msgid "To view the display, install {package}."

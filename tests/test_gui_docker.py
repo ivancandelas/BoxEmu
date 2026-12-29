@@ -15,7 +15,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QFileDialog, QInputDialog, QMessageBox
 
-from boxemu import cleanup, compose, container_files, docker_run, image_updates, registries
+from boxemu import cleanup, compose, container_files, docker_run, image_updates, networks, registries
 from boxemu.backend import RUNNING, BackendError
 from boxemu.container_files import Entry
 from boxemu.containers import DOCKER
@@ -225,6 +225,41 @@ class DialogsTest(unittest.TestCase):
                 dialog._edit()
                 self.assertTrue(wait_for(lambda: made and not dialog.busy))
             self.assertEqual(made[0][1].subnet, "10.9.0.0/24")
+
+    def test_virtualbox_networks(self):
+        """Las NAT se crean y se cambian con lo que VirtualBox admite; las demás solo se ven."""
+        made, uri = [], "vbox:///user"
+        host = SimpleNamespace(uri=uri, can_network=True, network_kinds=(NAT,), network_list=lambda: [], create_network=lambda spec: made.append(spec),
+                               edit_network=lambda key, spec: made.append((key, spec)) or "")
+        nat = Network(uri, "nat:casa", "casa", NAT, True, "192.168.150.0/24", "192.168.150.1", ("192.168.150.2", "192.168.150.254"), editable=True)
+        only = Network(uri, "host:vboxnet0", "vboxnet0", "host", True, "192.168.56.0/24", "192.168.56.1", ("192.168.56.101", "192.168.56.254"), fixed=True)
+        with mock.patch("boxemu.networks.collect", return_value=([nat, only], [])):
+            dialog = NetworkDialog(None, [host], lambda uri: "VirtualBox")
+            self.addCleanup(dialog.close)
+            self.assertTrue(wait_for(lambda: dialog.tree.topLevelItemCount() == 2 and not dialog.busy))
+            for name, wanted in (("casa", {"new", "edit", "delete"}), ("vboxnet0", {"new"})):
+                dialog.tree.setCurrentItem(dialog.tree.findItems(name, Qt.MatchExactly)[0])
+                self.assertEqual({k for k, b in dialog.buttons.items() if b.isEnabled()}, wanted)
+
+            def fill(form):
+                form.name.setText("nueva")
+                self.assertEqual((form.kind.count(), form.subnet.text(), form.ok.isEnabled()), (1, "192.168.151.0/24", True))
+                self.assertFalse(form.more.isVisibleTo(form) or form.form.isRowVisible(form.autostart))
+                return True
+            with mock.patch.object(networks, "host_routes", return_value=[]), mock.patch.object(NetworkForm, "exec", fill):
+                dialog._new()
+                self.assertTrue(wait_for(lambda: made and not dialog.busy))
+            self.assertEqual((made[0].name, made.pop().subnet), ("nueva", "192.168.151.0/24"))
+            dialog.tree.setCurrentItem(dialog.tree.findItems("casa", Qt.MatchExactly)[0])
+
+            def change(form):
+                self.assertFalse(form.name.isEnabled())
+                form.dhcp.setChecked(False)
+                return True
+            with mock.patch.object(networks, "host_routes", return_value=[]), mock.patch.object(NetworkForm, "exec", change):
+                dialog._edit()
+                self.assertTrue(wait_for(lambda: made and not dialog.busy))
+            self.assertEqual((made[0][0], made[0][1].subnet, made[0][1].dhcp), ("nat:casa", "192.168.150.0/24", False))
 
     def test_network_form(self):
         host = SimpleNamespace(uri="qemu:///system")

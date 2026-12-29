@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 11:45-0600\n"
+"POT-Creation-Date: 2026-12-29 11:56-0600\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
 "Language: es\n"
@@ -836,6 +836,12 @@ msgstr "Otra máquina está usando ese disco. Apágala antes."
 msgid "That file is not a virtual disk that can be used."
 msgstr "Ese archivo no es un disco virtual que se pueda usar."
 
+msgid "This machine has no display."
+msgstr "Esta máquina no tiene pantalla."
+
+msgid "The display of this machine has no port or only accepts TLS, so it cannot be viewed from another computer over SSH."
+msgstr "La pantalla de esta máquina no tiene puerto o solo acepta TLS, así que no se puede ver desde otro equipo por SSH."
+
 msgid "The command has an unclosed quote."
 msgstr "La orden tiene comillas sin cerrar."
 
@@ -996,21 +1002,21 @@ msgstr "Falta cargar el módulo de VirtualBox. Prueba «sudo /sbin/vboxconfig».
 msgid "VirtualBox returned an error."
 msgstr "VirtualBox devolvió un error."
 
+#, python-brace-format
+msgid "“{name}” has to be shut down first."
+msgstr "Primero hay que apagar «{name}»."
+
+msgid "A machine or container is using it."
+msgstr "Lo usa alguna máquina o contenedor."
+
 msgid "Its file cannot be opened. If it is on an external drive, connect it."
 msgstr "No se puede abrir su archivo. Si está en un disco externo, conéctalo."
 
 msgid "The disk no longer exists."
 msgstr "El disco ya no existe."
 
-msgid "A machine or container is using it."
-msgstr "Lo usa alguna máquina o contenedor."
-
 msgid "Its machine has snapshots: delete them before enlarging the disk."
 msgstr "Su máquina tiene instantáneas: bórralas antes de agrandar el disco."
-
-#, python-brace-format
-msgid "“{name}” has to be shut down first."
-msgstr "Primero hay que apagar «{name}»."
 
 msgid "Its machine has snapshots: delete them before disconnecting the disk."
 msgstr "Su máquina tiene instantáneas: bórralas antes de desconectar el disco."
@@ -2339,8 +2345,8 @@ msgstr "Dibuja la ventana propia de la máquina, con sus menús y la tecla anfit
 msgid "virt-viewer is used, with fewer features."
 msgstr "Se usa virt-viewer, con menos funciones."
 
-msgid "Shows VNC machines and machines on remote servers."
-msgstr "Muestra máquinas VNC y de servidores remotos."
+msgid "Shows machines on remote servers that are not reached over SSH."
+msgstr "Muestra las máquinas de servidores remotos a los que no se llega por SSH."
 
 msgid "Those machines cannot be viewed on screen."
 msgstr "Esas máquinas no se pueden ver en pantalla."
@@ -6415,6 +6421,9 @@ msgstr "No se entendió la respuesta del servidor."
 
 msgid "The server asks for a kind of access that BoxEmu does not know."
 msgstr "El servidor pide un tipo de acceso que BoxEmu no conoce."
+
+#~ msgid "Shows VNC machines and machines on remote servers."
+#~ msgstr "Muestra máquinas VNC y de servidores remotos."
 
 #, python-brace-format
 #~ msgid "To view the display, install {package}."

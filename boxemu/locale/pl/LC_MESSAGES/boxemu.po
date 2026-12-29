@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 11:45-0600\n"
+"POT-Creation-Date: 2026-12-29 11:56-0600\n"
 "Language: pl\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -834,6 +834,12 @@ msgstr "Inna maszyna używa tego dysku. Najpierw ją wyłącz."
 msgid "That file is not a virtual disk that can be used."
 msgstr "Ten plik nie jest dyskiem wirtualnym, którego można użyć."
 
+msgid "This machine has no display."
+msgstr "Ta maszyna nie ma ekranu."
+
+msgid "The display of this machine has no port or only accepts TLS, so it cannot be viewed from another computer over SSH."
+msgstr "Ekran tej maszyny nie ma portu lub przyjmuje tylko TLS, więc nie można go oglądać z innego komputera przez SSH."
+
 msgid "The command has an unclosed quote."
 msgstr "Polecenie ma niezamknięty cudzysłów."
 
@@ -994,21 +1000,21 @@ msgstr "Moduł VirtualBox nie jest załadowany. Spróbuj „sudo /sbin/vboxconfi
 msgid "VirtualBox returned an error."
 msgstr "VirtualBox zwrócił błąd."
 
+#, python-brace-format
+msgid "“{name}” has to be shut down first."
+msgstr "Najpierw trzeba wyłączyć „{name}”."
+
+msgid "A machine or container is using it."
+msgstr "Korzysta z tego maszyna lub kontener."
+
 msgid "Its file cannot be opened. If it is on an external drive, connect it."
 msgstr "Nie można otworzyć pliku. Jeśli jest na dysku zewnętrznym, podłącz go."
 
 msgid "The disk no longer exists."
 msgstr "Dysk już nie istnieje."
 
-msgid "A machine or container is using it."
-msgstr "Korzysta z tego maszyna lub kontener."
-
 msgid "Its machine has snapshots: delete them before enlarging the disk."
 msgstr "Maszyna ma migawki: usuń je przed powiększeniem dysku."
-
-#, python-brace-format
-msgid "“{name}” has to be shut down first."
-msgstr "Najpierw trzeba wyłączyć „{name}”."
 
 msgid "Its machine has snapshots: delete them before disconnecting the disk."
 msgstr "Maszyna ma migawki: usuń je przed odłączeniem dysku."
@@ -2338,8 +2344,8 @@ msgstr "Rysuje własne okno maszyny z menu i obsługą klawisza hosta."
 msgid "virt-viewer is used, with fewer features."
 msgstr "Używany jest virt-viewer, z mniejszą liczbą funkcji."
 
-msgid "Shows VNC machines and machines on remote servers."
-msgstr "Wyświetla maszyny VNC i maszyny na zdalnych serwerach."
+msgid "Shows machines on remote servers that are not reached over SSH."
+msgstr "Pokazuje maszyny na zdalnych serwerach, z którymi nie łączy się przez SSH."
 
 msgid "Those machines cannot be viewed on screen."
 msgstr "Ekranu tych maszyn nie można wyświetlić."
@@ -6422,6 +6428,9 @@ msgstr "Nie zrozumiano odpowiedzi serwera."
 
 msgid "The server asks for a kind of access that BoxEmu does not know."
 msgstr "Serwer wymaga rodzaju dostępu, którego BoxEmu nie zna."
+
+#~ msgid "Shows VNC machines and machines on remote servers."
+#~ msgstr "Wyświetla maszyny VNC i maszyny na zdalnych serwerach."
 
 #, python-brace-format
 #~ msgid "To view the display, install {package}."

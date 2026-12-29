@@ -7,6 +7,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from boxemu import networks
 from boxemu.backend import CRASHED, OFF, PAUSED, RUNNING, SAVED, BackendError, read_tail
 from boxemu.external import (LOOSE, free_port, parse_mediums, LooseQemuHost, VirtualBoxHost, describe_qemu, describe_vbox, is_loose_qemu,
                              parse_vbox)
@@ -229,6 +230,67 @@ class ExternalTest(unittest.TestCase):
                 with mock.patch.object(host, "_copy", side_effect=BackendError("no se pudo")), self.assertRaises(BackendError):
                     host.import_disk("/otro/x.vmdk", folder, "x")
                 self.assertEqual(ran[-1], ("closemedium", "disk", "/otro/x.vmdk"))
+
+    def test_vbox_networks(self):
+        nat = """Name:         casa
+Network:      10.99.7.0/24
+Gateway:      10.99.7.1
+DHCP Server:  Yes
+IPv6:         No
+IPv6 Prefix:  fd17:625c:f037:2::/64
+
+NetworkName:    vieja red
+IP:             10.0.2.1
+Network:        10.0.2.0/24
+IPv6 Enabled:   Yes
+IPv6 Prefix:    fd17:625c:f037:a::/64
+DHCP Enabled:   No
+Enabled:        No
+loopback mappings (ipv4)
+        127.0.0.1=2
+"""
+        adapters = """Name:            vboxnet0
+GUID:            786f6276-656e-4074-8000-0a0027000000
+DHCP:            Disabled
+IPAddress:       192.168.56.1
+NetworkMask:     255.255.255.0
+IPV6Address:     fe80::1
+Status:          Up
+VBoxNetworkName: HostInterfaceNetworking-vboxnet0
+"""
+        servers = """NetworkName:    HostInterfaceNetworking-vboxnet0
+LowerIPAddress: 192.168.56.101
+UpperIPAddress: 192.168.56.254
+Enabled:        Yes
+"""
+        machine = 'name="Casa ñ"\nnic1="natnetwork"\nnat-network1="casa"\nnic2="intnet"\nintnet2="secreta"\nnic3="hostonly"\nhostonlyadapter3="vboxnet0"\nnic4="nat"\n'
+        host, ran, on = VirtualBoxHost(), [], [False]
+        answers = {"natnets": nat, "hostonlyifs": adapters, "dhcpservers": servers, "vms": f'"Casa ñ" {{{A}}}\n'}
+
+        def run(*args, timeout=60):
+            ran.append(args)
+            if args == ("list", "hostonlynets"):
+                raise BackendError("no la conoce")
+            return machine if args[0] == "showvminfo" else answers["vms"] if args == ("list", "runningvms") and on[0] else answers.get(args[1], "")
+        with mock.patch.object(host, "_run", run):
+            found = {n.name: n for n in host.network_list()}
+            self.assertEqual({k: (n.kind, n.active, n.subnet, n.gateway, n.dhcp, n.used_by, n.editable, n.fixed) for k, n in found.items()}, {
+                "casa": ("nat", True, "10.99.7.0/24", "10.99.7.1", ("10.99.7.2", "10.99.7.254"), ("Casa ñ",), True, False),
+                "vieja red": ("nat", False, "10.0.2.0/24", "10.0.2.1", None, (), False, False),
+                "vboxnet0": ("host", True, "192.168.56.0/24", "192.168.56.1", ("192.168.56.101", "192.168.56.254"), ("Casa ñ",), False, True),
+                "secreta": ("internal", True, "", "", None, ("Casa ñ",), False, True)})
+            self.assertEqual((found["casa"].ipv6, found["vieja red"].ipv6), ("", "fd17:625c:f037:a::/64"))
+            self.assertNotIn("10.99.7.0/24", [s for _, s in networks.taken_subnets(found.values())])  # no choca con las del equipo
+            for act in (lambda: host.create_network(networks.NetworkSpec("casa", subnet="10.99.9.0/24")), lambda: host.delete_network(found["casa"].id), lambda: host.delete_network("nat:no")):
+                with self.assertRaises(BackendError):
+                    act()
+            host.edit_network(found["casa"].id, networks.NetworkSpec("casa", subnet="10.99.9.0/24", dhcp=False))
+            self.assertEqual(ran[-1], ("natnetwork", "modify", "--netname", "casa", "--network", "10.99.9.0/24", "--dhcp", "off"))
+            host.delete_network(found["vieja red"].id)
+            self.assertEqual(ran[-1], ("natnetwork", "remove", "--netname", "vieja red"))
+            on[0] = True
+            with self.assertRaisesRegex(BackendError, "apagar"):
+                host.edit_network(found["casa"].id, networks.NetworkSpec("casa", subnet="10.99.9.0/24"))
 
     def test_vbox_free_port(self):
         ide = {"storagecontrollername0": "IDE", "storagecontrollertype0": "PIIX4", "storagecontrollerportcount0": "2", "storagecontrollermaxportcount0": "2",

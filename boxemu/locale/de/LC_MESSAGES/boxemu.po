@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 11:45-0600\n"
+"POT-Creation-Date: 2026-12-29 11:56-0600\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -829,6 +829,12 @@ msgstr "Eine andere Maschine verwendet diesen Datenträger. Schalten Sie sie zue
 msgid "That file is not a virtual disk that can be used."
 msgstr "Diese Datei ist kein verwendbarer virtueller Datenträger."
 
+msgid "This machine has no display."
+msgstr "Diese Maschine hat keine Anzeige."
+
+msgid "The display of this machine has no port or only accepts TLS, so it cannot be viewed from another computer over SSH."
+msgstr "Die Anzeige dieser Maschine hat keinen Port oder akzeptiert nur TLS und kann daher nicht über SSH von einem anderen Computer aus angezeigt werden."
+
 msgid "The command has an unclosed quote."
 msgstr "Der Befehl enthält ein nicht geschlossenes Anführungszeichen."
 
@@ -989,21 +995,21 @@ msgstr "Das VirtualBox-Modul ist nicht geladen. Versuchen Sie „sudo /sbin/vbox
 msgid "VirtualBox returned an error."
 msgstr "VirtualBox hat einen Fehler gemeldet."
 
+#, python-brace-format
+msgid "“{name}” has to be shut down first."
+msgstr "„{name}“ muss zuerst heruntergefahren werden."
+
+msgid "A machine or container is using it."
+msgstr "Wird von einer Maschine oder einem Container verwendet."
+
 msgid "Its file cannot be opened. If it is on an external drive, connect it."
 msgstr "Die Datei kann nicht geöffnet werden. Wenn sie auf einem externen Laufwerk liegt, schließen Sie es an."
 
 msgid "The disk no longer exists."
 msgstr "Der Datenträger existiert nicht mehr."
 
-msgid "A machine or container is using it."
-msgstr "Wird von einer Maschine oder einem Container verwendet."
-
 msgid "Its machine has snapshots: delete them before enlarging the disk."
 msgstr "Die Maschine hat Snapshots: Löschen Sie sie, bevor Sie den Datenträger vergrößern."
-
-#, python-brace-format
-msgid "“{name}” has to be shut down first."
-msgstr "„{name}“ muss zuerst heruntergefahren werden."
 
 msgid "Its machine has snapshots: delete them before disconnecting the disk."
 msgstr "Die Maschine hat Snapshots: Löschen Sie sie, bevor Sie den Datenträger trennen."
@@ -2332,8 +2338,8 @@ msgstr "Stellt das eigene Fenster der Maschine dar, mit Menüs und Host-Taste."
 msgid "virt-viewer is used, with fewer features."
 msgstr "virt-viewer wird verwendet, mit weniger Funktionen."
 
-msgid "Shows VNC machines and machines on remote servers."
-msgstr "Zeigt VNC-Maschinen und Maschinen auf entfernten Servern an."
+msgid "Shows machines on remote servers that are not reached over SSH."
+msgstr "Zeigt Maschinen auf entfernten Servern an, die nicht über SSH erreicht werden."
 
 msgid "Those machines cannot be viewed on screen."
 msgstr "Diese Maschinen können nicht angezeigt werden."
@@ -6408,6 +6414,9 @@ msgstr "Die Antwort des Servers wurde nicht verstanden."
 
 msgid "The server asks for a kind of access that BoxEmu does not know."
 msgstr "Der Server verlangt eine Zugangsart, die BoxEmu nicht kennt."
+
+#~ msgid "Shows VNC machines and machines on remote servers."
+#~ msgstr "Zeigt VNC-Maschinen und Maschinen auf entfernten Servern an."
 
 #, python-brace-format
 #~ msgid "To view the display, install {package}."

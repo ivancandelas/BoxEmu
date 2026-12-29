@@ -1312,6 +1312,8 @@ class Host:
         network = "default" if "default" in networks or not networks else networks[0]
         cfg = new_domain(spec.name, spec.os_id, spec.memory, spec.cpus, virt=spec.virt, arch=spec.arch,
                          efi=spec.efi, session=self.session, network=network)
+        if not self.local:
+            cfg.open_port()
         cfg.osinfo_id = spec.osinfo
         created = []
         try:

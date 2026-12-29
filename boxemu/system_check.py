@@ -344,7 +344,7 @@ def run_checks(system: System | None = None, probe: Probe | None = None) -> list
     add("spice-gtk", "spice-gtk", False, tr("Draws the machine's own window, with its menus and the host key."),
         tr("virt-viewer is used, with fewer features."), own)
     viewer = probe.which("virt-viewer")
-    add("virt-viewer", "virt-viewer", False, tr("Shows VNC machines and machines on remote servers."),
+    add("virt-viewer", "virt-viewer", False, tr("Shows machines on remote servers that are not reached over SSH."),
         tr("Those machines cannot be viewed on screen.") if own else
         tr("spice-gtk is missing too: no machine could be viewed."), bool(viewer))
     add("uefi", tr("UEFI firmware (OVMF)"), False, tr("Boots modern systems and Secure Boot."),

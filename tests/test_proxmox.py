@@ -260,7 +260,7 @@ class GuestTest(ProxmoxCase):
         box, vm = self.host().list_vms()
         self.assertEqual((vm.uuid, vm.name, vm.state, vm.os_id, vm.is_container, vm.node), ("100", "Servidor web", RUNNING, "win11", False, "pve"))
         self.assertEqual((box.state, box.os_id, box.is_container, box.max_memory), (OFF, "linux", True, 4 * 2**30))
-        self.assertEqual(vm.can, {"start", "shutdown", "reset", "poweroff", "show"})
+        self.assertEqual((vm.can, vm.can - box.can), ({"start", "pause", "shutdown", "reset", "poweroff", "show"}, {"pause"}))
         text = {title: rows for _, title, rows in vm.blocks}
         self.assertEqual(text["Almacenamiento"], (("scsi0", "local-lvm:vm-100-disk-0 (32G)"),))
         self.assertEqual(text["Red"], (("net0", "vmbr0"),))
@@ -270,7 +270,7 @@ class GuestTest(ProxmoxCase):
     def test_states(self):
         see = lambda **changes: describe("u", {**VM, **changes}, {})
         self.assertEqual(see(status="stopped", lock="suspended").state, SAVED)
-        self.assertEqual(see(qmpstatus="paused").state, PAUSED)
+        self.assertEqual((see(qmpstatus="paused").state, see(qmpstatus="suspended").state, see(qmpstatus="running").state), (PAUSED, PAUSED, RUNNING))
         self.assertEqual(see(template=1, status="stopped").can, frozenset())
         self.assertEqual((see(status="unknown").state, see(status="unknown").can), (OFF, frozenset()))
 
@@ -350,6 +350,27 @@ class ActionTest(ProxmoxCase):
         self.assertEqual(host.list_vms()[0].state, OFF)
         host.start("101")
         self.assertEqual(host.list_vms()[0].state, RUNNING)
+
+    def test_pause(self):
+        """El resumen del clúster no distingue una máquina en pausa."""
+        host, listing = self.host(), "/nodes/pve/qemu"
+        self.server.replies["GET", listing] = [{"vmid": 100, "status": "running", "qmpstatus": "paused"}]
+        self.assertEqual({v.uuid: v.state for v in host.list_vms()}, {"100": PAUSED, "101": OFF})
+        host.list_vms()
+        self.assertEqual([(p, b) for _, p, b in self.server.seen if p.endswith("/qemu")], [(listing, {})])  # ni en cada sondeo ni en nodos sin máquinas encendidas
+        self.server.current = {"status": "running", "qmpstatus": "paused"}
+        host.start("100")
+        self.server.current = {"status": "running", "qmpstatus": "running"}
+        state = lambda: next(v.state for v in host.list_vms() if v.uuid == "100")
+        self.assertEqual(state(), RUNNING)
+        host._watch.clear()
+        self.assertEqual(state(), RUNNING)  # al dejar de vigilarla no vuelve la pausa de antes
+        host.pause("100")
+        self.assertEqual(self.posts(), [("/nodes/pve/qemu/100/status/resume", {}), ("/nodes/pve/qemu/100/status/suspend", {})])
+        host._watch.clear()
+        host._asleep.clear()
+        self.server.replies["GET", listing] = None  # sin respuesta útil se ve como dice el resumen
+        self.assertEqual(state(), RUNNING)
 
     def test_gone(self):
         with self.assertRaisesRegex(BackendError, "ya no existe"):
@@ -888,7 +909,8 @@ class ScreenTest(ProxmoxCase):
             self.assertEqual(session.get_property("verify"), viewer.Spice.SessionVerify.SUBJECT)
             authority = Path(session.get_property("ca-file"))
             self.assertEqual(authority.read_text(), "-----BEGIN CERTIFICATE-----\nabc\n-----END CERTIFICATE-----\n")
-            self.assertFalse(window.snapshot_act.isEnabled() or window.pause_act.isVisible())
+            self.assertFalse(window.snapshot_act.isEnabled())
+            self.assertTrue(window.pause_act.isVisible() and window.pause_act.isEnabled())
             self.assertFalse(window.buttons["usb"].isHidden())
             self.assertTrue(window.buttons["cd"].isHidden())
             window._disconnected()
@@ -1062,7 +1084,7 @@ class DialogTest(ProxmoxCase):
         enabled = lambda: {k for k in ("start", "show", "settings", "delete", "pause", "shutdown", "reset", "poweroff", "clone")
                            if window.actions_[k].isEnabled()}
         window.go_to(keys[0])
-        self.assertEqual(enabled(), {"show", "shutdown", "reset", "poweroff"})
+        self.assertEqual(enabled(), {"show", "pause", "shutdown", "reset", "poweroff"})
         for key in keys:  # el servidor no da la imagen: no hay nada que cargar
             window.details.preview.show_vm(replace(window.items[key].data(0, self.gui.VM_ROLE), state=RUNNING))
             self.assertIn("Sin imagen", window.details.preview.text())

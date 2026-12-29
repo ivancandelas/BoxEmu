@@ -551,6 +551,14 @@ class DomainConfig:
         _sub(spice, "gl", enable="yes", rendernode=node)
         return True
 
+    def open_port(self):
+        """En otro servidor no hay descriptor que valga: su pantalla escucha allá, solo para quien ya entró (por SSH)."""
+        for el in self.root.findall("devices/graphics[@type='spice']"):
+            for listen in el.findall("listen"):
+                el.remove(listen)
+            el.set("autoport", "yes")
+            _sub(el, "listen", type="address", address="127.0.0.1")
+
     @property
     def graphics(self) -> str:
         return next((t for el in self.root.findall("devices/graphics")

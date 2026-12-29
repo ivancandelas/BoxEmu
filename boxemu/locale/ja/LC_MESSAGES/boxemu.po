@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 11:45-0600\n"
+"POT-Creation-Date: 2026-12-29 11:56-0600\n"
 "Language: ja\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -824,6 +824,12 @@ msgstr "別のマシンがこのディスクを使用中です。先に電源を
 msgid "That file is not a virtual disk that can be used."
 msgstr "このファイルは使用できる仮想ディスクではありません。"
 
+msgid "This machine has no display."
+msgstr "このマシンには画面がありません。"
+
+msgid "The display of this machine has no port or only accepts TLS, so it cannot be viewed from another computer over SSH."
+msgstr "このマシンの画面にはポートがないか、TLS しか受け付けないため、SSH 経由で別のコンピューターから表示できません。"
+
 msgid "The command has an unclosed quote."
 msgstr "コマンドに閉じられていない引用符があります。"
 
@@ -984,21 +990,21 @@ msgstr "VirtualBox のモジュールが読み込まれていません。「sudo
 msgid "VirtualBox returned an error."
 msgstr "VirtualBox がエラーを返しました。"
 
+#, python-brace-format
+msgid "“{name}” has to be shut down first."
+msgstr "先に「{name}」をシャットダウンする必要があります。"
+
+msgid "A machine or container is using it."
+msgstr "マシンまたはコンテナーが使用しています。"
+
 msgid "Its file cannot be opened. If it is on an external drive, connect it."
 msgstr "ファイルを開けません。外付けドライブにある場合は接続してください。"
 
 msgid "The disk no longer exists."
 msgstr "ディスクはもう存在しません。"
 
-msgid "A machine or container is using it."
-msgstr "マシンまたはコンテナーが使用しています。"
-
 msgid "Its machine has snapshots: delete them before enlarging the disk."
 msgstr "マシンにスナップショットがあります。ディスクを拡張する前に削除してください。"
-
-#, python-brace-format
-msgid "“{name}” has to be shut down first."
-msgstr "先に「{name}」をシャットダウンする必要があります。"
 
 msgid "Its machine has snapshots: delete them before disconnecting the disk."
 msgstr "マシンにスナップショットがあります。ディスクを切断する前に削除してください。"
@@ -2326,8 +2332,8 @@ msgstr "メニューとホストキーを備えた、マシン専用のウィン
 msgid "virt-viewer is used, with fewer features."
 msgstr "代わりに virt-viewer を使用しますが、機能は限られます。"
 
-msgid "Shows VNC machines and machines on remote servers."
-msgstr "VNC のマシンとリモートサーバー上のマシンを表示します。"
+msgid "Shows machines on remote servers that are not reached over SSH."
+msgstr "SSH 以外で接続するリモートサーバーのマシンを表示します。"
 
 msgid "Those machines cannot be viewed on screen."
 msgstr "これらのマシンの画面は表示できません。"
@@ -6394,6 +6400,9 @@ msgstr "サーバーの応答を解釈できませんでした。"
 
 msgid "The server asks for a kind of access that BoxEmu does not know."
 msgstr "サーバーは BoxEmu が対応していない認証方式を要求しています。"
+
+#~ msgid "Shows VNC machines and machines on remote servers."
+#~ msgstr "VNC のマシンとリモートサーバー上のマシンを表示します。"
 
 #, python-brace-format
 #~ msgid "To view the display, install {package}."

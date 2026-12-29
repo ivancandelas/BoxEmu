@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 11:45-0600\n"
+"POT-Creation-Date: 2026-12-29 11:56-0600\n"
 "Language: ru\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -834,6 +834,12 @@ msgstr "Этот диск использует другая машина. Сна
 msgid "That file is not a virtual disk that can be used."
 msgstr "Этот файл не является пригодным виртуальным диском."
 
+msgid "This machine has no display."
+msgstr "У этой машины нет экрана."
+
+msgid "The display of this machine has no port or only accepts TLS, so it cannot be viewed from another computer over SSH."
+msgstr "У экрана этой машины нет порта или он принимает только TLS, поэтому его нельзя просматривать с другого компьютера по SSH."
+
 msgid "The command has an unclosed quote."
 msgstr "В команде есть незакрытая кавычка."
 
@@ -994,21 +1000,21 @@ msgstr "Модуль VirtualBox не загружен. Попробуйте «su
 msgid "VirtualBox returned an error."
 msgstr "VirtualBox вернул ошибку."
 
+#, python-brace-format
+msgid "“{name}” has to be shut down first."
+msgstr "Сначала нужно выключить «{name}»."
+
+msgid "A machine or container is using it."
+msgstr "Используется машиной или контейнером."
+
 msgid "Its file cannot be opened. If it is on an external drive, connect it."
 msgstr "Не удаётся открыть файл. Если он на внешнем диске, подключите его."
 
 msgid "The disk no longer exists."
 msgstr "Диск больше не существует."
 
-msgid "A machine or container is using it."
-msgstr "Используется машиной или контейнером."
-
 msgid "Its machine has snapshots: delete them before enlarging the disk."
 msgstr "У машины есть снимки: удалите их, прежде чем увеличивать диск."
-
-#, python-brace-format
-msgid "“{name}” has to be shut down first."
-msgstr "Сначала нужно выключить «{name}»."
 
 msgid "Its machine has snapshots: delete them before disconnecting the disk."
 msgstr "У машины есть снимки: удалите их, прежде чем отключать диск."
@@ -2338,8 +2344,8 @@ msgstr "Выводит собственное окно машины с меню 
 msgid "virt-viewer is used, with fewer features."
 msgstr "Используется virt-viewer, возможностей меньше."
 
-msgid "Shows VNC machines and machines on remote servers."
-msgstr "Показывает машины с VNC и машины на удалённых серверах."
+msgid "Shows machines on remote servers that are not reached over SSH."
+msgstr "Показывает машины на удалённых серверах, подключённых не по SSH."
 
 msgid "Those machines cannot be viewed on screen."
 msgstr "Эти машины нельзя увидеть на экране."
@@ -6422,6 +6428,9 @@ msgstr "Не удалось понять ответ сервера."
 
 msgid "The server asks for a kind of access that BoxEmu does not know."
 msgstr "Сервер требует вид доступа, который BoxEmu не знает."
+
+#~ msgid "Shows VNC machines and machines on remote servers."
+#~ msgstr "Показывает машины с VNC и машины на удалённых серверах."
 
 #, python-brace-format
 #~ msgid "To view the display, install {package}."

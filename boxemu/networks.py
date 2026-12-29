@@ -21,6 +21,9 @@ HELP = {NAT: tr("They reach the internet through this computer. They cannot be r
         ROUTED: tr("Your local network can reach them directly, but its router must know the way to this subnet.")}
 
 
+NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,49}")
+
+
 @dataclass(frozen=True)
 class Network:
     uri: str
@@ -41,6 +44,7 @@ class Network:
     domain: str = ""
     ipv6: str = ""  # subred
     pool: str = ""  # Docker: parte de la subred de la que reparte direcciones
+    fixed: bool = False  # solo se ve: BoxEmu no la cambia ni la borra
 
     @property
     def key(self):
@@ -64,7 +68,7 @@ class NetworkSpec:
 
     def problem(self, taken=()) -> str:
         """taken: [(nombre de quien la usa, red)] ya presentes en el equipo."""
-        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,49}", self.name):
+        if not NAME.fullmatch(self.name):
             return tr("The name only allows unaccented letters, numbers, dots and hyphens.")
         if self.kind == BRIDGE:
             return "" if self.device else tr("Choose the bridge to connect to.")
@@ -197,7 +201,65 @@ def taken_subnets(networks, skip=None) -> list[tuple[str, str]]:
     own = {n.device for n in networks if n.key == skip and n.device}
     routes = [r for r in host_routes() if r[0].removeprefix(tr("the connection ")) not in own]
     return [(tr("the network “{name}”", name=n.name),
-             n.subnet) for n in networks if n.subnet and n.key != skip] + routes
+             n.subnet) for n in networks if n.subnet and n.key != skip and not inside_vbox(n)] + routes
+
+
+def inside_vbox(n) -> bool:
+    """Una red NAT de VirtualBox no toca las del equipo: puede repetir su subred."""
+    return n.uri.startswith("vbox:") and n.kind == NAT
+
+
+# --- VirtualBox ------------------------------------------------------------------------
+def vbox_records(text) -> list[dict[str, str]]:
+    """Salida de «VBoxManage list …»: un registro por red."""
+    found = []
+    for block in re.split(r"\n\s*\n", text):
+        record = {}
+        for m in re.finditer(r"^([A-Z][A-Za-z0-9 ]*):[ \t]*(.*)$", block, re.M):
+            record.setdefault(m[1], m[2].strip())
+        if record.get("Name") or record.get("NetworkName"):
+            found.append(record)
+    return found
+
+
+def vbox_uses(data) -> list[tuple[str, str]]:
+    """[(tipo, red)] de una máquina; data: su «showvminfo --machinereadable»."""
+    ways = {"natnetwork": (NAT, "nat-network"), "hostonly": (HOST_ONLY, "hostonlyadapter"), "hostonlynetwork": (HOST_ONLY, "hostonly-network"),
+            "intnet": (INTERNAL, "intnet")}
+    return [(ways[data[f"nic{n}"]][0], name) for n in range(1, 37) if data.get(f"nic{n}") in ways
+            and (name := data.get(f"{ways[data[f'nic{n}']][1]}{n}"))]
+
+
+def parse_vbox_networks(uri, nat, adapters, mac_nets, servers, machines) -> list[Network]:
+    """Los cuatro primeros, registros de cada lista; machines: [(nombre, encendida, vbox_uses)]."""
+    ranges = {s.get("NetworkName"): (s.get("LowerIPAddress") or s.get("lowerIPAddress", ""), s.get("UpperIPAddress") or s.get("upperIPAddress", ""))
+              for s in servers if s.get("Enabled", "Yes") == "Yes"}
+
+    def network(kind, name, active, subnet="", gateway="", dhcp=None, **more):
+        mine = sorted((vm, on) for vm, on, uses in machines if (kind, name) in uses)
+        return Network(uri, f"{kind}:{name}", name, kind, active, subnet, gateway, dhcp, used_by=tuple(n for n, _ in mine),
+                       running=tuple(n for n, on in mine if on), fixed=kind != NAT, **more)
+
+    def around(address, mask):
+        try:
+            return str(ipaddress.ip_network(f"{address}/{mask}", strict=False)) if address not in ("", "0.0.0.0") else ""
+        except ValueError:
+            return ""
+    found = []
+    for r in nat:
+        name, subnet = r.get("Name") or r["NetworkName"], r.get("Network", "")
+        gateway = r.get("Gateway") or r.get("IP", "")
+        dhcp = (ranges.get(name) or automatic_range(subnet, gateway)) if "Yes" in (r.get("DHCP Server"), r.get("DHCP Enabled")) else None
+        found.append(network(NAT, name, r.get("Enabled", "Yes") == "Yes", subnet, gateway, dhcp, editable=bool(NAME.fullmatch(name)),
+                             ipv6=r.get("IPv6 Prefix", "") if "Yes" in (r.get("IPv6"), r.get("IPv6 Enabled")) else ""))
+    for r in adapters:
+        found.append(network(HOST_ONLY, r["Name"], r.get("Status") == "Up", around(r.get("IPAddress", ""), r.get("NetworkMask", "")), r.get("IPAddress", ""),
+                             ranges.get(r.get("VBoxNetworkName")), device=r["Name"]))
+    for r in mac_nets:
+        low, high = r.get("LowerIP", ""), r.get("UpperIP", "")
+        found.append(network(HOST_ONLY, r["Name"], r.get("State") == "Enabled", around(low, r.get("NetworkMask", "")), "", (low, high) if low else None))
+    names = sorted({name for _, _, uses in machines for kind, name in uses if kind == INTERNAL})  # solo existen por usarlas
+    return found + [network(INTERNAL, name, True, dhcp=ranges.get(name)) for name in names]
 
 
 def suggest_subnet(taken) -> str:

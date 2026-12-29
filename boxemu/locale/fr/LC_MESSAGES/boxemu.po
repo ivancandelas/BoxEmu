@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 11:45-0600\n"
+"POT-Creation-Date: 2026-12-29 11:56-0600\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -829,6 +829,12 @@ msgstr "Une autre machine utilise ce disque. Éteignez-la d’abord."
 msgid "That file is not a virtual disk that can be used."
 msgstr "Ce fichier n’est pas un disque virtuel utilisable."
 
+msgid "This machine has no display."
+msgstr "Cette machine n’a pas d’écran."
+
+msgid "The display of this machine has no port or only accepts TLS, so it cannot be viewed from another computer over SSH."
+msgstr "L’écran de cette machine n’a pas de port ou n’accepte que TLS : il ne peut pas être vu depuis un autre ordinateur par SSH."
+
 msgid "The command has an unclosed quote."
 msgstr "La commande contient un guillemet non fermé."
 
@@ -989,21 +995,21 @@ msgstr "Le module VirtualBox n’est pas chargé. Essayez « sudo /sbin/vboxcon
 msgid "VirtualBox returned an error."
 msgstr "VirtualBox a renvoyé une erreur."
 
+#, python-brace-format
+msgid "“{name}” has to be shut down first."
+msgstr "Il faut d’abord éteindre « {name} »."
+
+msgid "A machine or container is using it."
+msgstr "Une machine ou un conteneur l’utilise."
+
 msgid "Its file cannot be opened. If it is on an external drive, connect it."
 msgstr "Impossible d’ouvrir son fichier. S’il est sur un disque externe, branchez-le."
 
 msgid "The disk no longer exists."
 msgstr "Le disque n’existe plus."
 
-msgid "A machine or container is using it."
-msgstr "Une machine ou un conteneur l’utilise."
-
 msgid "Its machine has snapshots: delete them before enlarging the disk."
 msgstr "Sa machine a des instantanés : supprimez-les avant d’agrandir le disque."
-
-#, python-brace-format
-msgid "“{name}” has to be shut down first."
-msgstr "Il faut d’abord éteindre « {name} »."
 
 msgid "Its machine has snapshots: delete them before disconnecting the disk."
 msgstr "Sa machine a des instantanés : supprimez-les avant de déconnecter le disque."
@@ -2332,8 +2338,8 @@ msgstr "Dessine la fenêtre propre à la machine, avec ses menus et la touche h�
 msgid "virt-viewer is used, with fewer features."
 msgstr "virt-viewer est utilisé, avec moins de fonctions."
 
-msgid "Shows VNC machines and machines on remote servers."
-msgstr "Affiche les machines VNC et celles de serveurs distants."
+msgid "Shows machines on remote servers that are not reached over SSH."
+msgstr "Affiche les machines des serveurs distants qui ne sont pas joints par SSH."
 
 msgid "Those machines cannot be viewed on screen."
 msgstr "Ces machines ne peuvent pas être affichées à l’écran."
@@ -6408,6 +6414,9 @@ msgstr "La réponse du serveur n’a pas été comprise."
 
 msgid "The server asks for a kind of access that BoxEmu does not know."
 msgstr "Le serveur demande un type d’accès que BoxEmu ne connaît pas."
+
+#~ msgid "Shows VNC machines and machines on remote servers."
+#~ msgstr "Affiche les machines VNC et celles de serveurs distants."
 
 #, python-brace-format
 #~ msgid "To view the display, install {package}."

@@ -121,7 +121,9 @@ class Vnc:
     absolute sí/no · leds estado · closed motivo. Después de pintar unos «rects» hay que llamar a more().
     """
 
-    def __init__(self, sock, password: str, tell, extra=b""):
+    def __init__(self, sock, password: str, tell, extra=b"", web=True):
+        """web: va dentro de un websocket, como en Proxmox; si no, es una conexión directa."""
+        self._web = web
         self._sock, self._password, self._tell = sock, password, tell
         self._raw, self._data = bytearray(extra), bytearray()  # del websocket, y ya sin él
         self._out, self._lock = bytearray(), threading.Lock()
@@ -149,7 +151,7 @@ class Vnc:
 
     def _send(self, data: bytes):
         with self._lock:
-            self._out += frame(data)
+            self._out += frame(data) if self._web else data
         self._ring()
 
     def more(self, whole=False):
@@ -222,6 +224,10 @@ class Vnc:
             self._unwrap()
 
     def _unwrap(self):
+        if not self._web:
+            self._data += self._raw
+            self._raw.clear()
+            return
         while len(self._raw) >= 2:
             kind, size, start = self._raw[0] & 15, self._raw[1] & 127, 2
             if size > 125:

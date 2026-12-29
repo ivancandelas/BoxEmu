@@ -33,7 +33,7 @@ from ..groups import Groups
 from ..trash import Trash, default_path
 from ..usage import History, Meter
 from ..proxmox_manage import host_name, read_setup
-from .. import __version__, autosnap, compose, container_files, exporter, i18n, isos, launcher, macos, proxmox, updates, virt
+from .. import __version__, autosnap, compose, container_files, display, exporter, i18n, isos, launcher, macos, proxmox, updates, virt
 from . import frame, theme
 from .about import AboutDialog
 from .check_dialog import CheckDialog
@@ -2376,11 +2376,12 @@ class MainWindow(QMainWindow):
         elif vm.can is not None:
             command = lambda: self.hosts[vm.uri].window_command(vm.uuid)
             return self._run(tr("View display"), command, vm.key, lambda c: c and QProcess.startDetached(c[0], c[1:], str(launcher.ROOT)))
-        elif vm.config.graphics == "spice" and self.hosts[vm.uri].local and own_viewer_available():
-            program, *args = launcher.command("qtviewer" if self.new_viewer.isChecked() else "viewer",
+        elif display.reachable(vm.uri) and (vm.config.graphics == "vnc" or vm.config.graphics == "spice" and own_viewer_available()):
+            own = self.new_viewer.isChecked() or vm.config.graphics == "vnc" or not self.hosts[vm.uri].local  # la de GTK es solo para SPICE de aquí
+            program, *args = launcher.command("qtviewer" if own else "viewer",
                                               "-c", vm.uri, vm.uuid, detached=True)
             folder = str(launcher.ROOT)
-        elif vm.config.graphics:  # VNC, servidores remotos o sin spice-gtk
+        elif vm.config.graphics:  # servidores remotos sin SSH, o sin spice-gtk
             if vm.config.graphics == "spice" and not own_viewer_available():
                 self.statusBar().showMessage(tr("virt-viewer is used. For BoxEmu's own window install "
                                                 "gir1.2-spiceclientgtk-3.0."), 15000)

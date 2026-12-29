@@ -86,9 +86,9 @@ class VncScreen(SpiceScreen):
         self.vnc = None
         self._heard.connect(self._hear, Qt.QueuedConnection)
 
-    def open(self, sock, password, extra=b""):
+    def open(self, sock, password, extra=b"", web=True):
         self.stop()
-        self.vnc = vnc = Vnc(sock, password, lambda *news: self._post(vnc, news), extra)
+        self.vnc = vnc = Vnc(sock, password, lambda *news: self._post(vnc, news), extra, web)
         vnc.start()
 
     def _post(self, vnc, news):

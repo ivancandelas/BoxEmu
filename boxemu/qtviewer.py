@@ -22,7 +22,7 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QDialog, QDialogButtonBo
                                QInputDialog, QLabel, QLineEdit, QMainWindow, QMenu, QMessageBox, QProgressBar, QPushButton,
                                QRadioButton, QScrollArea, QToolButton, QVBoxLayout, QWidget)
 
-from . import keycodes as K, proxmox, spice
+from . import display, keycodes as K, proxmox, spice
 from .backend import (PAUSED, STATE_TEXT, TOOLS_COMMANDS, VIRTIO_WIN_URL, BackendError, Host, accel3d_limit,
                       explain)
 from .clipboard import BOTH, OFF, TO_GUEST, TO_HOST, Clipboard
@@ -68,7 +68,9 @@ class VMWindow(QMainWindow):
         self.remote = getattr(host, "by_ticket", False) is True  # Proxmox: sin libvirt; varias cosas se hacen en su página
         self.vm = first.vm if first else self._ask()
         self.own = own_name(host.uri, uuid) if self.remote else uuid
-        self.vnc = self.remote and (not spice.AVAILABLE or not self.vm.is_container and not self.vm.spice)
+        self.far = not self.remote and not host.local  # libvirt en otro equipo, por SSH
+        self.vnc = not spice.AVAILABLE or not self.vm.is_container and not self.vm.spice if self.remote else self.vm.config.graphics == "vnc"
+        self.door = first.door if first else display.Door(host, uuid) if self.far or self.vnc and not self.remote else None
         self._authority = None
         self._reached = bool(first)
         self._opening = 0.0  # desde cuándo se está conectando; 0 si no
@@ -78,7 +80,7 @@ class VMWindow(QMainWindow):
         self.usb = None
         self.inhibitor, self._captured = None, False
         self.settings = QSettings("boxemu", "boxemu")
-        gl = not self.remote and host.direct_picture(uuid)
+        gl = not self.remote and not self.far and not self.vnc and host.direct_picture(uuid)
         if self.vnc:  # no trae portapapeles, sonido, archivos ni USB
             self.session = self.clipboard = self.transfers = self.microphone = None
             self.screen = VncScreen()
@@ -146,7 +148,7 @@ class VMWindow(QMainWindow):
                     self._usb_devices()  # desde ya, por si hay dispositivos que se pasan solos
                 except GLib.Error:
                     pass  # se explica al abrir la lista
-        self.timer = QTimer(self, interval=2000 if self.remote else 1000, timeout=self._poll)
+        self.timer = QTimer(self, interval=2000 if self.remote or self.far else 1000, timeout=self._poll)
         self.timer.start()
 
     # --- Conexión ------------------------------------------------------------------
@@ -157,23 +159,32 @@ class VMWindow(QMainWindow):
         """quiet: es un reintento que nadie pidió, así que un fallo solo se dice en la barra."""
         if self._closing:
             return
-        if not self.remote:
+        if not self.remote and not self.door:
             return self.session.open_fd(-1)  # sin puerto de red: libvirt entrega un descriptor por canal
         self._asked |= not quiet
         if self._opening:
             return
         self._opening = time.monotonic()
         self._say(tr("Connecting…"), 30000)
-        run_async(lambda: (self.host.vnc if self.vnc else self.host.ticket)(self.vm), self._enter, self._no_ticket)
+        run_async(self._knock, self._enter, self._no_ticket)
+
+    def _knock(self):
+        if not self.door:
+            return (self.host.vnc if self.vnc else self.host.ticket)(self.vm)
+        password = self.door.prepare()
+        return (self.door.connect(), password, b"", False) if self.vnc else password
 
     def _enter(self, ticket):
-        """Todo va cifrado y pasa por el puerto 3128 del servidor; solo se acepta el certificado que él mismo indicó."""
+        """En Proxmox todo va cifrado y pasa por el puerto 3128 del servidor; solo se acepta el certificado que él mismo indicó."""
         if self.vnc:  # sigue abriéndose hasta que llegue la imagen o se corte
-            sock, password, extra = ticket
-            return sock.close() if self._closing else self.screen.open(sock, password, extra)
+            sock, *rest = ticket
+            return sock.close() if self._closing else self.screen.open(sock, *rest)
         self._opening = 0.0
         if self._closing:
             return
+        if self.door:
+            self.session.set_property("password", ticket)
+            return self.session.open_fd(-1)
         owner = self.first or self  # la sesión es de la primera ventana
         if owner._authority is None:  # como archivo: PyGObject no sabe pasar los bytes a la sesión
             owner._authority = tempfile.NamedTemporaryFile("w", prefix="boxemu-", suffix=".pem")
@@ -202,9 +213,11 @@ class VMWindow(QMainWindow):
 
     def _open_fd(self, channel, _with_tls):
         try:
+            if self.door:
+                return channel.open_fd(self.door.connect().detach())
             dom = self.host.conn.lookupByUUIDString(self.uuid)
             channel.open_fd(dom.openGraphicsFD(0, libvirt.VIR_DOMAIN_OPEN_GRAPHICS_SKIPAUTH))
-        except libvirt.libvirtError as exc:
+        except (libvirt.libvirtError, BackendError) as exc:
             if not self._closing:
                 self._say(tr("Could not open the display: {exc}", exc=exc), 15000)
 
@@ -212,7 +225,9 @@ class VMWindow(QMainWindow):
         for window in self.group:
             window._lost, window._reached = False, True
         self._opening, self._asked = 0.0, False
-        if self.remote:  # una consola no repite lo que ya escribió: hasta pulsar algo se ve vacía
+        if self.door:
+            self._say("", 0)
+        elif self.remote:  # una consola no repite lo que ya escribió: hasta pulsar algo se ve vacía
             self._say(tr("If the console looks empty, press Enter."), 15000) if self.vm.is_container else self._say("", 0)
         self._refresh()
 
@@ -336,9 +351,12 @@ class VMWindow(QMainWindow):
         about = menu(tr("Help"))
         item(about, tr("Host key…"), self.help)
         item(about, tr("About BoxEmu"), self.about)
-        away = [snapshots, self.pause_act, save, *own, tools] if self.remote else []
+        away = [snapshots, save, *own, tools, *([self.pause_act] if self.vm.is_container else [])] if self.remote else []
+        if self.far:  # sus archivos y carpetas son los del servidor
+            away += [own[-1], tools]
         if self.vnc:
-            away += [monitors.menuAction(), window, usb, clipboard.menuAction(), files, folder, self.microphone_act, devices.menuAction()]
+            away += [monitors.menuAction(), window, usb, clipboard.menuAction(), files, folder, self.microphone_act]
+            away += [devices.menuAction()] if self.remote else []
         for act in away:
             act.setVisible(False)
             act.setEnabled(False)  # así tampoco responde su atajo
@@ -352,7 +370,8 @@ class VMWindow(QMainWindow):
         drives = [d for d in self.vm.config.disks if d.removable]
         for d in drives:
             menu.addAction(drive_text(d)).setEnabled(False)
-            menu.addAction(tr("Choose disk image…"), partial(self.choose_iso, d.target))
+            if not self.far:
+                menu.addAction(tr("Choose disk image…"), partial(self.choose_iso, d.target))
             if d.source:
                 menu.addAction(tr("Eject"), partial(self._do, tr("Ejecting disc"), "change_media", d.target, ""))
         if not drives:
@@ -386,7 +405,7 @@ class VMWindow(QMainWindow):
             act.setChecked(n == self.screen.monitor)
             act.triggered.connect(partial(self.show_monitor, n))
             menu.addAction(act)
-        if count == 1 and not self.remote:
+        if count == 1 and not self.remote and not self.far:
             menu.addAction(tr("To add more, turn it off and go to Settings → Display")).setEnabled(False)
 
     def _build_status(self):
@@ -516,7 +535,7 @@ class VMWindow(QMainWindow):
                 ("usb", self._usb_slots(), [tr("Pass USB devices to the machine")]),
                 ("shares", bool(cfg.shares), [f"{s.name}: {s.path}" for s in cfg.shares] or [tr("No folders")])):
             self.buttons[key].setToolTip("\n".join(tip) or tr("None"))
-            self.buttons[key].setVisible(on or key in ("usb", "shares") or bool(tip))
+            self.buttons[key].setVisible((on or key in ("usb", "shares") or bool(tip)) and not (key == "usb" and self.vnc or key == "shares" and self.far))
 
     def _poll(self):
         if not self._polling and not self._closing:
@@ -566,6 +585,8 @@ class VMWindow(QMainWindow):
                     self.session.disconnect()
                 if self._authority:
                     self._authority.close()
+                if self.door:
+                    self.door.close()
             self.close()
 
     # --- Teclado --------------------------------------------------------------------------
@@ -1014,7 +1035,7 @@ class VMWindow(QMainWindow):
     def closeEvent(self, event):
         if self._closing:
             return event.accept()
-        if self.first or self.remote:  # la máquina sigue: en la primera ventana, o en su servidor
+        if self.first or self.remote or self.far:  # la máquina sigue: en la primera ventana, o en su servidor
             self._quit()
             return event.accept()
         event.ignore()
@@ -1086,7 +1107,7 @@ def main():
         host = proxmox.ProxmoxHost(args.connect, secret) if proxmox.is_proxmox(args.connect) else Host(args.connect)
         window = VMWindow(host, args.uuid)
     except (libvirt.libvirtError, BackendError) as exc:
-        if proxmox.is_proxmox(args.connect):  # se abre sin terminal: si no se dice en una ventana, nadie lo ve
+        if proxmox.is_proxmox(args.connect) or not Host(args.connect).local:  # se abre sin terminal: si no se dice en una ventana, nadie lo ve
             QMessageBox.critical(None, tr("View display"), str(exc))
         sys.exit(tr("Could not open the machine: {exc}", exc=exc))
 

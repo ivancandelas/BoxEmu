@@ -27,6 +27,7 @@ class NetworkForm(QDialog):
         self.setMinimumWidth(580)
         self.hosts, self.edit, self._subnet_touched = hosts, edit, bool(edit)
         self.taken = networks.taken_subnets(known, edit.key if edit else None)
+        self.near = [("", n.subnet) for n in known if n.subnet and networks.inside_vbox(n)]  # se pueden repetir, pero mejor no proponerlas
         self.host, self.name, self.kind = QComboBox(), QLineEdit(), QComboBox()
         for host, label in hosts:
             self.host.addItem(engine_icon(host.uri), label)
@@ -79,8 +80,8 @@ class NetworkForm(QDialog):
             self.host.setEnabled(False)
             self.name.setText(edit.name)
             docker = is_container_uri(edit.uri)
-            self.name.setEnabled(not (edit.used_by if docker else edit.running))
-            self.name.setToolTip("" if self.name.isEnabled() else tr(
+            self.name.setEnabled(not self._only() and not (edit.used_by if docker else edit.running))
+            self.name.setToolTip("" if self.name.isEnabled() or self._only() else tr(
                 "Docker does not allow renaming a network that containers use. Disconnect them first.") if docker else tr("To change the name, shut down first: {names}", names=", ".join(edit.running)))
             self.kind.setCurrentIndex(self.kind.findData(edit.kind))
             self.subnet.setText(edit.subnet)
@@ -146,15 +147,19 @@ class NetworkForm(QDialog):
     def _docker(self):
         return is_container_uri(self.hosts[self.host.currentIndex()][0].uri)
 
+    def _only(self):
+        """Los tipos que sabe crear, si son menos: VirtualBox, que además elige solo la puerta de enlace y el rango."""
+        return getattr(self.hosts[self.host.currentIndex()][0], "network_kinds", ())
+
     def _host_changed(self, *_):
-        kinds = [NAT, INTERNAL] if self._docker() else [NAT, HOST_ONLY, INTERNAL, BRIDGE, ROUTED]
+        kinds = self._only() or ([NAT, INTERNAL] if self._docker() else [NAT, HOST_ONLY, INTERNAL, BRIDGE, ROUTED])
         self.kind.clear()
         for kind in kinds:
             self.kind.addItem(KINDS[kind], kind)
         self._sync()
 
     def _sync(self, *_):
-        kind, docker = self.kind.currentData(), self._docker()
+        kind, docker, simple = self.kind.currentData(), self._docker(), bool(self._only())
         if kind is None:
             return  # se está rellenando la lista
         self.help.setText(tr("They only talk to each other, without internet.") if docker and kind == INTERNAL
@@ -163,15 +168,15 @@ class NetworkForm(QDialog):
         self.form.setRowVisible(self.subnet, ranged)
         self.form.setRowVisible(self.dhcp, ranged and not docker)
         self.form.setRowVisible(self.device, kind == BRIDGE)
-        self.form.setRowVisible(self.autostart, not docker)
-        self.more.setVisible(ranged)
-        self.more.content.setVisible(ranged and self.more.isChecked())
+        self.form.setRowVisible(self.autostart, not docker and not simple)
+        self.more.setVisible(ranged and not simple)
+        self.more.content.setVisible(ranged and not simple and self.more.isChecked())
         self.extra.setRowVisible(self.dhcp_range, not docker and self.dhcp.isChecked())
         self.extra.setRowVisible(self.pool, docker)
         self.extra.setRowVisible(self.domain, not docker)
         self.subnet.setPlaceholderText(tr("Docker chooses it") if docker else "192.168.150.0/24")
         if ranged and not self._subnet_touched:
-            self.subnet.setText("" if docker else networks.suggest_subnet(self.taken))
+            self.subnet.setText("" if docker else networks.suggest_subnet(self.taken + self.near))
         self._hints(docker)
         spec = self.spec()
         problem = spec.problem(self.taken)
@@ -190,6 +195,8 @@ class NetworkForm(QDialog):
         if not self.form.isRowVisible(self.subnet):
             return base
         docker, text = self._docker(), lambda field: field.text().strip()
+        if self._only():
+            return replace(base, subnet=text(self.subnet))
         ranged = tuple(text(field) or hint for field, hint in zip((self.first, self.last), self._hints(docker)))
         # Al editar, vacío es «automático», no «como estaba»
         gateway = text(self.gateway) or (self.gateway.placeholderText() if self.edit and text(self.subnet) else "")
@@ -398,9 +405,10 @@ class NetworkDialog(QDialog):
     def _sync(self):
         n = self.current()
         docker = bool(n) and is_container_uri(n.uri)
-        managed = bool(n) and self._host(n).can_network
+        managed = bool(n) and self._host(n).can_network and not n.fixed
+        starts = managed and not docker and not getattr(self._host(n), "network_kinds", ())  # las de VirtualBox no se apagan ni reservan direcciones
         for key, on in {"new": any(h.can_network for h in self.hosts), "edit": managed and n.editable,
-                        "addresses": managed and not docker and bool(n.dhcp), "toggle": managed and not docker, "join": docker and n.name not in ("host", "none"),
+                        "addresses": starts and bool(n.dhcp), "toggle": starts, "join": docker and n.name not in ("host", "none"),
                         "leave": docker and bool(n.used_by) and n.name not in ("host", "none"),
                         "delete": managed and not n.builtin and not n.used_by}.items():
             self.buttons[key].setEnabled(bool(on) and not self.busy)
@@ -418,7 +426,7 @@ class NetworkDialog(QDialog):
             device=n.device) if n.device else "",
                  f"DHCP: {n.dhcp[0]} – {n.dhcp[1]}" if n.dhcp else "", tr("Project: {group}",
                                                                           group=n.group) if n.group else "",
-                 "" if docker else tr("When the computer starts: {value}",
+                 "" if docker or not hasattr(self._host(n), "start_network") else tr("When the computer starts: {value}",
                                       value=tr("it starts") if n.autostart else tr("it does not start"))]
         self.details.setText("  ·  ".join(p for p in parts if p) + (tr("\nUsed by: ") + ", ".join(n.used_by)
                                                                  if n.used_by else ""))
@@ -475,7 +483,7 @@ class NetworkDialog(QDialog):
             self.reload()
 
         def work():
-            notes = [host.rename_network(n.id, spec.name)] if spec.name != n.name and not is_container_uri(n.uri) else []
+            notes = [host.rename_network(n.id, spec.name)] if spec.name != n.name and hasattr(host, "rename_network") else []
             return "\n\n".join(filter(None, [*notes, host.edit_network(n.id, spec)]))
         self._work(tr("Saving…"), work, done)
 

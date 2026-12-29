@@ -19,6 +19,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
+from . import networks
 from .backend import CRASHED, OFF, PAUSED, RUNNING, SAVED, STATE_TEXT, STOPPING, BackendError, read_tail
 from .coexist import pin_process
 from .domxml import guess_os
@@ -229,6 +230,51 @@ class VirtualBoxHost(ExternalHost):
         lines = [ln.removeprefix("VBoxManage: error: ") for ln in text.splitlines()
                  if ln.startswith("VBoxManage: error: ") and "Details: code" not in ln and "Context:" not in ln]
         return "\n".join(lines) or text.strip()[-500:] or tr("VirtualBox returned an error.")
+
+    # --- Redes --------------------------------------------------------------------------
+    can_network = True
+    network_kinds = (networks.NAT,)  # las demás se ven, y se cambian en VirtualBox
+
+    def network_list(self) -> list:
+        def records(what):
+            try:
+                return networks.vbox_records(self._run("list", what))
+            except BackendError:
+                if what in ("hostonlynets", "hostonlyifs"):
+                    return []  # según el sistema hay unas u otras
+                raise
+        running, machines = set(self._uuids("runningvms")), []
+        for uuid in self._uuids("vms"):
+            try:
+                data = parse_vbox(self._run("showvminfo", uuid, "--machinereadable"))
+            except BackendError:
+                continue
+            machines.append((data["name"], uuid in running, networks.vbox_uses(data)))
+        return networks.parse_vbox_networks(self.uri, *map(records, ("natnets", "hostonlyifs", "hostonlynets", "dhcpservers")), machines)
+
+    def _network(self, key):
+        found = next((n for n in self.network_list() if n.id == key), None)
+        if not found:
+            raise BackendError(tr("The network no longer exists."))
+        return found
+
+    def create_network(self, spec):
+        if any(n.name == spec.name and n.kind == networks.NAT for n in self.network_list()):
+            raise BackendError(tr("A network named “{name}” already exists.", name=spec.name))  # VirtualBox no siempre se queja
+        self._run("natnetwork", "add", "--netname", spec.name, "--network", spec.subnet, "--enable", "--dhcp", "on" if spec.dhcp else "off")
+
+    def edit_network(self, key, spec) -> str:
+        net = self._network(key)
+        if net.running:  # no lo notarían hasta reiniciarse
+            raise BackendError(tr("“{name}” has to be shut down first.", name=net.running[0]))
+        self._run("natnetwork", "modify", "--netname", net.name, "--network", spec.subnet, "--dhcp", "on" if spec.dhcp else "off")
+        return ""
+
+    def delete_network(self, key):
+        net = self._network(key)
+        if net.used_by:
+            raise BackendError(tr("A machine or container is using it."))
+        self._run("natnetwork", "remove", "--netname", net.name)
 
     def _uuids(self, what) -> list[str]:
         return re.findall(r"\{([0-9a-f-]{36})\}$", self._run("list", what), re.M)

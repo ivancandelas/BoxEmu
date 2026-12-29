@@ -406,8 +406,9 @@ Pushing a `v1.2.3` tag that matches `__version__` builds, tests and publishes th
   “Reserve processors for KVM” turns that off. With the VirtualBox window open, running KVM machines
   keep to the other half. Starting one with `VBoxManage` while KVM runs is not covered. If one was already running with all of them it cannot be
   changed, and BoxEmu tells you why.
-- The built-in window is for local SPICE machines. Without spice-gtk, with VNC or on remote servers
-  `virt-viewer` is used; without graphics, `virsh console`.
+- The built-in window shows SPICE and VNC machines, on this computer and on servers reached over SSH. Without
+  spice-gtk (for SPICE) or on servers reached another way `virt-viewer` is used; without graphics, `virsh console`.
+  VNC has no sound, clipboard, file transfer or USB.
 - Port forwarding is enabled by BoxEmu: if the machine was started from another tool, it applies when
   BoxEmu opens.
 - Machines can only be created on QEMU/KVM connections.
