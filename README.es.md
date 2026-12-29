@@ -19,8 +19,8 @@ Descarga el paquete de [Releases](https://github.com/ivancandelas/BoxEmu/release
 - **Ubuntu 24.04 o posterior, Debian 13:** `sudo apt install ./boxemu_*_amd64.deb`
 - **Otras distribuciones:** `chmod +x BoxEmu-*.AppImage` y ábrelo. Usa Python 3.10 o posterior,
   libvirt y QEMU de tu sistema; «Verificar equipo» indica qué falta.
-- **Windows (primera versión, en pruebas):** descomprime `BoxEmu-*-windows-x64.zip` y abre `BoxEmu.exe`. Ver [Windows](#windows).
-- **Mac con chip de Apple (primera versión, en pruebas):** abre `BoxEmu-*-macos-arm64.dmg` y arrastra BoxEmu a Aplicaciones. Ver [macOS](#macos).
+- **Windows:** descomprime `BoxEmu-*-windows-x64.zip` y abre `BoxEmu.exe`. Ver [Windows](#windows).
+- **Mac con chip de Apple:** abre `BoxEmu-*-macos-arm64.dmg` y arrastra BoxEmu a Aplicaciones. Ver [macOS](#macos).
 
 ## Ejecutar desde el código
 
@@ -168,8 +168,7 @@ una máquina apagada en un `.ova` para VirtualBox, VMware u otro BoxEmu.
 
 ## Windows
 
-Es una primera versión para Windows de 64 bits: las pruebas automáticas corren en Windows Server 2025 y aún no se ha probado en un
-Windows de escritorio. Hay dos formas de usarlo:
+Para Windows de 64 bits. Hay dos formas de usarlo:
 
 - **Instalador** (`BoxEmu-*-windows-x64-setup.exe`): añade BoxEmu al menú Inicio, solo para tu cuenta y sin permisos de administrador.
 - **Sin instalar** (`BoxEmu-*-windows-x64.zip`): descomprime la carpeta donde quieras y abre `BoxEmu.exe`.
@@ -194,8 +193,7 @@ la descarga: compara el resultado de `Get-FileHash BoxEmu-*-windows-x64*` en Pow
 
 ## macOS
 
-Es una primera versión para Mac con chip de Apple (M1 o posterior) y macOS 13 o posterior: las pruebas automáticas corren en macOS 15 y
-aún no la ha probado una persona en su Mac. No hay versión para los Mac con Intel.
+Para Mac con chip de Apple (M1 o posterior) y macOS 13 o posterior. No hay versión para los Mac con Intel.
 
 Abre `BoxEmu-*-macos-arm64.dmg` y arrastra BoxEmu a Aplicaciones. El programa no está firmado con una cuenta de Apple, así que macOS lo
 bloquea la primera vez: intenta abrirlo y después elige «Abrir igualmente» en Ajustes del Sistema → Privacidad y seguridad. Antes puedes
@@ -414,15 +412,14 @@ Al subir una etiqueta `v1.2.3` igual a `__version__` se construye, prueba y publ
   estar en la misma carpeta.
 - Las gráficas de consumo empiezan al abrir BoxEmu y se detienen mientras su ventana está oculta. La red de
   una máquina con el NAT predeterminado necesita `qemu-guest-agent` dentro; VirtualBox y QEMU suelto no la muestran.
-- La instalación automática es solo para Windows 11, Ubuntu (Server, y Desktop 24.04 o posterior), Debian (probado
-  con 12 y 13), Fedora (probado con 44 y 45) y FreeBSD (probado con 15.2), en la conexión de usuario. Todos menos
+- La instalación automática es solo para Windows 11, Ubuntu (Server, y Desktop 24.04 o posterior), Debian (12
+  y 13), Fedora (44 y 45) y FreeBSD (15.2), en la conexión de usuario. Todos menos
   Windows necesitan `xorriso`. Debian y Fedora necesitan Internet y su imagen «netinst» o DVD, no la live. FreeBSD
   necesita su imagen «disc1» o DVD y, mientras instala, espacio para una copia de ella; no trae escritorio.
 - Las máquinas DOS no tienen carpetas compartidas, portapapeles común ni USB: pasa los archivos en una imagen ISO o de
-  disquete. Se apagan con «Forzar apagado» o, en FreeDOS, escribiendo `fdapm poweroff`. Probado con FreeDOS 1.4, no con MS-DOS.
+  disquete. Se apagan con «Forzar apagado» o, en FreeDOS, escribiendo `fdapm poweroff`.
 - Las máquinas con Windows antiguos no tienen UEFI ni carpetas compartidas, y no reciben actualizaciones de seguridad:
-  desconecta su cable de red si no lo necesitan. Windows 7 se probó con la evaluación de Microsoft de 32 y 64 bits. 2000, XP,
-  Vista, 95, 98 y Me no se han probado, porque no hay una copia oficial que descargar; la máquina de XP se probó con ReactOS.
+  desconecta su cable de red si no lo necesitan.
 - La lista de ISO de instalación solo tiene imágenes para PC de 64 bits. BoxEmu compara cada archivo con la suma que publica su proyecto, por HTTPS, pero no comprueba firmas. La
   lista de Linux Mint sale de kernel.org, uno de sus espejos. Windows no está: Microsoft solo lo ofrece en su página.
 - OpenBSD se reconoce, pero su instalador se responde a mano.
@@ -435,24 +432,22 @@ Al subir una etiqueta `v1.2.3` igual a `__version__` se construye, prueba y publ
 - De VMware solo se importan máquinas; todavía no se listan ni se controlan.
 - En la conexión del sistema, cancelar un clon espera a que termine el disco en curso.
 - Compose necesita su programa (`docker compose`). Un proyecto cuyos archivos no están en este equipo solo se enciende y apaga.
-- Los registros privados se probaron con uno propio, no con Docker Hub, GitHub ni GitLab. El buscador de Docker Hub solo muestra
+- El buscador de Docker Hub solo muestra
   imágenes públicas. BoxEmu no guarda contraseñas: lo hace `docker login`.
 - Podman no puede comprobar si hay imágenes nuevas sin descargarlas. Sus pods no se crean ni se cambian desde BoxEmu, y verlos exige
   Podman 4 o posterior.
 - El Docker de otro equipo necesita acceso por SSH con clave y el programa `docker` allá. Los archivos de Compose, compilar y los
   registros solo funcionan con el motor de este equipo.
 - Ver los archivos exige el contenedor encendido y un intérprete de órdenes en su imagen. Copiarlos, Python 3.10.12, 3.11.4 o 3.12.
-- Las tarjetas gráficas en contenedores (NVIDIA, Intel o AMD) no se han probado.
 - Contenedores LXC: solo los de Incus en este equipo. No aparecen sus máquinas virtuales, instantáneas, redes ni almacenamiento, y no
   se admite LXD. Quien está en el grupo «incus» pero no en «incus-admin» no puede redirigir puertos. Si Docker está en el
   mismo equipo, su cortafuegos puede dejarlos sin Internet: BoxEmu muestra la orden que lo permite, pero no cambia el cortafuegos.
 - Proxmox VE: las máquinas que se ven por VNC no tienen portapapeles, sonido, archivos ni USB. No se suben ISO ni
   plantillas, no se mueven discos ni máquinas entre almacenes o nodos, ni se programan respaldos o instantáneas: eso se hace en su página.
-  Una máquina en pausa se ve como encendida. Probado con la versión 9.3 y un solo nodo. Sin llavero (`gir1.2-secret-1`), hay que escribir el token cada vez.
+  Una máquina en pausa se ve como encendida. Sin llavero (`gir1.2-secret-1`), hay que escribir el token cada vez.
 - La aceleración 3D (Configuración → Pantalla) es solo para máquinas Linux en la conexión de usuario de este equipo. Con ella
   no hay vista previa, ni se puede guardar el estado o tomar instantáneas encendida. La imagen es
   tan fluida como el monitor si el controlador gráfico sabe compartirla con la ventana; si no, se queda en unas 33 por segundo.
-  Probada con Fedora y gráfica Intel, no con NVIDIA ni AMD.
 - Con carpetas compartidas conectadas no se puede guardar el estado ni tomar
   instantáneas encendida; en el invitado escribe el usuario 1000, no root.
 - Las instantáneas automáticas cada cierto tiempo necesitan BoxEmu abierto. Una máquina encendida deja de responder hasta que
@@ -461,9 +456,9 @@ Al subir una etiqueta `v1.2.3` igual a `__version__` se construye, prueba y publ
   `qemu:///session`, y nunca el TPM.
 - Un clon UEFI estrena NVRAM y TPM; un Windows con BitLocker pedirá la clave.
 - Las carpetas compartidas se montan solas en `/mnt` al arrancar una máquina Linux, si su sistema tiene systemd 254 o
-  posterior (probado con Debian 13, Ubuntu 24.04 y Fedora 45). Una añadida en marcha aparece al momento solo si
+  posterior (por ejemplo, Debian 13, Ubuntu 24.04 y Fedora 45). Una añadida en marcha aparece al momento solo si
   `qemu-guest-agent` puede ejecutar órdenes, como en Debian y Ubuntu; en Fedora, en el siguiente arranque.
-- Exportar se probó con VirtualBox 7.2, no con VMware. Solo máquinas x86 de este equipo; no se incluyen las instantáneas,
+- Solo se exportan máquinas x86 de este equipo; no se incluyen las instantáneas,
   el TPM, las carpetas compartidas ni el reenvío de puertos, y sus redes pasan a NAT. VirtualBox
   no lee si usa UEFI: activa EFI ahí antes de iniciarla.
 - Los clones enlazados solo funcionan en la conexión de usuario y con máquinas sin instantáneas. Comparten un disco de

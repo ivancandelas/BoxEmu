@@ -18,8 +18,8 @@ Download the package from [Releases](https://github.com/ivancandelas/BoxEmu/rele
 - **Ubuntu 24.04 or later, Debian 13:** `sudo apt install ./boxemu_*_amd64.deb`
 - **Other distributions:** `chmod +x BoxEmu-*.AppImage` and open it. It uses Python 3.10 or later,
   libvirt and QEMU from your system; “Check computer” tells you what is missing.
-- **Windows (first version, in testing):** unzip `BoxEmu-*-windows-x64.zip` and open `BoxEmu.exe`. See [Windows](#windows).
-- **Mac with an Apple chip (first version, in testing):** open `BoxEmu-*-macos-arm64.dmg` and drag BoxEmu to Applications. See [macOS](#macos).
+- **Windows:** unzip `BoxEmu-*-windows-x64.zip` and open `BoxEmu.exe`. See [Windows](#windows).
+- **Mac with an Apple chip:** open `BoxEmu-*-macos-arm64.dmg` and drag BoxEmu to Applications. See [macOS](#macos).
 
 ## Run from source
 
@@ -164,8 +164,7 @@ machine in an `.ova` for VirtualBox, VMware or another BoxEmu.
 
 ## Windows
 
-It is a first version for 64-bit Windows: the automatic tests run on Windows Server 2025, and it has not been tried yet on a desktop
-Windows. There are two ways to use it:
+For 64-bit Windows. There are two ways to use it:
 
 - **Installer** (`BoxEmu-*-windows-x64-setup.exe`): adds BoxEmu to the Start menu, only for your account and without administrator rights.
 - **Without installing** (`BoxEmu-*-windows-x64.zip`): unzip the folder wherever you like and open `BoxEmu.exe`.
@@ -190,8 +189,7 @@ comparing the result of `Get-FileHash BoxEmu-*-windows-x64*` in PowerShell with 
 
 ## macOS
 
-It is a first version for Macs with an Apple chip (M1 or later) and macOS 13 or later: the automatic tests run on macOS 15, and it has not
-been tried yet by a person on their Mac. There is no version for Intel Macs.
+For Macs with an Apple chip (M1 or later) and macOS 13 or later. There is no version for Intel Macs.
 
 Open `BoxEmu-*-macos-arm64.dmg` and drag BoxEmu to Applications. The program is not signed with an Apple account, so macOS blocks it the
 first time: try to open it, then go to System Settings → Privacy & Security and choose “Open Anyway”. You can check the download first by
@@ -415,15 +413,14 @@ Pushing a `v1.2.3` tag that matches `__version__` builds, tests and publishes th
   same folder.
 - The usage charts start when BoxEmu opens and pause while its window is hidden. Network usage of a machine
   with the default NAT needs `qemu-guest-agent` inside it; VirtualBox and standalone QEMU do not show it.
-- Unattended installation is only for Windows 11, Ubuntu (Server, and Desktop 24.04 or later), Debian (tried with 12
-  and 13), Fedora (tried with 44 and 45) and FreeBSD (tried with 15.2), on the user connection. All but Windows need
+- Unattended installation is only for Windows 11, Ubuntu (Server, and Desktop 24.04 or later), Debian (12
+  and 13), Fedora (44 and 45) and FreeBSD (15.2), on the user connection. All but Windows need
   `xorriso`. Debian and Fedora need Internet and their “netinst” or DVD image, not the live one. FreeBSD needs its
   “disc1” or DVD image and, while it installs, room for a copy of it; it has no desktop.
 - DOS machines have no shared folders, shared clipboard or USB: pass files in an ISO or floppy image. They turn off with
-  “Force shutdown” or, in FreeDOS, by typing `fdapm poweroff`. Tried with FreeDOS 1.4, not with MS-DOS.
+  “Force shutdown” or, in FreeDOS, by typing `fdapm poweroff`.
 - Old Windows machines have no UEFI or shared folders, and get no security updates: disconnect their network cable if they
-  do not need it. Windows 7 was tried with Microsoft's 32 and 64-bit evaluation. 2000, XP, Vista, 95, 98 and Me have not been
-  tried, because there is no official copy to download; the XP machine was tried with ReactOS.
+  do not need it.
 - The list of installation ISOs only has 64-bit PC images. BoxEmu
   compares each file with the checksum its project publishes, over HTTPS, but does not check signatures. Linux Mint's list
   comes from kernel.org, one of its mirrors. Windows is not included: Microsoft only offers it on its page.
@@ -437,25 +434,23 @@ Pushing a `v1.2.3` tag that matches `__version__` builds, tests and publishes th
 - VMware machines can only be imported; they are not listed or controlled yet.
 - On the system connection, cancelling a clone waits for the current disk to finish.
 - Compose needs its program (`docker compose`). A project whose files are not on this computer can only be started and stopped.
-- Private registries were tried with a registry of our own, not with Docker Hub, GitHub or GitLab. The Docker Hub search only shows
+- The Docker Hub search only shows
   public images. BoxEmu does not store passwords: `docker login` does.
 - Podman cannot check for newer images without downloading them. Its pods cannot be created or changed from BoxEmu, and
   showing them needs Podman 4 or later.
 - Docker on another computer needs key access over SSH and the `docker` program there. Compose files, building and registries only
   work with the engine of this computer.
 - Listing files needs the container running and a shell in its image. Copying files needs Python 3.10.12, 3.11.4 or 3.12.
-- Graphics cards in containers (NVIDIA, Intel or AMD) have not been tried.
 - LXC containers: only Incus on this computer. Its virtual machines, snapshots, networks and storage do not appear, and LXD
   is not supported. A user in the “incus” group but not in “incus-admin” cannot forward ports. If Docker is on the same computer, its
   firewall may leave them without Internet: BoxEmu shows the command that allows it, but does not change the firewall itself.
 - Proxmox VE: machines seen by VNC have no clipboard, sound, files or USB. ISO images and templates are not
   uploaded, disks and machines are not moved between storages or nodes, and backups or snapshots are not scheduled: that is done in its web page.
   A paused machine looks like a running one.
-  Tried with version 9.3 and a single node. Without a keyring (`gir1.2-secret-1`), the token has to be typed again each time.
+  Without a keyring (`gir1.2-secret-1`), the token has to be typed again each time.
 - 3D acceleration (Settings → Display) is only for Linux machines on this computer's user connection. With it there is no
   preview, and you cannot save the state or take snapshots while running. The picture is as smooth as your monitor when
-  the graphics driver can share it with the window; if it cannot, it stays at about 33 images per second. Tried with Fedora
-  and Intel graphics, not with NVIDIA or AMD.
+  the graphics driver can share it with the window; if it cannot, it stays at about 33 images per second.
 - With shared folders connected you cannot save the state or take snapshots while running, unless you
   have libvirt 11.3 and virtiofsd 1.13 or later; in the guest, user 1000 can write, not root.
 - Automatic snapshots every so often need BoxEmu open. A running machine stops responding until each one finishes; those that
@@ -465,9 +460,9 @@ Pushing a `v1.2.3` tag that matches `__version__` builds, tests and publishes th
   include its boot configuration (NVRAM) only in `qemu:///session`, and never the TPM.
 - A UEFI clone gets a new NVRAM and TPM; a Windows with BitLocker will ask for the key.
 - Shared folders mount by themselves in `/mnt` when a Linux machine starts, if its system has systemd 254 or later
-  (tried with Debian 13, Ubuntu 24.04 and Fedora 45). One added while it runs appears at once only if
+  (Debian 13, Ubuntu 24.04 and Fedora 45, for example). One added while it runs appears at once only if
   `qemu-guest-agent` is allowed to run commands, as in Debian and Ubuntu; in Fedora, on the next start.
-- Exporting was tried with VirtualBox 7.2, not with VMware. Only x86 machines on this computer; snapshots, the TPM,
+- Only x86 machines on this computer can be exported; snapshots, the TPM,
   shared folders and port forwarding are not included, and its networks become NAT. VirtualBox does not read
   whether it uses UEFI: turn on EFI there before starting it.
 - Linked clones only work on the user connection and with machines without snapshots. They share a read-only disk
