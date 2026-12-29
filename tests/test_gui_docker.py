@@ -390,7 +390,7 @@ class DialogsTest(unittest.TestCase):
         engine = SimpleNamespace(uri=DOCKER, volume_sizes=lambda: {}, media=lambda: [Medium(VOLUME, DOCKER, "v", "v", "Docker", 1, used_by=("web",))])
         dialog = MediaDialog(None, [host, engine], str)
         self.addCleanup(dialog.close)
-        dialog.task.connect(lambda title, work, text: tasks.append((work, text)))
+        dialog.task.connect(lambda title, work, text, _: tasks.append((work, text)))
         dialog.switch.connect(lambda *a: switched.append(a))
         idle = lambda: self.assertTrue(wait_for(lambda: not dialog.busy))
 
@@ -511,7 +511,7 @@ class DialogsTest(unittest.TestCase):
             Medium(IMAGE, DOCKER, "app:1", "app:1", "Docker", 1), Medium(VOLUME, DOCKER, "v", "v", "Docker", 1, used_by=("web",))])
         dialog, tasks = MediaDialog(None, [host, engine], str), []
         self.addCleanup(dialog.close)
-        dialog.task.connect(lambda title, work, text: tasks.append(title))
+        dialog.task.connect(lambda title, work, text, _: tasks.append(title))
         self.assertTrue(wait_for(lambda: not dialog.busy))
 
         def pick(tab):

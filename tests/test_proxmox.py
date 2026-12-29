@@ -532,6 +532,22 @@ class DiskTest(ProxmoxCase):
         host.duplicate_disk("pve|lvm:vm-100-disk-0", "100", "nas", True)
         self.assertEqual(self.sent(), [("POST", "/qemu/100/config", {"scsi1": "nas:0,import-from=lvm:vm-100-disk-0,format=qcow2", "digest": "abc"})])
 
+    def test_move_to_another_storage(self):
+        host = self.host()
+        self.assertEqual(host.edit_disk("pve|lvm:vm-100-disk-0", "lvm"), "pve|lvm:vm-100-disk-0")  # ya está ahí
+        for key, said in (("pve|lvm:vm-100-disk-7", "conectados"), ("pve2|lvm:vm-101-disk-0", "apagar")):
+            with self.assertRaisesRegex(BackendError, said):
+                self.server.resources[1] = {**BOX, "status": "running"}
+                open_host(self.uri).edit_disk(key, "nas")
+        self.assertEqual(self.sent(), [])
+        self.server.resources[1] = {**BOX, "status": "stopped"}
+        host = open_host(self.uri)
+        host.edit_disk("pve|lvm:vm-100-disk-0", "nas", 9)  # las máquinas, también encendidas
+        host.edit_disk("pve2|lvm:vm-101-disk-0", "nas")
+        self.assertEqual(self.sent(), [("PUT", "/qemu/100/resize", {"disk": "scsi0", "size": "9G"}),
+                                       ("POST", "/qemu/100/move_disk", {"disk": "scsi0", "storage": "nas", "delete": "1"}),
+                                       ("POST", "/lxc/101/move_volume", {"volume": "rootfs", "storage": "nas", "delete": "1"})])
+
     def test_grow_and_create(self):
         host = self.host()
         with self.assertRaises(BackendError):

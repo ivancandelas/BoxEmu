@@ -14,7 +14,7 @@ from ..backend import SESSION_POOL, explain
 from ..i18n import tr, trn
 from ..media import DISK, IMAGE, ISO, PLACE, VOLUME
 from ..storage import STOPPED
-from .disk_form import CopyForm, DiskForm, ImportForm, IsoForm, OutsideDiskForm, PlaceForm, RestoreForm, VolumeForm, short
+from .disk_form import BringForm, CopyForm, DiskForm, ImportForm, IsoForm, OutsideDiskForm, PlaceForm, RestoreForm, VolumeForm, short
 from .hub_dialog import HubDialog, bytes_text
 from .icons import engine_icon, icon
 from .tasks import on_ui, run_async
@@ -38,7 +38,7 @@ class _Item(QTreeWidgetItem):
 
 class MediaDialog(QDialog):
     create_vm, create_vm_disk, create_container = Signal(str), Signal(str), Signal(str)
-    task = Signal(str, object, object)  # título, trabajo(progreso, cancelado), lo que se dice al terminar o una función que lo da
+    task = Signal(str, object, object, bool)  # título, trabajo(progreso, cancelado), lo que se dice al terminar o una función que lo da, si se puede cancelar
     switch = Signal(object, str, str, int)  # conexión, volumen, nombre de la copia que usarán sus contenedores, bytes
     build, upload = Signal(), Signal(object, str)  # upload: imagen, nombre con el que se sube
     add_iso = Signal(object, object, dict)  # conexión, imagen del catálogo por descargar o None, argumentos de add_iso
@@ -102,6 +102,7 @@ class MediaDialog(QDialog):
                        ("content", "storage", tr("View its disks"), self._content))}[kind]
         extra = {DISK: (("copy", tr("Duplicate…"), self._duplicate), ("vm", tr("Create machine…"), lambda: self._create(self.create_vm_disk)),
                         ("unplug", tr("Disconnect from its machine…"), self._unplug), ("compact", tr("Compact…"), self._compact),
+                        ("forget", tr("Remove from the list…"), self._forget),
                         ("folder", tr("Open its folder"), self._open_folder)),
                  PLACE: (("place_start", tr("Start using it again"), self._start_place), ("refresh", tr("Look for new files"), self._refresh_place),
                          ("folder", tr("Open its folder"), self._open_folder)),
@@ -238,14 +239,15 @@ class MediaDialog(QDialog):
         creates = any(getattr(h, "can_create", False) for h in self.hosts)
         stopped = bool(one) and one.format == STOPPED
         own = kind == PLACE and one and one.name == SESSION_POOL and host.session  # se crea sola al usarla
-        files = kind != DISK or getattr(host, "can_create", False)  # lo demás aún no se hace en VirtualBox ni en Proxmox
+        files = kind != DISK or getattr(host, "can_create", False)
         outside = one and kind == DISK and hasattr(host, "disk_form")
-        able = {"new": creates or any(hasattr(h, "disk_form") for h in self.hosts), "add": creates, "import": creates,
-                "edit": one.grows and not one.blocked if outside else one and files and (kind != ISO or free), "copy": one and not one.blocked if outside else one and files,
+        able = {"new": creates or any(hasattr(h, "disk_form") for h in self.hosts), "add": creates, "import": creates or any(hasattr(h, "forget_disk") for h in self.hosts),
+                "edit": (one.grows or host.disk_form == "vbox") and not one.blocked if outside else one and files and (kind != ISO or free), "copy": one and not one.blocked if outside else one and files,
                 "vm": one and (kind == ISO or free and getattr(host, "can_import", False)), "folder": one and getattr(host, "local", False) and not one.blocked,
                 "hub": any(hasattr(h, "search") for h in self.hosts), "build": self._engines(), "volume": self._engines(), "restore": self._engines(),
                 "load": self._engines(), "upload": one, "tag": one, "pull": named, "save": one, "browse": one, "backup": one, "container": named,
-                "unplug": one and one.used_by and (files or outside and not one.blocked), "compact": one and files and one.format in ("qcow2", "raw"), "empty": one,
+                "unplug": one and one.used_by and (files or outside and not one.blocked), "compact": one and (one.format in ("qcow2", "raw") if files else hasattr(host, "compact") and one.format == "VDI" and not one.blocked),
+                "forget": free and one.blocked and hasattr(host, "forget_disk"), "empty": one,
                 "place_new": creates, "place_edit": one and not own, "content": one and not stopped, "place_start": stopped,
                 "refresh": one and not stopped, "delete": one and not own if kind == PLACE else chosen and not any(m.used_by or m.blocked for m in chosen)}
         for (k, key), button in self.buttons.items():
@@ -360,10 +362,27 @@ class MediaDialog(QDialog):
         form.accepted.connect(lambda: self._work(tr("Creating…"), lambda spec=form.values(): host.new_disk(**spec), created))
         form.open()
 
-    def _grow_outside(self, m, host):
+    def _edit_outside(self, m, host):
         form = OutsideDiskForm(self, host, self.label(m.uri), m)
-        form.accepted.connect(lambda: self._work(tr("Saving…"), lambda gib=form.size.value(): host.resize_disk(m.id, gib), lambda _: self.reload()))
+
+        def save():
+            spec = form.changes()
+            if form.moves():  # puede tardar: sigue en la ventana principal. VirtualBox no sabe dejarlo a medias sin riesgo
+                return self._start(tr("Changing “{name}”", name=m.name), lambda *report: host.edit_disk(m.id, **spec, progress=report[0], cancelled=report[1]),
+                                   tr("“{name}” was changed.", name=m.name), host.disk_form != "vbox")
+
+            def saved(key):
+                self._made = DISK, host.uri, key
+                self.reload()
+            self._work(tr("Saving…"), lambda: host.edit_disk(m.id, **spec), saved)
+        form.accepted.connect(save)
         form.open()
+
+    def _forget(self):
+        m = self.selected()[0]
+        if self._ask(tr("Remove from the list"), tr("Remove “{name}” from the list?", name=m.name), tr(
+                "Its file cannot be opened. If it is on a drive you will connect again, leave it. No file is deleted."), tr("Remove")):
+            self._work(tr("Saving…"), lambda: self._place(m).forget_disk(m.id), lambda _: self.reload())
 
     def _new_own_disk(self):
         form = DiskForm(self, [(h, self.label(h.uri)) for h in self.hosts if getattr(h, "can_create", False)],
@@ -409,9 +428,9 @@ class MediaDialog(QDialog):
         form.accepted.connect(create)
         form.open()
 
-    def _start(self, title, work, text):
+    def _start(self, title, work, text, can_cancel=True):
         """Lo que tarda sigue en la ventana principal: work(progreso, cancelado)."""
-        self.task.emit(title, work, text)
+        self.task.emit(title, work, text, can_cancel)
         self.accept()
 
     def _with_places(self, hosts, then):
@@ -430,6 +449,29 @@ class MediaDialog(QDialog):
         QDesktopServices.openUrl(QUrl.fromLocalFile(m.place if m.kind == PLACE else str(Path(m.id).parent)))
 
     def _import_disk(self):
+        """Con VirtualBox y QEMU a la vez, primero se elige para cuál."""
+        outside = [h for h in self.hosts if hasattr(h, "forget_disk")]
+        own = any(getattr(h, "can_create", False) for h in self.hosts)
+        if len(outside) + own == 1:
+            return self._bring(outside[0]) if outside else self._import_own()
+        menu, button = QMenu(self), self.buttons[DISK, "import"]
+        if own:
+            menu.addAction(icon("system"), "KVM / QEMU", self._import_own)
+        for host in outside:
+            menu.addAction(engine_icon(host.uri), self.label(host.uri), lambda h=host: self._bring(h))
+        menu.popup(button.mapToGlobal(button.rect().bottomLeft()))
+
+    def _bring(self, host):
+        form = BringForm(self, host, self.label(host.uri))
+
+        def go():
+            spec = form.values()
+            self._start(tr("Importing “{name}”", name=spec["name"]), lambda *report: host.import_disk(**spec, progress=report[0], cancelled=report[1]),
+                        tr("“{name}” is in Disks and images.", name=spec["name"]))
+        form.accepted.connect(go)
+        form.open()
+
+    def _import_own(self):
         hosts = [h for h in self.hosts if getattr(h, "can_create", False)]
 
         def show(places):
@@ -515,6 +557,14 @@ class MediaDialog(QDialog):
     def _compact(self):
         m = self.selected()[0]
         host = self._place(m)
+        if hasattr(host, "disk_form"):
+            if self._ask(tr("Compact disk"), tr("Compact “{name}”?", name=m.name), tr(
+                    "It gives back to this computer the space filled with zeros. Its maximum size and its files do not change. Its machine must be off.\n\n"
+                    "To recover more, first fill the free space with zeros inside the machine: “zerofree” in Linux or “sdelete -z” in Windows."), tr("Compact")):
+                self._start(tr("Compacting “{name}”", name=m.name), lambda *report: host.compact(m.id, *report), lambda freed: tr(
+                    "“{name}”: {size} recovered.", name=m.name, size=bytes_text(freed)) if freed >= 2**20 else tr(
+                    "“{name}” had nothing to give back. Fill its free space with zeros inside the machine and try again.", name=m.name), False)
+            return
         if self._ask(tr("Compact disk"), tr("Compact “{name}”?", name=m.name), tr(
                 "It gives back to this computer the space the disk takes up and no longer uses. Its maximum size and its files do not change.\n\n"
                 "If its machine is off, a compact copy is made and replaces the disk at the end: it may take a while and needs free space. "
@@ -675,7 +725,7 @@ class MediaDialog(QDialog):
         m = self.selected()[0]
         host = next(h for h in self.hosts if h.uri == m.uri)
         if hasattr(host, "disk_form"):
-            return self._grow_outside(m, host)
+            return self._edit_outside(m, host)
         form = DiskForm(self, [(host, self.label(m.uri))], {(o.uri, o.place, o.name) for o in self._items(DISK)}, m)
 
         def save():

@@ -38,7 +38,7 @@ from boxemu.ui.incus_dialog import IncusSettingsDialog, NewIncusDialog
 from boxemu.ui.iso_dialog import IsoDialog
 from boxemu.ui.main_window import HOST_ROLE, VM_ROLE, MainWindow
 from boxemu.ui.files_dialog import FilesDialog
-from boxemu.ui.disk_form import DiskForm, IsoForm, OutsideDiskForm, VolumeForm
+from boxemu.ui.disk_form import BringForm, DiskForm, IsoForm, OutsideDiskForm, VolumeForm
 from boxemu.ui.media_dialog import MediaDialog
 from boxemu.ui.snapshots import EVERY, AutoDialog, SnapshotsView
 from boxemu.ui.settings import ForwardsDialog, SettingsDialog
@@ -546,7 +546,7 @@ class GuiTest(unittest.TestCase):
             tree.clearSelection()
             next(tree.topLevelItem(i) for i in range(tree.topLevelItemCount()) if tree.topLevelItem(i).text(0) == name).setSelected(True)
         for name, wanted in (("en-uso.vdi", [True, False, True]), ("lejos.vdi", [False, False, False]), ("suelto.vdi", [True, True, True]),
-                             ("con-instantanea.vdi", [False, False, True]), ("vm-1-disk-3", [True, True, False])):
+                             ("con-instantanea.vdi", [True, False, True]), ("vm-1-disk-3", [True, True, False])):
             pick(name)
             self.assertEqual(able("edit", "delete", "folder"), wanted, name)
             self.assertEqual(able("copy", "unplug", "compact", "vm"), [name != "lejos.vdi", name in ("en-uso.vdi", "con-instantanea.vdi"), False, False], name)
@@ -554,6 +554,42 @@ class GuiTest(unittest.TestCase):
         self.assertIn("web", dialog.trees[DISK].selectedItems()[0].text(3))
         pick("lejos.vdi")
         self.assertEqual(dialog.status.text(), "No se abre")
+
+        box.forget_disk, box.compact = lambda *a: done.append(a), lambda *a: 5 * 2**20
+        for name, wanted in (("en-uso.vdi", [True, False, True]), ("lejos.vdi", [False, True, True]), ("vm-1-disk-3", [False, False, True])):
+            pick(name)
+            self.assertEqual(able("compact", "forget", "import"), wanted, name)
+        pick("lejos.vdi")
+        with mock.patch.object(dialog, "_ask", return_value=True):
+            dialog._forget()
+        self.assertTrue(wait_for(lambda: done and not dialog.busy))
+        self.assertEqual(done.pop(), ("/d/lejos.vdi",))
+        long = []
+        dialog.task.connect(lambda title, work, text, can_cancel: long.append((work, text, can_cancel)))
+        pick("en-uso.vdi")
+        with mock.patch.object(dialog, "_ask", return_value=True), mock.patch.object(dialog, "accept"):
+            dialog._compact()
+        work, text, can_cancel = long.pop()
+        self.assertEqual((text(work(None, None)), can_cancel), ("«en-uso.vdi»: se recuperaron 5 MB.", False))
+        self.assertIn("ceros", text(0))
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder, "viejo.vmdk")
+            source.touch()
+            box.disk_folder, box.import_disk = lambda: folder, lambda **spec: done.append(spec)
+            dialog._bring(box)
+            form = dialog.findChildren(BringForm)[-1]
+            self.assertTrue(wait_for(lambda: form.folder.edit.text() == folder))
+            for path, right in (("/no/existe.vdi", False), (str(source) + ".qcow2", False), (str(source), True)):
+                form.file.edit.setText(path)
+                self.assertEqual(form.ok.isEnabled(), right, path)
+            self.assertEqual(form.name.text(), "viejo")
+            with mock.patch.object(dialog, "accept"):
+                form.ok.click()
+            work, _, can_cancel = long.pop()
+            work(None, None)
+            self.assertTrue(can_cancel)
+            self.assertEqual({k: done[-1][k] for k in ("source", "folder", "name")}, {"source": str(source), "folder": folder, "name": "viejo"})
+            done.pop()
 
         dialog._new_outside(box)
         form = dialog.findChildren(OutsideDiskForm)[-1]
@@ -572,11 +608,27 @@ class GuiTest(unittest.TestCase):
 
         dialog._edit()
         form = dialog.findChildren(OutsideDiskForm)[-1]
-        self.assertEqual((form.size.minimum(), form.ok.isEnabled()), (5, False))
-        form.size.setValue(7)
-        form.ok.click()
+        self.assertEqual((form.size.minimum(), form.ok.isEnabled(), form.name.text()), (5, False, "suelto"))
+        box.edit_disk = far.edit_disk = lambda *a, **spec: done.append((*a, spec)) or a[0]
+        form.folder.edit.setText("/no/existe")
+        self.assertFalse(form.ok.isEnabled())
+        with mock.patch("boxemu.ui.disk_form.os.path.isdir", return_value=True):
+            form.folder.edit.setText("/d")
+            form.size.setValue(7)
+            form.name.setText("otro")
+            form.ok.click()
         self.assertTrue(wait_for(lambda: done and not dialog.busy))
-        self.assertEqual(done.pop(), ("/d/suelto.vdi", 7))
+        self.assertEqual(done.pop(), ("/d/suelto.vdi", {"folder": "/d", "name": "otro", "gib": 7}))
+        moving = []
+        dialog.task.connect(lambda title, work, text, can_cancel: moving.append((work, can_cancel)))
+        dialog._edit()
+        form = dialog.findChildren(OutsideDiskForm)[-1]
+        form.folder.edit.setText(tempfile.gettempdir())
+        with mock.patch.object(dialog, "accept"):
+            form.ok.click()
+        work, can_cancel = moving.pop()
+        work(None, None)
+        self.assertEqual((done.pop()[1]["folder"], can_cancel), (tempfile.gettempdir(), False))  # a otra carpeta puede tardar
 
         pick("en-uso.vdi")
         box.unplug_disk = lambda *a: done.append(a) or ""
@@ -586,7 +638,7 @@ class GuiTest(unittest.TestCase):
         self.assertTrue(wait_for(lambda: done and not dialog.busy))
         self.assertEqual((done.pop(), done, asked.call_count), (("/d/en-uso.vdi",), [], 2))
         started = []
-        dialog.task.connect(lambda title, work, text: started.append(work))
+        dialog.task.connect(lambda title, work, text, _: started.append(work))
         for host, name, wanted in ((box, "en-uso.vdi", {"folder": tempfile.gettempdir(), "name": "copia"}), (far, "vm-1-disk-3", {"uuid": "web", "storage": "local", "qcow2": True})):
             host.duplicate_disk = lambda key, **spec: done.append(spec)
             pick(name)

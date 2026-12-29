@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 11:37-0600\n"
+"POT-Creation-Date: 2026-12-29 11:45-0600\n"
 "Language: pl\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1016,6 +1016,9 @@ msgstr "Maszyna ma migawki: usuń je przed odłączeniem dysku."
 msgid "It is only used by snapshots, so it is not known which of its versions to copy."
 msgstr "Używają go tylko migawki, więc nie wiadomo, którą wersję skopiować."
 
+msgid "Its file is there again, so it stays in the list."
+msgstr "Jego plik znów jest dostępny, więc pozostaje na liście."
+
 msgid "There is already a disk with that name."
 msgstr "Dysk o tej nazwie już istnieje."
 
@@ -1540,6 +1543,9 @@ msgstr "Należy do maszyny {id}, której ten token nie widzi. Nie został usuni�
 
 msgid "Only disks connected to a machine can be enlarged."
 msgstr "Powiększać można tylko dyski podłączone do maszyny."
+
+msgid "Only disks connected to a single machine can be moved."
+msgstr "Można przenosić tylko dyski podłączone do jednej maszyny."
 
 msgid "It is not connected to a machine."
 msgstr "Nie jest podłączony do żadnej maszyny."
@@ -3424,6 +3430,9 @@ msgstr "W Proxmox każdy dysk należy do maszyny, a ten token nie może zmienić
 msgid "There is no storage for its disks."
 msgstr "Nie ma magazynu na jej dyski."
 
+msgid "VirtualBox can only import VDI, VMDK and VHD disks."
+msgstr "VirtualBox może importować tylko dyski VDI, VMDK i VHD."
+
 msgid "Restore a backup"
 msgstr "Przywróć kopię zapasową"
 
@@ -4779,6 +4788,9 @@ msgstr "Odłącz od maszyny…"
 msgid "Compact…"
 msgstr "Kompaktuj…"
 
+msgid "Remove from the list…"
+msgstr "Usuń z listy…"
+
 msgid "Open its folder"
 msgstr "Otwórz jego folder"
 
@@ -4814,9 +4826,6 @@ msgstr "Opróżnij…"
 
 msgid "More"
 msgstr "Więcej"
-
-msgid "Remove from the list…"
-msgstr "Usuń z listy…"
 
 msgid "Delete…"
 msgstr "Usuń…"
@@ -4877,6 +4886,13 @@ msgstr "Tworzenie…"
 msgid "Saving…"
 msgstr "Zapisywanie…"
 
+#, python-brace-format
+msgid "Remove “{name}” from the list?"
+msgstr "Usunąć „{name}” z listy?"
+
+msgid "Its file cannot be opened. If it is on a drive you will connect again, leave it. No file is deleted."
+msgstr "Nie można otworzyć jego pliku. Jeśli jest na nośniku, który podłączysz ponownie, zostaw go. Żaden plik nie zostanie usunięty."
+
 msgid "Checking that it can be opened…"
 msgstr "Sprawdzanie, czy da się otworzyć…"
 
@@ -4929,15 +4945,13 @@ msgid "Compact “{name}”?"
 msgstr "Skompaktować „{name}”?"
 
 msgid ""
-"It gives back to this computer the space the disk takes up and no longer uses. Its maximum size and its files do not change.\n"
+"It gives back to this computer the space filled with zeros. Its maximum size and its files do not change. Its machine must be off.\n"
 "\n"
-"If its machine is off, a compact copy is made and replaces the disk at the end: it may take a while and needs free space. If it is running, its system is asked to do it, which needs the guest agent."
+"To recover more, first fill the free space with zeros inside the machine: “zerofree” in Linux or “sdelete -z” in Windows."
 msgstr ""
-"Oddaje temu komputerowi miejsce, które dysk zajmuje, a którego już nie używa. Maksymalny rozmiar i pliki się nie zmieniają.\n"
+"Oddaje temu komputerowi miejsce wypełnione zerami. Maksymalny rozmiar i pliki się nie zmieniają. Maszyna musi być wyłączona.\n"
 "\n"
-"Jeśli maszyna jest wyłączona, powstaje zwarta kopia, która na końcu zastępuje dysk: może to potrwać i wymaga wolnego miejsca. Jeśli działa, prosi się o to jej system, co wymaga agenta gościa.Oddaje temu komputerowi miejsce, które dysk zajmuje, a którego już nie używa. Maksymalny rozmiar i pliki się nie zmieniają.\n"
-"\n"
-"Jeśli maszyna jest wyłączona, powstaje zwarta kopia, która na końcu zastępuje dysk: może to potrwać i wymaga wolnego miejsca. Jeśli działa, prosi się o to jej system, co wymaga agenta gościa."
+"Aby odzyskać więcej, najpierw wypełnij zerami wolne miejsce wewnątrz maszyny: „zerofree” w Linuksie lub „sdelete -z” w Windows."
 
 msgid "Compact"
 msgstr "Kompaktuj"
@@ -4949,6 +4963,21 @@ msgstr "Kompaktowanie „{name}”"
 #, python-brace-format
 msgid "“{name}”: {size} recovered."
 msgstr "„{name}”: odzyskano {size}."
+
+#, python-brace-format
+msgid "“{name}” had nothing to give back. Fill its free space with zeros inside the machine and try again."
+msgstr "„{name}” nie miał nic do oddania. Wypełnij zerami wolne miejsce wewnątrz maszyny i spróbuj ponownie."
+
+msgid ""
+"It gives back to this computer the space the disk takes up and no longer uses. Its maximum size and its files do not change.\n"
+"\n"
+"If its machine is off, a compact copy is made and replaces the disk at the end: it may take a while and needs free space. If it is running, its system is asked to do it, which needs the guest agent."
+msgstr ""
+"Oddaje temu komputerowi miejsce, które dysk zajmuje, a którego już nie używa. Maksymalny rozmiar i pliki się nie zmieniają.\n"
+"\n"
+"Jeśli maszyna jest wyłączona, powstaje zwarta kopia, która na końcu zastępuje dysk: może to potrwać i wymaga wolnego miejsca. Jeśli działa, prosi się o to jej system, co wymaga agenta gościa.Oddaje temu komputerowi miejsce, które dysk zajmuje, a którego już nie używa. Maksymalny rozmiar i pliki się nie zmieniają.\n"
+"\n"
+"Jeśli maszyna jest wyłączona, powstaje zwarta kopia, która na końcu zastępuje dysk: może to potrwać i wymaga wolnego miejsca. Jeśli działa, prosi się o to jej system, co wymaga agenta gościa."
 
 #, python-brace-format
 msgid "“{name}” had nothing to give back. Inside the machine, delete what you do not need, run “fstrim -av” or optimize the drives in Windows, and try again."
@@ -4976,10 +5005,6 @@ msgstr "Uruchamianie…"
 
 msgid "Remove location"
 msgstr "Usuń lokalizację"
-
-#, python-brace-format
-msgid "Remove “{name}” from the list?"
-msgstr "Usunąć „{name}” z listy?"
 
 msgid "The folder and its files stay as they are, and the machines that use them keep working. You can add it again at any time."
 msgstr "Folder i pliki pozostają bez zmian, a maszyny, które ich używają, działają dalej. Możesz dodać ją ponownie w każdej chwili."

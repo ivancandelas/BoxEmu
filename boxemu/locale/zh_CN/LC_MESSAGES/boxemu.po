@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 11:37-0600\n"
+"POT-Creation-Date: 2026-12-29 11:45-0600\n"
 "Language: zh_CN\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1006,6 +1006,9 @@ msgstr "其虚拟机有快照：请先删除快照再断开磁盘。"
 msgid "It is only used by snapshots, so it is not known which of its versions to copy."
 msgstr "它只被快照使用，无法确定要复制哪个版本。"
 
+msgid "Its file is there again, so it stays in the list."
+msgstr "其文件已重新出现，因此保留在列表中。"
+
 msgid "There is already a disk with that name."
 msgstr "已有同名磁盘。"
 
@@ -1528,6 +1531,9 @@ msgstr "它属于此令牌看不到的虚拟机 {id}，未被删除。"
 
 msgid "Only disks connected to a machine can be enlarged."
 msgstr "只能扩大已连接到虚拟机的磁盘。"
+
+msgid "Only disks connected to a single machine can be moved."
+msgstr "只能移动仅连接到一台虚拟机的磁盘。"
 
 msgid "It is not connected to a machine."
 msgstr "它未连接到任何虚拟机。"
@@ -3412,6 +3418,9 @@ msgstr "在 Proxmox 中每个磁盘都属于一台虚拟机，而此令牌无法
 msgid "There is no storage for its disks."
 msgstr "没有可存放其磁盘的存储。"
 
+msgid "VirtualBox can only import VDI, VMDK and VHD disks."
+msgstr "VirtualBox 只能导入 VDI、VMDK 和 VHD 磁盘。"
+
 msgid "Restore a backup"
 msgstr "恢复备份"
 
@@ -4753,6 +4762,9 @@ msgstr "从虚拟机断开…"
 msgid "Compact…"
 msgstr "压缩…"
 
+msgid "Remove from the list…"
+msgstr "从列表中移除…"
+
 msgid "Open its folder"
 msgstr "打开所在文件夹"
 
@@ -4788,9 +4800,6 @@ msgstr "清空…"
 
 msgid "More"
 msgstr "更多"
-
-msgid "Remove from the list…"
-msgstr "从列表中移除…"
 
 msgid "Delete…"
 msgstr "删除…"
@@ -4849,6 +4858,13 @@ msgstr "正在创建…"
 msgid "Saving…"
 msgstr "正在保存…"
 
+#, python-brace-format
+msgid "Remove “{name}” from the list?"
+msgstr "要从列表中移除“{name}”吗？"
+
+msgid "Its file cannot be opened. If it is on a drive you will connect again, leave it. No file is deleted."
+msgstr "无法打开其文件。如果它位于您会重新连接的驱动器上，请保留。不会删除任何文件。"
+
 msgid "Checking that it can be opened…"
 msgstr "正在检查能否打开…"
 
@@ -4901,15 +4917,13 @@ msgid "Compact “{name}”?"
 msgstr "要压缩“{name}”吗？"
 
 msgid ""
-"It gives back to this computer the space the disk takes up and no longer uses. Its maximum size and its files do not change.\n"
+"It gives back to this computer the space filled with zeros. Its maximum size and its files do not change. Its machine must be off.\n"
 "\n"
-"If its machine is off, a compact copy is made and replaces the disk at the end: it may take a while and needs free space. If it is running, its system is asked to do it, which needs the guest agent."
+"To recover more, first fill the free space with zeros inside the machine: “zerofree” in Linux or “sdelete -z” in Windows."
 msgstr ""
-"将磁盘占用但不再使用的空间归还给本机。其最大容量和文件不变。\n"
+"将用零填充的空间归还给此计算机。最大容量和文件不变。其虚拟机必须关闭。\n"
 "\n"
-"如果虚拟机已关机，会制作压缩副本并在最后替换磁盘：可能需要一些时间和可用空间。如果正在运行，则请求其系统执行，需要来宾代理。将磁盘占用但不再使用的空间归还给本机。其最大容量和文件不变。\n"
-"\n"
-"如果虚拟机已关机，会制作压缩副本并在最后替换磁盘：可能需要一些时间和可用空间。如果正在运行，则请求其系统执行，需要来宾代理。"
+"若要回收更多空间，请先在虚拟机内用零填充可用空间：Linux 使用“zerofree”，Windows 使用“sdelete -z”。"
 
 msgid "Compact"
 msgstr "压缩"
@@ -4921,6 +4935,21 @@ msgstr "正在压缩“{name}”"
 #, python-brace-format
 msgid "“{name}”: {size} recovered."
 msgstr "“{name}”：已回收 {size}。"
+
+#, python-brace-format
+msgid "“{name}” had nothing to give back. Fill its free space with zeros inside the machine and try again."
+msgstr "“{name}”没有可回收的空间。请在虚拟机内用零填充可用空间，然后重试。"
+
+msgid ""
+"It gives back to this computer the space the disk takes up and no longer uses. Its maximum size and its files do not change.\n"
+"\n"
+"If its machine is off, a compact copy is made and replaces the disk at the end: it may take a while and needs free space. If it is running, its system is asked to do it, which needs the guest agent."
+msgstr ""
+"将磁盘占用但不再使用的空间归还给本机。其最大容量和文件不变。\n"
+"\n"
+"如果虚拟机已关机，会制作压缩副本并在最后替换磁盘：可能需要一些时间和可用空间。如果正在运行，则请求其系统执行，需要来宾代理。将磁盘占用但不再使用的空间归还给本机。其最大容量和文件不变。\n"
+"\n"
+"如果虚拟机已关机，会制作压缩副本并在最后替换磁盘：可能需要一些时间和可用空间。如果正在运行，则请求其系统执行，需要来宾代理。"
 
 #, python-brace-format
 msgid "“{name}” had nothing to give back. Inside the machine, delete what you do not need, run “fstrim -av” or optimize the drives in Windows, and try again."
@@ -4948,10 +4977,6 @@ msgstr "正在启动…"
 
 msgid "Remove location"
 msgstr "移除位置"
-
-#, python-brace-format
-msgid "Remove “{name}” from the list?"
-msgstr "要从列表中移除“{name}”吗？"
 
 msgid "The folder and its files stay as they are, and the machines that use them keep working. You can add it again at any time."
 msgstr "文件夹及其文件保持不变，使用它们的虚拟机继续正常工作。您可以随时重新添加。"

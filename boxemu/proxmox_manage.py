@@ -634,6 +634,32 @@ class Manage:
         self._follow(self._slow("PUT", f"/nodes/{quote(g['node'], safe='')}/{g['type']}/{g['vmid']}/resize", disk=option, size=f"{gib}G"))
         self._touched(str(g["vmid"]))
 
+    def edit_disk(self, key, storage="", gib=0, progress=None, cancelled=None) -> str:
+        """Lo agranda o lo lleva a otro almacén del mismo nodo; su máquina lo sigue teniendo. Devuelve dónde quedó."""
+        if gib:
+            self.resize_disk(key, gib)
+        node, _, volume = key.partition("|")
+        if not storage or storage == volume.partition(":")[0]:
+            return key
+        using = self._connected(self._volume(key))
+        if len(using) != 1:
+            raise BackendError(tr("Only disks connected to a single machine can be moved."))
+        (g, option), = using
+        name, box = g.get("name") or g["vmid"], g["type"] == "lxc"
+        if box and g.get("status") == "running":
+            raise BackendError(tr("“{name}” has to be shut down first.", name=name))
+        before = set(self._volumes())
+        try:
+            self._follow(self._slow("POST", f"/nodes/{quote(g['node'], safe='')}/{g['type']}/{g['vmid']}/{'move_volume' if box else 'move_disk'}",
+                                    **{"volume" if box else "disk": option}, storage=storage, delete=1), progress, cancelled)
+        except BackendError as exc:
+            if "snapshot" not in str(exc):
+                raise
+            raise BackendError(tr("A snapshot of “{name}” needs it. Delete the snapshot first.", name=name)) from None
+        finally:
+            self._touched(str(g["vmid"]))
+        return next((k for k in set(self._volumes()) - before if k.partition("|")[2].startswith(f"{storage}:")), "")
+
     def _connected(self, v) -> list[tuple[dict, str]]:
         """Una vez cada una, aunque tenga cambios pendientes y salga dos."""
         return list({(g["vmid"], k): (g, k) for g, k in v["held"] if not k.startswith(("unused", "efidisk", "tpmstate", "vmstate"))}.values())

@@ -531,7 +531,7 @@ class FolderPicker(FilePicker):
 
 
 class OutsideDiskForm(_Form):
-    """Disco nuevo en VirtualBox o en Proxmox, agrandar uno (edit) o copiarlo (copy)."""
+    """Disco nuevo en VirtualBox o en Proxmox; cambiar uno (edit): tamaño, sitio y, en VirtualBox, nombre; o copiarlo (copy)."""
 
     def __init__(self, parent, host, label, edit=None, copy=None):
         super().__init__(parent, tr("Edit “{name}”", name=edit.name) if edit else tr("Duplicate “{name}”", name=copy.name) if copy else tr("New disk"),
@@ -545,16 +545,19 @@ class OutsideDiskForm(_Form):
                               (tr("Connect to machine:"), self.vm), (tr("Save it in:"), self.store), (tr("Path in the container:"), self.mount)):
             self.form.addRow(label, widget)
         self._finish()
-        for widget, shown in ((self.name, edit or self._vbox), (self.size, not copy), (self.full, self._vbox and not edit and not copy), (help, edit), (self.folder, self._vbox and not edit),
-                              (self.vm, not edit and not (copy and self._vbox)), (self.store, not self._vbox and not edit), (self.mount, False)):
+        for widget, shown in ((self.name, edit or self._vbox), (self.size, not copy), (self.full, self._vbox and not edit and not copy), (help, edit), (self.folder, self._vbox),
+                              (self.vm, not edit and not (copy and self._vbox)), (self.store, not self._vbox), (self.mount, False)):
             self.form.setRowVisible(widget, bool(shown))
         if copy:
             self.name.setText(tr("{name}-copy", name=Path(copy.name).stem))
             self.size.setValue(max(1, -(-copy.capacity // 2**30)))
         if edit:
             self._gib = -(-edit.capacity // 2**30)
-            self.name.setText(edit.name)
-            self.name.setEnabled(False)
+            self.name.setText(Path(edit.name).stem if self._vbox else edit.name)
+            self.name.setEnabled(self._vbox)  # en Proxmox lo pone el servidor
+            if self._vbox:
+                self.folder.edit.setText(str(Path(edit.id).parent))
+            self.size.setEnabled(edit.grows)
             self.size.setRange(self._gib, max(65536, self._gib))
             self.size.setValue(self._gib)
         self.vm.currentIndexChanged.connect(self._machine)
@@ -563,7 +566,7 @@ class OutsideDiskForm(_Form):
         for field in (self.mount, self.folder.edit):
             field.textChanged.connect(self._sync)
         self._sync()
-        if not edit:
+        if not edit or not self._vbox:
             run_async(host.disk_targets, self._found, self._failed)
 
     def _failed(self, exc):
@@ -575,6 +578,9 @@ class OutsideDiskForm(_Form):
         if self._vbox:
             self.folder.edit.setText(str(Path(self.copy.id).parent) if self.copy else self._known)
             self.vm.addItem(tr("None for now"), None)
+        if self.edit:
+            node = self.edit.id.partition("|")[0]
+            vms = [v for v in vms if v.node == node and v.name in self.edit.used_by]
         if self.copy and not self._vbox:  # Proxmox solo copia discos de máquinas, y dentro del mismo nodo
             vms = [v for v in vms if not v.container and v.node == self.copy.id.partition("|")[0]]
         for vm in sorted(vms, key=lambda v: v.name.lower()):
@@ -590,12 +596,17 @@ class OutsideDiskForm(_Form):
             for s in self._known.get(vm.node, ()):
                 if ("rootdir" if vm.container else "images") in s.content:
                     self.store.addItem(tr("{pool} ({free} GB free)", pool=s.name, free=s.free // 2**30), s)
-            self.form.setRowVisible(self.mount, vm.container)
+            self.form.setRowVisible(self.mount, vm.container and not self.edit)
+            if self.edit:
+                self.store.setCurrentIndex(next((i for i in range(self.store.count()) if self.store.itemData(i).name == self.edit.place), -1))
         self._sync()
 
     def _sync(self, *_):
         if self.edit:
-            return self._tell("", self.size.value() > self._gib)
+            folder, valid = self.folder.edit.text().strip(), True
+            if self._vbox:
+                valid = os.path.isdir(folder) and bool(self.name.text().strip())
+            return self._tell("" if not self._vbox or os.path.isdir(folder) else tr("Choose the folder."), valid and bool(self.changes()))
         if self._known is None:
             return self._tell(self._problem or tr("Querying…"), False)
         if self._vbox:
@@ -610,6 +621,19 @@ class OutsideDiskForm(_Form):
         self._tell(tr("Only {free_disk} GB are free: the disk will not be able to fill up.", free_disk=free) if self.size.value() > free else "",
                    not vm.container or self.mount.text().strip().startswith("/"))
 
+    def changes(self) -> dict:
+        """Lo que se cambió, como argumentos de edit_disk; vacío si nada."""
+        gib, store = self.size.value() if self.size.value() > self._gib else 0, self.store.currentData()
+        if not self._vbox:
+            moved = store.name if store and store.name != self.edit.place else ""
+            return {"storage": moved, "gib": gib} if moved or gib else {}
+        folder, name, old = self.folder.edit.text().strip(), self.name.text().strip(), Path(self.edit.id)
+        return {"folder": folder, "name": name, "gib": gib} if gib or name != old.stem or Path(folder) != old.parent else {}
+
+    def moves(self) -> bool:
+        """Si hay que copiarlo a otro sitio, que puede tardar."""
+        return Path(self.folder.edit.text().strip()) != Path(self.edit.id).parent if self._vbox else bool(self.changes().get("storage"))
+
     def values(self) -> dict:
         """Los argumentos de new_disk o, si es una copia, de duplicate_disk."""
         vm, store = self.vm.currentData(), self.store.currentData()
@@ -621,6 +645,38 @@ class OutsideDiskForm(_Form):
                     "uuid": vm.uuid if vm else ""}
         return {"uuid": vm.uuid, "storage": store.name, "gib": self.size.value(), "mount": self.mount.text().strip() if vm.container else "",
                 "qcow2": store.folder and not vm.container}
+
+
+class BringForm(_Form):
+    """Importar un disco en VirtualBox: una copia en VDI."""
+
+    def __init__(self, parent, host, label):
+        super().__init__(parent, tr("Import a disk"), [(host, label)], tr("Import"))
+        self._guess, self.file, self.folder = "", FilePicker(tr("Choose disk"), "(*.vdi *.vmdk *.vhd)"), FolderPicker()
+        self.form.addRow(tr("File:"), self.file)
+        self.form.addRow("", QLabel(tr("A copy is made, converted if needed. The original is not touched."), wordWrap=True, textFormat=Qt.PlainText))
+        self.form.addRow(tr("Name:"), self.name)
+        self.form.addRow(tr("Save in:"), self.folder)
+        self._finish()
+        self.file.edit.textChanged.connect(self._chosen)
+        self.folder.edit.textChanged.connect(self._sync)
+        self._sync()
+        run_async(host.disk_folder, lambda folder: self.folder.edit.text() or self.folder.edit.setText(folder), lambda _: None)
+
+    def _chosen(self, text):
+        if self.name.text() == self._guess:
+            self._guess = Path(text.strip()).stem
+            self.name.setText(self._guess)
+        self._sync()
+
+    def _sync(self, *_):
+        path, folder = self.file.edit.text().strip(), self.folder.edit.text().strip()
+        problem = tr("VirtualBox can only import VDI, VMDK and VHD disks.") if path and Path(path).suffix.lower() not in (".vdi", ".vmdk", ".vhd") else \
+            tr("Choose the folder.") if folder and not os.path.isdir(folder) else ""
+        self._tell(problem, not problem and os.path.isfile(path) and bool(folder and self.name.text().strip()))
+
+    def values(self) -> dict:
+        return {"source": self.file.edit.text().strip(), "folder": self.folder.edit.text().strip(), "name": self.name.text().strip()}
 
 
 class RestoreForm(_Form):

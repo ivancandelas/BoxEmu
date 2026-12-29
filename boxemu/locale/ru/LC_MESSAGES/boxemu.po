@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 11:37-0600\n"
+"POT-Creation-Date: 2026-12-29 11:45-0600\n"
 "Language: ru\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1016,6 +1016,9 @@ msgstr "У машины есть снимки: удалите их, прежде
 msgid "It is only used by snapshots, so it is not known which of its versions to copy."
 msgstr "Его используют только снимки, поэтому неизвестно, какую версию копировать."
 
+msgid "Its file is there again, so it stays in the list."
+msgstr "Файл снова на месте, поэтому диск остаётся в списке."
+
 msgid "There is already a disk with that name."
 msgstr "Диск с таким именем уже есть."
 
@@ -1540,6 +1543,9 @@ msgstr "Он принадлежит машине {id}, которую этот �
 
 msgid "Only disks connected to a machine can be enlarged."
 msgstr "Увеличить можно только диски, подключённые к машине."
+
+msgid "Only disks connected to a single machine can be moved."
+msgstr "Перемещать можно только диски, подключённые к одной машине."
 
 msgid "It is not connected to a machine."
 msgstr "Он не подключён ни к одной машине."
@@ -3424,6 +3430,9 @@ msgstr "В Proxmox каждый диск принадлежит машине, а
 msgid "There is no storage for its disks."
 msgstr "Нет хранилища для её дисков."
 
+msgid "VirtualBox can only import VDI, VMDK and VHD disks."
+msgstr "VirtualBox может импортировать только диски VDI, VMDK и VHD."
+
 msgid "Restore a backup"
 msgstr "Восстановить резервную копию"
 
@@ -4779,6 +4788,9 @@ msgstr "Отключить от машины…"
 msgid "Compact…"
 msgstr "Сжать…"
 
+msgid "Remove from the list…"
+msgstr "Убрать из списка…"
+
 msgid "Open its folder"
 msgstr "Открыть папку"
 
@@ -4814,9 +4826,6 @@ msgstr "Очистить…"
 
 msgid "More"
 msgstr "Ещё"
-
-msgid "Remove from the list…"
-msgstr "Убрать из списка…"
 
 msgid "Delete…"
 msgstr "Удалить…"
@@ -4877,6 +4886,13 @@ msgstr "Создание…"
 msgid "Saving…"
 msgstr "Сохранение…"
 
+#, python-brace-format
+msgid "Remove “{name}” from the list?"
+msgstr "Убрать «{name}» из списка?"
+
+msgid "Its file cannot be opened. If it is on a drive you will connect again, leave it. No file is deleted."
+msgstr "Не удаётся открыть файл. Если он на носителе, который вы снова подключите, оставьте его. Файлы не удаляются."
+
 msgid "Checking that it can be opened…"
 msgstr "Проверка доступа…"
 
@@ -4929,15 +4945,13 @@ msgid "Compact “{name}”?"
 msgstr "Сжать «{name}»?"
 
 msgid ""
-"It gives back to this computer the space the disk takes up and no longer uses. Its maximum size and its files do not change.\n"
+"It gives back to this computer the space filled with zeros. Its maximum size and its files do not change. Its machine must be off.\n"
 "\n"
-"If its machine is off, a compact copy is made and replaces the disk at the end: it may take a while and needs free space. If it is running, its system is asked to do it, which needs the guest agent."
+"To recover more, first fill the free space with zeros inside the machine: “zerofree” in Linux or “sdelete -z” in Windows."
 msgstr ""
-"Возвращает этому компьютеру место, которое диск занимает, но больше не использует. Максимальный размер и файлы не меняются.\n"
+"Возвращает этому компьютеру место, заполненное нулями. Максимальный размер и файлы не меняются. Машина должна быть выключена.\n"
 "\n"
-"Если машина выключена, создаётся компактная копия, которая в конце заменяет диск: это может занять время и требует свободного места. Если работает, об этом просят её систему, для чего нужен гостевой агент.Возвращает этому компьютеру место, которое диск занимает, но больше не использует. Максимальный размер и файлы не меняются.\n"
-"\n"
-"Если машина выключена, создаётся компактная копия, которая в конце заменяет диск: это может занять время и требует свободного места. Если работает, об этом просят её систему, для чего нужен гостевой агент."
+"Чтобы освободить больше, сначала заполните свободное место нулями внутри машины: «zerofree» в Linux или «sdelete -z» в Windows."
 
 msgid "Compact"
 msgstr "Сжать"
@@ -4949,6 +4963,21 @@ msgstr "Сжатие «{name}»"
 #, python-brace-format
 msgid "“{name}”: {size} recovered."
 msgstr "«{name}»: освобождено {size}."
+
+#, python-brace-format
+msgid "“{name}” had nothing to give back. Fill its free space with zeros inside the machine and try again."
+msgstr "В «{name}» нечего было освобождать. Заполните свободное место нулями внутри машины и попробуйте снова."
+
+msgid ""
+"It gives back to this computer the space the disk takes up and no longer uses. Its maximum size and its files do not change.\n"
+"\n"
+"If its machine is off, a compact copy is made and replaces the disk at the end: it may take a while and needs free space. If it is running, its system is asked to do it, which needs the guest agent."
+msgstr ""
+"Возвращает этому компьютеру место, которое диск занимает, но больше не использует. Максимальный размер и файлы не меняются.\n"
+"\n"
+"Если машина выключена, создаётся компактная копия, которая в конце заменяет диск: это может занять время и требует свободного места. Если работает, об этом просят её систему, для чего нужен гостевой агент.Возвращает этому компьютеру место, которое диск занимает, но больше не использует. Максимальный размер и файлы не меняются.\n"
+"\n"
+"Если машина выключена, создаётся компактная копия, которая в конце заменяет диск: это может занять время и требует свободного места. Если работает, об этом просят её систему, для чего нужен гостевой агент."
 
 #, python-brace-format
 msgid "“{name}” had nothing to give back. Inside the machine, delete what you do not need, run “fstrim -av” or optimize the drives in Windows, and try again."
@@ -4976,10 +5005,6 @@ msgstr "Запуск…"
 
 msgid "Remove location"
 msgstr "Убрать место"
-
-#, python-brace-format
-msgid "Remove “{name}” from the list?"
-msgstr "Убрать «{name}» из списка?"
 
 msgid "The folder and its files stay as they are, and the machines that use them keep working. You can add it again at any time."
 msgstr "Папка и файлы останутся как есть, а машины, которые их используют, продолжат работать. Её можно добавить снова в любой момент."

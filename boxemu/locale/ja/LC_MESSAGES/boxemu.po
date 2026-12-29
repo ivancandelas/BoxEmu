@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 11:37-0600\n"
+"POT-Creation-Date: 2026-12-29 11:45-0600\n"
 "Language: ja\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1006,6 +1006,9 @@ msgstr "マシンにスナップショットがあります。ディスクを切
 msgid "It is only used by snapshots, so it is not known which of its versions to copy."
 msgstr "スナップショットだけが使用しているため、どの版をコピーするか判断できません。"
 
+msgid "Its file is there again, so it stays in the list."
+msgstr "ファイルが再び見つかったため、一覧に残します。"
+
 msgid "There is already a disk with that name."
 msgstr "その名前のディスクは既にあります。"
 
@@ -1528,6 +1531,9 @@ msgstr "このトークンでは見えないマシン {id} のものです。削
 
 msgid "Only disks connected to a machine can be enlarged."
 msgstr "拡張できるのは、マシンに接続されたディスクだけです。"
+
+msgid "Only disks connected to a single machine can be moved."
+msgstr "移動できるのは、1 台のマシンだけに接続されているディスクです。"
 
 msgid "It is not connected to a machine."
 msgstr "どのマシンにも接続されていません。"
@@ -3412,6 +3418,9 @@ msgstr "Proxmox ではディスクは必ずマシンに属しますが、この�
 msgid "There is no storage for its disks."
 msgstr "ディスクを保存できるストレージがありません。"
 
+msgid "VirtualBox can only import VDI, VMDK and VHD disks."
+msgstr "VirtualBox でインポートできるのは VDI、VMDK、VHD のディスクだけです。"
+
 msgid "Restore a backup"
 msgstr "バックアップを復元"
 
@@ -4753,6 +4762,9 @@ msgstr "マシンから切断…"
 msgid "Compact…"
 msgstr "圧縮…"
 
+msgid "Remove from the list…"
+msgstr "一覧から外す…"
+
 msgid "Open its folder"
 msgstr "フォルダーを開く"
 
@@ -4788,9 +4800,6 @@ msgstr "空にする…"
 
 msgid "More"
 msgstr "その他"
-
-msgid "Remove from the list…"
-msgstr "一覧から外す…"
 
 msgid "Delete…"
 msgstr "削除…"
@@ -4849,6 +4858,13 @@ msgstr "作成中…"
 msgid "Saving…"
 msgstr "保存中…"
 
+#, python-brace-format
+msgid "Remove “{name}” from the list?"
+msgstr "「{name}」を一覧から外しますか?"
+
+msgid "Its file cannot be opened. If it is on a drive you will connect again, leave it. No file is deleted."
+msgstr "ファイルを開けません。後で再接続するドライブにある場合は、そのままにしてください。ファイルは削除されません。"
+
 msgid "Checking that it can be opened…"
 msgstr "開けるか確認しています…"
 
@@ -4901,15 +4917,13 @@ msgid "Compact “{name}”?"
 msgstr "「{name}」を圧縮しますか?"
 
 msgid ""
-"It gives back to this computer the space the disk takes up and no longer uses. Its maximum size and its files do not change.\n"
+"It gives back to this computer the space filled with zeros. Its maximum size and its files do not change. Its machine must be off.\n"
 "\n"
-"If its machine is off, a compact copy is made and replaces the disk at the end: it may take a while and needs free space. If it is running, its system is asked to do it, which needs the guest agent."
+"To recover more, first fill the free space with zeros inside the machine: “zerofree” in Linux or “sdelete -z” in Windows."
 msgstr ""
-"ディスクが占有していて使われなくなった容量を、このコンピューターに戻します。最大サイズとファイルは変わりません。\n"
+"ゼロで埋まっている領域をこのコンピューターに返します。最大サイズとファイルは変わりません。マシンの電源を切っておく必要があります。\n"
 "\n"
-"マシンが停止中なら、圧縮したコピーを作り、最後にディスクと置き換えます。時間がかかることがあり、空き容量が必要です。実行中なら中のシステムに依頼します。ゲストエージェントが必要です。ディスクが占有していて使われなくなった容量を、このコンピューターに戻します。最大サイズとファイルは変わりません。\n"
-"\n"
-"マシンが停止中なら、圧縮したコピーを作り、最後にディスクと置き換えます。時間がかかることがあり、空き容量が必要です。実行中なら中のシステムに依頼します。ゲストエージェントが必要です。"
+"さらに回収するには、先にマシンの中で空き領域をゼロで埋めてください。Linux では「zerofree」、Windows では「sdelete -z」を使います。"
 
 msgid "Compact"
 msgstr "圧縮"
@@ -4921,6 +4935,21 @@ msgstr "「{name}」を圧縮中"
 #, python-brace-format
 msgid "“{name}”: {size} recovered."
 msgstr "「{name}」: {size} を取り戻しました。"
+
+#, python-brace-format
+msgid "“{name}” had nothing to give back. Fill its free space with zeros inside the machine and try again."
+msgstr "「{name}」には返せる領域がありませんでした。マシンの中で空き領域をゼロで埋めてから、もう一度試してください。"
+
+msgid ""
+"It gives back to this computer the space the disk takes up and no longer uses. Its maximum size and its files do not change.\n"
+"\n"
+"If its machine is off, a compact copy is made and replaces the disk at the end: it may take a while and needs free space. If it is running, its system is asked to do it, which needs the guest agent."
+msgstr ""
+"ディスクが占有していて使われなくなった容量を、このコンピューターに戻します。最大サイズとファイルは変わりません。\n"
+"\n"
+"マシンが停止中なら、圧縮したコピーを作り、最後にディスクと置き換えます。時間がかかることがあり、空き容量が必要です。実行中なら中のシステムに依頼します。ゲストエージェントが必要です。ディスクが占有していて使われなくなった容量を、このコンピューターに戻します。最大サイズとファイルは変わりません。\n"
+"\n"
+"マシンが停止中なら、圧縮したコピーを作り、最後にディスクと置き換えます。時間がかかることがあり、空き容量が必要です。実行中なら中のシステムに依頼します。ゲストエージェントが必要です。"
 
 #, python-brace-format
 msgid "“{name}” had nothing to give back. Inside the machine, delete what you do not need, run “fstrim -av” or optimize the drives in Windows, and try again."
@@ -4948,10 +4977,6 @@ msgstr "起動中…"
 
 msgid "Remove location"
 msgstr "保存場所を外す"
-
-#, python-brace-format
-msgid "Remove “{name}” from the list?"
-msgstr "「{name}」を一覧から外しますか?"
 
 msgid "The folder and its files stay as they are, and the machines that use them keep working. You can add it again at any time."
 msgstr "フォルダーとファイルはそのまま残り、使っているマシンも動き続けます。いつでも追加し直せます。"

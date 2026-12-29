@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 11:37-0600\n"
+"POT-Creation-Date: 2026-12-29 11:45-0600\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1011,6 +1011,9 @@ msgstr "Sa machine a des instantanés : supprimez-les avant de déconnecter le d
 msgid "It is only used by snapshots, so it is not known which of its versions to copy."
 msgstr "Il n’est utilisé que par des instantanés : impossible de savoir quelle version copier."
 
+msgid "Its file is there again, so it stays in the list."
+msgstr "Son fichier est de nouveau là : il reste dans la liste."
+
 msgid "There is already a disk with that name."
 msgstr "Il existe déjà un disque portant ce nom."
 
@@ -1534,6 +1537,9 @@ msgstr "Il appartient à la machine {id}, que ce jeton ne peut pas voir. Il n’
 
 msgid "Only disks connected to a machine can be enlarged."
 msgstr "Seuls les disques connectés à une machine peuvent être agrandis."
+
+msgid "Only disks connected to a single machine can be moved."
+msgstr "Seuls les disques connectés à une seule machine peuvent être déplacés."
 
 msgid "It is not connected to a machine."
 msgstr "Il n’est connecté à aucune machine."
@@ -3418,6 +3424,9 @@ msgstr "Dans Proxmox, chaque disque appartient à une machine, et ce jeton ne pe
 msgid "There is no storage for its disks."
 msgstr "Il n’y a aucun stockage pour ses disques."
 
+msgid "VirtualBox can only import VDI, VMDK and VHD disks."
+msgstr "VirtualBox ne peut importer que des disques VDI, VMDK et VHD."
+
 msgid "Restore a backup"
 msgstr "Restaurer une sauvegarde"
 
@@ -4766,6 +4775,9 @@ msgstr "Déconnecter de sa machine…"
 msgid "Compact…"
 msgstr "Compacter…"
 
+msgid "Remove from the list…"
+msgstr "Retirer de la liste…"
+
 msgid "Open its folder"
 msgstr "Ouvrir son dossier"
 
@@ -4801,9 +4813,6 @@ msgstr "Vider…"
 
 msgid "More"
 msgstr "Plus"
-
-msgid "Remove from the list…"
-msgstr "Retirer de la liste…"
 
 msgid "Delete…"
 msgstr "Supprimer…"
@@ -4863,6 +4872,13 @@ msgstr "Création…"
 msgid "Saving…"
 msgstr "Enregistrement…"
 
+#, python-brace-format
+msgid "Remove “{name}” from the list?"
+msgstr "Retirer « {name} » de la liste ?"
+
+msgid "Its file cannot be opened. If it is on a drive you will connect again, leave it. No file is deleted."
+msgstr "Son fichier ne peut pas être ouvert. S’il est sur un lecteur que vous reconnecterez, laissez-le. Aucun fichier n’est supprimé."
+
 msgid "Checking that it can be opened…"
 msgstr "Vérification de l’accès…"
 
@@ -4915,15 +4931,13 @@ msgid "Compact “{name}”?"
 msgstr "Compacter « {name} » ?"
 
 msgid ""
-"It gives back to this computer the space the disk takes up and no longer uses. Its maximum size and its files do not change.\n"
+"It gives back to this computer the space filled with zeros. Its maximum size and its files do not change. Its machine must be off.\n"
 "\n"
-"If its machine is off, a compact copy is made and replaces the disk at the end: it may take a while and needs free space. If it is running, its system is asked to do it, which needs the guest agent."
+"To recover more, first fill the free space with zeros inside the machine: “zerofree” in Linux or “sdelete -z” in Windows."
 msgstr ""
-"Rend à cet ordinateur l’espace que le disque occupe et n’utilise plus. Sa taille maximale et ses fichiers ne changent pas.\n"
+"Rend à cet ordinateur l’espace rempli de zéros. Sa taille maximale et ses fichiers ne changent pas. Sa machine doit être éteinte.\n"
 "\n"
-"Si sa machine est arrêtée, une copie compacte est faite et remplace le disque à la fin : cela peut être long et demande de l’espace libre. Si elle est en marche, on le demande à son système, ce qui nécessite l’agent invité.Rend à cet ordinateur l’espace que le disque occupe et n’utilise plus. Sa taille maximale et ses fichiers ne changent pas.\n"
-"\n"
-"Si sa machine est arrêtée, une copie compacte est faite et remplace le disque à la fin : cela peut être long et demande de l’espace libre. Si elle est en marche, on le demande à son système, ce qui nécessite l’agent invité."
+"Pour récupérer davantage, remplissez d’abord de zéros l’espace libre dans la machine : « zerofree » sous Linux ou « sdelete -z » sous Windows."
 
 msgid "Compact"
 msgstr "Compacter"
@@ -4935,6 +4949,21 @@ msgstr "Compactage de « {name} »"
 #, python-brace-format
 msgid "“{name}”: {size} recovered."
 msgstr "« {name} » : {size} récupérés."
+
+#, python-brace-format
+msgid "“{name}” had nothing to give back. Fill its free space with zeros inside the machine and try again."
+msgstr "« {name} » n’avait rien à rendre. Remplissez de zéros son espace libre dans la machine et réessayez."
+
+msgid ""
+"It gives back to this computer the space the disk takes up and no longer uses. Its maximum size and its files do not change.\n"
+"\n"
+"If its machine is off, a compact copy is made and replaces the disk at the end: it may take a while and needs free space. If it is running, its system is asked to do it, which needs the guest agent."
+msgstr ""
+"Rend à cet ordinateur l’espace que le disque occupe et n’utilise plus. Sa taille maximale et ses fichiers ne changent pas.\n"
+"\n"
+"Si sa machine est arrêtée, une copie compacte est faite et remplace le disque à la fin : cela peut être long et demande de l’espace libre. Si elle est en marche, on le demande à son système, ce qui nécessite l’agent invité.Rend à cet ordinateur l’espace que le disque occupe et n’utilise plus. Sa taille maximale et ses fichiers ne changent pas.\n"
+"\n"
+"Si sa machine est arrêtée, une copie compacte est faite et remplace le disque à la fin : cela peut être long et demande de l’espace libre. Si elle est en marche, on le demande à son système, ce qui nécessite l’agent invité."
 
 #, python-brace-format
 msgid "“{name}” had nothing to give back. Inside the machine, delete what you do not need, run “fstrim -av” or optimize the drives in Windows, and try again."
@@ -4962,10 +4991,6 @@ msgstr "Démarrage…"
 
 msgid "Remove location"
 msgstr "Retirer l’emplacement"
-
-#, python-brace-format
-msgid "Remove “{name}” from the list?"
-msgstr "Retirer « {name} » de la liste ?"
 
 msgid "The folder and its files stay as they are, and the machines that use them keep working. You can add it again at any time."
 msgstr "Le dossier et ses fichiers restent tels quels, et les machines qui les utilisent continuent de fonctionner. Vous pourrez l’ajouter à nouveau."

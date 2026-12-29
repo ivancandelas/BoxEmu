@@ -355,17 +355,73 @@ class VirtualBoxHost(ExternalHost):
         self._copy((now or [medium])[0]["UUID"][0], target, progress, cancelled)
         return str(target)
 
+    def edit_disk(self, path, folder, name, gib=0, progress=None, cancelled=None) -> str:
+        """Lo agranda, le cambia el nombre o lo lleva a otra carpeta; su máquina lo sigue teniendo. Devuelve dónde quedó."""
+        medium, derived = self._disk(path)
+        self._must_be_off([v for m in (medium, *derived) for v in self._users(m)])
+        old = Path(path)
+        target = old if (str(old.parent), old.stem) == (str(Path(folder)), name.strip()) else self._new_path(folder, name, old.suffix)
+        if gib:
+            self.resize_disk(path, gib)
+        if target != old:
+            self._watch(["modifymedium", "disk", medium["UUID"][0], "--move", str(target)], progress)
+        return str(target)
+
+    def compact(self, path, progress=None, cancelled=None) -> int:
+        """Bytes recuperados. VirtualBox solo devuelve los bloques llenos de ceros."""
+        medium, derived = self._disk(path)
+        chain = [medium, *derived]
+        self._must_be_off([v for m in chain for v in self._users(m)])
+        size = lambda: sum(Path(m["Location"][0]).stat().st_size for m in chain)
+        before = size()
+        for n, m in enumerate(chain):
+            self._watch(["modifymedium", "disk", m["UUID"][0], "--compact"],
+                        progress and (lambda percent, n=n: progress((n * 100 + percent) // len(chain))))
+        return max(0, before - size())
+
+    def import_disk(self, source, folder, name, progress=None, cancelled=None) -> str:
+        """Una copia en VDI de un disco de otra carpeta; el original no se toca ni queda en su registro."""
+        known = {os.path.realpath(m["Location"][0]) for m in parse_mediums(self._run("list", "hdds", "-l"))}
+        target = self._new_path(folder, name)
+        try:
+            self._copy(str(source), target, progress, cancelled)
+        finally:
+            if os.path.realpath(source) not in known:
+                try:
+                    self._run("closemedium", "disk", str(source))
+                except BackendError:
+                    pass  # no llegó a apuntarlo
+        return str(target)
+
+    def forget_disk(self, path):
+        """Quita de su registro un disco cuyo archivo ya no está. No borra nada."""
+        medium, derived = next(((m, d) for m, d in self._disks() if m["Location"][0] == path), (None, ()))
+        if not medium:
+            return
+        if derived or "In use by VMs" in medium:
+            raise BackendError(tr("A machine or container is using it."))
+        if medium.get("State", [""])[0] != "inaccessible":
+            raise BackendError(tr("Its file is there again, so it stays in the list."))
+        self._run("closemedium", "disk", medium["UUID"][0])
+
     @staticmethod
-    def _new_path(folder, name) -> Path:
-        path = Path(folder, re.sub(r'[\\/:*?"<>|\s]+', "-", name.strip()) + ".vdi")
+    def _new_path(folder, name, suffix=".vdi") -> Path:
+        path = Path(folder, re.sub(r'[\\/:*?"<>|\s]+', "-", name.strip()) + suffix)
         if path.exists():
             raise BackendError(tr("There is already a disk with that name."))
         return path
 
     def _copy(self, uuid, target, progress, cancelled):
+        try:
+            self._watch(["clonemedium", "disk", uuid, str(target), "--format", "VDI"], progress, cancelled)
+        except Cancelled:
+            self._clear(target)
+            raise
+
+    def _watch(self, args, progress=None, cancelled=None):
         """VBoxManage escribe «0%...10%...» en su salida de errores; si se le interrumpe, borra lo que llevaba."""
         env = {**os.environ, "LC_ALL": "C.UTF-8", "LANGUAGE": "C"}
-        run = subprocess.Popen(["VBoxManage", "clonemedium", "disk", uuid, str(target), "--format", "VDI"], stdin=subprocess.DEVNULL,
+        run = subprocess.Popen(["VBoxManage", *args], stdin=subprocess.DEVNULL,
                                stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, errors="replace", env=env)
         said = []
 
@@ -385,7 +441,6 @@ class VirtualBoxHost(ExternalHost):
         reader.join(5)
         run.stderr.close()
         if asked:
-            self._clear(target)
             raise Cancelled
         if run.returncode:
             raise BackendError(self._explain("".join(said)))

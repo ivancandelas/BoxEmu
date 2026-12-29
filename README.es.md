@@ -428,7 +428,7 @@ Al subir una etiqueta `v1.2.3` igual a `__version__` se construye, prueba y publ
 - Editar una red de Docker o Podman la crea de nuevo y reconecta sus contenedores, que pierden sus conexiones un momento. Solo se
   editan las de tipo puente que no son de Compose, y Podman no dice qué direcciones se fijaron a mano: pasan a ser automáticas.
 - Compactar solo recupera lo que el sistema de dentro ya soltó (`fstrim`, u optimizar las unidades en Windows); encendida, necesita el
-  agente invitado. Los discos que comparten datos con clones enlazados no se compactan.
+  agente invitado. Los discos que comparten datos con clones enlazados no se compactan. En VirtualBox solo se recupera el espacio lleno de ceros, con la máquina apagada.
 - Las redes de libvirt se renombran con sus máquinas apagadas, y las de Docker o Podman sin contenedores.
 - Las redes de VirtualBox todavía no aparecen.
 - De VMware solo se importan máquinas; todavía no se listan ni se controlan.
@@ -445,7 +445,7 @@ Al subir una etiqueta `v1.2.3` igual a `__version__` se construye, prueba y publ
   se admite LXD. Quien está en el grupo «incus» pero no en «incus-admin» no puede redirigir puertos. Si Docker está en el
   mismo equipo, su cortafuegos puede dejarlos sin Internet: BoxEmu muestra la orden que lo permite, pero no cambia el cortafuegos.
 - Proxmox VE: las máquinas que se ven por VNC no tienen portapapeles, sonido, archivos ni USB. No se suben ISO ni
-  plantillas, no se mueven discos ni máquinas entre almacenes o nodos, ni se programan respaldos o instantáneas: eso se hace en su página.
+  plantillas, no se mueven discos ni máquinas entre nodos, ni se programan respaldos o instantáneas: eso se hace en su página.
   Una máquina en pausa se ve como encendida. Sin llavero (`gir1.2-secret-1`), hay que escribir el token cada vez.
 - La aceleración 3D (Configuración → Pantalla) es solo para máquinas Linux en la conexión de usuario de este equipo. Con ella
   no hay vista previa, ni se puede guardar el estado o tomar instantáneas encendida. La imagen es

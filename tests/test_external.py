@@ -194,6 +194,42 @@ class ExternalTest(unittest.TestCase):
             host.unplug_disk(one.id)
             self.assertEqual(ran[-1], ("storageattach", A, "--storagectl", "Mi SATA-1", "--port", "2", "--device", "0", "--medium", "none"))
 
+    def test_vbox_edit_compact_and_forget(self):
+        host, ran, watched = VirtualBoxHost(), [], []
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, "uno.vdi")
+            path.write_bytes(b"x" * 100)
+            block = lambda where, state="created", used="": (f"UUID:           {A}\nParent UUID:    base\nState:          {state}\nLocation:       {where}\nStorage format: VDI\n"
+                                                             f"Capacity:       2048 MBytes\nSize on disk:   1 MBytes\n{used}")
+            text, vm = [block(path, used=f"In use by VMs:  Casa (UUID: {B})\n")], mock.Mock(uuid=B, state=RUNNING)
+            vm.name = "Casa"
+            with mock.patch.object(host, "_run", lambda *a, timeout=60: (ran.append(a), text[0] if a[:2] == ("list", "hdds") else "")[1]), \
+                    mock.patch.object(host, "_watch", lambda args, *_: watched.append(args)), mock.patch.object(host, "list_vms", lambda: [vm]):
+                for act in (lambda: host.edit_disk(str(path), folder, "dos"), lambda: host.compact(str(path))):
+                    with self.assertRaisesRegex(BackendError, "apagar"):
+                        act()
+                vm.state = OFF
+                self.assertEqual(host.edit_disk(str(path), folder, "dos ñ"), str(Path(folder, "dos-ñ.vdi")))
+                self.assertEqual(watched.pop(), ["modifymedium", "disk", A, "--move", str(Path(folder, "dos-ñ.vdi"))])
+                self.assertEqual(host.edit_disk(str(path), folder, "uno", 3), str(path))  # solo el tamaño: no se mueve
+                self.assertEqual((ran[-1], watched), (("modifymedium", "disk", A, "--resize", "3072"), []))
+                Path(folder, "ya.vdi").touch()
+                with self.assertRaises(BackendError):
+                    host.edit_disk(str(path), folder, "ya", 3)
+                self.assertEqual(host.compact(str(path)), 0)
+                self.assertEqual(watched.pop(), ["modifymedium", "disk", A, "--compact"])
+                with self.assertRaises(BackendError):
+                    host.forget_disk(str(path))  # lo usa una máquina
+                text[0] = block(path)
+                with self.assertRaisesRegex(BackendError, "sigue"):
+                    host.forget_disk(str(path))  # el archivo volvió
+                text[0] = block(path, "inaccessible")
+                host.forget_disk(str(path))
+                self.assertEqual(ran[-1], ("closemedium", "disk", A))  # sin --delete
+                with mock.patch.object(host, "_copy", side_effect=BackendError("no se pudo")), self.assertRaises(BackendError):
+                    host.import_disk("/otro/x.vmdk", folder, "x")
+                self.assertEqual(ran[-1], ("closemedium", "disk", "/otro/x.vmdk"))
+
     def test_vbox_free_port(self):
         ide = {"storagecontrollername0": "IDE", "storagecontrollertype0": "PIIX4", "storagecontrollerportcount0": "2", "storagecontrollermaxportcount0": "2",
                "IDE-0-0": "/a.vdi", "IDE-0-1": "none", "IDE-1-0": "none"}

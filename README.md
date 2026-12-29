@@ -430,7 +430,7 @@ Pushing a `v1.2.3` tag that matches `__version__` builds, tests and publishes th
 - Editing a Docker or Podman network creates it again and reconnects its containers, which lose their connections for a moment. Only
   bridge networks outside Compose can be edited, and Podman does not say which addresses were fixed by hand, so they become automatic.
 - Compacting only recovers what the system inside has released (`fstrim`, or optimizing the drives in Windows); while running it needs the
-  guest agent. Disks shared with linked clones cannot be compacted.
+  guest agent. Disks shared with linked clones cannot be compacted. In VirtualBox it only recovers the space filled with zeros, with the machine off.
 - libvirt networks are renamed with their machines off, and Docker or Podman ones without containers.
 - VirtualBox networks do not appear yet.
 - VMware machines can only be imported; they are not listed or controlled yet.
@@ -447,7 +447,7 @@ Pushing a `v1.2.3` tag that matches `__version__` builds, tests and publishes th
   is not supported. A user in the “incus” group but not in “incus-admin” cannot forward ports. If Docker is on the same computer, its
   firewall may leave them without Internet: BoxEmu shows the command that allows it, but does not change the firewall itself.
 - Proxmox VE: machines seen by VNC have no clipboard, sound, files or USB. ISO images and templates are not
-  uploaded, disks and machines are not moved between storages or nodes, and backups or snapshots are not scheduled: that is done in its web page.
+  uploaded, machines and disks are not moved between nodes, and backups or snapshots are not scheduled: that is done in its web page.
   A paused machine looks like a running one.
   Without a keyring (`gir1.2-secret-1`), the token has to be typed again each time.
 - 3D acceleration (Settings → Display) is only for Linux machines on this computer's user connection. With it there is no

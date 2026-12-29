@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BoxEmu\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 11:37-0600\n"
+"POT-Creation-Date: 2026-12-29 11:45-0600\n"
 "Language: it\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1011,6 +1011,9 @@ msgstr "La sua macchina ha delle istantanee: eliminale prima di scollegare il di
 msgid "It is only used by snapshots, so it is not known which of its versions to copy."
 msgstr "È usato solo da istantanee, quindi non si sa quale versione copiare."
 
+msgid "Its file is there again, so it stays in the list."
+msgstr "Il suo file è di nuovo presente, quindi resta nell'elenco."
+
 msgid "There is already a disk with that name."
 msgstr "Esiste già un disco con quel nome."
 
@@ -1534,6 +1537,9 @@ msgstr "Appartiene alla macchina {id}, che questo token non può vedere. Non è 
 
 msgid "Only disks connected to a machine can be enlarged."
 msgstr "Si possono ingrandire solo i dischi collegati a una macchina."
+
+msgid "Only disks connected to a single machine can be moved."
+msgstr "Si possono spostare solo i dischi collegati a una sola macchina."
 
 msgid "It is not connected to a machine."
 msgstr "Non è collegato a nessuna macchina."
@@ -3418,6 +3424,9 @@ msgstr "In Proxmox ogni disco appartiene a una macchina, e non ce n’è nessuna
 msgid "There is no storage for its disks."
 msgstr "Non c’è nessuna archiviazione per i suoi dischi."
 
+msgid "VirtualBox can only import VDI, VMDK and VHD disks."
+msgstr "VirtualBox può importare solo dischi VDI, VMDK e VHD."
+
 msgid "Restore a backup"
 msgstr "Ripristina un backup"
 
@@ -4766,6 +4775,9 @@ msgstr "Scollega dalla macchina…"
 msgid "Compact…"
 msgstr "Compatta…"
 
+msgid "Remove from the list…"
+msgstr "Togli dall’elenco…"
+
 msgid "Open its folder"
 msgstr "Apri la sua cartella"
 
@@ -4801,9 +4813,6 @@ msgstr "Svuota…"
 
 msgid "More"
 msgstr "Altro"
-
-msgid "Remove from the list…"
-msgstr "Togli dall’elenco…"
 
 msgid "Delete…"
 msgstr "Elimina…"
@@ -4863,6 +4872,13 @@ msgstr "Creazione…"
 msgid "Saving…"
 msgstr "Salvataggio…"
 
+#, python-brace-format
+msgid "Remove “{name}” from the list?"
+msgstr "Togliere «{name}» dall’elenco?"
+
+msgid "Its file cannot be opened. If it is on a drive you will connect again, leave it. No file is deleted."
+msgstr "Il suo file non si può aprire. Se è su un'unità che ricollegherai, lascialo. Nessun file viene eliminato."
+
 msgid "Checking that it can be opened…"
 msgstr "Verifica che si possa aprire…"
 
@@ -4915,15 +4931,13 @@ msgid "Compact “{name}”?"
 msgstr "Compattare «{name}»?"
 
 msgid ""
-"It gives back to this computer the space the disk takes up and no longer uses. Its maximum size and its files do not change.\n"
+"It gives back to this computer the space filled with zeros. Its maximum size and its files do not change. Its machine must be off.\n"
 "\n"
-"If its machine is off, a compact copy is made and replaces the disk at the end: it may take a while and needs free space. If it is running, its system is asked to do it, which needs the guest agent."
+"To recover more, first fill the free space with zeros inside the machine: “zerofree” in Linux or “sdelete -z” in Windows."
 msgstr ""
-"Restituisce a questo computer lo spazio che il disco occupa e non usa più. La dimensione massima e i file non cambiano.\n"
+"Restituisce a questo computer lo spazio pieno di zeri. La dimensione massima e i file non cambiano. La sua macchina deve essere spenta.\n"
 "\n"
-"Se la macchina è spenta, viene fatta una copia compatta che alla fine sostituisce il disco: può richiedere tempo e spazio libero. Se è accesa, lo si chiede al suo sistema, che deve avere l’agente guest.Restituisce a questo computer lo spazio che il disco occupa e non usa più. La dimensione massima e i file non cambiano.\n"
-"\n"
-"Se la macchina è spenta, viene fatta una copia compatta che alla fine sostituisce il disco: può richiedere tempo e spazio libero. Se è accesa, lo si chiede al suo sistema, che deve avere l’agente guest."
+"Per recuperare di più, riempi prima di zeri lo spazio libero dentro la macchina: «zerofree» in Linux o «sdelete -z» in Windows."
 
 msgid "Compact"
 msgstr "Compatta"
@@ -4935,6 +4949,21 @@ msgstr "Compattazione di «{name}»"
 #, python-brace-format
 msgid "“{name}”: {size} recovered."
 msgstr "«{name}»: recuperati {size}."
+
+#, python-brace-format
+msgid "“{name}” had nothing to give back. Fill its free space with zeros inside the machine and try again."
+msgstr "«{name}» non aveva nulla da restituire. Riempi di zeri lo spazio libero dentro la macchina e riprova."
+
+msgid ""
+"It gives back to this computer the space the disk takes up and no longer uses. Its maximum size and its files do not change.\n"
+"\n"
+"If its machine is off, a compact copy is made and replaces the disk at the end: it may take a while and needs free space. If it is running, its system is asked to do it, which needs the guest agent."
+msgstr ""
+"Restituisce a questo computer lo spazio che il disco occupa e non usa più. La dimensione massima e i file non cambiano.\n"
+"\n"
+"Se la macchina è spenta, viene fatta una copia compatta che alla fine sostituisce il disco: può richiedere tempo e spazio libero. Se è accesa, lo si chiede al suo sistema, che deve avere l’agente guest.Restituisce a questo computer lo spazio che il disco occupa e non usa più. La dimensione massima e i file non cambiano.\n"
+"\n"
+"Se la macchina è spenta, viene fatta una copia compatta che alla fine sostituisce il disco: può richiedere tempo e spazio libero. Se è accesa, lo si chiede al suo sistema, che deve avere l’agente guest."
 
 #, python-brace-format
 msgid "“{name}” had nothing to give back. Inside the machine, delete what you do not need, run “fstrim -av” or optimize the drives in Windows, and try again."
@@ -4962,10 +4991,6 @@ msgstr "Avvio…"
 
 msgid "Remove location"
 msgstr "Togli posizione"
-
-#, python-brace-format
-msgid "Remove “{name}” from the list?"
-msgstr "Togliere «{name}» dall’elenco?"
 
 msgid "The folder and its files stay as they are, and the machines that use them keep working. You can add it again at any time."
 msgstr "La cartella e i suoi file restano come sono e le macchine che li usano continuano a funzionare. Puoi aggiungerla di nuovo quando vuoi."

@@ -1577,8 +1577,8 @@ class MainWindow(QMainWindow):
             dialog, Files(self.hosts[m.uri], volume=m.id), tr("Files of the volume “{name}”", name=m.name)).open())
         dialog.backup.connect(self._backup_volume)
         dialog.create_vm_disk.connect(lambda path: self.new_vm(disk=path))
-        dialog.task.connect(lambda title, work, text: self._run_task(title, work, lambda result: (
-            self.toast.tell(text(result) if callable(text) else text), self.refresh())))
+        dialog.task.connect(lambda title, work, text, can_cancel: self._run_task(title, work, lambda result: (
+            self.toast.tell(text(result) if callable(text) else text), self.refresh()), can_cancel=can_cancel))
         dialog.switch.connect(self._switch_volume)
         dialog.add_iso.connect(self._add_iso)
         dialog.move.connect(lambda host, spec, key, name: self._run_task(
