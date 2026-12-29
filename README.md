@@ -203,6 +203,8 @@ comparing the result of `shasum -a 256 BoxEmu-*-macos-arm64.dmg` with the `SHA25
 | QEMU/KVM, other libvirt servers, Incus | Not available |
 
 - With VNC there is no sound, shared clipboard, USB or file sending.
+- The first time you connect to a server on your network, macOS asks whether BoxEmu may find devices on it: choose “Allow”, or it cannot
+  connect. You can change it in System Settings → Privacy & Security → Local Network.
 - The host key is Right ⌘. In the machine, ⌘ is the Windows key and ⌥ is Alt. macOS keeps some shortcuts for itself, such as ⌘Tab.
 - Docker on another computer through SSH: connect once from Terminal first, to accept the server, and use a key without a password or
   loaded in the SSH agent.

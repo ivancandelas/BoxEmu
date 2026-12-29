@@ -48,6 +48,7 @@ def main():
     info = APP / "Contents/Info.plist"
     values = plistlib.loads(info.read_bytes())
     values.update(CFBundleShortVersionString=VERSION, CFBundleVersion=VERSION, LSMinimumSystemVersion="13.0", NSHighResolutionCapable=True,
+                  NSLocalNetworkUsageDescription="BoxEmu connects to the Proxmox VE and Docker servers you add.",
                   LSApplicationCategoryType="public.app-category.utilities", CFBundleDevelopmentRegion="en",
                   CFBundleLocalizations=["en", *(p.name.replace("_", "-") for p in (ROOT / "boxemu/locale").iterdir() if p.is_dir())])
     info.write_bytes(plistlib.dumps(values))

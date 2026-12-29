@@ -207,6 +207,8 @@ comprobar la descarga: compara el resultado de `shasum -a 256 BoxEmu-*-macos-arm
 | QEMU/KVM, otros servidores de libvirt, Incus | No están disponibles |
 
 - Por VNC no hay sonido, portapapeles compartido, USB ni envío de archivos.
+- La primera vez que te conectes a un servidor de tu red, macOS pregunta si BoxEmu puede buscar dispositivos en ella: elige «Permitir», o
+  no podrá conectarse. Se cambia en Ajustes del Sistema → Privacidad y seguridad → Red local.
 - La tecla anfitriona es ⌘ derecha. En la máquina, ⌘ es la tecla Windows y ⌥ es Alt. macOS se queda con algunos atajos, como ⌘Tab.
 - Docker en otro equipo por SSH: conéctate antes una vez desde Terminal, para aceptar el servidor, y usa una clave sin contraseña o
   cargada en el agente de SSH.
