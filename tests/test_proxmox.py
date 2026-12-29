@@ -547,8 +547,12 @@ class DiskTest(ProxmoxCase):
         for key, target, said in (("pve|lvm:vm-100-disk-0", "100", "apagar"), ("pve2|lvm:vm-101-disk-0", "100", "contenedores"), ("pve|lvm:base-102-disk-0", "101", "contenedores")):
             with self.assertRaisesRegex(BackendError, said):
                 host.duplicate_disk(key, target, "lvm")
-        self.assertEqual(self.sent(), [])
         self.server.resources[0] = {**VM, "status": "stopped"}
+        self.server.current = {"status": "running"}  # recién encendida: el resumen aún dice que no
+        with self.assertRaisesRegex(BackendError, "apagar"):
+            open_host(self.uri).duplicate_disk("pve|lvm:vm-100-disk-0", "100", "nas")
+        self.assertEqual(self.sent(), [])
+        self.server.current = {}
         host = open_host(self.uri)
         host.duplicate_disk("pve|lvm:vm-100-disk-0", "100", "nas", True)
         self.assertEqual(self.sent(), [("POST", "/qemu/100/config", {"scsi1": "nas:0,import-from=lvm:vm-100-disk-0,format=qcow2", "digest": "abc"})])
@@ -561,7 +565,7 @@ class DiskTest(ProxmoxCase):
                 self.server.resources[1] = {**BOX, "status": "running"}
                 open_host(self.uri).edit_disk(key, "nas")
         self.assertEqual(self.sent(), [])
-        self.server.resources[1] = {**BOX, "status": "stopped"}
+        self.server.current = {"status": "stopped"}  # recién apagado: el resumen aún dice que no
         host = open_host(self.uri)
         host.edit_disk("pve|lvm:vm-100-disk-0", "nas", 9)  # las máquinas, también encendidas
         host.edit_disk("pve2|lvm:vm-101-disk-0", "nas")

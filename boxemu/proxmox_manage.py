@@ -646,7 +646,7 @@ class Manage:
             raise BackendError(tr("Only disks connected to a single machine can be moved."))
         (g, option), = using
         name, box = g.get("name") or g["vmid"], g["type"] == "lxc"
-        if box and g.get("status") == "running":
+        if box and self._running(g):
             raise BackendError(tr("“{name}” has to be shut down first.", name=name))
         before = set(self._volumes())
         try:
@@ -659,6 +659,11 @@ class Manage:
         finally:
             self._touched(str(g["vmid"]))
         return next((k for k in set(self._volumes()) - before if k.partition("|")[2].startswith(f"{storage}:")), "")
+
+    def _running(self, g) -> bool:
+        """Se pregunta al momento: el resumen del clúster va hasta 10 s atrasado."""
+        now = self._request("GET", f"/nodes/{quote(g['node'], safe='')}/{g['type']}/{g['vmid']}/status/current") or {}
+        return now.get("status", g.get("status")) == "running"
 
     def _connected(self, v) -> list[tuple[dict, str]]:
         """Una vez cada una, aunque tenga cambios pendientes y salga dos."""
@@ -689,7 +694,7 @@ class Manage:
         owners, target = [g for g, _ in v["held"]] or [g for g in (v.get("owner"),) if g], self.get(uuid)
         if target.container or any(g["type"] == "lxc" for g in owners):
             raise BackendError(tr("Proxmox does not copy the disks of containers. Clone the whole container."))
-        if on := [g.get("name") or str(g["vmid"]) for g in owners if g.get("status") == "running"]:
+        if on := [g.get("name") or str(g["vmid"]) for g in owners if self._running(g)]:
             raise BackendError(tr("“{name}” has to be shut down first.", name=", ".join(sorted(set(on)))))
         if target.node != node and not v["shared"]:
             raise BackendError(tr("The disk is on another node of the cluster."))
